@@ -208,8 +208,10 @@ export function precargarImagen(url) {
 
 // Descarga las imágenes cuando el navegador no tiene nada mejor que hacer
 export function precargarEnReposo(urls) {
-  const enReposo = window.requestIdleCallback || ((tarea) => setTimeout(tarea, 200));
-  enReposo(() => urls.filter(Boolean).forEach(precargarImagen));
+  // Llamada directa: Firefox falla si se llama suelta (sin «window» delante)
+  const tarea = () => urls.filter(Boolean).forEach(precargarImagen);
+  if ("requestIdleCallback" in window) window.requestIdleCallback(tarea);
+  else setTimeout(tarea, 200);
 }
 
 const ultimoCambio = new WeakMap(); // img -> último cambio pedido

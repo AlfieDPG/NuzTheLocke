@@ -92,6 +92,7 @@ async function agregarPokemon(entrada) {
     mostrarAviso("");
     renderCrear();
   } catch (error) {
+    console.error(error);
     mostrarAviso(t("No he podido cargar ese Pokémon."));
   }
 }
@@ -112,6 +113,7 @@ export async function anadirDesdePokedex(fila) {
     mostrarAviso("");
     renderCrear();
   } catch (error) {
+    console.error(error);
     mostrarAviso(t("No he podido cargar ese Pokémon."));
   }
 }
