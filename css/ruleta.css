@@ -28,7 +28,18 @@
   display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.5));
+  cursor: grab;
+  touch-action: none; /* se arrastra para girarla: que el dedo no mueva la página */
+  user-select: none;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+}
+
+.ruleta-rueda.agarrada {
+  cursor: grabbing;
+}
+
+.girando .ruleta-rueda {
+  cursor: default;
 }
 
 /* Gira sobre el centro (el 0 0 del viewBox) */
@@ -43,10 +54,84 @@
   pointer-events: none;
 }
 
+/* El aro de fuera (fijo), con un filo de luz por dentro y otro naranja (el de la sección) por fuera */
+.ruleta-aro {
+  fill: url(#ruleta-aro-luz);
+  stroke: rgb(var(--color-vista));
+  stroke-width: 1.6;
+}
+
+.ruleta-aro-filo {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1;
+}
+
+/* Las bombillas: parpadean despacio, alternas; al girar, deprisa; al caer, todas a la vez */
+.ruleta-luz {
+  fill: #ffd98a;
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 0.6;
+  animation: ruleta-luz 1.8s ease-in-out infinite alternate;
+}
+
+.ruleta-luz.impar {
+  animation-delay: -1.8s;
+}
+
+.girando .ruleta-luz {
+  animation-duration: 0.22s;
+}
+
+.girando .ruleta-luz.impar {
+  animation-delay: -0.22s;
+}
+
+.ruleta-marco.acabada .ruleta-luz {
+  animation: ruleta-luz-fin 0.3s steps(1) 6;
+}
+
+@keyframes ruleta-luz {
+  from { fill: #6b5236; }
+  to { fill: #ffd98a; }
+}
+
+@keyframes ruleta-luz-fin {
+  0% { fill: #fff3d1; }
+  50% { fill: #6b5236; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-luz,
+  .ruleta-marco.acabada .ruleta-luz {
+    animation: none;
+  }
+}
+
+/* Volumen de cada casilla: un poco de luz cerca del centro y sombra en el borde */
+.ruleta-rueda .ruleta-casilla > .ruleta-volumen {
+  stroke: none;
+  fill: url(#ruleta-volumen);
+  pointer-events: none;
+}
+
+/* Rayas finas entre casillas */
+.ruleta-casilla > path {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 0.7;
+}
+
 .ruleta-borde {
   fill: none;
-  stroke: var(--t-fondo);
-  stroke-width: 3;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 1.4;
+}
+
+/* Las clavijas del borde, de metal */
+.ruleta-clavija {
+  fill: #f3e6d2;
+  stroke: #2b2321;
+  stroke-width: 0.8;
 }
 
 .ruleta-vacia {
@@ -70,55 +155,163 @@
   opacity: 0.35;
 }
 
-.ruleta-casilla.ganadora path,
-.ruleta-casilla.ganadora circle {
+.ruleta-casilla.ganadora > path,
+.ruleta-casilla.ganadora > circle {
   stroke: #fff;
   stroke-width: 2;
 }
 
-/* La flecha, arriba, apuntando hacia dentro */
-.ruleta-puntero {
-  position: absolute;
-  top: -0.6rem;
-  left: 50%;
-  z-index: 2;
-  width: 2.8rem;
-  height: 3.2rem;
-  transform: translateX(-50%);
-  background: var(--t-texto);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+/* La ganadora, sin sombra: solo su color y el borde blanco */
+.ruleta-rueda .ruleta-casilla.ganadora > .ruleta-volumen {
+  display: none;
 }
 
-/* El botón del centro */
+/* La que ha salido, al caer: se separa hacia fuera con un rebote, con un fogonazo blanco
+   encima y chispas de su color */
+.ruleta-casilla.saliendo {
+  animation: ruleta-casilla-sale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@keyframes ruleta-casilla-sale {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--sx), var(--sy)); }
+}
+
+.ruleta-fogonazo {
+  fill: #fff;
+  pointer-events: none;
+  animation: ruleta-fogonazo 0.6s ease-out both;
+}
+
+@keyframes ruleta-fogonazo {
+  from { opacity: 0.75; }
+  to { opacity: 0; }
+}
+
+.ruleta-chispa {
+  stroke: rgba(0, 0, 0, 0.3);
+  stroke-width: 0.4;
+  pointer-events: none;
+  animation: ruleta-chispa 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+
+@keyframes ruleta-chispa {
+  from { transform: translate(0, 0) scale(1); opacity: 1; }
+  70% { opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+}
+
+.ruleta-chispa {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-casilla.saliendo {
+    animation: none;
+  }
+}
+
+/* La flecha, arriba, apuntando hacia dentro: un pasador naranja que pivota en su bola y da un
+   respingo con cada clavija */
+.ruleta-puntero {
+  position: absolute;
+  top: -3%;
+  left: 50%;
+  z-index: 2;
+  width: 9%;
+  min-width: 2.2rem;
+  aspect-ratio: 40 / 52;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5));
+}
+
+.ruleta-puntero svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 29%;
+}
+
+.ruleta-puntero path {
+  fill: rgb(var(--color-vista));
+  stroke: #2b2321;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.ruleta-puntero circle {
+  fill: #f3e6d2;
+  stroke: #2b2321;
+  stroke-width: 1.6;
+}
+
+.ruleta-puntero.golpe svg {
+  animation: ruleta-golpe 0.16s ease-out;
+}
+
+/* Si la rueda va al revés, la flecha se dobla hacia el otro lado */
+.ruleta-puntero.golpe.al-reves svg {
+  animation-name: ruleta-golpe-reves;
+}
+
+@keyframes ruleta-golpe-reves {
+  0% { transform: rotate(0); }
+  35% { transform: rotate(16deg); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes ruleta-golpe {
+  0% { transform: rotate(0); }
+  35% { transform: rotate(-16deg); }
+  100% { transform: rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-puntero.golpe svg {
+    animation: none;
+  }
+}
+
+/* El botón del centro: un tapón oscuro con el logo blanco de la web (la cruz gira al pulsar) */
 .ruleta-girar {
   position: absolute;
   top: 50%;
   left: 50%;
   z-index: 2;
-  width: 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30%;
   aspect-ratio: 1;
+  padding: 0;
   transform: translate(-50%, -50%);
-  border: 0.3rem solid var(--t-fondo);
+  border: 0.35rem solid #1a1514;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff6f5e, #c0392b 65%);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-family: inherit;
-  font-size: clamp(0.8rem, 2.4vh, 1.3rem);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  background: radial-gradient(circle at 38% 30%, #4a3d38, #2b2321 60%, #1a1514);
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.5),
+    inset 0 2px 6px rgba(255, 255, 255, 0.08);
   cursor: pointer;
   transition: transform 0.15s;
 }
 
+.ruleta-girar svg {
+  width: 62%;
+  height: 62%;
+  overflow: visible;
+}
+
 .ruleta-girar:hover:not(:disabled) {
-  transform: translate(-50%, -50%) scale(1.07);
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.ruleta-girar:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.97);
 }
 
 .ruleta-girar:disabled {
   cursor: default;
-  filter: saturate(0.6) brightness(0.85);
 }
 
 /* Lo que ha salido, debajo. Sin resultado sigue ocupando su sitio (invisible): así no cambia
