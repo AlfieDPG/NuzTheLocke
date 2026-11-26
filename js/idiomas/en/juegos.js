@@ -73,6 +73,7 @@ export default {
   "{rondas} rivales y {segundos} segundos. Elige el tipo de ataque que más daño le hace a cada uno.":
     "{rondas} opponents and {segundos} seconds. Pick the attack type that does the most damage to each one.",
   "Empezar": "Start",
+  "Tienes {segundos} segundos.": "You have {segundos} seconds.",
   "{n} de {total} aciertos.": "{n} out of {total} correct.",
   "Ya lo jugaste hoy.": "You already played this today.",
   "¿Más o menos?": "Higher or lower?",

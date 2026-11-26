@@ -104,6 +104,63 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 
 const NOVEDADES = [
   {
+    fecha: "2026-11-26", vista: "juegos", icono: "mando", color: "76, 182, 92",
+    es: `<b>¿En qué evoluciona?</b> ahora es contrarreloj: 30 segundos para las 6 preguntas.`,
+    en: `<b>What does it evolve into?</b> is now against the clock: 30 seconds for all 6 questions.`
+  },
+  {
+    fecha: "2026-11-23", vista: "ruleta", icono: "ruleta", color: "240, 150, 60",
+    es: `<b>Ruleta</b> nueva: con luces, clavijas y el logo en el centro. Gírala arrastrándola con el
+      ratón o el dedo, o con Espacio.`,
+    en: `New <b>Wheel</b>: with lights, pegs and the logo in the middle. Spin it by dragging it with your
+      mouse or finger, or with Space.`
+  },
+  {
+    fecha: "2026-11-20", vista: "inicio", icono: "casa", color: "231, 76, 60",
+    es: `NuzTheLocke estrena <b>logo</b>.`,
+    en: `NuzTheLocke has a new <b>logo</b>.`
+  },
+  {
+    fecha: "2026-11-20", vista: "tienda", icono: "tienda", color: "200, 118, 74",
+    es: `<b>Tienda</b> renovada: pruébate fondos, marcos, títulos y el color de tu perfil antes de
+      comprarlos, y mira las ofertas del día.`,
+    en: `Revamped <b>Shop</b>: try on backgrounds, frames, titles and your profile colour before buying
+      them, and check the daily deals.`
+  },
+  {
+    fecha: "2026-11-20", vista: "jugar", icono: "consola", color: "186, 62, 102",
+    es: `<b>Jugar</b> renovado: tu última partida a lo grande, con tu equipo, tus cajas y tus caídos, y
+      los amigos que emiten en directo.`,
+    en: `Revamped <b>Play</b>: your latest game up front, with your team, boxes and fallen Pokémon, plus
+      friends who are streaming live.`
+  },
+  {
+    fecha: "2026-11-20", vista: "lucha", icono: "lucha", color: "196, 88, 34",
+    es: `<b>Combates</b> renovado: tu marcador, tus rivales y los combates pendientes de tus lockes,
+      todo a la vista.`,
+    en: `Revamped <b>Battles</b>: your record, your rivals and the pending battles from your lockes, all
+      in view.`
+  },
+  {
+    fecha: "2026-11-19", vista: "juegos", icono: "mando", color: "76, 182, 92",
+    es: `<b>Juegos con amigos</b>: ¿Quién es quién?, Cromos de estadísticas, Duelo de siluetas y Dibuja ese Pokémon.`,
+    en: `<b>Games with friends</b>: Guess Who?, Stat cards, Silhouette duel and Draw that Pokémon.`
+  },
+  {
+    fecha: "2026-11-19", vista: "lockes", icono: "bandera", color: "214, 88, 76",
+    es: `<b>Lockes</b> con apuesta: al crearlo, apostad Pokédólares y el que gane se lleva el bote. Y si
+      ya no puedes más, ríndete.`,
+    en: `<b>Lockes</b> with a bet: when creating one, bet Pokédollars and the winner takes the pot. And if
+      you can't go on, surrender.`
+  },
+  {
+    fecha: "2026-11-19", vista: "randomizer", icono: "mezclar", color: "160, 205, 80",
+    es: `En un randomlocke, la <b>bolsa</b> enseña las MT de verdad de tu ROM y el <b>analizador</b> te
+      recomienda las que tienes.`,
+    en: `In a randomlocke, the <b>bag</b> shows the real TMs from your ROM and the <b>analyzer</b>
+      recommends the ones you have.`
+  },
+  {
     fecha: "2026-11-18", vista: "amigos", icono: "amigos", color: "80, 190, 215",
     es: `<b>Amigos</b> renovado: tu lista a un lado (quién está conectado y a qué juega) y, al otro, su
       perfil entero con vuestro cara a cara y los lockes que jugáis juntos.`,

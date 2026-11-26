@@ -1,7 +1,7 @@
 // «¿En qué evoluciona?»: sale un Pokémon que evoluciona y hay que elegir su evolución entre
 // cuatro. Las otras tres comparten algún tipo con la buena (para que no sea tan fácil) y no son
 // de su familia. Si evoluciona en varios (Eevee, Gloom...), solo uno de ellos sale entre las
-// opciones. RONDAS rondas al día, las mismas para todo el mundo.
+// opciones. RONDAS rondas al día, las mismas para todo el mundo, en SEGUNDOS (contrarreloj).
 //
 // Las evoluciones salen de datos/familias.json ({ especie: de la que viene }).
 //
@@ -14,12 +14,14 @@ import { crearTest, mezclar } from "./test.js";
 import { familias } from "./comun.js";
 
 const RONDAS = 6;
+const SEGUNDOS = 30;
 
 export const montarEvolucion = crearTest({
   juego: "evolucion",
   titulo: t("¿En qué evoluciona?"),
   explicacion: t("Elige en qué evoluciona cada Pokémon."),
   porAcierto: 16,
+  segundos: SEGUNDOS,
   armar(especies, azar) {
     const porId = new Map(especies.map((especie) => [especie.id, especie]));
     const deQuien = familias();
