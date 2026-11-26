@@ -84,6 +84,42 @@ function celestial() {
   return { id: "celestial", ancho, alto, cx, cy, formas: [...ala, ...espejo(ala, ancho)] };
 }
 
+// ---------- Demoníaco: como Celestial, pero alas de murciélago ----------
+//
+// En el estilo de todos: colores lisos, sin sombras, y cada pieza con su borde del mismo color más oscuro.
+// Cada ala: una membrana roja tendida entre los dedos (cuatro puntas afiladas y el borde de abajo en arcos
+// hacia dentro), los huesos en rojo oscuro, una garra de hueso en el codo y, en la base, tres escamas
+// afiladas de brasa (como las tres plumitas doradas de Celestial). Mismo lienzo, sitio y animación.
+
+function demoniaco() {
+  const [ancho, alto, cx, cy] = [170, 120, 85, 66];
+  const raiz = [130, 64];
+  const codo = [146, 22];
+  const puntas = [[160, 4], [168, 32], [166, 60], [156, 84]];
+  const dentro = [[150, 27], [155, 47], [149, 70]]; // hacia dónde se curva la membrana entre puntas
+  const membrana = [[131, 82], [128, 50], [137, 32], codo, puntas[0]];
+  for (let i = 0; i < puntas.length - 1; i++) membrana.push(...curva(puntas[i], puntas[i + 1], dentro[i], 7));
+  membrana.push(...curva(puntas[3], [131, 82], [141, 82], 6));
+  // Una escama afilada: base en (x, y), apuntando hacia fuera con ese giro
+  const escama = (x, y, giro, largo, w) => poligono(
+    girar([[-w, 0], [0, -largo], [w, 0], [0, w * 0.8]], giro).map(([dx, dy]) => [x + dx, y + dy]),
+    "#ff8a3d", "#b5521c", 1.4
+  );
+  const ala = [
+    poligono(membrana, "#b3212b", "#5e0f16", 1.6),
+    // Los huesos: de la raíz al codo y del codo a cada punta (más oscuros, como el raquis de las plumas)
+    trazo([raiz, [138, 40], codo], "#7a141d", 1.6),
+    ...puntas.map((punta) => trazo([codo, punta], "#7a141d", 1.1)),
+    // La garra del codo, de hueso
+    poligono([[143, 22], [146, 11], [149.5, 22]], "#efe4cf", "#a8957a", 1.1),
+    // Las escamas de la base
+    escama(137, 66, 68, 13, 4.5),
+    escama(135, 61, 44, 13, 4.5),
+    escama(132, 58, 20, 12, 4.2)
+  ];
+  return { id: "demoniaco", ancho, alto, cx, cy, formas: [...ala, ...espejo(ala, ancho)] };
+}
+
 // ---------- Jungla: una corona de hojas arriba y lianas que cuelgan por los lados ----------
 
 function jungla() {
@@ -126,7 +162,7 @@ function jungla() {
 //
 // Cuatro fotogramas, en una tira uno al lado del otro (el CSS los va pasando): lenguas alrededor de
 // la foto, casi igual de largas por todo el aro (algo más arriba) y torcidas hacia arriba por los lados, en tres capas
-// (rojo, naranja y amarillo) que crecen, menguan y se tuercen; y unas chispas que suben.
+// (rojo, naranja y amarillo, cada una con su borde más oscuro) que crecen, menguan y se tuercen; y unas chispas que suben.
 
 function llamarada() {
   const [ancho, alto, cx, cy] = [170, 170, 85, 88];
@@ -159,9 +195,9 @@ function llamarada() {
       arco(c, 53, 0, 360, "#7a1a08", 11.6),
       ...capa(1, 1, "#e8401c", "#7a1a08", 1.5),
       arco(c, 53, 0, 360, "#e8401c", 10),
-      ...capa(0.66, 0.66, "#ff8c1a", "#ff8c1a", 0.4),
+      ...capa(0.66, 0.66, "#ff8c1a", "#c4560a", 1.2),
       arco(c, 51.5, 0, 360, "#ff8c1a", 5),
-      ...capa(0.38, 0.42, "#ffd23a", "#ffd23a", 0.4),
+      ...capa(0.38, 0.42, "#ffd23a", "#c99a10", 1),
       arco(c, 50.5, 0, 360, "#ffd23a", 2.6),
       ...chispas
     ];
@@ -171,8 +207,8 @@ function llamarada() {
 
 // ---------- Escarcha: una corona de cristales de hielo, copos y nieve que cae ----------
 //
-// El dibujo (quieto): el aro helado, racimos de cristales alrededor (de tres en tres, de dos tonos,
-// como tallados) y unos copos. Aparte, una tira de nieve (escarcha-nieve.svg, la mitad de alta) que el
+// El dibujo (quieto): el aro helado, racimos de cristales alrededor (de tres en tres, de un color liso
+// con su borde más oscuro) y unos copos. Aparte, una tira de nieve (escarcha-nieve.svg, la mitad de alta) que el
 // CSS repite hacia abajo y hace caer detrás de la foto; los copos que se salen por arriba o por abajo
 // están también al otro lado, para que la tira empalme.
 
@@ -182,9 +218,8 @@ function escarcha() {
   const cristal = (g, inclina, largo, w) => {
     const pon = (puntos) => enAro(c, 53, g, girar(puntos, inclina));
     return [
-      poligono(pon([[-w, 3], [-w, -largo * 0.72], [0, -largo], [0, 3]]), "#ffffff", "#ffffff", 0.3),
-      poligono(pon([[0, 3], [0, -largo], [w, -largo * 0.72], [w, 3]]), "#9edcf6", "#9edcf6", 0.3),
-      trazo(pon([[-w, 3], [-w, -largo * 0.72], [0, -largo], [w, -largo * 0.72], [w, 3]]), "#2e7aa8", 1.4)
+      // Un color liso con su borde del mismo color más oscuro (el estilo de todos los marcos)
+      poligono(pon([[-w, 3], [-w, -largo * 0.72], [0, -largo], [w, -largo * 0.72], [w, 3]]), "#c9efff", "#4f9cc8", 1.4)
     ];
   };
   const formas = [arco(c, 53, 0, 360, "#2e7aa8", 8.5), arco(c, 53, 0, 360, "#d8f6ff", 5.5), arco(c, 54.5, 200, 250, "#ffffff", 1.5)];
@@ -623,7 +658,7 @@ const MARCOS_TIPO = Object.entries(TIPOS).map(([tipo, datos]) => {
   return { id: `tipo-${tipo}`, tipo, color: datos.color, oscuro: datos.oscuro, ancho, alto, cx, cy, formas: datos.dibujo([cx, cy]) };
 });
 
-const MARCOS = [jungla(), celestial(), ...MARCOS_TIPO];
+const MARCOS = [jungla(), celestial(), demoniaco(), ...MARCOS_TIPO];
 const LLAMARADA = llamarada();
 const ESCARCHA = escarcha();
 
@@ -674,7 +709,7 @@ for (const marco of MARCOS) {
 writeFileSync(join(CARPETA, "llamarada.svg"), svg({ ancho: LLAMARADA.ancho * LLAMARADA.fotogramas.length, alto: LLAMARADA.alto, formas: LLAMARADA.fotogramas.flatMap((formas, k) => mover(formas, k * LLAMARADA.ancho)) }));
 writeFileSync(join(CARPETA, "escarcha.svg"), svg(ESCARCHA));
 writeFileSync(join(CARPETA, "escarcha-nieve.svg"), svg(ESCARCHA.nieve));
-for (const marco of [jungla(), celestial(), LLAMARADA, ESCARCHA]) {
+for (const marco of [jungla(), celestial(), demoniaco(), LLAMARADA, ESCARCHA]) {
   console.log(`marco-${marco.id}: width ${pct(marco.ancho)}; height ${pct(marco.alto)}; left ${pct(-(marco.cx - 50))}; top ${pct(-(marco.cy - 50))}`);
 }
 
@@ -784,7 +819,7 @@ function colorEn(forma, x, y) {
 // Lo que se ve en un punto, de abajo arriba como en la web: el aro del CSS (el borde de la foto y su
 // sombra, que se pintan DEBAJO del ::after: aquí, con los gruesos de la Tienda, 3px y 2px en una foto
 // de 48px), el dibujo de detrás, la foto y lo de delante
-const ARO_CSS = { jungla: ["#3f8f3a", "#24581f"], celestial: ["#fff3c4", "#d8b04a"], llamarada: ["#ffb347", "#c2321b"], escarcha: ["#bfefff", "#3a8ab8"] };
+const ARO_CSS = { jungla: ["#3f8f3a", "#24581f"], celestial: ["#fff3c4", "#d8b04a"], demoniaco: ["#ff6a3d", "#5a0a12"], llamarada: ["#ffb347", "#c2321b"], escarcha: ["#bfefff", "#3a8ab8"] };
 const [BORDE_CSS, SOMBRA_CSS] = [6, 4];
 function colorDe(marco, x, y, fondo) {
   let color = fondo;

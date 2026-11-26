@@ -741,6 +741,7 @@ function tiposLimpios(tipos) {
 // el botón de guardar pasa a «Ir a la Tienda», que lo mete en el carrito). Se recuerda en este navegador.
 const CLAVE_VER_TODOS = "poketeams-personalizar-todo-v1";
 let verTodos = false;
+let moduloRuleta = null; // js/ruleta/index.js, para «Tu ruleta»
 const TIPOS_PUESTOS = ["fondo", "marco", "titulo", "diseno", "efecto"];
 
 // Si llevas puesto (en el borrador) algo que no tienes
@@ -775,8 +776,18 @@ function empezarAEditar(cual = "foto") {
       color: colorElegido(perfil) || COLOR_PERFIL_DEFECTO
     }
   };
-  // Las muestras de los efectos de la ruleta llevan sus estilos en la hoja de la Tienda
+  // Las muestras de los efectos de la ruleta llevan sus estilos en la hoja de la Tienda; «Tu ruleta» es la
+  // ruleta de verdad (js/ruleta/index.js, ruletaDeMuestra), con su hoja
   cargarHoja("tienda").catch(() => {});
+  cargarHoja("ruleta").catch(() => {});
+  if (!moduloRuleta) {
+    import("./ruleta/index.js")
+      .then((modulo) => {
+        moduloRuleta = modulo;
+        if (editando) refrescarVistaPrevia();
+      })
+      .catch((error) => console.error(error));
+  }
   editando = true;
   apartado = cual;
   errorEditar = "";
@@ -1083,7 +1094,6 @@ function plantillaComoTeVen(perfil) {
   const nombre = escaparHTML(perfil.nombre || t("Jugador"));
   const aspecto = borrador && borrador.aspecto;
   const diseno = aspecto && !String(aspecto.diseno).startsWith("sin-") ? aspecto.diseno : "";
-  const efecto = aspecto && !String(aspecto.efecto).startsWith("sin-") ? aspecto.efecto : "";
   return `
     <span class="editar-asi">${t("En la lista de amigos")}</span>
     <div class="amigo-fila editar-fila ${fondo.clase}" style="--color-vista: ${color}; ${fondo.estilo}">
@@ -1099,7 +1109,7 @@ function plantillaComoTeVen(perfil) {
       <span class="editar-mensaje-texto"><span><b>${nombre}</b>${plantillaTituloDe(perfil, "pequeno")}</span><p>${t("¿Echamos un Nuzlocke?")}</p></span>
     </div>
     <span class="editar-asi">${t("Tu ruleta")}</span>
-    <div class="editar-ruleta tienda-muestra-efecto">${miniaturaRuleta(diseno, efecto)}</div>`;
+    <div class="editar-ruleta">${moduloRuleta ? moduloRuleta.ruletaDeMuestra(diseno) : miniaturaRuleta(diseno, "")}</div>`;
 }
 
 // La ventana entera, del color de la persona (en el modo editar, del que estás eligiendo)
@@ -1544,11 +1554,10 @@ function alPulsarEditando(boton) {
   } else if (boton.dataset.aspecto) {
     borrador.aspecto[boton.dataset.aspecto] = boton.dataset.id;
     pintar();
-    // Un efecto de la ruleta, al elegirlo, se ve encima de su muestra
+    // Un efecto de la ruleta, al elegirlo, se ve en «Tu ruleta» (la de verdad)
     if (boton.dataset.aspecto === "efecto" && !boton.dataset.id.startsWith("sin-")) {
-      const elegido = [...cuerpo.querySelectorAll("[data-aspecto='efecto']")].find((cada) => cada.dataset.id === boton.dataset.id);
-      const muestra = elegido && elegido.querySelector(".tienda-muestra");
-      if (muestra) probarEfecto(boton.dataset.id, muestra, muestra);
+      const caja = cuerpo.querySelector(".editar-ruleta");
+      if (caja) probarEfecto(boton.dataset.id, caja, caja.querySelector(".ruleta-marco"));
     }
     return true;
   } else if (boton.dataset.colorPerfil) {

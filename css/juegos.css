@@ -3137,17 +3137,17 @@ button.coleccion-casilla:hover {
    la imagen), y se ve por fuera. Son SVG de herramientas/generar-marcos.mjs, que también dice qué
    tamaño y sitio les toca. En las fotos que son un <img> suelto (chat, barra lateral) no hay
    ::after: ahí queda el aro del box-shadow. */
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-llamarada, .marco-escarcha) {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha) {
   position: relative;
   overflow: visible !important;
   isolation: isolate;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-llamarada, .marco-escarcha) > * {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha) > * {
   border-radius: 50%;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-llamarada, .marco-escarcha)::after {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha)::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -3175,19 +3175,48 @@ button.coleccion-casilla:hover {
   to { transform: rotate(2.5deg); }
 }
 
-/* Celestial: dos alas blancas a los lados que aletean, y un aro dorado con un brillo suave */
-.con-marco.marco-celestial {
-  border-color: #fff3c4 !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #d8b04a, 0 0 calc(var(--g) * 14) rgba(255, 240, 190, 0.7);
+/* Celestial: dos alas blancas a los lados que aletean, y un halo dorado con un brillo suave.
+   Demoníaco: lo mismo, con alas de murciélago y un halo de brasas.
+   Las alas van DETRÁS del halo: el halo (fino) no es el borde de la foto sino un ::before encima (con el
+   centro vacío); el borde se queda transparente. En las fotos que son un <img> suelto, el aro de siempre. */
+.con-marco.marco-celestial { --halo: #fff3c4; --halo-fuera: #d8b04a; --halo-brillo: rgba(255, 240, 190, 0.7); }
+.con-marco.marco-demoniaco { --halo: #ff6a3d; --halo-fuera: #5a0a12; --halo-brillo: rgba(255, 60, 30, 0.55); }
+
+.con-marco:is(.marco-celestial, .marco-demoniaco) {
+  border-color: var(--halo) !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) var(--halo-fuera), 0 0 calc(var(--g) * 14) var(--halo-brillo);
 }
 
-.con-marco.marco-celestial::after {
+.con-marco:is(.marco-celestial, .marco-demoniaco):not(img) {
+  border-color: transparent !important;
+  box-shadow: none;
+}
+
+.con-marco:is(.marco-celestial, .marco-demoniaco):not(img)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background: none;
+  box-shadow:
+    0 0 0 calc(var(--g) * 1.5) var(--halo),
+    0 0 0 calc(var(--g) * 2.8) var(--halo-fuera),
+    0 0 calc(var(--g) * 12) var(--halo-brillo);
+  pointer-events: none;
+}
+
+.con-marco:is(.marco-celestial, .marco-demoniaco)::after {
   left: -35%;
   top: -16%;
   width: 170%;
   height: 120%;
   background: url("../img/marcos/celestial.svg") center / 100% 100% no-repeat;
   animation: celestial-alas 2.4s ease-in-out infinite;
+}
+
+.con-marco.marco-demoniaco::after {
+  background-image: url("../img/marcos/demoniaco.svg");
 }
 
 /* Al bajar las alas se cierran un poco hacia la foto; al subir, se abren */
@@ -3250,8 +3279,8 @@ button.coleccion-casilla:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-llamarada, .marco-escarcha),
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-llamarada, .marco-escarcha)::after {
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha),
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha)::after {
     animation: none;
   }
 }

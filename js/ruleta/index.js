@@ -155,8 +155,11 @@ function punto(grados, radio) {
   return `${(radio * Math.sin(rad)).toFixed(2)} ${(-radio * Math.cos(rad)).toFixed(2)}`;
 }
 
-// El diseño que llevas puesto (comprado en la Tienda), o null: la ruleta de siempre
+// El diseño que llevas puesto (comprado en la Tienda), o null: la ruleta de siempre. Para la muestra de
+// «Personalización» se fuerza otro (disenoForzado; undefined = el tuyo)
+let disenoForzado;
 function miDiseno() {
+  if (disenoForzado !== undefined) return disenoForzado;
   const id = disenoPuesto();
   return id && loTiene(miPerfil(), id) ? datosDeDiseno(id) : null;
 }
@@ -182,7 +185,7 @@ function ponerDiseno() {
     aroTodo.innerHTML = aroSVG(diseno);
     luces.innerHTML = lucesSVG(diseno, { cuantas: LUCES });
     const centro = centroDe(diseno);
-    botonGirar.innerHTML = centro ? `<svg viewBox="0 0 100 100" aria-hidden="true">${centro.dibujo}</svg>` : LOGO_CENTRO;
+    botonGirar.innerHTML = centro ? centro.svg() : LOGO_CENTRO;
     for (const [variable, valor] of [["--ruleta-centro-fondo", centro && centro.fondo], ["--ruleta-centro-borde", centro && centro.borde]]) {
       if (valor) marco.style.setProperty(variable, valor);
       else marco.style.removeProperty(variable);
@@ -296,17 +299,21 @@ function iconoEnRueda(icono, tramo, i) {
 }
 
 function pintarRueda() {
-  const opciones = actual().opciones;
-  const total = opciones.length;
-
-  if (!total) {
+  if (!actual().opciones.length) {
     rotacion = 0; // que el texto salga derecho
     rueda.style.transition = "none";
     rueda.style.transform = "";
-    rueda.innerHTML = `
+  }
+  rueda.innerHTML = htmlRueda();
+}
+
+// Lo de dentro de la rueda (casillas, textos, iconos, clavijas), en SVG
+function htmlRueda() {
+  const opciones = actual().opciones;
+  if (!opciones.length) {
+    return `
       <circle r="${RADIO}" class="ruleta-vacia"/>
       <text class="ruleta-vacia-texto" y="-46" text-anchor="middle">${t("Añade opciones")}</text>`;
-    return;
   }
 
   const partes = tramos(opciones);
@@ -365,7 +372,46 @@ function pintarRueda() {
     });
   // La ganadora, encima de todo (si no, las de al lado la tapan al salirse)
   const ultima = conGanador && partes.length > 1 ? piezas.splice(trozoGanador, 1)[0] : "";
-  rueda.innerHTML = piezas.join("") + `<circle r="${RADIO}" class="ruleta-borde"/>` + clavijas(partes) + ultima;
+  return piezas.join("") + `<circle r="${RADIO}" class="ruleta-borde"/>` + clavijas(partes) + ultima;
+}
+
+// La ruleta tal cual (la que tienes abierta, con tus opciones) con un diseño: para «Personalización»
+// (js/perfil.js). Quieta y sin lo que haya salido. Los degradados, con otro nombre (los de la de verdad
+// están en una sección escondida).
+export function ruletaDeMuestra(idDiseno) {
+  if (!estado) estado = guardado();
+  const antes = [disenoForzado, ganadora, trozoGanador, destelloPendiente, rotacion];
+  disenoForzado = datosDeDiseno(idDiseno) || null;
+  ganadora = null;
+  trozoGanador = null;
+  destelloPendiente = false;
+  rotacion = 0;
+  try {
+    const diseno = disenoForzado;
+    const centro = centroDe(diseno);
+    const conOtroNombre = (html) => html.replace(/url\(#ruleta-/g, "url(#muestra-");
+    const defs = vista.querySelector(".ruleta-rueda defs").innerHTML.replace(/id="ruleta-/g, 'id="muestra-');
+    const dentro = htmlRueda().replace(/class="ruleta-volumen"/g, 'class="ruleta-volumen" style="fill: url(#muestra-volumen)"');
+    const aro = aroSVG(diseno).replace('class="ruleta-aro"', 'class="ruleta-aro" style="fill: url(#muestra-aro-luz)"');
+    const variables = diseno
+      ? [["--ruleta-aro", diseno.aro], ["--ruleta-filo", diseno.filo], ["--ruleta-luz", diseno.luces], ["--ruleta-puntero", diseno.puntero],
+        ["--ruleta-centro-fondo", centro && centro.fondo], ["--ruleta-centro-borde", centro && centro.borde]]
+        .filter(([, valor]) => valor).map(([variable, valor]) => `${variable}: ${valor}`).join("; ")
+      : "";
+    return `
+      <div class="ruleta-marco ruleta-muestra ${diseno ? "con-diseno" : ""}" style="${variables}">
+        <span class="ruleta-puntero">${puntero.innerHTML}</span>
+        <svg class="ruleta-rueda" viewBox="-100 -100 200 200" aria-hidden="true">
+          <defs>${defs}</defs>
+          <g>${conOtroNombre(aro)}</g>
+          <g class="ruleta-luces">${lucesSVG(diseno, { cuantas: LUCES })}</g>
+          <g class="ruleta-giro">${dentro}</g>
+        </svg>
+        <span class="ruleta-girar">${centro ? centro.svg() : LOGO_CENTRO}</span>
+      </div>`;
+  } finally {
+    [disenoForzado, ganadora, trozoGanador, destelloPendiente, rotacion] = antes;
+  }
 }
 
 // Al caer: un fogonazo sobre la casilla y unas chispas de su color que saltan desde el borde
@@ -744,6 +790,7 @@ function pintarOpciones() {
           <label class="ruleta-color" title="${t("Cambiar el color")}" style="background:${colorDe(opciones, i)}">
             <input type="color" class="ruleta-elegir-color" value="${colorDe(opciones, i)}">
           </label>
+          ${opcion.color ? `<button class="ruleta-color-quitar" title="${t("Quitar el color elegido")}" aria-label="${t("Quitar el color elegido")}">${icono("aspa")}</button>` : ""}
           ${iconoDeOpcion(opcion)}
           <input type="text" class="ruleta-texto" maxlength="40" autocomplete="off" value="${escaparHTML(opcion.texto)}">
           <span class="ruleta-casillas" title="${t("Cuántas casillas ocupa en la rueda: más casillas, más probabilidad")}">
@@ -984,6 +1031,15 @@ export function iniciar() {
   });
 
   listaOpciones.addEventListener("click", (e) => {
+    // Quitar el color elegido a mano: vuelve al de la paleta (la del diseño, si llevas uno)
+    const sinColor = e.target.closest(".ruleta-color-quitar");
+    if (sinColor) {
+      delete actual().opciones[Number(sinColor.closest(".ruleta-opcion").dataset.indice)].color;
+      guardar();
+      pintarOpciones();
+      pintarRueda();
+      return;
+    }
     const boton = e.target.closest(".ruleta-quitar");
     if (boton) {
       quitarOpcion(Number(boton.closest(".ruleta-opcion").dataset.indice));

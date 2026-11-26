@@ -1050,11 +1050,6 @@
   background: var(--ruleta-centro-fondo, radial-gradient(circle at 38% 30%, #4a3d38, #2b2321 60%, #1a1514));
 }
 
-.ruleta-marco.con-diseno .ruleta-girar svg {
-  width: 74%;
-  height: 74%;
-}
-
 .ruleta-marco.con-diseno .ruleta-puntero path {
   fill: var(--ruleta-puntero, rgb(var(--color-vista)));
 }
@@ -1064,4 +1059,71 @@
   .ruleta-marco.con-diseno.acabada .ruleta-luz {
     animation: none;
   }
+}
+
+/* Quitar el color elegido a mano: una aspa pequeñita en la esquina del circulito (al pasar por la fila) */
+.ruleta-color-quitar {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin: -0.9rem 0 0 -0.95rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--t-control-2);
+  color: var(--t-texto);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.ruleta-opcion:hover .ruleta-color-quitar,
+.ruleta-color-quitar:focus-visible {
+  opacity: 1;
+}
+
+.ruleta-color-quitar:hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+.ruleta-color-quitar .icono {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+/* La muestra de «Personalización» (ruletaDeMuestra): quieta, no se pulsa */
+.ruleta-muestra {
+  pointer-events: none;
+}
+
+.ruleta-muestra .ruleta-girar {
+  transition: none;
+}
+
+/* Fuego y Hielo: el aro se mueve (js/comun/formas-ruleta.js): tres fotogramas que se turnan */
+.ruleta-fotograma {
+  animation: ruleta-fotograma 0.45s steps(1) infinite;
+}
+
+.ruleta-fotograma.f1 { animation-delay: -0.15s; }
+.ruleta-fotograma.f2 { animation-delay: -0.3s; }
+
+.ruleta-escarcha .ruleta-fotograma { animation-duration: 1.8s; }
+.ruleta-escarcha .ruleta-fotograma.f1 { animation-delay: -0.6s; }
+.ruleta-escarcha .ruleta-fotograma.f2 { animation-delay: -1.2s; }
+
+@keyframes ruleta-fotograma {
+  0% { opacity: 1; }
+  33.33% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-fotograma { animation: none; }
+  .ruleta-fotograma:not(.f0) { display: none; }
 }

@@ -465,6 +465,7 @@ export default {
   "El tipo que más ha muerto: {tipo} ({n})": "The type that died the most: {tipo} ({n})",
   "Entendido": "Got it",
   "Visto": "Seen",
+  "Quitar el color elegido": "Remove the chosen colour",
   // Lockes rediseñados (2026-11-13): tarjetas, invitaciones y el panel de actividad y chat
   "de {n}": "of {n}",
   "Próxima: {medalla}": "Next: {medalla}",

@@ -1689,11 +1689,25 @@
   line-height: 1.3;
 }
 
+/* Tu ruleta: la de verdad (js/ruleta/index.js, ruletaDeMuestra), en pequeño y en medio */
 .editar-ruleta {
+  position: relative;
   flex: 1;
-  min-height: 6rem;
+  display: grid;
+  place-items: center;
+  min-height: 8rem;
+  padding: 0.9rem 0.5rem 0.5rem;
   border-radius: 0.8rem;
+  background: var(--t-panel);
   overflow: hidden;
+}
+
+.editar-ruleta .ruleta-marco {
+  width: min(100%, 12.5rem);
+}
+
+.editar-ruleta .ruleta-puntero {
+  min-width: 0;
 }
 
 .editar-ruleta .efecto-miniatura {

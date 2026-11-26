@@ -6,7 +6,7 @@
 // Cuál llevas puesto se guarda con las ruletas (poketeams-ruletas-v1, «efecto»): así va a tu cuenta.
 
 import { leer, escribir } from "./almacen.js";
-import { aroSVG, lucesSVG, centroDe } from "./formas-ruleta.js";
+import { aroSVG, lucesSVG, centroMini } from "./formas-ruleta.js";
 
 export const CLAVE_RULETAS = "poketeams-ruletas-v1";
 
@@ -315,25 +315,25 @@ export function probarEfecto(id, zona, marco = null) {
 export const DISENOS_RULETA = [
   { id: "ruleta-pokeball", es: "Poké Ball", en: "Poké Ball", precio: 300,
     colores: ["#e3350d", "#f4f4f4"], aro: "#1c1a19", filo: "#f4f4f4", luces: "#ffffff" , puntero: "#e3350d",
-    forma: { aro: "doble", luz: "bola", centro: "pokeball" } },
+    forma: { aro: "doble", luz: "bola" } },
   { id: "ruleta-pastel", es: "Pastel", en: "Pastel", precio: 300,
     colores: ["#ffb3ba", "#ffdfba", "#ffffba", "#baffc9", "#bae1ff", "#d7baff"], aro: "#f1e4d6", filo: "#c9a27e", luces: "#fff6e0" , puntero: "#ffb3ba",
-    forma: { aro: "feston", luz: "corazon", centro: "flor" } },
+    forma: { aro: "feston", luz: "corazon" } },
   { id: "ruleta-madera", es: "Madera", en: "Wood", precio: 350,
     colores: ["#8b5a2b", "#c68642", "#a0522d", "#deb887", "#6f4518", "#d2a679"], aro: "#4a2c17", filo: "#e0b060", luces: "#ffd98a" , puntero: "#c68642",
-    forma: { aro: "pomos", luz: "clavo", centro: "timon" } },
-  { id: "ruleta-hielo", es: "Hielo", en: "Ice", precio: 400,
+    forma: { aro: "pomos", luz: "clavo" } },
+  { id: "ruleta-hielo", es: "Hielo", en: "Ice", precio: 600,
     colores: ["#dff6ff", "#a9e4ff", "#6cc6f0", "#c4efff", "#8fd3f4", "#4fb3e0"], aro: "#2f6f8f", filo: "#e8fbff", luces: "#c8f4ff" , puntero: "#6cc6f0",
-    forma: { aro: "cristal", luz: "copo", centro: "copo" } },
-  { id: "ruleta-fuego", es: "Fuego", en: "Fire", precio: 400,
+    forma: { aro: "cristal", luz: "copo" } },
+  { id: "ruleta-fuego", es: "Fuego", en: "Fire", precio: 650,
     colores: ["#ff3b1f", "#ff7a00", "#ffb300", "#d41f1f", "#ff5a00", "#ffd000"], aro: "#3a0d05", filo: "#ffb300", luces: "#ffe08a" , puntero: "#ff7a00",
-    forma: { aro: "llamas", luz: "llama", centro: "sol" } },
+    forma: { aro: "llamas", luz: "llama" } },
   { id: "ruleta-noche", es: "Noche estrellada", en: "Starry night", precio: 450,
     colores: ["#1b1f4b", "#2e2a6b", "#4b3d8f", "#1f3b73", "#5d4aa8", "#14305c"], aro: "#0c0f26", filo: "#c9c9ff", luces: "#fff6a8" , puntero: "#5d4aa8",
-    forma: { aro: "estrellado", luz: "estrella", centro: "luna" } },
+    forma: { aro: "estrellado", luz: "estrella" } },
   { id: "ruleta-neon", es: "Neón", en: "Neon", precio: 500,
     colores: ["#ff2bd6", "#00f0ff", "#7dff3a", "#ffe600", "#ff6a00", "#8a5cff"], aro: "#120a24", filo: "#00f0ff", luces: "#ff2bd6" , puntero: "#00f0ff",
-    forma: { aro: "neon", luz: "rombo", centro: "neon" } }
+    forma: { aro: "neon", luz: "rombo" } }
 ];
 
 const CLASICA = { colores: ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#e84393", "#d35400"], aro: "#3a2418", filo: "#c9963f", luces: "" };
@@ -393,13 +393,11 @@ function ruedaSVG(diseno, lucesArcoiris) {
     return `<path d="M0 0L${pt(a0, CASILLAS_REAL)}A${CASILLAS_REAL} ${CASILLAS_REAL} 0 0 1 ${pt(a1, CASILLAS_REAL)}Z" fill="${d.colores[i % d.colores.length]}" stroke="rgba(255,255,255,0.45)" stroke-width="0.8"/>`;
   }).join("");
   const luz = (i) => (lucesArcoiris ? ARCOIRIS[i % ARCOIRIS.length] : d.luces || (i % 2 ? "#ffd98a" : "#fff3c4"));
-  const aro = diseno ? aroSVG(diseno) : `<circle r="99" fill="${CLASICA.aro}" stroke="${CLASICA.filo}" stroke-width="2.4"/>`;
-  const centro = centroDe(diseno);
-  const medio = centro
-    ? `<circle r="28" fill="${centro.relleno}" stroke="${centro.borde}" stroke-width="3.5"/>
-       <g transform="translate(-17.4 -17.4) scale(0.348)">${centro.dibujo}</g>`
-    : `<circle r="28" fill="#2b2321" stroke="#1a1514" stroke-width="3.5"/>
-       <path d="M-9 -3H-3V-9H3V-3H9V3H3V9H-3V3H-9Z" fill="#f4f4f4" transform="rotate(45)"/>`;
+  const aro = diseno ? aroSVG(diseno, { quieto: true }) : `<circle r="99" fill="${CLASICA.aro}" stroke="${CLASICA.filo}" stroke-width="2.4"/>`;
+  // El centro: el logo de la web, con los colores del diseño (como el botón de girar de verdad)
+  const centro = centroMini(diseno);
+  const medio = `<circle r="28" fill="${centro.relleno}" stroke="${centro.borde}" stroke-width="3.5"/>
+       ${centro.svg('x="-17.4" y="-17.5" width="34.8" height="35"')}`;
   return `
     <g transform="translate(${CX} ${CY}) scale(${ESCALA})">
       ${aro}

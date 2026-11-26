@@ -156,7 +156,8 @@ function articulosDelEstante(perfil) {
     : estante === "ruleta"
       ? [...TIPOS.diseno.lista(perfil), ...TIPOS.efecto.lista(perfil)]
       : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil);
-  const deRuleta = (articulo) => (estante === "ruleta" && tipoDe(articulo.id) === "efecto" ? 10 : 0);
+  // En «Ruleta», las dos de quitar («Ruleta clásica» y «Sin efecto») van las primeras
+  const deRuleta = (articulo) => (estante === "ruleta" && !articulo.sin ? 3 + (tipoDe(articulo.id) === "efecto" ? 10 : 0) : 0);
   const grupo = (articulo) => deRuleta(articulo) + (articulo.sin ? 0 : articulo.precio ? 1 : 2);
   const precio = (articulo) => precioDeHoy(articulo);
   const tuyo = (articulo) => (esTuyo(perfil, articulo) ? 1 : 0);

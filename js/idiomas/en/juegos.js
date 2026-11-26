@@ -304,6 +304,7 @@ export default {
   "Da el marco «{nombre}» para tu foto": "Gives the “{nombre}” picture frame",
   "Marco": "Frame",
   "Celestial": "Celestial",
+  "Demoníaco": "Demonic",
   "Escarcha": "Frost",
   "De región": "Regional",
   "Completa la colección": "Complete the collection",

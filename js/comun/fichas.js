@@ -271,6 +271,7 @@ export const MARCOS = [
   { id: "marco-chispazo", nombre: t("Chispazo"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-jungla", nombre: t("Jungla"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-celestial", nombre: t("Celestial"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-demoniaco", nombre: t("Demoníaco"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-escarcha", nombre: t("Escarcha"), precio: PRECIO_MARCO_ANIMADO },
   // Los de metal no se compran: vienen con los mismos logros que los fondos de metal
   // (25 logros, 50 y todos: ver LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
