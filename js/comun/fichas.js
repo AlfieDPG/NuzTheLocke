@@ -256,7 +256,7 @@ const MARCO_DE_TIPO = {
 const MARCO_DIBUJO = {
   normal: "Estrellas", fire: "Hoguera", water: "Gran burbuja", electric: "Voltio", grass: "Flores",
   ice: "Carámbanos", fighting: "Cinta de combate", poison: "Gotas de veneno", ground: "Tierra firme",
-  flying: "Entre nubes", psychic: "Ondas psíquicas", bug: "Telaraña", rock: "Pedregal", ghost: "Sábana",
+  flying: "Entre nubes", psychic: "Ondas psíquicas", bug: "Oruga", rock: "Pedregal", ghost: "Sábana",
   dragon: "Cuernos de dragón", dark: "Luna negra", steel: "Engranaje", fairy: "Alas de mariposa"
 };
 

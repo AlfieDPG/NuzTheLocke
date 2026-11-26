@@ -3085,14 +3085,16 @@ button.coleccion-casilla:hover {
   80%, 100% { -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M8 0 L20 16 L12 26 L28 40 L18 52 L34 66 L24 80 L38 100' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><path d='M70 4 L80 20 L72 30 L88 48 L78 58 L94 74' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></svg>"); mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M8 0 L20 16 L12 26 L28 40 L18 52 L34 66 L24 80 L38 100' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/><path d='M70 4 L80 20 L72 30 L88 48 L78 58 L94 74' fill='none' stroke='black' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/></svg>"); opacity: 0; }
 }
 
-/* Latido: una onda con forma de corazón que sale de detrás de la foto y se desvanece, con un
-   «pum-pum». Para que se vea por fuera, la foto deja de recortar lo de dentro (se redondea la
-   imagen misma) y la onda va detrás (z-index -1 dentro de su propio apilamiento). */
+/* Latido: un corazón grande (solo el contorno) que rodea la foto y late hacia fuera con un «pum-pum»,
+   y un corazoncito delante, abajo a la derecha, que late a la vez. Así se ve la forma de corazón (antes,
+   un corazón relleno detrás de la foto, casi no se notaba). El corazoncito, en el estilo de los marcos:
+   rosa con su borde rosa más oscuro. En las fotos que son un <img> suelto, solo el aro. */
 .con-marco.marco-latido {
   overflow: visible !important;
   isolation: isolate;
   animation: none;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #a8326f, 0 0 calc(var(--g) * 8) rgba(255, 126, 182, 0.5);
+  border-color: #ff4f93 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #b0245e;
 }
 
 .con-marco.marco-latido > * {
@@ -3103,31 +3105,53 @@ button.coleccion-casilla:hover {
   content: "";
   position: absolute;
   left: 50%;
-  top: 54%;
+  top: 50%;
   z-index: -1;
-  width: 100%;
+  width: 170%;
   aspect-ratio: 1;
-  background: radial-gradient(circle, #ff3d8b 40%, #ff8fc0);
-  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z'/></svg>"); mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z'/></svg>");
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  background: #ff4f93;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'/></svg>") center / contain no-repeat;
   pointer-events: none;
-  animation: latido-onda 2.4s ease-out infinite;
+  animation: latido-onda 1.6s ease-out infinite;
 }
 
-/* Una onda que crece despacio y se apaga; al volver a empezar ya es invisible, así no da tirones */
+.con-marco.marco-latido:not(img)::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  right: -10%;
+  bottom: -8%;
+  z-index: 1;
+  width: 40%;
+  aspect-ratio: 1;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='%23ff4f93' stroke='%23b0245e' stroke-width='1.6' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  pointer-events: none;
+  animation: latido-pum 1.6s ease-in-out infinite;
+}
+
+/* Dos ondas por latido («pum-pum»): crecen desde el contorno y se apagan */
 @keyframes latido-onda {
-  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
-  100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+  0% { transform: translate(-50%, -48%) scale(0.92); opacity: 0; }
+  6% { transform: translate(-50%, -48%) scale(0.95); opacity: 1; }
+  32% { transform: translate(-50%, -48%) scale(1.18); opacity: 0; }
+  36% { transform: translate(-50%, -48%) scale(0.92); opacity: 0; }
+  42% { transform: translate(-50%, -48%) scale(0.95); opacity: 0.85; }
+  72%, 100% { transform: translate(-50%, -48%) scale(1.18); opacity: 0; }
+}
+
+@keyframes latido-pum {
+  0%, 100% { transform: scale(1); }
+  6% { transform: scale(1.22); }
+  18% { transform: scale(1); }
+  42% { transform: scale(1.15); }
+  54% { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .con-marco.marco-chispazo::after,
-  .con-marco.marco-latido::after {
+  .con-marco.marco-latido::after,
+  .con-marco.marco-latido::before {
     animation: none;
   }
 }
@@ -3168,6 +3192,22 @@ button.coleccion-casilla:hover {
   background: url("../img/marcos/jungla.svg") center / 100% 100% no-repeat;
   transform-origin: 50% 12%;
   animation: jungla-lianas 3.2s ease-in-out infinite alternate;
+}
+
+/* La corona de hojas, por delante de la foto (jungla-delante.svg), en el mismo sitio y con el mismo vaivén */
+.con-marco.marco-jungla:not(img)::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  left: -25%;
+  top: -15%;
+  width: 150%;
+  height: 150%;
+  background: url("../img/marcos/jungla-delante.svg") center / 100% 100% no-repeat;
+  transform-origin: 50% 12%;
+  animation: jungla-lianas 3.2s ease-in-out infinite alternate;
+  pointer-events: none;
 }
 
 @keyframes jungla-lianas {
@@ -3280,7 +3320,8 @@ button.coleccion-casilla:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha),
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha)::after {
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha)::after,
+  .con-marco.marco-jungla::before {
     animation: none;
   }
 }

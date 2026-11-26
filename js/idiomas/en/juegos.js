@@ -294,7 +294,7 @@ export default {
   "Tierra firme": "Solid ground",
   "Entre nubes": "Among clouds",
   "Ondas psíquicas": "Psychic waves",
-  "Telaraña": "Cobweb",
+  "Oruga": "Caterpillar",
   "Pedregal": "Rocky ring",
   "Sábana": "Bedsheet",
   "Cuernos de dragón": "Dragon horns",
