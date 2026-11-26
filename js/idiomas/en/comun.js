@@ -22,6 +22,13 @@ export default {
   "Tu cuenta": "Your account",
   "Tu perfil": "Your profile",
   "Notificaciones": "Notifications",
+  "Nuevas": "New",
+  "Antiguas": "Older",
+  "No hay notificaciones antiguas.": "No older notifications.",
+  "{n} notificación": "{n} notification",
+  "{n} notificaciones": "{n} notifications",
+  "Hace {n} min": "{n} min ago",
+  "Hace {n} h": "{n} h ago",
   // Móvil: la barra de abajo y la hoja de «Más»
   "menu|Más": "More",
   // Preguntas frecuentes (js/ayuda.js; las preguntas van allí en los dos idiomas)

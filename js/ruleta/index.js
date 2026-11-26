@@ -28,6 +28,10 @@ import { imagenConRespaldo, urlsIconoObjeto } from "../comun/imagenes.js";
 import { quitarAcentos } from "../comun/utilidades.js";
 import { nombre as nombreEn } from "../comun/idioma.js";
 import { girarCruz } from "../comun/logo.js";
+import { efectoPuesto, lanzarEfecto, disenoPuesto, datosDeDiseno } from "../comun/efectos-ruleta.js";
+import { aroSVG, lucesSVG, centroDe } from "../comun/formas-ruleta.js";
+import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
+import { loTiene } from "../comun/fichas.js";
 
 const CLAVE = "poketeams-ruletas-v1";
 const MAX_RULETAS = 20;
@@ -72,11 +76,12 @@ const botonGirar = vista.querySelector(".ruleta-girar");
 const puntero = vista.querySelector(".ruleta-puntero");
 const marco = vista.querySelector(".ruleta-marco");
 
-// Las bombillas del aro, alternas (unas se encienden cuando se apagan las otras)
-vista.querySelector(".ruleta-luces").innerHTML = Array.from({ length: LUCES }, (_, i) => {
-  const [x, y] = punto((i + 0.5) * (360 / LUCES), 92.7).split(" ");
-  return `<circle class="ruleta-luz ${i % 2 ? "impar" : ""}" cx="${x}" cy="${y}" r="2.6"/>`;
-}).join("");
+// Las bombillas del aro, alternas (unas se encienden cuando se apagan las otras); su forma, la del diseño
+const luces = vista.querySelector(".ruleta-luces");
+const aroTodo = vista.querySelector(".ruleta-aro-todo");
+luces.innerHTML = lucesSVG(null, { cuantas: LUCES });
+// El logo del centro, para volver a él al quitar un diseño
+const LOGO_CENTRO = vista.querySelector(".ruleta-girar").innerHTML;
 const resultado = vista.querySelector(".ruleta-resultado");
 const campoNombre = vista.querySelector(".ruleta-nombre");
 const listaOpciones = vista.querySelector(".ruleta-opciones");
@@ -120,7 +125,14 @@ function guardado() {
 let estado = null;
 
 function guardar() {
-  escribir(CLAVE, estado);
+  // El efecto lo pone la Tienda: se conserva el que haya
+  escribir(CLAVE, { ...estado, efecto: efectoPuesto(), diseno: disenoPuesto() });
+}
+
+// El efecto que llevas puesto, si lo tienes comprado (js/comun/efectos-ruleta.js)
+function miEfecto() {
+  const id = efectoPuesto();
+  return id && loTiene(miPerfil(), id) ? id : "";
 }
 
 function actual() {
@@ -143,12 +155,43 @@ function punto(grados, radio) {
   return `${(radio * Math.sin(rad)).toFixed(2)} ${(-radio * Math.cos(rad)).toFixed(2)}`;
 }
 
+// El diseño que llevas puesto (comprado en la Tienda), o null: la ruleta de siempre
+function miDiseno() {
+  const id = disenoPuesto();
+  return id && loTiene(miPerfil(), id) ? datosDeDiseno(id) : null;
+}
+
 function colorDe(opciones, i) {
   if (opciones[i].color) return opciones[i].color;
+  const paleta = (miDiseno() || {}).colores || COLORES;
   // Que la última no quede del mismo color que la primera, que están juntas
   const total = opciones.length;
-  const indice = i === total - 1 && total % COLORES.length === 1 ? 1 : i % COLORES.length;
-  return COLORES[indice];
+  const indice = i === total - 1 && total % paleta.length === 1 ? 1 : i % paleta.length;
+  return paleta[indice];
+}
+
+// El aro, su filo y las bombillas del diseño (css/ruleta.css, .ruleta-marco.con-diseno)
+let disenoPintado = "";
+function ponerDiseno() {
+  const diseno = miDiseno();
+  marco.classList.toggle("con-diseno", Boolean(diseno));
+  // Las formas (aro, bombillas y centro: js/comun/formas-ruleta.js), solo si ha cambiado
+  const id = (diseno && diseno.id) || "";
+  if (id !== disenoPintado) {
+    disenoPintado = id;
+    aroTodo.innerHTML = aroSVG(diseno);
+    luces.innerHTML = lucesSVG(diseno, { cuantas: LUCES });
+    const centro = centroDe(diseno);
+    botonGirar.innerHTML = centro ? `<svg viewBox="0 0 100 100" aria-hidden="true">${centro.dibujo}</svg>` : LOGO_CENTRO;
+    for (const [variable, valor] of [["--ruleta-centro-fondo", centro && centro.fondo], ["--ruleta-centro-borde", centro && centro.borde]]) {
+      if (valor) marco.style.setProperty(variable, valor);
+      else marco.style.removeProperty(variable);
+    }
+  }
+  for (const [variable, valor] of [["--ruleta-aro", diseno && diseno.aro], ["--ruleta-filo", diseno && diseno.filo], ["--ruleta-luz", diseno && diseno.luces], ["--ruleta-puntero", diseno && diseno.puntero]]) {
+    if (valor) marco.style.setProperty(variable, valor);
+    else marco.style.removeProperty(variable);
+  }
 }
 
 // Texto oscuro sobre los colores claros, blanco sobre los oscuros
@@ -520,6 +563,7 @@ function girar(fuerza = null) {
   rueda.style.transition = `transform ${tiempo}ms cubic-bezier(0.12, 0.8, 0.18, 1)`;
   rueda.style.transform = `rotate(${rotacion}deg)`;
   enderezarDibujos();
+  lanzarEfecto(miEfecto(), "gira", { zona: vista.querySelector(".ruleta-zona"), marco, mientras: () => girando });
   contextoAudio(); // en la misma pulsación, para que el navegador deje sonar
   sonarGiro(partes.length);
   setTimeout(() => terminar(casilla, elegida), tiempo + 80);
@@ -598,8 +642,9 @@ function terminar(casilla, elegida) {
   ganadora = casilla;
   destelloPendiente = true;
   vista.classList.remove("girando");
-  // Las luces parpadean todas a la vez un momento
+  // Las luces parpadean todas a la vez un momento (y el efecto que lleves)
   marco.classList.add("acabada");
+  lanzarEfecto(miEfecto(), "cae", { zona: vista.querySelector(".ruleta-zona"), marco });
   setTimeout(() => marco.classList.remove("acabada"), 1800);
   botonGirar.disabled = false;
   for (const campo of vista.querySelectorAll(".ruleta-panel input, .ruleta-panel button")) campo.disabled = false;
@@ -837,9 +882,28 @@ async function cambiarModo(modo) {
 
 // ---------- Arranque ----------
 
+const botonAspecto = vista.querySelector(".ruleta-aspecto");
+
 export function iniciar() {
   estado = guardado();
+  // El perfil (lo comprado) puede llegar después: entonces se pone el diseño
+  alCambiarMiPerfil(() => {
+    botonAspecto.hidden = !miPerfil();
+    if (vista.hidden || girando) return;
+    ponerDiseno();
+    pintarTodo();
+  });
   vista.querySelector(".ruleta-borrar").innerHTML = icono("papelera");
+  // Al diseño y el efecto de la ruleta: «Editar perfil» → «Personalización»
+  botonAspecto.innerHTML = icono("estrella");
+  botonAspecto.title = t("Diseño y efecto de la ruleta");
+  botonAspecto.setAttribute("aria-label", botonAspecto.title);
+  botonAspecto.hidden = !miPerfil();
+  botonAspecto.addEventListener("click", () => {
+    import("../perfil.js")
+      .then(({ abrirPersonalizacion }) => abrirPersonalizacion("diseno"))
+      .catch((error) => console.error(error));
+  });
   vista.querySelector(".ruleta-mezclar").innerHTML = `${icono("mezclar")} ${t("Mezclar")}`;
   vista.querySelector(".ruleta-vaciar").innerHTML = `${icono("papelera")} ${t("Vaciar")}`;
   vista.querySelector(".ruleta-anadir-boton").insertAdjacentHTML("afterbegin", `${icono("mas")} `);
@@ -999,5 +1063,6 @@ export function mostrar() {
   // Si ha cambiado en otro sitio (otra pestaña, la nube), se vuelve a leer; girando no se toca
   if (girando) return;
   estado = guardado();
+  ponerDiseno();
   pintarTodo();
 }

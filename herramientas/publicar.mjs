@@ -3,7 +3,7 @@
 // cada push («npm run build»); a mano no hace falta. Se sigue editando el código de siempre: esto
 // solo cambia lo que se sirve.
 //
-// Además, en index.html y seguir.html se avisa de todos los módulos del arranque
+// Además, en index.html, seguir.html y overlay.html se avisa de todos los módulos del arranque
 // (<link rel="modulepreload">): así se piden todos a la vez en vez de uno tras otro según se van
 // encontrando los import.
 //
@@ -30,7 +30,8 @@ const TAL_CUAL = new Set(["js/lucha/motor.js"]);
 // Inicio: es la sección con la que se entra casi siempre.
 const ARRANQUE = {
   "index.html": ["js/main.js", "js/inicio/index.js"],
-  "seguir.html": ["js/seguir.js"]
+  "seguir.html": ["js/seguir.js"],
+  "overlay.html": ["js/overlay.js"]
 };
 
 let antes = 0;

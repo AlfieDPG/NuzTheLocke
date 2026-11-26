@@ -23,7 +23,7 @@ import { JUEGOS } from "../comun/juegos.js";
 import { plantillaCampoJuego, activarCamposJuego, leerCampoJuego, nombreJuego } from "../comun/campo-juego.js";
 import { amistades, perfilesDe, pedirAmistad, buscarAmigo, lockesJugados } from "../comun/perfiles.js";
 import { estaBloqueado, bloquear, desbloquear } from "../comun/chat.js";
-import { marcarHiloVisto, avisosDelForo, respondidoEn, solicitudesDe, hiloSilenciado, silenciarHilo, alCambiarAvisosForo } from "../comun/avisos-foro.js";
+import { marcarHiloVisto, dejarDeVerHilo, avisosDelForo, respondidoEn, solicitudesDe, hiloSilenciado, silenciarHilo, alCambiarAvisosForo } from "../comun/avisos-foro.js";
 import { estaConectado } from "../comun/presencia.js";
 import { confirmar, avisar, preguntar } from "../comun/ventanas.js";
 import { t, LOCALE } from "../comun/idioma.js";
@@ -51,6 +51,8 @@ let filtroTipo = "";          // "" (todos) o una de foro.CATEGORIAS
 let filtroJuego = "";
 let soloAbiertos = false;
 let busqueda = "";
+let filtroEtiqueta = "";      // "" (todas) o una de foro.ETIQUETAS
+let selectEtiqueta = null;
 
 let hilos = [];               // la lista que se ha ido cargando (más reciente primero)
 let fijados = [];             // los hilos principales
@@ -235,7 +237,8 @@ function visibles() {
     // (un principal normalmente no es de un juego ni se «completa»)
     const encaja =
       (!filtroTipo || hilo.categoria === filtroTipo) &&
-      (hilo.fijado || ((!filtroJuego || hilo.juego === filtroJuego) && (!soloAbiertos || !hilo.cerrado)));
+      (hilo.fijado || ((!filtroJuego || hilo.juego === filtroJuego) && (!soloAbiertos || !hilo.cerrado)))
+      && (!filtroEtiqueta || (hilo.etiquetas || []).includes(filtroEtiqueta));
     return encaja && (!texto || quitarAcentos(`${hilo.titulo} ${hilo.texto}`).includes(texto));
   });
 }
@@ -257,7 +260,44 @@ function chipsDeHilo(hilo, enLista = false) {
   if (hilo.cerrado) {
     chips.push(`<span class="hilo-chip cerrado">${icono("candado")}${hilo.categoria === "busco" ? t("Completo") : t("Cerrado")}</span>`);
   }
+  for (const id of hilo.etiquetas || []) chips.push(`<span class="hilo-chip etiqueta">#${escaparHTML(nombreEtiqueta(id))}</span>`);
+  if (hilo.encuesta && !enLista) chips.push(`<span class="hilo-chip">${icono("estadisticas")}${t("Encuesta")}</span>`);
   return chips;
+}
+
+const cuantosLikes = (cosa) => Object.keys((cosa && cosa.likes) || {}).length;
+const meGusta = (cosa) => Boolean(((cosa && cosa.likes) || {})[miUid()]);
+
+// El botón de «Me gusta» de un hilo (sin comentario) o de una respuesta
+function botonLike(cosa, idComentario = "") {
+  const n = cuantosLikes(cosa);
+  const mio = meGusta(cosa);
+  return `<button class="foro-like ${mio ? "dado" : ""}" data-accion="like" ${idComentario ? `data-comentario="${escaparHTML(idComentario)}"` : ""}
+    aria-pressed="${mio}" title="${mio ? t("Quitar el me gusta") : t("Me gusta")}">${icono("corazon")}${n ? `<b>${n}</b>` : ""}</button>`;
+}
+
+// La encuesta de un hilo: cada opción con su barra; pulsar una vota (otra vez, quita el voto)
+function plantillaEncuesta(hilo) {
+  const encuesta = hilo.encuesta;
+  if (!encuesta || !Array.isArray(encuesta.opciones)) return "";
+  const votos = Object.values(encuesta.votos || {});
+  const total = votos.length;
+  const mio = (encuesta.votos || {})[miUid()];
+  const puedo = Boolean(miUid()) && !hilo.cerrado;
+  return `
+    <div class="foro-encuesta">
+      ${encuesta.opciones.map((texto, i) => {
+        const cuantos = votos.filter((voto) => voto === i).length;
+        const porcentaje = total ? Math.round((100 * cuantos) / total) : 0;
+        return `
+          <button class="foro-encuesta-fila ${mio === i ? "votada" : ""}" data-accion="votar" data-opcion="${i}" ${puedo ? "" : "disabled"} aria-pressed="${mio === i}">
+            <i style="width: ${porcentaje}%"></i>
+            <span>${mio === i ? icono("visto") : ""}${escaparHTML(texto)}</span>
+            <b>${porcentaje} %</b>
+          </button>`;
+      }).join("")}
+      <small>${total === 1 ? t("1 voto") : t("{n} votos", { n: total })}${hilo.cerrado ? ` · ${t("cerrada")}` : ""}</small>
+    </div>`;
 }
 
 // Una fila por hilo: la foto de quien lo empezó, el título (con la chincheta si es principal), lo
@@ -294,6 +334,7 @@ function plantillaHilo(hilo) {
           <h3 class="hilo-titulo">${principal}${escaparHTML(hilo.titulo)}</h3>
           ${avisoHilo ? `<span class="hilo-nuevas">${t(avisoHilo.nuevas === 1 ? "1 nueva" : "{n} nuevas", { n: avisoHilo.nuevas })}</span>` : ""}
           ${silenciado ? `<span class="hilo-silenciado" title="${t("Silenciado")}">${icono("campanaTachada")}</span>` : ""}
+          ${cuantosLikes(hilo) ? `<span class="hilo-likes" title="${t("Me gusta")}">${icono("corazon")}<b>${cuantosLikes(hilo)}</b></span>` : ""}
           <span class="hilo-respuestas" title="${textoRespuestas(hilo.respuestas)}">${icono("mensaje")}<b>${hilo.respuestas}</b></span>
         </div>
         <div class="hilo-meta">
@@ -302,6 +343,8 @@ function plantillaHilo(hilo) {
           ${hilo.cerrado && hilo.categoria !== "busco" ? `<span>${t("Cerrado")}</span>` : ""}
           <span class="hilo-autor">${nombreDe(hilo.uid)}</span>
           <span>${hace(hilo.ultimo)}</span>
+          ${hilo.encuesta ? `<span class="hilo-meta-icono" title="${t("Encuesta")}">${icono("estadisticas")}</span>` : ""}
+          ${(hilo.etiquetas || []).map((id) => `<span class="hilo-etiqueta">#${escaparHTML(nombreEtiqueta(id))}</span>`).join("")}
         </div>
         ${grupo}
         ${aviso}
@@ -416,6 +459,50 @@ function olvidarHilo(id) {
 
 let dialogoNuevo = null;
 let editando = null;   // el hilo que se está editando, o null si es uno nuevo
+let etiquetasNuevas = new Set(); // las etiquetas elegidas en la ventana
+let opcionesEncuesta = null;     // null: sin encuesta; si no, los textos de sus opciones (solo al crear)
+
+// El nombre de cada etiqueta, en el idioma de la web
+const NOMBRES_ETIQUETAS = () => ({
+  nuzlocke: "Nuzlocke", randomlocke: "Randomlocke", soullink: "Soul Link", hardcore: "Hardcore", monotipo: t("Monotipo"),
+  guia: t("Guía"), duda: t("Duda"), humor: t("Humor"), logro: t("Logro"), spoiler: "Spoiler"
+});
+const nombreEtiqueta = (id) => NOMBRES_ETIQUETAS()[id] || id;
+
+function pintarEtiquetasNuevas() {
+  dialogoNuevo.querySelector(".foro-nuevo-cuantas").textContent = `${etiquetasNuevas.size}/${foro.MAX_ETIQUETAS}`;
+  dialogoNuevo.querySelector(".foro-nuevo-etiquetas").innerHTML = foro.ETIQUETAS.map((id) => {
+    const elegida = etiquetasNuevas.has(id);
+    return `<button type="button" class="foro-etiqueta ${elegida ? "elegida" : ""}" data-etiqueta="${id}" aria-pressed="${elegida}" ${!elegida && etiquetasNuevas.size >= foro.MAX_ETIQUETAS ? "disabled" : ""}>${escaparHTML(nombreEtiqueta(id))}</button>`;
+  }).join("");
+}
+
+// La encuesta (solo al crear el hilo): «Añadir encuesta» y, con ella, sus opciones
+function pintarEncuestaNueva() {
+  const caja = dialogoNuevo.querySelector(".foro-nuevo-encuesta");
+  if (editando) {
+    caja.innerHTML = "";
+    return;
+  }
+  if (!opcionesEncuesta) {
+    caja.innerHTML = `<button type="button" class="foro-encuesta-anadir" data-encuesta="anadir">${icono("estadisticas")} ${t("Añadir encuesta")}</button>`;
+    return;
+  }
+  caja.innerHTML = `
+    <div class="foro-campo"><span>${t("Encuesta")} <small>${t("de 2 a {n} opciones", { n: foro.MAX_OPCIONES_ENCUESTA })}</small></span>
+      <div class="foro-encuesta-opciones">
+        ${opcionesEncuesta.map((texto, i) => `
+          <span class="foro-encuesta-opcion">
+            <input type="text" maxlength="${foro.MAX_OPCION}" data-opcion="${i}" value="${escaparHTML(texto)}" placeholder="${escaparHTML(t("Opción {n}", { n: i + 1 }))}">
+            ${opcionesEncuesta.length > 2 ? `<button type="button" data-encuesta="quitar" data-opcion="${i}" title="${t("Quitar")}" aria-label="${t("Quitar")}">${icono("aspa")}</button>` : ""}
+          </span>`).join("")}
+      </div>
+      <span class="foro-encuesta-botones">
+        ${opcionesEncuesta.length < foro.MAX_OPCIONES_ENCUESTA ? `<button type="button" data-encuesta="mas">${icono("mas")} ${t("Otra opción")}</button>` : ""}
+        <button type="button" data-encuesta="sin">${t("Sin encuesta")}</button>
+      </span>
+    </div>`;
+}
 
 function actualizarCamposDeBusco() {
   const esBusco = dialogoNuevo.querySelector(".foro-nuevo-categoria").value === "busco";
@@ -442,6 +529,10 @@ function abrirNuevo(hilo = null) {
   dialogoNuevo.querySelector(".foro-nuevo-tipo").value = hilo ? hilo.tipo : "";
   dialogoNuevo.querySelector(".foro-nuevo-huecos").value = hilo && hilo.huecos ? hilo.huecos : "";
   dialogoNuevo.querySelector(".foro-nuevo-error").textContent = "";
+  etiquetasNuevas = new Set(hilo ? hilo.etiquetas || [] : []);
+  opcionesEncuesta = null;
+  pintarEtiquetasNuevas();
+  pintarEncuestaNueva();
 
   // Hacerlo «principal»: solo un moderador, al crearlo o al editarlo
   const principal = dialogoNuevo.querySelector(".foro-nuevo-principal");
@@ -478,8 +569,17 @@ async function enviarNuevo() {
     juegoOtro: "",
     tipo: "",
     huecos: 0,
+    etiquetas: [...etiquetasNuevas],
     fijado: esModerador && dialogoNuevo.querySelector(".foro-nuevo-principal input").checked
   };
+  if (!editando && opcionesEncuesta) {
+    const opciones = opcionesEncuesta.map((texto) => foro.limpiarTexto(texto)).filter(Boolean);
+    if (new Set(opciones).size < 2) {
+      error.textContent = t("La encuesta necesita al menos 2 opciones distintas (o quítala).");
+      return;
+    }
+    datos.encuesta = opciones;
+  }
   if (categoriaElegida === "busco") {
     Object.assign(datos, leerCampoJuego(dialogoNuevo.querySelector(".campo-juego")));
     datos.tipo = dialogoNuevo.querySelector(".foro-nuevo-tipo").value.trim();
@@ -688,7 +788,10 @@ function pintarOriginal() {
         <span class="comentario-hace">${hace(hilo.creado)}</span>
       </div>
       ${hilo.texto ? `<p class="foro-hilo-texto">${escaparHTML(hilo.texto)}</p>` : ""}
+      ${plantillaEncuesta(hilo)}
+      ${(hilo.etiquetas || []).length ? `<div class="foro-original-etiquetas">${hilo.etiquetas.map((id) => `<span class="hilo-chip etiqueta">#${escaparHTML(nombreEtiqueta(id))}</span>`).join("")}</div>` : ""}
       ${hilo.categoria === "busco" ? plantillaGrupoDelHilo(hilo) : ""}
+      <div class="foro-original-pie">${botonLike(hilo)}</div>
     </article>
     <div class="foro-separador"><span>${hilo.respuestas ? textoRespuestas(hilo.respuestas) : t("Respuestas")}</span></div>`;
 }
@@ -725,6 +828,7 @@ function plantillaMensaje(comentario, enRama) {
         ${respondido ? `<span class="comentario-a">${icono("deshacer")}${t("a {nombre}", { nombre: nombreDe(respondido) })}</span>` : ""}
         <span class="comentario-hace">${hace(comentario.creado)}</span>
         <span class="comentario-acciones">
+          ${botonLike(comentario, comentario.id)}
           ${puedoEscribir() ? `<button class="comentario-responder" data-accion="responder" data-comentario="${escaparHTML(comentario.id)}">${icono("deshacer")}<span>${t("Responder")}</span></button>` : ""}
           <button class="comentario-mas" data-accion="opciones-comentario" data-comentario="${escaparHTML(comentario.id)}" aria-label="${t("Más opciones")}" title="${t("Más opciones")}">${icono("puntos")}</button>
         </span>
@@ -827,6 +931,7 @@ async function abrirHilo(id) {
   pararEscuchas();
   cerrarOpciones();
   hiloAbierto = null;
+  dejarDeVerHilo();
   comentariosAbiertos = [];
   comentariosCargados = false;
   hayMasComentarios = false;
@@ -1038,6 +1143,7 @@ function cerrarPanel() {
   pararEscuchas();
   cerrarOpciones();
   hiloAbierto = null;
+  dejarDeVerHilo();
   idAbierto = null;
   respondiendo = null;
   mostrarPanel(false);
@@ -1150,6 +1256,24 @@ async function accionDeHilo(e) {
     } else if (accion === "opciones-comentario") {
       const comentario = comentariosAbiertos.find((cada) => cada.id === boton.dataset.comentario);
       if (comentario) abrirOpciones(boton, opcionesDelComentario(comentario));
+    } else if (accion === "like") {
+      if (!miUid()) return;
+      const idComentario = boton.dataset.comentario || null;
+      const cosa = idComentario ? comentariosAbiertos.find((cada) => cada.id === idComentario) : hilo;
+      if (!cosa) return;
+      const si = !meGusta(cosa);
+      // Al momento en la pantalla (lo de verdad llega luego por la escucha)
+      cosa.likes = { ...(cosa.likes || {}) };
+      if (si) cosa.likes[miUid()] = true;
+      else delete cosa.likes[miUid()];
+      boton.outerHTML = botonLike(cosa, idComentario || "");
+      const enLista = !idComentario && hilos.find((cada) => cada.id === hilo.id);
+      if (enLista) enLista.likes = cosa.likes;
+      await foro.darLike(hilo.id, idComentario, si);
+    } else if (accion === "votar") {
+      const opcion = Number(boton.dataset.opcion);
+      const mio = ((hilo.encuesta || {}).votos || {})[miUid()];
+      await foro.votar(hilo.id, mio === opcion ? null : opcion);
     } else if (accion === "responder") {
       responderA(boton.dataset.comentario);
     } else if (accion === "no-responder") {
@@ -1733,6 +1857,9 @@ function pintarTipos() {
 
 function construirFiltros() {
   pintarTipos();
+  selectEtiqueta.innerHTML =
+    `<option value="">${t("Cualquier etiqueta")}</option>` +
+    foro.ETIQUETAS.map((id) => `<option value="${id}">#${escaparHTML(nombreEtiqueta(id))}</option>`).join("");
   selectJuego.innerHTML =
     `<option value="">${t("Cualquier juego")}</option>` +
     JUEGOS.map((juego) => `<option value="${escaparHTML(juego.id)}">${escaparHTML(juego.nombre)}</option>`).join("");
@@ -1748,6 +1875,7 @@ export function iniciar() {
   botonMas = seccion.querySelector(".foro-mas");
   selectTipo = seccion.querySelector(".foro-tipos");
   selectJuego = seccion.querySelector(".foro-juego");
+  selectEtiqueta = seccion.querySelector(".foro-etiqueta-filtro");
   dialogoNuevo = document.querySelector("#dialogo-foro-nuevo");
   panelHilo = seccion.querySelector(".foro-panel-hilo");
   cuerpo = seccion.querySelector(".foro-cuerpo");
@@ -1773,6 +1901,10 @@ export function iniciar() {
   });
   selectJuego.addEventListener("change", () => {
     filtroJuego = selectJuego.value;
+    pintarLista();
+  });
+  selectEtiqueta.addEventListener("change", () => {
+    filtroEtiqueta = selectEtiqueta.value;
     pintarLista();
   });
   barra.querySelector(".foro-abiertos input").addEventListener("change", (e) => {
@@ -1830,6 +1962,30 @@ export function iniciar() {
   dialogoNuevo.querySelector(".foro-nuevo-categoria").addEventListener("change", actualizarCamposDeBusco);
   dialogoNuevo.querySelector(".foro-nuevo-cancelar").addEventListener("click", () => dialogoNuevo.close());
   dialogoNuevo.querySelector(".foro-nuevo-enviar").addEventListener("click", enviarNuevo);
+  // Etiquetas y encuesta de la ventana
+  dialogoNuevo.addEventListener("click", (e) => {
+    const etiqueta = e.target.closest("[data-etiqueta]");
+    if (etiqueta) {
+      const id = etiqueta.dataset.etiqueta;
+      if (etiquetasNuevas.has(id)) etiquetasNuevas.delete(id);
+      else if (etiquetasNuevas.size < foro.MAX_ETIQUETAS) etiquetasNuevas.add(id);
+      pintarEtiquetasNuevas();
+      return;
+    }
+    const encuesta = e.target.closest("[data-encuesta]");
+    if (!encuesta) return;
+    const que = encuesta.dataset.encuesta;
+    if (que === "anadir") opcionesEncuesta = ["", ""];
+    else if (que === "sin") opcionesEncuesta = null;
+    else if (que === "mas" && opcionesEncuesta.length < foro.MAX_OPCIONES_ENCUESTA) opcionesEncuesta.push("");
+    else if (que === "quitar") opcionesEncuesta.splice(Number(encuesta.dataset.opcion), 1);
+    pintarEncuestaNueva();
+    const vacia = dialogoNuevo.querySelector(".foro-encuesta-opcion input[value='']");
+    if (vacia && que !== "sin") vacia.focus();
+  });
+  dialogoNuevo.addEventListener("input", (e) => {
+    if (e.target.matches("[data-opcion]") && opcionesEncuesta) opcionesEncuesta[Number(e.target.dataset.opcion)] = e.target.value;
+  });
 
   // Un hilo abierto
   panelHilo.addEventListener("click", (e) => {

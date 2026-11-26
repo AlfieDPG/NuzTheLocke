@@ -291,12 +291,15 @@ function miNombreYFoto() {
 }
 
 // equipo: { paste, caras }; locke: { id, combate } o null
-export async function retar({ rival, nombreRival, fotoRival, equipo, formato, nivel, motor, vistaPrevia = true, tiempo = false, mirar = false, escena = "", locke = null, random = null, apuesta = 0 }) {
+// torneo: { id, partido, jugadores } si es un partido de un torneo (js/comun/torneos.js): sin apuesta, y lo pueden
+// mirar también los del torneo
+export async function retar({ rival, nombreRival, fotoRival, equipo, formato, nivel, motor, vistaPrevia = true, tiempo = false, mirar = false, escena = "", locke = null, random = null, apuesta = 0, torneo = null }) {
   const { bd, fn, usuario } = acceso();
   const yo = miNombreYFoto();
   const ahora = Date.now();
   const referencia = fn.doc(fn.collection(bd, "luchas"));
-  apuesta = apuestaValida(apuesta);
+  apuesta = torneo ? 0 : apuestaValida(apuesta);
+  const mirones = mirar ? [...new Set([...misAmigos(), ...((torneo && torneo.jugadores) || [])])].filter((uid) => uid !== usuario.uid).slice(0, 200) : [];
   const lote = fn.writeBatch(bd);
   if (apuesta) lote.update(fn.doc(bd, "perfiles", usuario.uid), { [`apuestas.${referencia.id}`]: -apuesta, ultimaApuesta: referencia.id });
   lote.set(referencia, {
@@ -311,8 +314,9 @@ export async function retar({ rival, nombreRival, fotoRival, equipo, formato, ni
     vistaPrevia: Boolean(vistaPrevia),
     tiempo: Boolean(tiempo),
     mirar: Boolean(mirar),
-    mirones: mirar ? misAmigos() : [],
+    mirones,
     ...(random ? { random: { [usuario.uid]: random } } : {}),
+    ...(torneo ? { torneo: { id: torneo.id, partido: torneo.partido } } : {}),
     escena: escena || "",
     semilla: { a: mediaSemilla() },
     equipos: { [usuario.uid]: equipo.paste },

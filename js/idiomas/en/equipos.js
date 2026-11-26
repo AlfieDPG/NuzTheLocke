@@ -376,5 +376,8 @@ export default {
   "Cláusula de objetos": "Item Clause",
   "Sin repetir objeto en el equipo: si dos llevan el mismo, lo lleva al que más le sirve y el otro va sin objeto": "No repeated items on the team: if two hold the same one, it goes to whoever benefits most and the other goes without",
   "Otro del equipo lleva {objeto}: con la cláusula de objetos, este va sin él": "Another team member holds {objeto}: with the Item Clause, this one goes without it",
-  "Sin {objeto}": "No {objeto}"
+  "Sin {objeto}": "No {objeto}",
+  "Si evoluciona a {especie}, su nota sube de {antes} a {despues}": "If it evolves into {especie}, its score goes up from {antes} to {despues}",
+  "Va por detrás en nivel, pero su nota ya es de las mejores de la caja: súbelo": "It's behind in level, but its score is already among the best in the box: train it",
+  "Evoluciónalo a {especie}": "Evolve it into {especie}"
 };

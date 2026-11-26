@@ -2195,12 +2195,78 @@
   white-space: nowrap;
 }
 
-/* Sin locke: el hueco, vacío y con borde de puntos */
+/* Sin locke: el hueco con borde de puntos y «Sin locke» */
 .jj-tu-locke.jj-sin-locke {
   box-sizing: border-box;
   min-height: 4.2rem;
   border: 2px dashed rgba(var(--t-tinte), 0.16);
   background: transparent;
+}
+
+.jj-sin-locke .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* El equipo se estira hasta llenar el alto que sobra (en pantallas anchas, donde el tablero tiene alto fijo) */
+@media (min-width: 1101px) {
+  .jj-equipo {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 24rem;
+  }
+
+  .jj-poke {
+    justify-content: space-evenly;
+    gap: 0.45rem;
+    padding: 0.9rem 0.7rem;
+  }
+
+  .jj-poke .jugar-cara {
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .jj-poke-nombre {
+    font-size: 1.1rem;
+  }
+
+  .jj-poke small {
+    font-size: 0.8rem;
+  }
+
+  .jj-ps {
+    height: 7px;
+  }
+
+  .jj-tipos {
+    gap: 0.3rem;
+    min-height: 1.35rem;
+  }
+
+  .jj-tipo {
+    padding: 0.12rem 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  .jj-objeto {
+    font-size: 0.8rem;
+  }
+
+  .jj-ataques {
+    gap: 0.3rem;
+  }
+
+  .jj-ataques span {
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .jj-ataques i {
+    width: 0.55rem;
+    height: 0.55rem;
+  }
 }
 
 /* Las otras partidas: pulsar (fuera de «Jugar») la pasa a la grande */

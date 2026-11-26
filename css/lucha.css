@@ -2150,8 +2150,9 @@
 }
 
 /* Apuesta con otra cantidad (js/lucha/index.js) */
-.lucha-retar-otra { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.9rem; }
-.lucha-retar-otra input { width: 8rem; }
+.lucha-retar-otra { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0 0.5rem 0 0.2rem; font-size: 0.85rem; white-space: nowrap; }
+.lucha-retar-otra input { width: 5.5rem; padding: 0.25rem 0.4rem; }
+.lucha-retar-otra span { opacity: 0.85; }
 
 
 /* ---------- El tablero (rediseño del 2026-11-20, js/lucha/index.js) ----------
@@ -3005,20 +3006,21 @@
   width: 100%;
 }
 
-.lr-col:last-child {
-  gap: 0.55rem;
+/* Las opciones, en una rejilla: la columna de las etiquetas mide lo que la más larga («Teracristalización») */
+.lucha-retar-cuerpo.dos-columnas .lr-col:last-child {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem 0.8rem;
   padding-top: 0.85rem;
 }
 
 .lr-campo {
-  display: grid;
-  grid-template-columns: 7.2rem minmax(0, 1fr);
-  align-items: center;
-  gap: 0.7rem;
+  display: contents;
 }
 
-.lr-campo.arriba {
-  align-items: start;
+.lr-campo.arriba > * {
+  align-self: start;
 }
 
 .dialogo-lucha .lr-campo .etiqueta-campo {
@@ -3032,7 +3034,7 @@
 
 .lr-campo .lucha-retar-saldo {
   display: block;
-  margin-top: 0.15rem;
+  margin: 0.15rem 0 0;
   text-transform: none;
   letter-spacing: normal;
   font-weight: 700;
@@ -3070,12 +3072,491 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lr-campo {
+  .lucha-retar-cuerpo.dos-columnas .lr-col:last-child {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.35rem;
   }
 
   .lr-campo.arriba .etiqueta-campo {
     padding-top: 0;
+  }
+}
+
+/* Apuesta: las cantidades fijas en una fila; debajo, «Otra», su casilla y hasta cuánto */
+/* Una tarjetita con dos filas: arriba las cantidades fijas; abajo, la casilla para escribir otra */
+.lr-campo .lucha-retar-apuesta {
+  flex-wrap: wrap;
+}
+
+/* (las etiquetas de .dialogo-sesion van en columna y con margen: aquí, en fila y pegada a la izquierda) */
+.dialogo-sesion .lr-campo .lucha-retar-apuesta label.lucha-retar-otra {
+  display: flex;
+  flex-direction: row;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0.4rem 0.1rem;
+  white-space: nowrap;
+}
+
+.lr-campo .lucha-retar-apuesta button {
+  padding: 0.38rem 0.6rem;
+  white-space: nowrap;
+}
+
+.lr-campo .lucha-retar-otra input {
+  background: var(--t-panel);
+  border-color: rgba(var(--t-tinte), 0.18);
+}
+
+/* ---------- Torneos (js/lucha/torneos.js) ---------- */
+
+/* «Luchar» y, a su lado, «Torneos» (con cuántos te esperan) */
+.lt-botones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+}
+
+.lt-botones .lt-luchar {
+  margin-top: 0;
+}
+
+.lt-torneos {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.8rem;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  color: var(--t-texto);
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lt-torneos:hover {
+  background: var(--t-control-2);
+}
+
+.lt-torneos .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #f0c43c;
+}
+
+.lt-torneos-cuenta {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.25rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--t-mal, #e74c3c);
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.72rem;
+}
+
+.lt-mini-texto small .icono {
+  width: 0.85em;
+  height: 0.85em;
+  vertical-align: -0.1em;
+  color: #f0c43c;
+}
+
+.dialogo-torneos {
+  width: min(56rem, 95vw);
+}
+
+.dialogo-torneos h2 .icono,
+.dialogo-torneos .tr-fila > .icono {
+  width: 1.15em;
+  height: 1.15em;
+  color: #f0c43c;
+}
+
+.dialogo-torneos button .icono {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+.dialogo-torneos :is(.boton-seccion, .boton-gris) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2.2rem;
+  padding: 0 0.9rem;
+  font-size: 0.88rem;
+}
+
+.tr-barra {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+/* La lista: 6 huecos fijos */
+.tr-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.tr-fila,
+.tr-hueco {
+  box-sizing: border-box;
+  height: 3.5rem;
+  border-radius: 0.65rem;
+}
+
+.tr-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0 0.6rem 0 0.9rem;
+  background: var(--t-panel-3);
+  box-shadow: inset 3px 0 0 #f0c43c;
+  cursor: pointer;
+}
+
+.tr-fila.fin {
+  box-shadow: inset 3px 0 0 var(--t-control-3);
+}
+
+.tr-fila:hover {
+  background: var(--t-panel-5);
+}
+
+.tr-hueco {
+  border: 2px dashed rgba(var(--t-tinte), 0.12);
+}
+
+.tr-fila-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tr-fila-texto b,
+.tr-fila-texto small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-fila-texto small {
+  color: var(--t-gris);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Crear */
+.tr-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dialogo-torneos .tr-campo {
+  margin-top: 0.8rem;
+}
+
+.tr-cuenta {
+  margin-left: 0.4rem;
+  color: var(--t-gris);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.tr-cuenta.bien {
+  color: var(--t-bien);
+}
+
+.tr-amigos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.4rem;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.dialogo-torneos .tr-amigo {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border: 2px solid transparent;
+  border-radius: 0.55rem;
+  background: var(--t-panel-3);
+  color: var(--t-texto);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.tr-amigo.elegido {
+  border-color: rgb(var(--color-vista));
+}
+
+.tr-amigo input {
+  margin: 0;
+  accent-color: rgb(var(--color-vista));
+}
+
+.tr-amigo img,
+.tr-letra {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.tr-letra {
+  display: grid;
+  place-items: center;
+  background: var(--t-control);
+  font-weight: 800;
+}
+
+.tr-amigo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-reglas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+/* Uno: su cabeza, los apuntados y el cuadro */
+.tr-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.dialogo-torneos .tr-cabeza .boton-gris {
+  width: 2.2rem;
+  padding: 0;
+}
+
+.tr-cabeza-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tr-cabeza-texto b {
+  font-family: var(--letra-titulos);
+  font-size: 1.2rem;
+}
+
+.tr-cabeza-texto small {
+  color: var(--t-gris);
+  font-weight: 700;
+}
+
+.tr-apuntados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.tr-apuntado {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  box-sizing: border-box;
+  height: 3rem;
+  padding: 0 0.5rem 0 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--t-panel-3);
+}
+
+.tr-apuntado.hueco {
+  border: 2px dashed rgba(var(--t-tinte), 0.12);
+  background: transparent;
+}
+
+.tr-apuntado span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-apuntado small {
+  color: var(--t-gris);
+  font-weight: 700;
+}
+
+.tr-apuntado.si small {
+  color: var(--t-bien);
+}
+
+.tr-quitar {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--t-gris);
+  cursor: pointer;
+}
+
+.tr-quitar:hover {
+  background: var(--t-control);
+}
+
+.tr-foto.lucha-foto,
+.tr-jugador .lucha-foto {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.8rem;
+}
+
+/* El cuadro: una columna por ronda (y la del campeón), los partidos repartidos a lo alto */
+.tr-cuadro {
+  display: grid;
+  grid-template-columns: repeat(calc(var(--rondas) + 1), minmax(9.5rem, 1fr));
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+}
+
+.tr-ronda {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tr-ronda h4 {
+  margin: 0 0 0.5rem;
+  color: var(--t-gris-2);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tr-partidos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.6rem;
+  min-height: 16rem;
+}
+
+.tr-partido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  border-radius: 0.6rem;
+  background: var(--t-panel-3);
+}
+
+.tr-partido.mio {
+  box-shadow: inset 0 0 0 2px rgba(var(--color-vista), 0.7);
+}
+
+.tr-jugador {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  box-sizing: border-box;
+  height: 2.3rem;
+  padding: 0 0.4rem;
+  border-radius: 0.45rem;
+  background: var(--t-panel-5);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.tr-jugador span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-jugador.vacio {
+  border: 2px dashed rgba(var(--t-tinte), 0.12);
+  background: transparent;
+}
+
+.tr-jugador.gana {
+  background: color-mix(in srgb, #f0c43c 22%, var(--t-panel-5));
+}
+
+.tr-jugador.gana .icono {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: #f0c43c;
+}
+
+.tr-jugador.pierde {
+  opacity: 0.5;
+}
+
+.tr-jugador.yo span {
+  color: rgb(var(--color-vista));
+}
+
+.tr-partido-pie {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+
+.dialogo-torneos .tr-boton {
+  width: 100%;
+  height: 1.9rem;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+}
+
+.tr-espera {
+  padding: 0.3rem 0;
+  color: var(--t-gris);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .tr-apuntados,
+  .tr-reglas {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

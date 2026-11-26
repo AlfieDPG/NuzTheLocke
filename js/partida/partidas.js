@@ -59,11 +59,24 @@ export function partidaDe(idLocke) {
   return todas()[idLocke] || null;
 }
 
+// Quien quiera enterarse de cada partida guardada (los overlays: js/overlays/datos.js)
+const oyentes = new Set();
+export function alGuardarPartida(funcion) {
+  oyentes.add(funcion);
+}
+
 function guardarPartida(idLocke, partida) {
   const lista = todas();
   if (partida) lista[idLocke] = partida;
   else delete lista[idLocke];
   escribir(CLAVE, lista);
+  for (const funcion of oyentes) {
+    try {
+      funcion(idLocke, partida);
+    } catch (error) {
+      console.error(error);
+    }
+  }
 }
 
 export function olvidarPartida(idLocke) {

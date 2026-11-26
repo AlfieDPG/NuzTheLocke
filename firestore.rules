@@ -101,7 +101,8 @@ service cloud.firestore {
           'poketeams-amigos-vista-v1', 'poketeams-buscar-ajustes-v1', 'poketeams-buscar-locke-v1',
           'poketeams-lockes-plegados-v1', 'poketeams-normas-ultimo-v1', 'poketeams-pokedex-juego-v1',
           'poketeams-progreso-locke-v1', 'poketeams-avisos-leidos-v1', 'poketeams-avisos-foro-v1',
-          'poketeams-avisos-foro-otros-v1', 'poketeams-normas-ajenas-quitadas-v1', 'poketeams-rutas-limpias-v1'
+          'poketeams-avisos-foro-otros-v1', 'poketeams-normas-ajenas-quitadas-v1', 'poketeams-rutas-limpias-v1',
+          'poketeams-tutoriales-v1'
         ];
       }
 
@@ -252,7 +253,31 @@ service cloud.firestore {
       // «l_{idLocke}»: la apuesta de un locke (ver apuestaLockeBien); lo demás, la de una lucha
       function apuestaBien(idLucha, antes, despues) {
         return (idLucha.matches('^l_[A-Za-z0-9]+$') && apuestaLockeBien(idLucha.split('_')[1], idLucha, antes, despues))
-          || (!idLucha.matches('^l_.*$') && apuestaLuchaBien(idLucha, antes, despues));
+          || (idLucha.matches('^j_[A-Za-z0-9]+$') && apuestaJuntosBien(idLucha.split('_')[1], idLucha, antes, despues))
+          || (!idLucha.matches('^[lj]_.*$') && apuestaLuchaBien(idLucha, antes, despues));
+      }
+
+      // Apuestas de «Juegos con amigos» (js/comun/juntos.js): como las de los combates.
+      //   · -n al apostar: la partida (después de esta escritura) tiene apuesta n, soy de ella y está por jugar o en marcha.
+      //   · de -n a 0: devolución, si la rechazaron (y soy quien retó), si se retira el reto en el mismo lote que se
+      //     borra, o si fue empate.
+      //   · de -n a +n: cobrar, si ha terminado y he ganado.
+      function apuestaJuntosBien(idJuntos, clave, antes, despues) {
+        let ruta = /databases/$(database)/documents/juntos/$(idJuntos);
+        let valor = despues[clave];
+        let yaEstaba = antes.keys().hasAny([clave]);
+        return valor is int
+          && ((!yaEstaba && existsAfter(ruta)
+              && getAfter(ruta).data.get('apuesta', 0) > 0
+              && valor == 0 - getAfter(ruta).data.get('apuesta', 0)
+              && uid in getAfter(ruta).data.jugadores
+              && getAfter(ruta).data.estado in ['reto', 'jugando'])
+            || (yaEstaba && antes[clave] < 0 && valor == 0 && exists(ruta)
+              && ((get(ruta).data.estado == 'rechazado' && get(ruta).data.jugadores[0] == uid)
+                || (get(ruta).data.estado == 'reto' && get(ruta).data.jugadores[0] == uid && !existsAfter(ruta))
+                || (get(ruta).data.estado == 'fin' && get(ruta).data.ganador == 'empate')))
+            || (yaEstaba && antes[clave] < 0 && valor == 0 - antes[clave] && exists(ruta)
+              && get(ruta).data.estado == 'fin' && get(ruta).data.ganador == uid));
       }
 
       // Apuestas de un locke (js/comun/lockes.js, «Apuestas»): apuesta n, apostados (los que han pagado) y
@@ -1044,7 +1069,31 @@ service cloud.firestore {
           && nuevo().get('tipo', '') is string && nuevo().get('tipo', '').size() <= 30
           && nuevo().get('huecos', 0) is int && nuevo().get('huecos', 0) >= 0 && nuevo().get('huecos', 0) <= 20
           && nuevo().get('grupo', []) is list && nuevo().get('grupo', []).size() <= 20
+          && nuevo().get('etiquetas', []) is list && nuevo().get('etiquetas', []).size() <= 3
+          && nuevo().get('etiquetas', []).hasOnly(['nuzlocke', 'randomlocke', 'soullink', 'hardcore', 'monotipo', 'guia', 'duda', 'humor', 'logro', 'spoiler'])
           && nuevo().cerrado is bool;
+      }
+
+      // Un like (likes: { uid: true }): cada uno pone o quita solo el suyo
+      function soloMiLike() {
+        return nuevo().diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && nuevo().likes is map && nuevo().likes.size() <= 5000
+          && nuevo().likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([request.auth.uid])
+          && nuevo().likes.get(request.auth.uid, true) == true;
+      }
+
+      // Un voto en la encuesta: solo el suyo, a una de sus opciones (las opciones no cambian), con el hilo abierto
+      function soloMiVoto() {
+        let antes = resource.data.get('encuesta', null);
+        let despues = nuevo().get('encuesta', null);
+        return antes != null && despues is map && !resource.data.cerrado
+          && nuevo().diff(resource.data).affectedKeys().hasOnly(['encuesta'])
+          && despues.keys().hasOnly(['opciones', 'votos'])
+          && despues.opciones == antes.opciones
+          && despues.votos is map
+          && despues.votos.diff(antes.get('votos', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in despues.votos)
+            || (despues.votos[request.auth.uid] is int && despues.votos[request.auth.uid] >= 0 && despues.votos[request.auth.uid] < antes.opciones.size()));
       }
 
       function marcaDeRitmo() {
@@ -1056,7 +1105,11 @@ service cloud.firestore {
       // Cualquiera crea hilos, pero solo un moderador puede crearlos fijados («principales»)
       allow create: if identificado() && !silenciado() && tieneMote()
         && nuevo().keys().hasOnly(['uid', 'titulo', 'texto', 'categoria', 'juego', 'juegoOtro', 'tipo', 'huecos',
-          'creado', 'ultimo', 'respuestas', 'cerrado', 'fijado', 'grupo'])
+          'creado', 'ultimo', 'respuestas', 'cerrado', 'fijado', 'grupo', 'etiquetas', 'encuesta'])
+        && (nuevo().get('encuesta', null) == null || (
+          nuevo().encuesta is map && nuevo().encuesta.keys().hasOnly(['opciones', 'votos'])
+          && nuevo().encuesta.opciones is list && nuevo().encuesta.opciones.size() >= 2 && nuevo().encuesta.opciones.size() <= 6
+          && nuevo().encuesta.votos is map && nuevo().encuesta.votos.size() == 0))
         && nuevo().get('grupo', []).size() == 0
         && nuevo().get('fijado', false) is bool
         && (nuevo().get('fijado', false) == false || esMod())
@@ -1072,8 +1125,11 @@ service cloud.firestore {
         (esMod() && nuevo().uid == resource.data.uid)
         // Su autor
         || (resource.data.uid == request.auth.uid && !silenciado()
-          && nuevo().diff(resource.data).affectedKeys().hasOnly(['titulo', 'texto', 'categoria', 'juego', 'juegoOtro', 'tipo', 'huecos', 'cerrado', 'grupo'])
+          && nuevo().diff(resource.data).affectedKeys().hasOnly(['titulo', 'texto', 'categoria', 'juego', 'juegoOtro', 'tipo', 'huecos', 'cerrado', 'grupo', 'etiquetas'])
           && textosBien())
+        // Cualquiera: su like o su voto
+        || soloMiLike()
+        || soloMiVoto()
         // Quien comenta
         || (!silenciado()
           && nuevo().diff(resource.data).affectedKeys().hasOnly(['respuestas', 'ultimo'])
@@ -1112,6 +1168,13 @@ service cloud.firestore {
         && hiloDespues().respuestas == hilo().respuestas + 1
         && cid == request.auth.uid + '_' + string(hiloDespues().respuestas)
         && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.cuando == request.time;
+
+      // Un like: cada uno pone o quita solo el suyo
+      allow update: if identificado()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && request.resource.data.likes is map && request.resource.data.likes.size() <= 5000
+        && request.resource.data.likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.likes.get(request.auth.uid, true) == true;
 
       allow delete: if identificado()
         && (resource.data.uid == request.auth.uid || hilo().uid == request.auth.uid || esMod());
@@ -1261,13 +1324,26 @@ service cloud.firestore {
         return getAfter(/databases/$(database)/documents/perfiles/$(quien)).data.get('apuestas', {}).get(id, 0);
       }
 
+      // Un combate de un partido de torneo: los dos son de ese partido de un torneo en marcha (aunque no
+      // sean amigos), sin apuesta
+      function deTorneo() {
+        let d = request.resource.data;
+        let torneo = d.get('torneo', null);
+        return torneo is map && torneo.keys().hasOnly(['id', 'partido'])
+          && torneo.id is string && torneo.partido is string && torneo.partido.matches('r[0-2]p[0-3]')
+          && d.get('apuesta', 0) == 0
+          && get(/databases/$(database)/documents/torneos/$(torneo.id)).data.estado == 'jugando'
+          && d.jugadores[0] in get(/databases/$(database)/documents/torneos/$(torneo.id)).data.orden
+          && d.jugadores[1] in get(/databases/$(database)/documents/torneos/$(torneo.id)).data.orden;
+      }
+
       // Mirones: los amigos que cada jugador apunta al retar o aceptar, si el combate se deja mirar
       allow read: if identificado()
         && (request.auth.uid in resource.data.jugadores || request.auth.uid in resource.data.get('mirones', []));
 
       allow create: if identificado()
         && request.resource.data.keys().hasOnly(['jugadores', 'nombres', 'fotos', 'estado', 'formato', 'nivel', 'motor',
-             'vistaPrevia', 'tiempo', 'mirar', 'mirones', 'random', 'apuesta', 'escena', 'semilla', 'equipos', 'caras', 'locke', 'creado', 'actualizado'])
+             'vistaPrevia', 'tiempo', 'mirar', 'mirones', 'random', 'apuesta', 'escena', 'semilla', 'equipos', 'caras', 'locke', 'torneo', 'creado', 'actualizado'])
         && request.resource.data.get('vistaPrevia', true) is bool
         && request.resource.data.get('tiempo', false) is bool
         && request.resource.data.get('mirar', false) is bool
@@ -1287,7 +1363,9 @@ service cloud.firestore {
         && request.resource.data.jugadores[0] == request.auth.uid
         && request.resource.data.jugadores[1] is string
         && request.resource.data.jugadores[1] != request.auth.uid
-        && get(/databases/$(database)/documents/amistades/$(idPar(request.auth.uid, request.resource.data.jugadores[1]))).data.estado == 'ok'
+        && (get(/databases/$(database)/documents/amistades/$(idPar(request.auth.uid, request.resource.data.jugadores[1]))).data.estado == 'ok'
+          || deTorneo())
+        && (request.resource.data.get('torneo', null) == null || deTorneo())
         && request.resource.data.estado == 'reto'
         && request.resource.data.formato is string && request.resource.data.formato.size() <= 60
         && request.resource.data.nivel in ['tal', '50']
@@ -1476,11 +1554,20 @@ service cloud.firestore {
         return request.resource.data.datos is map && request.resource.data.datos.size() <= 30;
       }
 
+      // Con apuesta, quien escribe deja lo suyo en el mismo lote (perfil.apuestas["j_<id>"] = -apuesta)
+      function apostadoJuntos() {
+        return request.resource.data.get('apuesta', 0) == 0
+          || getAfter(/databases/$(database)/documents/perfiles/$(request.auth.uid)).data.get('apuestas', {}).get('j_' + id, 0) == 0 - request.resource.data.get('apuesta', 0);
+      }
+
       allow read: if identificado() && esJugador();
 
       allow create: if identificado()
-        && request.resource.data.keys().hasOnly(['juego', 'jugadores', 'nombres', 'fotos', 'estado', 'semilla', 'turno', 'datos', 'ganador', 'creado', 'actualizado'])
+        && request.resource.data.keys().hasOnly(['juego', 'apuesta', 'jugadores', 'nombres', 'fotos', 'estado', 'semilla', 'turno', 'datos', 'ganador', 'creado', 'actualizado'])
         && request.resource.data.juego in ['quien', 'cromos', 'siluetas', 'dibujo']
+        && request.resource.data.get('apuesta', 0) is int
+        && request.resource.data.get('apuesta', 0) >= 0 && request.resource.data.get('apuesta', 0) <= 1000000
+        && apostadoJuntos()
         && request.resource.data.jugadores is list
         && request.resource.data.jugadores.size() == 2
         && request.resource.data.jugadores[0] == request.auth.uid
@@ -1499,13 +1586,18 @@ service cloud.firestore {
         && request.resource.data.juego == resource.data.juego
         && request.resource.data.semilla == resource.data.semilla
         && request.resource.data.creado == resource.data.creado
+        && request.resource.data.get('apuesta', 0) == resource.data.get('apuesta', 0)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nombres', 'fotos'])
         && datosBien()
         && (request.resource.data.turno == '' || request.resource.data.turno in resource.data.jugadores)
         && (
           // Aceptar: el retado
           (resource.data.estado == 'reto' && request.auth.uid == resource.data.jugadores[1]
-            && request.resource.data.estado == 'jugando' && request.resource.data.ganador == '')
+            && request.resource.data.estado == 'jugando' && request.resource.data.ganador == '' && apostadoJuntos())
+          // Rechazar una invitación con apuesta (no se borra: quien retó recupera lo suyo y luego la borra)
+          || (resource.data.estado == 'reto' && request.auth.uid == resource.data.jugadores[1]
+            && resource.data.get('apuesta', 0) > 0 && request.resource.data.estado == 'rechazado'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizado']))
           // Jugar
           || (resource.data.estado == 'jugando' && request.resource.data.estado == 'jugando' && request.resource.data.ganador == '')
           // Terminar, una vez
@@ -1515,7 +1607,10 @@ service cloud.firestore {
           || (resource.data.estado == 'fin' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['datos', 'actualizado']))
         );
 
-      allow delete: if identificado() && esJugador();
+      // Con apuesta, solo el reto sin aceptar (lo retira quien retó) o ya rechazado (lo borra quien retó)
+      allow delete: if identificado() && esJugador()
+        && (resource.data.get('apuesta', 0) == 0
+          || (request.auth.uid == resource.data.jugadores[0] && resource.data.estado in ['reto', 'rechazado']));
     }
 
     match /juntos/{id}/secretos/{uid} {
@@ -1546,6 +1641,126 @@ service cloud.firestore {
         && request.resource.data.puntos is string && request.resource.data.puntos.size() <= 6000
         && request.resource.data.creado is number;
       allow delete: if identificado() && request.auth.uid in partida().jugadores;
+    }
+
+    // ---------- Torneos (js/comun/torneos.js) ----------
+    // Un cuadro de 4 u 8 entre amigos de quien lo crea. Lo leen los que están (también los invitados).
+    match /torneos/{id} {
+      function antes() { return resource.data; }
+      function despues() { return request.resource.data; }
+      function yo() { return request.auth.uid; }
+      function torneoBien() {
+        let d = despues();
+        return d.keys().hasOnly(['creador', 'nombre', 'jugadores', 'estados', 'nombres', 'fotos', 'reglas', 'estado', 'orden', 'ganador', 'creado', 'actualizado'])
+          && d.nombre is string && d.nombre.size() <= 60
+          && d.jugadores is list && d.jugadores.size() <= 8
+          && d.estados is map && d.estados.keys().hasOnly(d.jugadores)
+          && d.reglas is map && d.reglas.keys().hasOnly(['gen', 'nivel', 'vistaPrevia', 'tiempo', 'tera'])
+          && d.reglas.gen is int && d.reglas.gen >= 1 && d.reglas.gen <= 9
+          && d.reglas.nivel in ['tal', '50']
+          && d.estado in ['inscripcion', 'jugando', 'fin']
+          && d.orden is list && d.ganador is string;
+      }
+      // Lo que no cambia nunca
+      function fijo() {
+        return despues().creador == antes().creador && despues().creado == antes().creado;
+      }
+
+      allow read: if identificado() && yo() in resource.data.jugadores;
+      allow create: if identificado() && torneoBien()
+        && despues().creador == yo()
+        && yo() in despues().jugadores
+        && despues().estados[yo()] == 'aceptado'
+        && despues().estado == 'inscripcion'
+        && despues().orden.size() == 0 && despues().ganador == '';
+      allow update: if identificado() && torneoBien() && fijo() && (
+        // Quien lo creó, mientras se apunta la gente: invitar, quitar y empezar (con todos aceptados, 4 u 8)
+        (yo() == antes().creador && antes().estado == 'inscripcion'
+          && (despues().estado == 'inscripcion'
+            || (despues().estado == 'jugando' && despues().orden.size() in [4, 8]
+              && despues().orden.size() == despues().jugadores.size()
+              && despues().orden.toSet() == despues().jugadores.toSet()
+              && !('pendiente' in despues().estados.values()))))
+        // Un invitado: aceptar (su estado, su nombre y su foto) o irse (quitarse de la lista)
+        || (antes().estado == 'inscripcion' && yo() in antes().jugadores && yo() != antes().creador
+          && despues().estado == 'inscripcion'
+          && despues().diff(antes()).affectedKeys().hasOnly(['estados', 'nombres', 'fotos', 'jugadores', 'actualizado'])
+          && despues().estados.diff(antes().estados).affectedKeys().hasOnly([yo()])
+          && despues().nombres.diff(antes().nombres).affectedKeys().hasOnly([yo()])
+          && despues().fotos.diff(antes().fotos).affectedKeys().hasOnly([yo()])
+          && (despues().jugadores == antes().jugadores
+            || (!(yo() in despues().jugadores) && antes().jugadores.toSet().difference(despues().jugadores.toSet()) == [yo()].toSet())))
+        // Cualquiera de dentro: cerrarlo con el ganador de la final
+        || (antes().estado == 'jugando' && yo() in antes().orden
+          && despues().estado == 'fin'
+          && despues().diff(antes()).affectedKeys().hasOnly(['estado', 'ganador', 'actualizado'])
+          && get(/databases/$(database)/documents/torneos/$(id)/partidos/$(antes().orden.size() == 4 ? 'r1p0' : 'r2p0')).data.ganador == despues().ganador)
+      );
+      allow delete: if identificado() && yo() == resource.data.creador;
+    }
+
+    match /torneos/{id}/partidos/{clave} {
+      function torneo() { return get(/databases/$(database)/documents/torneos/$(id)).data; }
+      // «r1p0» -> 1 y 0
+      function ronda() { return int(clave.split('p')[0].split('r')[1]); }
+      function numero() { return int(clave.split('p')[1]); }
+      // Los dos que tocan: en la ronda 0, del orden; después, los ganadores de los dos partidos de antes
+      function sonLosQueTocan(d) {
+        return ronda() == 0
+          ? (d.a == torneo().orden[2 * numero()] && d.b == torneo().orden[2 * numero() + 1])
+          : (d.a == get(/databases/$(database)/documents/torneos/$(id)/partidos/$('r' + string(ronda() - 1) + 'p' + string(2 * numero()))).data.ganador
+            && d.b == get(/databases/$(database)/documents/torneos/$(id)/partidos/$('r' + string(ronda() - 1) + 'p' + string(2 * numero() + 1))).data.ganador);
+      }
+      // El ganador, solo si el combate de ese partido lo ganó él de verdad
+      function ganadorBien(d) {
+        let lucha = get(/databases/$(database)/documents/luchas/$(d.lucha)).data;
+        return d.ganador == ''
+          || (d.ganador in [d.a, d.b] && lucha.estado == 'fin' && lucha.ganador == d.ganador
+            && lucha.get('torneo', {}).get('id', '') == id && lucha.get('torneo', {}).get('partido', '') == clave);
+      }
+      function partidoBien() {
+        let d = request.resource.data;
+        return clave.matches('r[0-2]p[0-3]')
+          && d.keys().hasOnly(['a', 'b', 'lucha', 'ganador', 'actualizado'])
+          && d.a is string && d.b is string && d.a != '' && d.b != ''
+          && d.lucha is string && d.lucha.size() > 0 && d.lucha.size() <= 40
+          && d.ganador is string
+          && request.auth.uid in [d.a, d.b]
+          && torneo().estado == 'jugando'
+          && sonLosQueTocan(d)
+          && ganadorBien(d);
+      }
+
+      allow read: if identificado() && request.auth.uid in torneo().jugadores;
+      allow create: if identificado() && partidoBien();
+      // Con el ganador puesto ya no se toca
+      allow update: if identificado() && resource.data.ganador == '' && partidoBien();
+      allow delete: if identificado() && request.auth.uid == torneo().creador;
+    }
+
+    // ---------- Overlays para OBS (js/overlays/datos.js) ----------
+    // Los lee cualquiera que tenga el enlace (overlay.html?o=ID, de uno en uno: no se pueden
+    // listar los de otro), sin sesión. Solo su dueño los crea, los cambia (también sus datos, que
+    // apunta su web al leer la partida) y los borra.
+    match /overlays/{id} {
+      function overlayBien() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['dueno', 'nombre', 'ancho', 'alto', 'capas', 'idLocke', 'idioma', 'datos', 'creado', 'actualizado'])
+          && d.dueno == request.auth.uid
+          && d.nombre is string && d.nombre.size() <= 80
+          && d.ancho is int && d.ancho >= 100 && d.ancho <= 4096
+          && d.alto is int && d.alto >= 100 && d.alto <= 4096
+          && d.capas is list && d.capas.size() <= 60
+          && d.idLocke is string && d.idLocke.size() <= 64
+          && d.idioma in ['es', 'en']
+          && (d.datos == null || d.datos is map);
+      }
+
+      allow get: if true;
+      allow list: if identificado() && resource.data.dueno == request.auth.uid;
+      allow create: if identificado() && overlayBien();
+      allow update: if identificado() && resource.data.dueno == request.auth.uid && overlayBien();
+      allow delete: if identificado() && resource.data.dueno == request.auth.uid;
     }
 
     // Todo lo demás, cerrado

@@ -43,6 +43,19 @@ function ajustarMenu() {
 addEventListener("resize", ajustarMenu);
 document.fonts.ready.then(ajustarMenu);
 ajustarMenu();
+// Lo de abajo de la barra (tu sesión, el pie) cambia de alto al cargar y al entrar: si el menú se midió
+// antes, se quedaba apretado hasta cambiar el tamaño de la ventana. Se vuelve a medir cada vez que cambia
+// (no el menú mismo, que cambia al apretarlo).
+if ("ResizeObserver" in window) {
+  let pedido = 0;
+  const observador = new ResizeObserver(() => {
+    cancelAnimationFrame(pedido);
+    pedido = requestAnimationFrame(ajustarMenu);
+  });
+  observador.observe(barraLateral);
+  // (el logo no: también se aprieta, y se volvería a medir sin parar)
+  for (const parte of barraLateral.querySelectorAll(":scope > .sesion, :scope > .pie-lateral")) observador.observe(parte);
+}
 
 // Ajustes (la rueda de abajo del panel): el tema y el idioma
 document.querySelector(".boton-ajustes").innerHTML = icono("ajustes");

@@ -543,7 +543,7 @@ function tarjetaPokemon(p) {
 function plantillaTuLocke(locke) {
   const uid = usuarioActual() ? usuarioActual().uid : "";
   if (!locke || !uid) {
-    return `<div class="jj-tu-locke jj-sin-locke"></div>`;
+    return `<div class="jj-tu-locke jj-sin-locke">${icono("espadas")} ${t("Sin locke")}</div>`;
   }
   const vidas = locke.vidasIlimitadas ? "∞" : (locke.vidas || {})[uid] ?? 0;
   const puestos = puestosDe(locke);

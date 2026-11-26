@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>NuzTheLocke · Overlay</title>
+  <link rel="icon" type="image/svg+xml" href="img/icono.svg">
+  <link rel="preconnect" href="https://firestore.googleapis.com">
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.3.1/firebase-firestore.js">
+  <!-- Para OBS («Navegador»): fondo transparente y el overlay entero, a la medida de la fuente -->
+  <style>
+    @font-face { font-family: "Nunito"; font-weight: 200 1000; font-display: block; src: url("fuentes/nunito.woff2") format("woff2"); }
+    @font-face { font-family: "Baloo 2"; font-weight: 400 800; font-display: block; src: url("fuentes/baloo2.woff2") format("woff2"); }
+    @font-face { font-family: "Blrrpix"; font-display: block; src: url("fuentes/blrrpix.woff2") format("woff2"); }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+    canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
+    .estado { position: fixed; left: 1rem; bottom: 1rem; margin: 0; padding: 0.5rem 0.8rem; border-radius: 0.5rem;
+      background: rgba(20, 18, 17, 0.8); color: #fff; font: 700 1rem "Nunito", system-ui, sans-serif; }
+    .estado:empty { display: none; }
+    /* El sello de reCAPTCHA (App Check) no puede salir encima del directo */
+    .grecaptcha-badge { visibility: hidden !important; }
+  </style>
+  <script type="module" src="js/overlay.js"></script>
+</head>
+<body>
+  <canvas id="overlay" width="1920" height="1080"></canvas>
+  <p class="estado"></p>
+</body>
+</html>

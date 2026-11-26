@@ -464,6 +464,7 @@ export default {
   "El día más negro: {n} muertes el {fecha}": "The darkest day: {n} deaths on {fecha}",
   "El tipo que más ha muerto: {tipo} ({n})": "The type that died the most: {tipo} ({n})",
   "Entendido": "Got it",
+  "Visto": "Seen",
   // Lockes rediseñados (2026-11-13): tarjetas, invitaciones y el panel de actividad y chat
   "de {n}": "of {n}",
   "Próxima: {medalla}": "Next: {medalla}",
@@ -485,6 +486,18 @@ export default {
     "These TMs are the original game's. To see your randomized ROM's, randomize it again from the locke.",
   "Si tu ROM es randomizada, estas MT pueden ser las del juego original. Para ver las tuyas, elige el mod que tienes puesto (el .zip del randomizer o el archivo personal_masterdatas).":
     "If your ROM is randomized, these TMs may be the original game's. To see yours, pick the mod you have installed (the randomizer's .zip or the personal_masterdatas file).",
+  "Si tu ROM es randomizada, estas MT pueden ser las del juego original. Para ver las tuyas, elige tu ROM randomizada ({extension}).":
+    "If your ROM is randomized, these TMs may be the original game's. To see yours, pick your randomized ROM ({extension}).",
+  "Si tu juego es randomizado, estas MT pueden ser las del original. Para ver las tuyas, elige el .3ds randomizado o, si usas el mod, el .3ds de siempre y el .zip del mod a la vez.":
+    "If your game is randomized, these TMs may be the original's. To see yours, pick the randomized .3ds or, if you use the mod, your usual .3ds and the mod's .zip together.",
+  "Si tu juego es randomizado, quién aprende cada MT puede ser distinto. Para verlo, elige el .zip del mod (o su archivo personal_total.bin).":
+    "If your game is randomized, who learns each TM may be different. To see it, pick the mod's .zip (or its personal_total.bin file).",
+  "Falta el .3ds: elige también el juego (el .zip del mod solo trae lo que cambia).": "The .3ds is missing: pick the game too (the mod's .zip only has what changes).",
+  "Ese .zip no es un mod de 3DS (no tiene carpeta romfs ni exefs).": "That .zip isn't a 3DS mod (it has no romfs or exefs folder).",
+  "En ese .zip no está personal_total.bin: o no es el del randomizer, o quién aprende cada MT no ha cambiado (entonces ya son las del juego).":
+    "personal_total.bin isn't in that .zip: either it's not the randomizer's, or who learns each TM hasn't changed (so they're already the game's).",
+  "Ese archivo no es un .zip válido.": "That file isn't a valid .zip.",
+  "El .zip está comprimido de una forma que no sé leer. Descomprímelo y vuelve a comprimirlo de la forma normal.": "The .zip is compressed in a way I can't read. Unzip it and zip it again the usual way.",
   "Leer las MT de mi mod": "Read the TMs from my mod",
   "Las MT de tu ROM randomizada (la primera: {mt}).": "Your randomized ROM's TMs (the first one: {mt}).",
   "Volver a leer": "Read again",
@@ -537,7 +550,8 @@ export default {
   "Escribe en el chat…": "Write in the chat…",
   "Mensaje para el chat del locke": "Message for the locke chat",
   "Enviar": "Send",
-  "No se ha podido enviar. Prueba de nuevo.": "Couldn’t send. Try again.",
+  "No se ha podido enviar. Prueba de nuevo.": "Couldn’t send. Try again."
+,
   // Pestaña «Eventos»
   "{n} de {total} capturados": "{n} of {total} caught",
   "Completa": "Complete",

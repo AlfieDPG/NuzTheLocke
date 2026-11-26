@@ -39,6 +39,7 @@ export const CLAVES_SINCRONIZADAS = [
   "poketeams-randomizer-v1",              // tus normas del randomizer (randomizer/reglas.js)
   "poketeams-randomizer-guardadas-v1",    // normas del randomizer guardadas con nombre
   "poketeams-randomizer-semillas-v1",     // la semilla de cada locke: misma semilla = misma ROM
+  "poketeams-tutoriales-v1",              // los tutoriales de cada sección ya vistos (comun/tutorial.js)
   "poketeams-randomizer-aviso-carpeta-v1", // aviso de la carpeta de Switch ya visto
   "poketeams-luchas-pendientes-v1",       // elecciones selladas sin destapar (comun/luchas.js)
   "poketeams-lucha-sonido-v1",            // sonido en los combates

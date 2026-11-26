@@ -3139,3 +3139,30 @@
 .ataque.cambiable {
   cursor: pointer;
 }
+/* Tiene potencial (js/equipos/analizar.js, iconoPotencial): evolucionar o subir de nivel le vendría bien */
+.potencial {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.35rem;
+  border-radius: 50%;
+  background: #27ae60;
+  color: #fff;
+  vertical-align: 0.1em;
+  cursor: help;
+}
+
+.potencial .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* En la caja de «Buscar equipo», en la esquina de abajo de la ficha (arriba van fijar y dejar fuera) */
+.buscar-ficha .potencial {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.3rem;
+  margin: 0;
+}

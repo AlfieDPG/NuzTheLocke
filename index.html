@@ -99,6 +99,7 @@
         <span class="menu-titulo">Herramientas</span>
         <button data-vista="randomizer" data-icono="mezclar" class="boton-seccion">Randomizer</button>
         <button data-vista="ruleta" data-icono="ruleta" class="boton-seccion">Ruleta</button>
+        <button data-vista="overlays" data-icono="capas" class="boton-seccion">Overlays</button>
 
         <span class="menu-titulo">Comunidad</span>
         <button data-vista="foro" data-icono="mensaje" class="boton-seccion">Foro</button>
@@ -357,8 +358,7 @@
                       <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
                     </linearGradient>
                   </defs>
-                  <circle r="99" class="ruleta-aro"/>
-                  <circle r="86.5" class="ruleta-aro-filo"/>
+                  <g class="ruleta-aro-todo"><circle r="99" class="ruleta-aro"/><circle r="86.5" class="ruleta-aro-filo"/></g>
                   <g class="ruleta-luces"></g>
                   <g class="ruleta-giro"></g>
                 </svg>
@@ -379,6 +379,7 @@
                   <button class="menu-mas-boton" title="Tus ruletas" aria-label="Tus ruletas"></button>
                   <div class="menu-mas-lista ruleta-lista" hidden></div>
                 </div>
+                <button class="ruleta-aspecto" hidden></button>
                 <button class="ruleta-borrar" title="Borrar esta ruleta"></button>
               </div>
               <div class="ruleta-opciones"></div>
@@ -440,6 +441,7 @@
                   <div class="foro-tipos" role="group" aria-label="Tipo de hilo"></div>
                   <div class="foro-filtros-fila">
                     <select class="foro-juego" aria-label="Juego"></select>
+                    <select class="foro-etiqueta-filtro" aria-label="Etiqueta"></select>
                     <label class="foro-abiertos"><input type="checkbox"> Solo los que buscan gente</label>
                   </div>
                 </div>
@@ -500,6 +502,12 @@
             <section class="amigos-ficha"></section>
           </div>
         </section>
+
+        <!-- Overlays (js/overlays/index.js): el editor de overlays para los directos -->
+        <section id="vista-overlays" hidden>
+          <div class="ov-lista"></div>
+          <div class="ov-editor" hidden></div>
+        </section>
       </main>
     </div>
   </div>
@@ -546,6 +554,8 @@
       </div>
     </div>
     <label class="foro-campo"><span>Mensaje</span><textarea class="foro-nuevo-texto" rows="7" maxlength="2000" placeholder="Cuenta cómo juegas, las normas, el idioma, cuándo os conectáis, si es en emulador o en consola..."></textarea></label>
+    <div class="foro-campo"><span>Etiquetas <small class="foro-nuevo-cuantas"></small></span><div class="foro-nuevo-etiquetas"></div></div>
+    <div class="foro-nuevo-encuesta"></div>
     <label class="foro-casilla foro-nuevo-principal" hidden><input type="checkbox"> Hilo principal: se queda fijado y destacado arriba del todo</label>
     <p class="foro-nuevo-error foro-error"></p>
     <div class="dialogo-botones">
@@ -719,7 +729,13 @@
   </dialog>
 
   <dialog id="dialogo-avisos">
-    <h2>Notificaciones</h2>
+    <div class="avisos-cabeza">
+      <h2>Notificaciones</h2>
+      <div class="selector-doble avisos-ver" role="group">
+        <button class="elegido" data-ver-avisos="nuevas" aria-pressed="true">Nuevas</button>
+        <button data-ver-avisos="antiguas" aria-pressed="false">Antiguas</button>
+      </div>
+    </div>
     <div class="avisos-lista"></div>
     <div class="dialogo-botones">
       <button id="avisos-cerrar">Cerrar</button>
@@ -913,6 +929,33 @@
     <div class="dialogo-botones">
       <button type="button" class="boton-gris jj-todas-cerrar">Cerrar</button>
     </div>
+  </dialog>
+
+  <!-- Overlays: uno nuevo y cómo ponerlo en OBS (js/overlays/index.js) -->
+  <dialog id="dialogo-overlay-nuevo" class="dialogo-sesion dialogo-overlay">
+    <form method="dialog">
+      <h2>Nuevo overlay</h2>
+      <div class="ov-nuevo-cuerpo"></div>
+      <p class="ov-nuevo-error error"></p>
+      <div class="dialogo-botones">
+        <button type="button" class="boton-gris ov-nuevo-cancelar">Cancelar</button>
+        <button type="submit" class="boton-seccion ov-nuevo-ok">Crear</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-overlay-obs" class="dialogo-sesion dialogo-overlay">
+    <h2>Poner en OBS</h2>
+    <div class="ov-obs-cuerpo"></div>
+    <div class="dialogo-botones">
+      <button type="button" class="boton-gris ov-obs-cerrar">Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- Combates: los torneos (js/lucha/torneos.js) -->
+  <dialog id="dialogo-torneos" class="dialogo-sesion dialogo-lucha dialogo-torneos">
+    <h2>Torneos</h2>
+    <div class="tr-cuerpo"></div>
   </dialog>
 
   <!-- Combates: «Ver todos» de cada bloque del tablero (lo pinta js/lucha/index.js) -->

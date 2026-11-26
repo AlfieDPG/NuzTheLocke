@@ -15,6 +15,9 @@
 //   · combates de «Combates» (js/lucha/): retos que te mandan y luchas en las que te toca elegir (js/comun/luchas.js)
 //
 // Las listas están escuchadas en vivo, así que el número sube y baja solo.
+//
+// «Visto» (el ojo): quita un aviso sin aceptar ni rechazar. Se apunta en CLAVE_VISTOS (en tu cuenta) como
+// «tipo:id» (y, en «te toca», también cuándo cambió: si vuelve a tocarte, sale otra vez).
 
 import { icono } from "./comun/iconos.js";
 import { escaparHTML } from "./comun/utilidades.js";
@@ -34,6 +37,56 @@ import { leer, escribir } from "./comun/almacen.js";
 import { irA, prepararSeccion } from "./navegacion.js";
 
 const CLAVE_VISTOS = "poketeams-avisos-arbitro-v1"; // ids de los avisos del árbitro que ya has visto
+// «Antiguas»: lo que estuvo en la campana y ya no está (contestado, visto o pasado), en este navegador:
+// { uid: [{ clave, html, cuando }] }, lo más nuevo primero
+const CLAVE_HISTORIAL = "poketeams-avisos-historial-v1";
+const MAX_HISTORIAL = 60;
+let verAntiguas = false;
+let enLaCampana = new Map(); // clave (tipo:id) -> html del aviso, en la última pintada
+let campanaDe = null;        // de quién era (al cambiar de cuenta no pasa nada al historial)
+const oyentesAvisos = new Set();
+
+// Para «Inicio»: cuántos avisos hay y avisar cuando cambia
+export function totalDeAvisos() {
+  const p = pendientes();
+  return Object.values(p).reduce((suma, lista) => suma + lista.length, 0);
+}
+
+export function alCambiarAvisos(funcion) {
+  oyentesAvisos.add(funcion);
+  return () => oyentesAvisos.delete(funcion);
+}
+
+function historial(uid) {
+  const todo = leer(CLAVE_HISTORIAL, {}) || {};
+  return Array.isArray(todo[uid]) ? todo[uid] : [];
+}
+
+// Lo que estaba y ya no está pasa al historial (sin botones: ya no se contesta)
+function apuntarHistorial(uid, ahora) {
+  if (campanaDe !== uid) {
+    campanaDe = uid;
+    enLaCampana = ahora;
+    return;
+  }
+  const idos = [...enLaCampana].filter(([clave]) => !ahora.has(clave));
+  enLaCampana = ahora;
+  if (!idos.length || !uid) return;
+  const todo = leer(CLAVE_HISTORIAL, {}) || {};
+  let lista = Array.isArray(todo[uid]) ? todo[uid] : [];
+  for (const [clave, html] of idos) {
+    lista = [{ clave, html, cuando: Date.now() }, ...lista.filter((cada) => !(cada.clave === clave && cada.html === html))];
+  }
+  todo[uid] = lista.slice(0, MAX_HISTORIAL);
+  escribir(CLAVE_HISTORIAL, todo);
+}
+
+function cuandoFue(ms) {
+  const minutos = Math.round((Date.now() - ms) / 60000);
+  if (minutos < 60) return t("Hace {n} min", { n: Math.max(1, minutos) });
+  if (minutos < 60 * 24) return t("Hace {n} h", { n: Math.round(minutos / 60) });
+  return new Date(ms).toLocaleDateString();
+}
 const DIAS_VIGENTES = 14;                           // los avisos más viejos ya no salen
 const MAX_VISTOS = 200;
 
@@ -55,6 +108,7 @@ function plantillaAmistad(amistad) {
       <span class="aviso-texto">${t("{nombre} quiere ser tu amigo", { nombre: `<b>${nombre}</b>` })}</span>
       <button class="aviso-si" title="${t("Aceptar")}">${icono("visto")}</button>
       <button class="aviso-no" title="${t("Rechazar")}">${icono("aspa")}</button>
+      <button class="aviso-visto" title="${t("Visto")}" aria-label="${t("Visto")}">${icono("ojo")}</button>
     </div>`;
 }
 
@@ -71,6 +125,7 @@ function plantillaLocke(locke) {
       </span>
       <button class="aviso-si" title="${t("Entrar")}">${icono("visto")}</button>
       <button class="aviso-no" title="${t("No entrar")}">${icono("aspa")}</button>
+      <button class="aviso-visto" title="${t("Visto")}" aria-label="${t("Visto")}">${icono("ojo")}</button>
     </div>`;
 }
 
@@ -172,6 +227,13 @@ function plantillaForo(aviso) {
   } else if (aviso.tipo === "aceptado") {
     texto = t("{quien} te ha aceptado en su grupo", { quien: quien(aviso.quien) });
     simbolo = "amigos";
+  } else if (aviso.tipo === "nuevo-hilo") {
+    texto = t("{quien} ha abierto un hilo", { quien: quien(aviso.quien) });
+    if (aviso.nuevas) detalle += ` · ${t(aviso.nuevas === 1 ? "{n} respuesta" : "{n} respuestas", { n: aviso.nuevas })}`;
+    simbolo = "mas";
+  } else if (aviso.tipo === "actividad") {
+    texto = t(aviso.nuevas === 1 ? "{n} respuesta nueva en el foro" : "{n} respuestas nuevas en el foro", { n: aviso.nuevas });
+    simbolo = "mensaje";
   } else {
     texto = t(aviso.nuevas === 1 ? "{n} respuesta nueva en tu hilo" : "{n} respuestas nuevas en tu hilo", { n: aviso.nuevas });
   }
@@ -212,6 +274,7 @@ function plantillaLucha(lucha) {
         ? `<button class="aviso-si" title="${t("Elegir equipo y aceptar")}">${icono("visto")}</button>
            <button class="aviso-no" title="${t("Rechazar")}">${icono("aspa")}</button>`
         : ""}
+      <button class="aviso-visto" title="${t("Visto")}" aria-label="${t("Visto")}">${icono("ojo")}</button>
     </div>`;
 }
 
@@ -229,6 +292,7 @@ function plantillaJuntos(partida) {
         ${reto ? t("{quien} te invita a jugar a {juego}", { quien, juego }) : t("Te toca en {juego} con {quien}", { quien, juego })}
       </span>
       ${reto ? `<button class="aviso-no" title="${t("Rechazar")}">${icono("aspa")}</button>` : ""}
+      <button class="aviso-visto" title="${t("Visto")}" aria-label="${t("Visto")}">${icono("ojo")}</button>
     </div>`;
 }
 
@@ -246,27 +310,81 @@ async function abrirLuchaDesdeAviso(id) {
   lucha.abrirLucha(id);
 }
 
+// La clave con la que se apunta un aviso como visto (en «te toca», con cuándo cambió)
+const claveVista = {
+  amistad: (amistad) => `amistad:${amistad.id}`,
+  locke: (locke) => `locke:${locke.id}`,
+  lucha: (lucha) => `lucha:${lucha.id}:${lucha.estado === "reto" ? "reto" : lucha.actualizado || ""}`,
+  juntos: (partida) => `juntos:${partida.id}:${partida.estado === "reto" ? "reto" : partida.actualizado || ""}`
+};
+
 function pendientes() {
   if (!hayNube() || !usuarioActual()) return { amistades: [], lockes: [], arbitro: [], foro: [], luchas: [], juntos: [] };
+  const vistos = new Set(leer(CLAVE_VISTOS, []) || []);
+  const sinVer = (tipo) => (cada) => !vistos.has(claveVista[tipo](cada));
   return {
-    amistades: solicitudesRecibidas(), lockes: invitacionesALockes(), arbitro: avisosDelArbitro(), foro: avisosDelForo(),
-    luchas: [...retosRecibidos(), ...luchasEnLasQueMeToca()],
-    juntos: [...invitacionesJuntos(), ...juntosEnLosQueMeToca()]
+    amistades: solicitudesRecibidas().filter(sinVer("amistad")), lockes: invitacionesALockes().filter(sinVer("locke")),
+    arbitro: avisosDelArbitro(), foro: avisosDelForo(),
+    luchas: [...retosRecibidos(), ...luchasEnLasQueMeToca()].filter(sinVer("lucha")),
+    juntos: [...invitacionesJuntos(), ...juntosEnLosQueMeToca()].filter(sinVer("juntos"))
   };
+}
+
+// El ojo: lo busca en su lista (para la clave) y lo apunta como visto
+function marcarAvisoVisto(tipo, id) {
+  const listas = {
+    amistad: () => solicitudesRecibidas(), locke: () => invitacionesALockes(),
+    lucha: () => [...retosRecibidos(), ...luchasEnLasQueMeToca()], juntos: () => [...invitacionesJuntos(), ...juntosEnLosQueMeToca()]
+  };
+  const cual = listas[tipo] && listas[tipo]().find((cada) => cada.id === id);
+  if (cual) marcarVisto(claveVista[tipo](cual));
 }
 
 function pintar() {
   const { amistades, lockes, arbitro, foro, luchas, juntos } = pendientes();
   const total = amistades.length + lockes.length + arbitro.length + foro.length + luchas.length + juntos.length;
+  for (const funcion of oyentesAvisos) funcion(total);
 
   cuenta.textContent = total;
   cuenta.hidden = total === 0;
   boton.classList.toggle("con-avisos", total > 0);
   boton.title = total === 0 ? t("Notificaciones") : t(total === 1 ? "Tienes {n} notificación" : "Tienes {n} notificaciones", { n: total });
 
-  listaDialogo.innerHTML = total
-    ? [...amistades.map(plantillaAmistad), ...lockes.map(plantillaLocke), ...luchas.map(plantillaLucha), ...juntos.map(plantillaJuntos), ...arbitro.map(plantillaArbitro), ...foro.map(plantillaForo)].join("")
-    : `<p class="aviso-vacio">${t("No tienes nada pendiente.")}</p>`;
+  const html = [...amistades.map(plantillaAmistad), ...lockes.map(plantillaLocke), ...luchas.map(plantillaLucha), ...juntos.map(plantillaJuntos), ...arbitro.map(plantillaArbitro), ...foro.map(plantillaForo)];
+  const usuario = hayNube() && usuarioActual();
+  // Cada aviso, por su clave, para saber cuáles se van (y guardarlos en «Antiguas»)
+  const ahora = new Map();
+  const molde = document.createElement("div");
+  molde.innerHTML = html.join("");
+  for (const aviso of molde.querySelectorAll(".aviso")) {
+    const copia = aviso.cloneNode(true);
+    for (const boton of copia.querySelectorAll("button")) boton.remove();
+    copia.classList.add("antigua");
+    ahora.set(`${aviso.dataset.tipo}:${aviso.dataset.id}`, copia.outerHTML);
+  }
+  apuntarHistorial(usuario ? usuario.uid : null, ahora);
+
+  if (verAntiguas) {
+    const antiguas = usuario ? historial(usuario.uid) : [];
+    listaDialogo.innerHTML = antiguas.length
+      ? antiguas.map((cada) => cada.html.replace(/<\/div>\s*$/, `<small class="aviso-cuando">${cuandoFue(cada.cuando)}</small></div>`)).join("")
+      : `<p class="aviso-vacio">${t("No hay notificaciones antiguas.")}</p>`;
+    return;
+  }
+  listaDialogo.innerHTML = total ? html.join("") : `<p class="aviso-vacio">${t("No tienes nada pendiente.")}</p>`;
+}
+
+// «Nuevas | Antiguas»: la sombra se desliza (css/layout.css, .selector-doble)
+function elegirVista(antiguas) {
+  verAntiguas = antiguas;
+  const selector = dialogo.querySelector(".avisos-ver");
+  selector.classList.toggle("en-segundo", antiguas);
+  for (const boton of selector.querySelectorAll("button")) {
+    const elegido = (boton.dataset.verAvisos === "antiguas") === antiguas;
+    boton.classList.toggle("elegido", elegido);
+    boton.setAttribute("aria-pressed", String(elegido));
+  }
+  pintar();
 }
 
 // Los nombres de quien te manda una solicitud hay que ir a buscarlos a su perfil
@@ -310,7 +428,14 @@ export function iniciarAvisos() {
   boton.innerHTML = `${icono("campana")}<span class="avisos-cuenta" hidden></span>`;
   cuenta = boton.querySelector(".avisos-cuenta");
 
-  boton.addEventListener("click", () => dialogo.showModal());
+  boton.addEventListener("click", () => {
+    elegirVista(false);
+    dialogo.showModal();
+  });
+  dialogo.querySelector(".avisos-ver").addEventListener("click", (e) => {
+    const cual = e.target.closest("[data-ver-avisos]");
+    if (cual) elegirVista(cual.dataset.verAvisos === "antiguas");
+  });
   dialogo.querySelector("#avisos-cerrar").addEventListener("click", () => dialogo.close());
 
   // Los chats, al lado de la campana: el número es de los chats con algo sin leer. La ventana
@@ -333,6 +458,11 @@ export function iniciarAvisos() {
 
   listaDialogo.addEventListener("click", (e) => {
     const aviso = e.target.closest(".aviso");
+    if (aviso && aviso.classList.contains("antigua")) return;
+    if (aviso && e.target.closest(".aviso-visto")) {
+      marcarAvisoVisto(aviso.dataset.tipo, aviso.dataset.id);
+      return;
+    }
     const si = e.target.closest(".aviso-si");
     const no = e.target.closest(".aviso-no");
     if (aviso && aviso.dataset.tipo === "foro") {

@@ -30,6 +30,7 @@
 // El día es el de España (Europe/Madrid) para todo el mundo: el reto cambia a medianoche
 // de aquí y es el mismo para todos.
 
+import { EFECTOS_RULETA, DISENOS_RULETA } from "./efectos-ruleta.js";
 import { usuarioActual, baseDeDatos } from "./nube.js";
 import { miPerfil, guardarMiPerfil, perfilesDeAmigos } from "./perfiles.js";
 import { LOGROS } from "./logros.js";
@@ -343,24 +344,30 @@ export function plantillaTituloDe(perfil, clase = "") {
 // ficha, sus botones y sus apartados, se abra desde donde se abra. Son los colores de las
 // secciones de la web; quien no elige ninguno, el de «Amigos». Gratis, como el «Sobre mí».
 export const COLORES_PERFIL = [
+  { id: "cereza", nombre: t("Cereza"), rgb: "196, 30, 58" },
   { id: "rojo", nombre: t("Rojo"), rgb: "231, 76, 60" },
   { id: "coral", nombre: t("Coral"), rgb: "255, 127, 100" },
   { id: "salmon", nombre: t("Salmón"), rgb: "250, 160, 140" },
+  { id: "melocoton", nombre: t("Melocotón"), rgb: "255, 180, 120" },
   { id: "naranja", nombre: t("Naranja"), rgb: "240, 150, 60" },
   { id: "ocre", nombre: t("Ocre"), rgb: "190, 130, 40" },
   { id: "mostaza", nombre: t("Mostaza"), rgb: "214, 170, 40" },
   { id: "amarillo", nombre: t("Amarillo"), rgb: "241, 196, 15" },
+  { id: "oro", nombre: t("Oro"), rgb: "212, 175, 55" },
   { id: "arena", nombre: t("Arena"), rgb: "205, 165, 100" },
   { id: "chocolate", nombre: t("Chocolate"), rgb: "150, 95, 60" },
   { id: "lima", nombre: t("Lima"), rgb: "160, 205, 80" },
   { id: "oliva", nombre: t("Oliva"), rgb: "128, 140, 50" },
   { id: "verde", nombre: t("Verde"), rgb: "76, 182, 92" },
+  { id: "bosque", nombre: t("Bosque"), rgb: "40, 110, 60" },
   { id: "esmeralda", nombre: t("Esmeralda"), rgb: "30, 150, 100" },
   { id: "menta", nombre: t("Menta"), rgb: "110, 215, 170" },
   { id: "turquesa", nombre: t("Turquesa"), rgb: "0, 184, 169" },
   { id: "petroleo", nombre: t("Petróleo"), rgb: "20, 120, 135" },
+  { id: "agua", nombre: t("Agua"), rgb: "130, 210, 235" },
   { id: "celeste", nombre: t("Celeste"), rgb: "80, 190, 215" },
   { id: "azul", nombre: t("Azul"), rgb: "64, 112, 214" },
+  { id: "cobalto", nombre: t("Cobalto"), rgb: "30, 90, 200" },
   { id: "marino", nombre: t("Marino"), rgb: "40, 70, 150" },
   { id: "indigo", nombre: t("Índigo"), rgb: "90, 80, 200" },
   { id: "lavanda", nombre: t("Lavanda"), rgb: "180, 170, 240" },
@@ -369,6 +376,8 @@ export const COLORES_PERFIL = [
   { id: "fucsia", nombre: t("Fucsia"), rgb: "220, 60, 180" },
   { id: "rosa", nombre: t("Rosa"), rgb: "232, 82, 110" },
   { id: "granate", nombre: t("Granate"), rgb: "186, 62, 102" },
+  { id: "ciruela", nombre: t("Ciruela"), rgb: "120, 50, 120" },
+  { id: "plata", nombre: t("Plata"), rgb: "170, 175, 185" },
   { id: "pizarra", nombre: t("Pizarra"), rgb: "110, 125, 145" },
   { id: "carbon", nombre: t("Carbón"), rgb: "70, 75, 85" }
 ];
@@ -392,7 +401,7 @@ export function porPrecio(lista) {
 }
 
 // Lo que se compra (los marcos de metal, no)
-export const ARTICULOS = [...FONDOS_TIENDA, ...MARCOS.filter((marco) => marco.precio), ...TITULOS];
+export const ARTICULOS = [...FONDOS_TIENDA, ...MARCOS.filter((marco) => marco.precio), ...TITULOS, ...EFECTOS_RULETA, ...DISENOS_RULETA];
 
 // ---------- Ofertas del día ----------
 // Cada día, OFERTAS_DEL_DIA artículos de cada clase (fondos, marcos y títulos) al azar con un DESCUENTO: los

@@ -18,8 +18,9 @@
 //
 // «Editar perfil» cambia la ventana al modo editar: a la izquierda los apartados (tus datos, equipos
 // destacados, lockes jugados, tipos de locke y la cuenta), en medio las opciones del elegido y a la
-// derecha cómo te ven (tu fila de la lista de amigos) y el botón que lleva al probador de la Tienda,
-// donde se cambian el fondo, el marco, el título y el color. Lo que se cambia va a un
+// derecha cómo te ven (tu fila de la lista de amigos). En «Personalización» te pones lo que tienes: fondo,
+// marco, título, color y efecto de la ruleta (lo que hay y de quién es, en js/comun/aspecto.js; la Tienda
+// solo vende y lleva aquí con abrirPersonalizacion). Lo que se cambia va a un
 // borrador y se guarda todo junto con «Guardar cambios» (o se tira con «Cancelar»). Solo los
 // lockes jugados se apuntan en su propia ventana (la de «Amigos»), que guarda al momento.
 //
@@ -54,6 +55,11 @@ import {
 } from "./comun/fichas.js";
 import { miColeccion, escucharColeccion, alCambiarColeccion, coleccionDe, escaparate, aspectoDe } from "./comun/coleccion.js";
 import { confirmar } from "./comun/ventanas.js";
+import { TIPOS as TIPOS_ASPECTO, esTuyo, puestoDe, muestraDe, articuloDe } from "./comun/aspecto.js";
+import { COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido } from "./comun/fichas.js";
+import { ponerEfecto, ponerDiseno, probarEfecto, miniaturaRuleta } from "./comun/efectos-ruleta.js";
+import { cargarHoja } from "./comun/hojas.js";
+import { leer as leerLocal, escribir as escribirLocal } from "./comun/almacen.js";
 import { t, LOCALE, nombre as nombreDe } from "./comun/idioma.js";
 
 const MAX_DESTACADOS = 3;    // los equipos que se pueden destacar (cada uno es una copia dentro del perfil)
@@ -267,14 +273,28 @@ async function copiarEquipo(boton) {
 // (perfil.salon, con el mismo id; si no, el que se apuntara a mano en el palmarés). Del salón
 // se añaden también los que no estén en el palmarés.
 
+// Los perfiles cuyos lockes se han pintado: al pulsar uno, js/amigos/index.js saca de aquí sus datos
+const perfilesPintados = new Map();
+export function perfilPintado(uid) {
+  return perfilesPintados.get(uid) || null;
+}
+
 function historialDe(perfil) {
+  if (perfil.uid) perfilesPintados.set(perfil.uid, perfil);
   const salon = new Map((perfil.salon || []).map((entrada) => [entrada.id, entrada]));
-  const lista = lockesJugados(perfil).map((jugado) => {
+  const ajenos = perfil.equiposAjenos || {};
+  const lista = lockesJugados(perfil).map((jugado, posicion) => {
     const delSalon = salon.get(jugado.id);
     salon.delete(jugado.id);
     const propio = (jugado.participantes || []).find((p) => p.id === perfil.uid && p.equipo);
-    const equipo = delSalon || (propio ? { pokemon: propio.equipo.pokemon, mvp: propio.mvp } : null);
+    // El que puso él mismo en el locke apuntado por un amigo (ver equipoPropio en js/amigos/index.js)
+    const ajeno = jugado.de ? ajenos[`k${jugado.de}_${jugado.id}`] : null;
+    const equipo = delSalon
+      || (propio ? { pokemon: propio.equipo.pokemon, mvp: propio.mvp } : null)
+      || (ajeno && ajeno.equipo ? { pokemon: ajeno.equipo.pokemon, mvp: ajeno.mvp } : null);
     return {
+      uid: perfil.uid || "",
+      posicion,
       nombre: jugado.nombre || t("Locke"),
       tipo: jugado.tipo,
       fechaFin: jugado.fechaFin || "",
@@ -297,7 +317,8 @@ function plantillaLocke(locke) {
   const tipo = (locke.tipo || {}).nombre || "";
   const datosLocke = [tipo, locke.fechaFin ? fechaLarga(locke.fechaFin) : ""].filter(Boolean).join(" · ");
   return `
-    <article class="perfil-locke ${locke.gano ? "gano" : ""}" style="--color-locke: ${colorDeTipo(locke.tipo)}">
+    <article class="perfil-locke ${locke.gano ? "gano" : ""} ${locke.uid && locke.posicion !== undefined ? "locke-ganado" : ""}" style="--color-locke: ${colorDeTipo(locke.tipo)}"${
+      locke.uid && locke.posicion !== undefined ? ` data-uid="${escaparHTML(locke.uid)}" data-posicion="${locke.posicion}" tabindex="0" role="button"` : ""}>
       <span class="perfil-locke-nombre"><strong>${escaparHTML(locke.nombre)}</strong>${datosLocke ? `<small>${escaparHTML(datosLocke)}</small>` : ""}</span>
       ${locke.gano ? `<span class="perfil-locke-ganado">${icono("corona")} ${t("Ganado")}</span>` : ""}
       ${locke.pokemon.length
@@ -694,11 +715,12 @@ export function pulsarEnPerfilIncrustado(boton) {
 // borrador: { mote, sobreMi, horario, busca, escaparate, tipos, foto }. foto es null mientras no se
 // cambie y, si se cambia, lo que se guardará: { avatar, fotoGoogle, foto }.
 //
-// El aspecto (fondo, marco, título y color) no se cambia aquí: se cambia en el probador de la Tienda,
-// donde te lo pruebas antes y están todos (también los de logros). Aquí hay un botón que lleva allí.
+// borrador.aspecto: { fondo, marco, titulo, efecto (ids: «sin-...» para nada), color }: lo de «Personalización».
+// El efecto de la ruleta no va al perfil: se guarda con las ruletas (ponerEfecto).
 
 const APARTADOS = [
   { id: "foto", icono: "persona", nombre: () => t("Tus datos") },
+  { id: "aspecto", icono: "estrella", nombre: () => t("Personalización") },
   { id: "equipos", icono: "pokeball", nombre: () => t("Equipos destacados") },
   { id: "lockes", icono: "trofeo", nombre: () => t("Lockes jugados") },
   { id: "tipos", icono: "etiqueta", nombre: () => t("Tipos de locke") }
@@ -715,8 +737,27 @@ function tiposLimpios(tipos) {
     .filter((tipo) => tipo.nombre);
 }
 
+// «Personalización» → «Lo tuyo» o «Todo» (también lo que te falta: te lo pruebas aquí, pero no se guarda;
+// el botón de guardar pasa a «Ir a la Tienda», que lo mete en el carrito). Se recuerda en este navegador.
+const CLAVE_VER_TODOS = "poketeams-personalizar-todo-v1";
+let verTodos = false;
+const TIPOS_PUESTOS = ["fondo", "marco", "titulo", "diseno", "efecto"];
+
+// Si llevas puesto (en el borrador) algo que no tienes
+function faltaAlgo() {
+  if (!borrador || !borrador.aspecto) return false;
+  const real = miPerfil() || {};
+  return TIPOS_PUESTOS.some((tipo) => {
+    const articulo = articuloDe(borrador.aspecto[tipo]);
+    return articulo && !esTuyo(real, articulo);
+  });
+}
+
+const notaDeCambios = (cambia) => (faltaAlgo() ? "" : cambia ? t("Hay cambios sin guardar") : "");
+
 function empezarAEditar(cual = "foto") {
   const perfil = miPerfil() || {};
+  verTodos = Boolean(leerLocal(CLAVE_VER_TODOS, false));
   borrador = {
     mote: perfil.mote || perfil.nombre || "",
     sobreMi: perfil.sobreMi || "",
@@ -724,8 +765,18 @@ function empezarAEditar(cual = "foto") {
     busca: Boolean(perfil.busca),
     escaparate: [...(perfil.escaparate || [])].slice(0, MAX_DESTACADOS),
     tipos: tiposDe(perfil).map((tipo) => ({ ...tipo })),
-    foto: null
+    foto: null,
+    aspecto: {
+      fondo: puestoDe(perfil, "fondo"),
+      marco: puestoDe(perfil, "marco"),
+      titulo: puestoDe(perfil, "titulo"),
+      efecto: puestoDe(perfil, "efecto"),
+      diseno: puestoDe(perfil, "diseno"),
+      color: colorElegido(perfil) || COLOR_PERFIL_DEFECTO
+    }
   };
+  // Las muestras de los efectos de la ruleta llevan sus estilos en la hoja de la Tienda
+  cargarHoja("tienda").catch(() => {});
   editando = true;
   apartado = cual;
   errorEditar = "";
@@ -744,8 +795,39 @@ function perfilEditado() {
     horario: borrador.horario,
     busca: borrador.busca,
     escaparate: borrador.escaparate,
-    ...(borrador.foto || {})
+    ...(borrador.foto || {}),
+    ...camposDelAspecto()
   };
+}
+
+// Para «cómo te ven»: como si tuvieras lo que te estás probando (las fichas solo pintan lo que es tuyo)
+function perfilDeVista() {
+  const perfil = perfilEditado();
+  if (!borrador || !borrador.aspecto) return perfil;
+  const compras = { ...(perfil.compras || {}) };
+  const logros = { ...(perfil.logros || {}) };
+  for (const tipo of ["fondo", "marco", "titulo"]) {
+    const articulo = articuloDe(borrador.aspecto[tipo]);
+    if (!articulo || articulo.sin) continue;
+    compras[articulo.id] = true;
+    if (articulo.logro) logros[articulo.logro] = true;
+  }
+  return { ...perfil, compras, logros };
+}
+
+// Lo de «Personalización» como va en el perfil (fondo, marco, título y color)
+const valorDeAspecto = (tipo, id) => (String(id || "").startsWith("sin-") ? TIPOS_ASPECTO[tipo].nada : id);
+function camposDelAspecto() {
+  if (!borrador || !borrador.aspecto) return {};
+  const a = borrador.aspecto;
+  return { fondo: valorDeAspecto("fondo", a.fondo), marco: valorDeAspecto("marco", a.marco), titulo: valorDeAspecto("titulo", a.titulo), color: a.color };
+}
+
+// El efecto y el diseño de la ruleta no van en el perfil (se guardan con las ruletas)
+function efectoCambiado() {
+  const perfil = miPerfil() || {};
+  return Boolean(borrador && borrador.aspecto)
+    && (borrador.aspecto.efecto !== puestoDe(perfil, "efecto") || borrador.aspecto.diseno !== puestoDe(perfil, "diseno"));
 }
 
 // Lo que cambia respecto a lo guardado (sin el nombre, que va aparte: cambiarMote)
@@ -762,6 +844,10 @@ function cambiosDelBorrador() {
   const tipos = tiposLimpios(borrador.tipos);
   if (JSON.stringify(tipos) !== JSON.stringify(tiposLimpios(tiposDe(perfil)))) cambios.tipos = tipos;
   if (borrador.foto) Object.assign(cambios, borrador.foto);
+  for (const tipo of ["fondo", "marco", "titulo"]) {
+    if (borrador.aspecto[tipo] !== puestoDe(perfil, tipo)) cambios[TIPOS_ASPECTO[tipo].campo] = valorDeAspecto(tipo, borrador.aspecto[tipo]);
+  }
+  if (borrador.aspecto.color !== (colorElegido(perfil) || COLOR_PERFIL_DEFECTO)) cambios.color = borrador.aspecto.color;
   return cambios;
 }
 
@@ -771,11 +857,11 @@ function nombreCambiado() {
 }
 
 function hayCambios() {
-  return Boolean(borrador) && (nombreCambiado() || Object.keys(cambiosDelBorrador()).length > 0);
+  return Boolean(borrador) && (nombreCambiado() || efectoCambiado() || Object.keys(cambiosDelBorrador()).length > 0);
 }
 
 async function guardarCambios() {
-  if (!borrador || guardando) return;
+  if (!borrador || guardando || faltaAlgo()) return;
   guardando = true;
   errorEditar = "";
   pintar();
@@ -790,6 +876,10 @@ async function guardarCambios() {
     }
     const cambios = cambiosDelBorrador();
     if (Object.keys(cambios).length) await guardarMiPerfil(cambios);
+    if (efectoCambiado()) {
+      ponerEfecto(valorDeAspecto("efecto", borrador.aspecto.efecto) || "");
+      ponerDiseno(valorDeAspecto("diseno", borrador.aspecto.diseno) || "");
+    }
     editando = false;
     borrador = null;
   } catch (error) {
@@ -932,7 +1022,55 @@ function panelCuenta() {
     <button class="perfil-boton peligro perfil-borrar">${icono("papelera")} ${t("Borrar mi cuenta")}</button>`;
 }
 
+// Personalización: lo que tienes de cada tipo (comprado en la Tienda o de un logro) y, al final, el color
+function panelAspecto() {
+  const perfil = perfilEditado();
+  const real = miPerfil() || {};
+  const bloque = (tipo, titulo) => {
+    const todos = TIPOS_ASPECTO[tipo].lista(real);
+    const tuyos = todos.filter((articulo) => esTuyo(real, articulo));
+    const vistos = verTodos ? todos : tuyos;
+    // Los títulos: la plaquita ya dice el nombre (y no se corta)
+    const conNombre = tipo !== "titulo";
+    return `
+      <h4 data-bloque="${tipo}">${escaparHTML(titulo)} <small>${verTodos
+        ? `${tuyos.filter((articulo) => !articulo.sin).length}/${todos.filter((articulo) => !articulo.sin).length}`
+        : tuyos.filter((articulo) => !articulo.sin).length}</small></h4>
+      <div class="editar-aspecto-rejilla de-${tipo}">
+        ${vistos.map((articulo) => `
+          <button class="editar-aspecto ${borrador.aspecto[tipo] === articulo.id ? "elegido" : ""} ${esTuyo(real, articulo) ? "" : "falta"}" data-aspecto="${tipo}" data-id="${escaparHTML(articulo.id)}" title="${escaparHTML(articulo.nombre)}">
+            ${esTuyo(real, articulo) ? "" : `<span class="editar-falta">${icono("candado")}</span>`}
+            ${tipo === "titulo" && !articulo.sin
+              ? `<span class="editar-titulo"><span class="perfil-titulo ${claseTitulo(articulo)}">${escaparHTML(articulo.nombre)}</span></span>`
+              : muestraDe(articulo, tipo, perfil)}
+            ${conNombre || articulo.sin ? `<span>${escaparHTML(articulo.nombre)}</span>` : ""}
+          </button>`).join("")}
+      </div>`;
+  };
+  return `
+    <div class="editar-aspecto-cabeza">
+      <h3>${t("Personalización")}</h3>
+      <div class="selector-doble editar-ver ${verTodos ? "en-segundo" : ""}" role="group" aria-label="${t("Qué se ve")}">
+        <button class="${verTodos ? "" : "elegido"}" data-ver-todos="no" aria-pressed="${!verTodos}">${t("Lo tuyo")}</button>
+        <button class="${verTodos ? "elegido" : ""}" data-ver-todos="si" aria-pressed="${verTodos}">${t("Todo")}</button>
+      </div>
+    </div>
+    ${bloque("fondo", t("Fondo"))}
+    ${bloque("marco", t("Marco"))}
+    ${bloque("titulo", t("Título"))}
+    <h4>${t("Color")}</h4>
+    <div class="editar-colores" role="radiogroup" aria-label="${t("Color")}">
+      ${COLORES_PERFIL.map((color) => `
+        <button class="editar-color ${borrador.aspecto.color === color.id ? "elegido" : ""}" data-color-perfil="${color.id}" style="--c: ${color.rgb}"
+                role="radio" aria-checked="${borrador.aspecto.color === color.id}" title="${escaparHTML(color.nombre)}" aria-label="${escaparHTML(color.nombre)}"></button>`).join("")}
+    </div>
+    ${bloque("diseno", t("Diseño de ruleta"))}
+    ${bloque("efecto", t("Efecto de ruleta"))}
+    <button class="perfil-boton editar-ir-tienda" data-ir-tienda>${icono("tienda")} ${t("Conseguir más en la Tienda")}</button>`;
+}
+
 const PANELES = {
+  aspecto: panelAspecto,
   foto: panelFoto, sobre: panelSobreMi, equipos: panelEquipos, lockes: panelLockes, tipos: panelTipos, cuenta: panelCuenta
 };
 
@@ -940,17 +1078,28 @@ const PANELES = {
 // probador de la Tienda, que es donde se cambian el fondo, el marco, el título y el color
 function plantillaComoTeVen(perfil) {
   const fondo = fondoVisual(perfil);
+  const color = rgbDePerfil(perfil);
+  const marco = claseMarco(marcoDe(perfil));
+  const nombre = escaparHTML(perfil.nombre || t("Jugador"));
+  const aspecto = borrador && borrador.aspecto;
+  const diseno = aspecto && !String(aspecto.diseno).startsWith("sin-") ? aspecto.diseno : "";
+  const efecto = aspecto && !String(aspecto.efecto).startsWith("sin-") ? aspecto.efecto : "";
   return `
-    <span class="editar-asi">${t("Así te ven")}</span>
-    <div class="amigo-fila editar-fila ${fondo.clase}" style="--color-vista: ${rgbDePerfil(perfil)}; ${fondo.estilo}">
-      <span class="jugador-foto ${claseMarco(marcoDe(perfil))}" style="--foto: 2.7rem">${plantillaFoto(perfil, "")}</span>
+    <span class="editar-asi">${t("En la lista de amigos")}</span>
+    <div class="amigo-fila editar-fila ${fondo.clase}" style="--color-vista: ${color}; ${fondo.estilo}">
+      <span class="jugador-foto ${marco}" style="--foto: 2.7rem">${plantillaFoto(perfil, "")}</span>
       <span class="amigo-fila-quien">
-        <b class="amigo-fila-nombre">${escaparHTML(perfil.nombre || t("Jugador"))}</b>
-        <span class="amigo-fila-estado">${plantillaTituloDe(perfil, "pequeno")}</span>
+        <b class="amigo-fila-nombre">${nombre}</b>
+        <span class="amigo-fila-estado"><span class="amigo-punto"></span>${t("Conectado")}</span>
       </span>
     </div>
-    <button class="perfil-boton editar-ir-aspecto" data-ir-aspecto>${icono("tienda")} ${t("Fondo, marco, título y color")}</button>
-    <small class="editar-ir-nota">${t("Se cambian en el probador de la Tienda: ahí te los pruebas antes de ponértelos.")}</small>`;
+    <span class="editar-asi">${t("En el chat")}</span>
+    <div class="editar-mensaje">
+      <span class="jugador-foto ${marco}" style="--foto: 2.1rem">${plantillaFoto(perfil, "")}</span>
+      <span class="editar-mensaje-texto"><span><b>${nombre}</b>${plantillaTituloDe(perfil, "pequeno")}</span><p>${t("¿Echamos un Nuzlocke?")}</p></span>
+    </div>
+    <span class="editar-asi">${t("Tu ruleta")}</span>
+    <div class="editar-ruleta tienda-muestra-efecto">${miniaturaRuleta(diseno, efecto)}</div>`;
 }
 
 // La ventana entera, del color de la persona (en el modo editar, del que estás eligiendo)
@@ -970,7 +1119,7 @@ function pintarEditar() {
   teñir(perfilEditado());
   const cambia = hayCambios();
   // Tres columnas, cada una en su caja: los apartados, lo del apartado elegido y, a la derecha,
-  // «Guardar cambios» (arriba, a la altura de la aspa) y cómo te ven. Sin «Cancelar»: ya está la aspa.
+  // cómo te ven y, abajo, «Guardar cambios» y la aspa (la de la esquina se esconde mientras se edita).
   cuerpo.innerHTML = `
     <div class="editar-cuerpo">
       <nav class="editar-menu" aria-label="${t("Apartados")}">
@@ -978,17 +1127,19 @@ function pintarEditar() {
         ${APARTADOS.map(
           (cada) => `<button class="${cada.id === apartado ? "activo" : ""}" data-apartado="${cada.id}">${icono(cada.icono)} ${cada.nombre()}</button>`
         ).join("")}
-        <button class="editar-menu-tienda" data-ir-aspecto>${icono("tienda")} ${t("Fondo, marco, título y color")}${icono("derecha")}</button>
         <hr>
         <button class="peligro ${apartado === "cuenta" ? "activo" : ""}" data-apartado="cuenta">${icono("papelera")} ${t("Borrar mi cuenta")}</button>
       </nav>
       <div class="editar-panel" data-apartado="${apartado}">${PANELES[apartado]()}</div>
       <aside class="editar-lado">
+        <div class="editar-vista">${plantillaComoTeVen(perfilDeVista())}</div>
+        <span class="editar-nota">${errorEditar ? `<span class="perfil-error">${escaparHTML(errorEditar)}</span>` : notaDeCambios(cambia)}</span>
         <div class="editar-acciones">
-          <button class="editar-guardar" ${guardando || !cambia ? "disabled" : ""}>${icono("visto")} ${guardando ? t("Guardando...") : t("Guardar cambios")}</button>
+          ${faltaAlgo()
+            ? `<button class="editar-guardar editar-a-tienda" data-a-tienda>${icono("tienda")} ${t("Ir a la Tienda")}</button>`
+            : `<button class="editar-guardar" ${guardando || !cambia ? "disabled" : ""}>${icono("visto")} ${guardando ? t("Guardando...") : t("Guardar cambios")}</button>`}
+          <button class="perfil-cerrar editar-cerrar" title="${t("Cerrar")}" aria-label="${t("Cerrar")}">${icono("aspa")}</button>
         </div>
-        <span class="editar-nota">${errorEditar ? `<span class="perfil-error">${escaparHTML(errorEditar)}</span>` : cambia ? t("Hay cambios sin guardar") : ""}</span>
-        <div class="editar-vista">${plantillaComoTeVen(perfilEditado())}</div>
       </aside>
     </div>`;
   cuerpo.querySelector(".editar-panel").scrollTop = bajadoPanel;
@@ -999,11 +1150,11 @@ function pintarEditar() {
 function refrescarVistaPrevia() {
   const vista = cuerpo.querySelector(".editar-vista");
   if (!vista || !borrador) return;
-  vista.innerHTML = plantillaComoTeVen(perfilEditado());
+  vista.innerHTML = plantillaComoTeVen(perfilDeVista());
   const cambia = hayCambios();
   const nota = cuerpo.querySelector(".editar-nota");
-  if (nota && !errorEditar) nota.textContent = cambia ? t("Hay cambios sin guardar") : "";
-  const guardar = cuerpo.querySelector(".editar-guardar");
+  if (nota && !errorEditar) nota.textContent = notaDeCambios(cambia);
+  const guardar = cuerpo.querySelector(".editar-guardar:not(.editar-a-tienda)");
   if (guardar) guardar.disabled = guardando || !cambia;
 }
 
@@ -1044,6 +1195,35 @@ function moverDestacado(indice, paso) {
 }
 
 // ---------- Abrir ----------
+
+// «Ir a la Tienda»: lo que te estás probando y no tienes va al carrito (lo que se vende) y se ve puesto en el
+// probador. Si hay otros cambios sin guardar (fuera de la personalización), se pregunta antes.
+async function irATiendaConLoProbado() {
+  const real = miPerfil() || {};
+  const ids = TIPOS_PUESTOS
+    .map((tipo) => articuloDe(borrador.aspecto[tipo]))
+    .filter((articulo) => articulo && !articulo.sin && !esTuyo(real, articulo))
+    .map((articulo) => articulo.id);
+  const otros = Object.keys(cambiosDelBorrador()).some((campo) => !["fondo", "marco", "titulo", "color"].includes(campo));
+  if ((nombreCambiado() || otros) && !(await confirmar(t("Tienes cambios sin guardar. ¿Descartarlos?"), { aceptar: t("Descartar") }))) return;
+  editando = false;
+  borrador = null;
+  errorEditar = "";
+  dialogo.close();
+  const tienda = await import("./tienda/index.js");
+  tienda.llevarAlCarrito(ids);
+  irA("tienda");
+}
+
+// «Editar perfil» → «Personalización» (desde la Tienda)
+export function abrirPersonalizacion(bloque = "") {
+  if (!usuarioActual()) return;
+  abrirMiPerfil();
+  empezarAEditar("aspecto");
+  const titulo = bloque && cuerpo.querySelector(`.editar-panel [data-bloque="${bloque}"]`);
+  const panel = cuerpo.querySelector(".editar-panel");
+  if (titulo && panel) panel.scrollTop = titulo.offsetTop - panel.offsetTop - 8;
+}
 
 export function abrirMiPerfil() {
   if (!usuarioActual()) return;
@@ -1331,14 +1511,50 @@ function alPulsarEditando(boton) {
   } else if (boton.classList.contains("editar-cancelar")) {
     dejarDeEditar().then((salio) => salio && pintar()).catch(siFalla);
     return true;
+  } else if (boton.hasAttribute("data-a-tienda")) {
+    irATiendaConLoProbado().catch(siFalla);
+    return true;
   } else if (boton.classList.contains("editar-guardar")) {
     guardarCambios();
+    return true;
+  } else if (boton.classList.contains("editar-cerrar")) {
+    cerrarPerfil().catch(siFalla);
     return true;
   } else if (boton.classList.contains("editar-cambiar-foto")) {
     abrirAvatar();
     return true;
-  } else if (boton.hasAttribute("data-ir-aspecto")) {
-    // Al probador de la Tienda (si hay cambios sin guardar, pregunta antes)
+  } else if (boton.dataset.verTodos) {
+    if ((boton.dataset.verTodos === "si") === verTodos) return true;
+    verTodos = boton.dataset.verTodos === "si";
+    escribirLocal(CLAVE_VER_TODOS, verTodos);
+    // La sombra se desliza (css/perfil.css, .editar-ver) antes de repintar
+    const selector = boton.closest(".editar-ver");
+    if (selector) {
+      selector.classList.toggle("en-segundo", verTodos);
+      setTimeout(() => editando && pintar(), 220);
+    }
+    if (!verTodos) {
+      const real = miPerfil() || {};
+      for (const tipo of TIPOS_PUESTOS) {
+        const articulo = articuloDe(borrador.aspecto[tipo]);
+        if (articulo && !esTuyo(real, articulo)) borrador.aspecto[tipo] = puestoDe(real, tipo);
+      }
+    }
+    if (selector) return true;
+  } else if (boton.dataset.aspecto) {
+    borrador.aspecto[boton.dataset.aspecto] = boton.dataset.id;
+    pintar();
+    // Un efecto de la ruleta, al elegirlo, se ve encima de su muestra
+    if (boton.dataset.aspecto === "efecto" && !boton.dataset.id.startsWith("sin-")) {
+      const elegido = [...cuerpo.querySelectorAll("[data-aspecto='efecto']")].find((cada) => cada.dataset.id === boton.dataset.id);
+      const muestra = elegido && elegido.querySelector(".tienda-muestra");
+      if (muestra) probarEfecto(boton.dataset.id, muestra, muestra);
+    }
+    return true;
+  } else if (boton.dataset.colorPerfil) {
+    borrador.aspecto.color = boton.dataset.colorPerfil;
+  } else if (boton.hasAttribute("data-ir-tienda")) {
+    // A la Tienda (si hay cambios sin guardar, pregunta antes)
     dejarDeEditar()
       .then((salio) => {
         if (!salio) return;

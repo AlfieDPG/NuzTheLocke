@@ -203,6 +203,20 @@ function escribirTutores(d, bits) {
   }
 }
 
+// Solo lo de personal_total.bin (sin las evoluciones): para leer las MT de un mod (js/versus/leer-mod.js)
+export function datosDePersonal(personal) {
+  const especies = [];
+  for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
+    const d = personal.subarray(id * TAM_PERSONAL, (id + 1) * TAM_PERSONAL);
+    if (d.length < TAM_PERSONAL || !((d[0x21] >> 6) & 1)) continue;
+    const mt = new Uint8Array(32);
+    mt.set(d.subarray(0x28, 0x38), 0);
+    mt.set(d.subarray(0x3c, 0x4c), 16);
+    especies[id] = { id, stats: [d[0], d[1], d[2], d[4], d[5], d[3]], tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean), mt };
+  }
+  return { perfil: perfilDe({ titulo: "Pokémon Espada / Escudo" }), especies };
+}
+
 function leerEspecies(sesion, personal) {
   const especies = [];
   for (let id = 1; id <= ULTIMA_ESPECIE; id++) {

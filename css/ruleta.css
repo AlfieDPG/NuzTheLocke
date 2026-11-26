@@ -960,3 +960,108 @@
   height: 0.65rem;
   fill: currentColor;
 }
+
+
+/* Efecto «Luces arcoíris» (js/comun/efectos-ruleta.js): las bombillas cambian de color mientras gira */
+.ruleta-marco.con-arcoiris .ruleta-luz {
+  fill: #ff6b6b;
+}
+
+.ruleta-marco.con-arcoiris .ruleta-luces {
+  animation: ruleta-arcoiris 1s linear infinite;
+}
+
+.ruleta-marco.arcoiris-final .ruleta-luces {
+  animation-duration: 0.35s;
+}
+
+@keyframes ruleta-arcoiris {
+  from { filter: hue-rotate(0deg) saturate(1.5) brightness(1.15); }
+  to { filter: hue-rotate(360deg) saturate(1.5) brightness(1.15); }
+}
+
+/* Un diseño de la Tienda (js/comun/efectos-ruleta.js, DISENOS_RULETA): el aro, su filo y las bombillas */
+.ruleta-marco.con-diseno .ruleta-aro {
+  fill: var(--ruleta-aro);
+  stroke: var(--ruleta-filo);
+}
+
+.ruleta-marco.con-diseno .ruleta-aro-filo {
+  stroke: var(--ruleta-filo);
+  opacity: 0.6;
+}
+
+.ruleta-marco.con-diseno .ruleta-luz {
+  fill: var(--ruleta-luz, #ffd98a);
+}
+
+/* Al diseño y el efecto de la ruleta (en la personalización del perfil) */
+.ruleta-aspecto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0.4rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: rgba(var(--t-texto-rgb), 0.6);
+  cursor: pointer;
+}
+
+.ruleta-aspecto[hidden] {
+  display: none;
+}
+
+.ruleta-aspecto:hover {
+  background: rgba(var(--color-vista), 0.2);
+  color: rgb(var(--color-vista));
+}
+
+.ruleta-aspecto .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* ---------- Las formas del diseño (js/comun/formas-ruleta.js) ----------
+   Las bombillas de un diseño parpadean con su color (se apagan y se encienden, sin cambiar de color). */
+.ruleta-marco.con-diseno .ruleta-luz {
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 0.5;
+  animation-name: ruleta-luz-diseno;
+}
+
+.ruleta-marco.con-diseno.acabada .ruleta-luz {
+  animation: ruleta-luz-diseno-fin 0.3s steps(1) 6;
+}
+
+@keyframes ruleta-luz-diseno {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+@keyframes ruleta-luz-diseno-fin {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.ruleta-marco.con-diseno .ruleta-girar {
+  border-color: var(--ruleta-centro-borde, #1a1514);
+  background: var(--ruleta-centro-fondo, radial-gradient(circle at 38% 30%, #4a3d38, #2b2321 60%, #1a1514));
+}
+
+.ruleta-marco.con-diseno .ruleta-girar svg {
+  width: 74%;
+  height: 74%;
+}
+
+.ruleta-marco.con-diseno .ruleta-puntero path {
+  fill: var(--ruleta-puntero, rgb(var(--color-vista)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-marco.con-diseno .ruleta-luz,
+  .ruleta-marco.con-diseno.acabada .ruleta-luz {
+    animation: none;
+  }
+}

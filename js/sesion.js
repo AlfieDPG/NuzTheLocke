@@ -29,6 +29,7 @@ import { borrarMiForo } from "./comun/foro.js";
 import { iniciarChats, borrarMisBloqueos } from "./comun/chat.js";
 import { iniciarLuchas, borrarMisLuchas } from "./comun/luchas.js";
 import { iniciarJuntos } from "./comun/juntos.js";
+import { iniciarTorneos } from "./comun/torneos.js";
 import { borrarMisJugadas, marcoDe, claseMarco } from "./comun/fichas.js";
 import { borrarMiColeccion } from "./comun/coleccion.js";
 import { iniciarAvisosForo } from "./comun/avisos-foro.js";
@@ -441,12 +442,24 @@ export async function iniciarSesionUI() {
   iniciarLockes();
   iniciarChats();
   iniciarLuchas();
+  iniciarTorneos();
   iniciarJuntos();
   iniciarAvisosForo();
   iniciarAvisos();
   iniciarPresencia();
   iniciarLogros();
   iniciarRegalos();
+  // Los overlays de OBS (js/overlays/datos.js): solo se carga si en este navegador tienes alguno
+  alCambiarSesion(() => {
+    const usuario = usuarioActual();
+    let hay = false;
+    try {
+      hay = Boolean(usuario) && (JSON.parse(localStorage.getItem(`nuzthelocke-overlays-${usuario.uid}`) || "[]") || []).length > 0;
+    } catch (error) {
+      hay = false;
+    }
+    if (hay) import("./overlays/datos.js").then((modulo) => modulo.iniciarDirectoOverlays()).catch((error) => console.error(error));
+  });
   alCambiarMiPerfil(() => {
     pintarNombre();
     revisarMote();

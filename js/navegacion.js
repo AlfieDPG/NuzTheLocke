@@ -36,7 +36,8 @@ const SECCIONES = {
   tienda: () => import("./tienda/index.js"),
   randomizer: () => import("./randomizer/index.js"),
   jugar: () => import("./jugar/index.js"),
-  lucha: () => import("./lucha/index.js")
+  lucha: () => import("./lucha/index.js"),
+  overlays: () => import("./overlays/index.js")
 };
 
 // Vista -> sección que la gestiona
@@ -58,7 +59,8 @@ const VISTAS = {
   tienda: "tienda",
   randomizer: "randomizer",
   jugar: "jugar",
-  lucha: "lucha"
+  lucha: "lucha",
+  overlays: "overlays"
 };
 
 // Las hojas de estilo (css/<nombre>.css) que solo usa cada sección: se piden al abrirla
@@ -69,7 +71,8 @@ const HOJAS = {
   pokedex: ["pokedex"],
   tienda: ["tienda"],
   lucha: ["lucha"],
-  jugar: ["jugar"]
+  jugar: ["jugar"],
+  overlays: ["overlays"]
 };
 
 // Vistas sin botón propio en el menú -> el botón que se marca
@@ -146,6 +149,8 @@ export async function irA(vista, { historial = "nueva" } = {}) {
   try {
     const modulo = await cargarSeccion(VISTAS[vista]);
     modulo.mostrar(vista);
+    // La primera vez, su tutorial (js/comun/tutorial.js)
+    import("./comun/tutorial.js").then((tutorial) => tutorial.alAbrir(vista)).catch(() => {});
   } catch (error) {
     console.error(error); // la propia sección ya muestra el mensaje de error
   }

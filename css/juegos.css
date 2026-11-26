@@ -4847,3 +4847,73 @@ img.con-marco.con-marco {
 @media (prefers-reduced-motion: reduce) {
   .cromo.volteada, .cromos-mesa.revelando .cromos-vs b, .siluetas-numero, .siluetas-espera > .icono { animation: none; }
 }
+
+
+/* La apuesta de los retos de «Juegos con amigos» (js/juegos/amigos.js) */
+.juntos-apuesta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin: 0.6rem 0 0;
+}
+
+.juntos-apuesta-nombre {
+  display: flex;
+  flex-direction: column;
+  font-weight: 800;
+}
+
+.juntos-apuesta-nombre small {
+  color: var(--t-gris);
+  font-size: 0.78rem;
+}
+
+.juntos-apuesta-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+}
+
+.juntos-apuesta-opciones button {
+  padding: 0.38rem 0.6rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.juntos-apuesta-opciones button.elegido {
+  background: var(--t-panel);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.juntos-apuesta-opciones button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.juntos-apuesta-otra {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.4rem 0.1rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.juntos-apuesta-otra input {
+  width: 5.5rem;
+  padding: 0.25rem 0.4rem;
+  background: var(--t-panel);
+}

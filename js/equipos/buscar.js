@@ -9,8 +9,8 @@
 // Lo de la partida (y lo de leerla) se carga solo al abrir la ventana: pesa bastante.
 
 import { reemplazarEquipo, hayCambiosSinGuardar } from "./estado.js";
-import { analizarPokemon, buscarEquipos, palabraNota } from "./analisis.js";
-import { cargarContexto, mostrarAnalisis, colorNota, recordarMochila } from "./analizar.js";
+import { analizarPokemon, buscarEquipos, palabraNota, mejorEvolucion } from "./analisis.js";
+import { cargarContexto, mostrarAnalisis, colorNota, recordarMochila, iconoPotencial } from "./analizar.js";
 import { STATS, NATURALEZAS, entrenoDe, statsFinales } from "./entreno.js";
 import { misLockes } from "../comun/lockes.js";
 import { generacionDeJuego } from "../comun/juegos.js";
@@ -152,6 +152,14 @@ function analizarCaja() {
   actual.estados = estados;
   actual.elegido = actual.elegido && antes.has(actual.elegido.original) ? nuevo.get(actual.elegido.original) : null;
   actual.candidatos = candidatos.sort((a, b) => b.nota - a.nota);
+  // Los que van por detrás en nivel (5 o más por debajo del más alto) y aun así ya están entre los 6
+  // mejores: vale la pena subirlos (con «Sin contar el nivel» no se dice: ya se cuentan como el más alto)
+  const masAlto = Math.max(1, ...actual.caja.map((p) => p.entreno.nivel || 1));
+  const sexto = (actual.candidatos[Math.min(5, actual.candidatos.length - 1)] || { nota: 0 }).nota;
+  for (const m of actual.candidatos) {
+    m.evolucion = mejorEvolucion(m, actual.contexto);
+    m.potencialNivel = !actual.ajustes.mismoNivel && (m.original.entreno.nivel || 1) <= masAlto - 5 && m.nota >= sexto;
+  }
   actual.resultados = null;
 }
 
@@ -192,6 +200,7 @@ function ficha(m, i) {
         ${imagenConRespaldo(urlsRetrato(p), `class="buscar-retrato" alt="" draggable="false"`)}
         <span class="buscar-ficha-nombre">${escaparHTML(nombreDe(p))}</span>
         <span class="buscar-ficha-datos">${nivel} · <b style="color:${colorNota(m.nota)}">${Math.round(m.nota)}</b></span>
+        ${iconoPotencial(m, { nivel: m.potencialNivel })}
       </button>
       <button type="button" class="buscar-dejar ${marca === "fuera" ? "activo" : ""}" data-fuera="${i}" aria-pressed="${marca === "fuera"}"
         title="${marca === "fuera" ? t("Fuera de la búsqueda (pulsa para que vuelva a contar)") : t("Dejarlo fuera de la búsqueda")}">${icono("aspa")}</button>
@@ -371,7 +380,7 @@ function pintarFicha() {
     <div class="buscar-lado-cabeza">
       ${imagenConRespaldo(urlsRetrato(p), `class="buscar-lado-retrato" alt="" draggable="false"`)}
       <div class="buscar-lado-nombre">
-        <h3>${escaparHTML(nombreDe(p))}</h3>
+        <h3>${escaparHTML(nombreDe(p))}${iconoPotencial(m, { nivel: m.potencialNivel })}</h3>
         <span>${p.mote ? `${escaparHTML(nombre(p))} · ` : ""}${textoNivel(m)}${nat ? ` · ${escaparHTML(nombre(nat))}` : ""}</span>
         <div class="chips">${chips}</div>
       </div>

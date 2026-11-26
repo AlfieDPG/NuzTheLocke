@@ -2548,3 +2548,254 @@ button.sugerencia-quien:hover {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Me gusta, encuestas y etiquetas (js/foro/index.js) ---------- */
+
+.foro-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.9rem;
+  padding: 0 0.45rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: var(--t-control);
+  color: var(--t-gris-2);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.comentario-acciones .foro-like {
+  width: auto;
+  min-width: 1.9rem;
+}
+
+.foro-like .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.foro-like.dado {
+  background: rgba(231, 76, 92, 0.2);
+  color: #ff6b81;
+}
+
+.foro-like.dado .icono {
+  fill: currentColor;
+}
+
+.foro-like:hover {
+  filter: brightness(1.15);
+}
+
+.foro-original-pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
+.hilo-likes {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: #ff6b81;
+  font-size: 0.85rem;
+}
+
+.hilo-likes .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: currentColor;
+}
+
+.hilo-etiqueta {
+  color: rgb(var(--color-vista));
+  font-weight: bold;
+}
+
+.hilo-meta-icono .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+  vertical-align: -0.12em;
+}
+
+.hilo-chip.etiqueta {
+  background: rgba(var(--color-vista), 0.16);
+  color: rgb(var(--color-vista));
+}
+
+.foro-original-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+}
+
+.foro-etiqueta-filtro {
+  max-width: 11rem;
+}
+
+/* La encuesta de un hilo */
+.foro-encuesta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.8rem;
+}
+
+.foro-encuesta-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.3rem;
+  padding: 0 0.75rem;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 0.55rem;
+  background: var(--t-panel-3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.foro-encuesta-fila:disabled {
+  cursor: default;
+}
+
+.foro-encuesta-fila.votada {
+  border-color: rgb(var(--color-vista));
+}
+
+.foro-encuesta-fila i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(var(--color-vista), 0.22);
+  transition: width 0.3s;
+}
+
+.foro-encuesta-fila span {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: bold;
+}
+
+.foro-encuesta-fila span .icono {
+  width: 1rem;
+  height: 1rem;
+  color: rgb(var(--color-vista));
+}
+
+.foro-encuesta-fila b {
+  position: relative;
+  font-size: 0.85rem;
+}
+
+.foro-encuesta small {
+  color: var(--t-gris);
+  font-size: 0.78rem;
+}
+
+/* En la ventana de nuevo hilo */
+.foro-nuevo-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.foro-etiqueta {
+  padding: 0.3rem 0.65rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--t-control);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.foro-etiqueta.elegida {
+  border-color: rgb(var(--color-vista));
+  background: rgba(var(--color-vista), 0.2);
+}
+
+.foro-etiqueta:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.foro-nuevo-cuantas {
+  color: var(--t-gris);
+  font-weight: normal;
+}
+
+.foro-encuesta-anadir,
+.foro-encuesta-botones button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-radius: 0.45rem;
+  background: var(--t-control);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.foro-encuesta-anadir .icono,
+.foro-encuesta-botones .icono {
+  width: 1rem;
+  height: 1rem;
+}
+
+.foro-encuesta-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.foro-encuesta-opcion {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.foro-encuesta-opcion input {
+  flex: 1;
+  min-width: 0;
+}
+
+.foro-encuesta-opcion button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.4rem;
+  background: var(--t-control);
+  color: var(--t-gris-2);
+  cursor: pointer;
+}
+
+.foro-encuesta-opcion button .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.foro-encuesta-botones {
+  display: flex;
+  gap: 0.4rem;
+}

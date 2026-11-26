@@ -1114,22 +1114,36 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   });
   // Cómo han quedado los tipos y las estadísticas (para los combates del locke: js/comun/randomizados.js)
   const cambianLuchas = r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion);
-  const especies = {};
-  if (cambianLuchas) {
-    const ultima = datos.perfil.ultimaEspecie || 1025;
-    for (let id = 1; id <= ultima; id++) {
-      const e = datos.especies[id];
-      if (e && e.tipos && e.tipos.length && e.stats && e.stats.length === 6) especies[id] = `${e.tipos.join("/")}|${e.stats.join(",")}`;
-    }
-  }
+  const especies = cambianLuchas ? especiesParaLuchas(datos) : {};
   return { juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos) };
+}
+
+// { id: "tipo1/tipo2|PS,Ata,Def,AtE,DfE,Vel" } de todas las especies (lo que guarda js/comun/randomizados.js)
+export function especiesParaLuchas(datos) {
+  const especies = {};
+  const ultima = datos.perfil.ultimaEspecie || 1025;
+  for (let id = 1; id <= ultima; id++) {
+    const e = datos.especies[id];
+    if (e && e.tipos && e.tipos.length && e.stats && e.stats.length === 6) especies[id] = `${e.tipos.join("/")}|${e.stats.join(",")}`;
+  }
+  return especies;
+}
+
+// Lo que tiene una ROM que YA está randomizada (la que se juega, de fuera del locke): qué enseña cada MT y quién la
+// aprende, y los tipos y las estadísticas. Para «Leer las MT de mi mod» (js/versus/leer-mod.js).
+// rom: los bytes de un .gba / .nds, o una sesión de 3DS o de Switch ya preparada (prepararRom).
+export async function datosDeRom(entrada) {
+  const rom = entrada.es3DS || entrada.esSwitch ? entrada : esRomGBA(entrada) ? new RomGBA(entrada) : new RomNDS(entrada);
+  const M = await cargarMotor(rom);
+  const datos = M.leerBW2(rom);
+  return { juego: rom.titulo, mt: tablaMT(datos, M, rom, null), especies: especiesParaLuchas(datos) };
 }
 
 // Qué enseña cada MT en esta ROM y quién puede aprenderla (para la bolsa de la web y el
 // analizador del locke: js/comun/randomizados.js). Sin las MO ni los DT.
 //   -> { objetos: [nº de objeto de cada MT], ataques: [lo que enseña], compat: base64 } | null
 //   compat: por especie (1..última), ceil(MT/8) bytes con un bit por MT, en el orden de «objetos»
-function tablaMT(datos, M, rom, movimientos) {
+export function tablaMT(datos, M, rom, movimientos) {
   if (datos.perfil.sinMT) return null;
   try {
     const lista = movimientos ? movimientos.mt : M.leerMovimientos(rom).mt;

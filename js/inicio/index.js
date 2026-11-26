@@ -13,6 +13,7 @@
 // Sin sesión, en vez de los lockes y los amigos, una bienvenida que explica la web (con sus
 // secciones) y el botón de «Iniciar sesión».
 
+import { totalDeAvisos, alCambiarAvisos } from "../avisos.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { marcoDe, claseMarco, claseMarcoDe } from "../comun/fichas.js";
@@ -527,7 +528,8 @@ function simboloDelSaludo() {
 function plantillaCabecera() {
   const perfil = miPerfil();
   const nombre = conSesion() ? (perfil && perfil.nombre) || "" : "";
-  const pendientes = conSesion() ? invitacionesALockes().length + solicitudesRecibidas().length : 0;
+  // Lo mismo que la campana (js/avisos.js): sin lo que hayas marcado como visto
+  const pendientes = conSesion() ? totalDeAvisos() : 0;
 
   // A la derecha, con o sin sesión, cuánta gente se ha registrado (si ya hay un número que enseñar)
   const total = totalDeUsuarios();
@@ -565,7 +567,7 @@ function plantillaCabecera() {
         ${vistazo}
       </div>
       ${pendientes
-        ? `<button class="inicio-avisos">${icono("campana")} ${t("{n} sin contestar", { n: pendientes })}</button>`
+        ? `<button class="inicio-avisos">${icono("campana")} ${t(pendientes === 1 ? "{n} notificación" : "{n} notificaciones", { n: pendientes })}</button>`
         : ""}
       ${donar}
       ${usuarios}
@@ -1009,6 +1011,13 @@ export function iniciar() {
   alCambiarMiPerfil(pintar);
   alCambiarLockes(pintar);
   alCambiarAmistades(pintar);
+  // Si cambia el número de la campana (vistos, foro, combates...), la cabecera también
+  let ultimoTotal = -1;
+  alCambiarAvisos((total) => {
+    if (total === ultimoTotal) return;
+    ultimoTotal = total;
+    pintar();
+  });
   alCambiarPerfilesAmigos(pintar);
   alCambiarPresencia(pintar);
   alCambiarTotalDeUsuarios(pintar);

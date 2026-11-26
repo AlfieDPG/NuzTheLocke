@@ -4,13 +4,17 @@
 //     Pokédólar.
 //   · Probador: arriba, cómo te verían los demás en los sitios de verdad (la portada de tu perfil, tu fila en la
 //     lista de amigos y un mensaje del chat, y al lado de este, el color de tu perfil, que se elige ahí mismo y es
-//     gratis) y, a la derecha, el carrito (fondo, marco y título que te pruebas, lo que cuesta y «Comprar»).
+//     botón que lleva a ponérselo) y, a la derecha, el carrito (lo que vas a comprar, de cualquier tipo y cuantas
+//     cosas quieras: 3 huecos y, con más, «+n», que abre la lista entera; lo que cuesta y «Comprar»).
 //     Abajo, lo que hay: «De oferta hoy» (4 cosas al azar cada día con un 25 % menos), fondos, marcos y títulos.
-//     Tocar algo lo mete en el carrito (o lo saca); comprar lo paga todo y te lo pone. Es el único sitio donde se
+//     Tocar algo te lo prueba y, si no es tuyo, lo mete en el carrito (o lo saca); comprar solo compra: ponérselo es en
+//     «Editar perfil» → «Personalización» (js/perfil.js, con lo de js/comun/aspecto.js). Antes era el único sitio donde se
 //     cambia el aspecto (Editar perfil lleva aquí): por eso cada estante empieza por «Sin fondo»... y también
 //     están los fondos y marcos de logros. Los que no tienes llevan candado: te los pruebas, pero no te los pones.
 //     (Los títulos son solo los de la Tienda: los logros ya no dan título.)
 //   · «Huevos»: la colección de js/juegos/coleccion.js.
+//   · En el probador, el estante «Efectos»: los de la ruleta (js/comun/efectos-ruleta.js). Van al carrito como lo
+//     demás (al elegir uno se ve encima de su tarjeta) y, puesto, se guarda con tus ruletas (no en el perfil).
 //
 // Los Pokédólares (cómo se ganan, cómo se guardan, comprar, las ofertas) están en js/comun/fichas.js.
 
@@ -30,7 +34,14 @@ import {
 import { fichasDeRegalos } from "../comun/regalos.js";
 import { NIVELES, LOGROS } from "../comun/logros.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
-import { t, LOCALE } from "../comun/idioma.js";
+import { t, LOCALE, segunIdioma } from "../comun/idioma.js";
+import { probarEfecto, miniaturaRuleta } from "../comun/efectos-ruleta.js";
+import {
+  SIN, TIPOS, articuloDe, tipoDe, esTuyo, conCandado, loQuePide, puestoDe, fotoDeMuestra, muestraDe
+} from "../comun/aspecto.js";
+
+const TIPO_DEL_ESTANTE = { fondos: "fondo", marcos: "marco", titulos: "titulo" };
+const HUECOS_CARRITO = 3;
 
 const vista = document.getElementById("vista-tienda");
 const pestanas = vista.querySelector(".tienda-pestanas");
@@ -42,7 +53,7 @@ const PESTANAS = [
   { id: "huevos", nombre: t("Huevos") }
 ];
 // Dentro del probador
-const ESTANTES = ["ofertas", "fondos", "marcos", "titulos"];
+const ESTANTES = ["ofertas", "fondos", "marcos", "titulos", "ruleta"];
 const POR_PAGINA = 18; // 6 x 3 (bajos y alargados, como se ven luego en la portada); con más, por páginas
 const ORDENES = [
   { id: "barato", nombre: () => t("Más baratos primero") },
@@ -56,9 +67,11 @@ let estante = "ofertas";
 let orden = "barato";
 let pagina = 0;
 let ocupado = false;
-// El carrito: lo que has elegido para probarte, { fondo, marco, titulo } con su id. Empieza vacío: lo que no
-// está, se ve lo que ya llevas.
-let carrito = {};
+// El carrito: lo que vas a comprar, en el orden en que lo has cogido (de cualquier tipo y cuantos quieras).
+// Aparte, lo que te pruebas: lo último que has tocado de cada tipo ({ fondo, marco, titulo, efecto }), que es
+// lo que se ve arriba. La Tienda solo vende: ponérselo es en «Editar perfil» → «Personalización».
+let carrito = [];
+let probando = {};
 
 const numero = (n) => n.toLocaleString(LOCALE);
 const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${numero(n)}</span>`;
@@ -105,79 +118,9 @@ function pintarSaldo() {
     : "";
 }
 
-// ---------- Artículos ----------
-
-// Quitarse lo que llevas: «Sin fondo», «Sin marco», «Sin título»
-const SIN = {
-  fondo: { id: "sin-fondo", sin: "fondo", nombre: t("Sin fondo") },
-  marco: { id: "sin-marco", sin: "marco", nombre: t("Sin marco") },
-  titulo: { id: "sin-titulo", sin: "titulo", nombre: t("Sin título") }
-};
-// Los de logros (no se compran: vienen con su logro)
-const FONDOS_DE_LOGROS = [...FONDOS_METAL, ...FONDOS_REGION, ...FONDOS_EEVEE, ...FONDOS_TIPO];
-const MARCOS_DE_LOGROS = MARCOS.filter((marco) => marco.logro);
-
-// Cada estante: el campo del perfil, lo que se guarda para «nada» y lo que hay
-const TIPOS = {
-  fondo: { campo: "fondo", nada: null, lista: () => [SIN.fondo, ...porPrecio(FONDOS_TIENDA), ...FONDOS_DE_LOGROS], nombre: () => t("Fondo") },
-  marco: { campo: "marco", nada: "", lista: () => [SIN.marco, ...porPrecio(MARCOS.filter((marco) => marco.precio)), ...MARCOS_DE_LOGROS], nombre: () => t("Marco") },
-  titulo: { campo: "titulo", nada: null, lista: () => [SIN.titulo, ...porPrecio(TITULOS)], nombre: () => t("Título") }
-};
-const TIPO_DEL_ESTANTE = { fondos: "fondo", marcos: "marco", titulos: "titulo" };
-
-const ARTICULOS_TODOS = [...Object.values(SIN), ...FONDOS, ...MARCOS, ...TITULOS];
-const articuloDe = (id) => ARTICULOS_TODOS.find((cada) => cada.id === id) || null;
-
-function tipoDe(id) {
-  const articulo = articuloDe(id);
-  if (articulo && articulo.sin) return articulo.sin;
-  if (FONDOS.some((cada) => cada.id === id)) return "fondo";
-  return MARCOS.some((cada) => cada.id === id) ? "marco" : "titulo";
-}
-
-// Si lo tienes: comprado o, los de logro, con su logro («Sin...», siempre)
-function esTuyo(perfil, articulo) {
-  if (articulo.sin) return true;
-  const tipo = tipoDe(articulo.id);
-  if (tipo === "fondo") return desbloqueado(articulo, perfil);
-  if (tipo === "marco") return tieneMarco(perfil, articulo);
-  return loTiene(perfil, articulo.id);
-}
-
-// Con candado: no es tuyo y no se compra (es de un logro que no tienes). Te lo pruebas, no te lo pones.
-const conCandado = (perfil, articulo) => !esTuyo(perfil, articulo) && !articulo.precio;
-
-// Lo que pide uno con candado: [entero, en corto]
-function loQuePide(articulo) {
-  if (tipoDe(articulo.id) === "fondo") return [requisito(articulo), requisitoCorto(articulo) || t("Con un logro")];
-  const logro = LOGROS.find((cada) => cada.id === articulo.logro);
-  return [logro ? t("Logro «{nombre}»: {descripcion}", { nombre: logro.nombre, descripcion: logro.descripcion }) : "", t("Con un logro")];
-}
-
-// Lo que llevas puesto de cada tipo (si nada, el «Sin...»)
-function puestoDe(perfil, tipo) {
-  if (tipo === "fondo") return (perfil && fondoDe(perfil)) || SIN.fondo.id;
-  if (tipo === "marco") return (perfil && marcoDe(perfil)) || SIN.marco.id;
-  const titulo = perfil && tituloDe(perfil);
-  return titulo ? titulo.id : SIN.titulo.id;
-}
-
-// Lo que se ve con el carrito: lo elegido o, si no hay nada elegido de ese tipo, lo de ahora
+// Lo que se ve arriba: lo último que has tocado de cada tipo (te lo pruebas) o, si nada, lo que llevas
 function seVe(perfil, tipo) {
-  return carrito[tipo] || puestoDe(perfil, tipo);
-}
-
-export function fotoDeMuestra(perfil, clase = "") {
-  return perfil && perfil.foto
-    ? `<img class="${clase}" src="${escaparHTML(perfil.foto)}" alt="" referrerpolicy="no-referrer">`
-    : `<span class="${clase} sin-foto">${escaparHTML(((perfil && perfil.nombre) || "?")[0].toUpperCase())}</span>`;
-}
-
-function muestraDe(articulo, tipo, perfil) {
-  if (articulo.sin) return `<span class="tienda-muestra tienda-muestra-sin">${icono("aspa")}</span>`;
-  if (tipo === "fondo") return `<span class="tienda-muestra ${claseFondo(articulo.id)}" style="${estiloFondo(articulo.id)}"></span>`;
-  if (tipo === "marco") return `<span class="tienda-muestra tienda-muestra-marco"><span class="tienda-foto ${claseMarco(articulo.id)}">${fotoDeMuestra(perfil)}</span></span>`;
-  return `<span class="tienda-muestra tienda-muestra-titulo"><span class="perfil-titulo ${claseTitulo(articulo)}">${escaparHTML(articulo.nombre)}</span></span>`;
+  return probando[tipo] || puestoDe(perfil, tipo);
 }
 
 function plantillaArticulo(articulo, perfil, ofertas) {
@@ -185,7 +128,7 @@ function plantillaArticulo(articulo, perfil, ofertas) {
   const tuyo = esTuyo(perfil, articulo);
   const candado = conCandado(perfil, articulo);
   const puesto = puestoDe(perfil, tipo) === articulo.id;
-  const elegido = tipo in carrito && carrito[tipo] === articulo.id;
+  const elegido = carrito.includes(articulo.id);
   const oferta = ofertas.includes(articulo.id);
   const precio = precioDeHoy(articulo);
   const [pide, pideCorto] = candado ? loQuePide(articulo) : ["", ""];
@@ -207,8 +150,14 @@ function plantillaArticulo(articulo, perfil, ofertas) {
 
 // Primero «Sin...», luego lo que se compra (del más barato al más caro, o al revés) y al final los de logros
 function articulosDelEstante(perfil) {
-  const lista = estante === "ofertas" ? ofertasDeHoy().map(articuloDe).filter(Boolean) : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil);
-  const grupo = (articulo) => (articulo.sin ? 0 : articulo.precio ? 1 : 2);
+  // «Ruleta»: primero los diseños y luego los efectos
+  const lista = estante === "ofertas"
+    ? ofertasDeHoy().map(articuloDe).filter(Boolean)
+    : estante === "ruleta"
+      ? [...TIPOS.diseno.lista(perfil), ...TIPOS.efecto.lista(perfil)]
+      : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil);
+  const deRuleta = (articulo) => (estante === "ruleta" && tipoDe(articulo.id) === "efecto" ? 10 : 0);
+  const grupo = (articulo) => deRuleta(articulo) + (articulo.sin ? 0 : articulo.precio ? 1 : 2);
   const precio = (articulo) => precioDeHoy(articulo);
   const tuyo = (articulo) => (esTuyo(perfil, articulo) ? 1 : 0);
   const ordenada = lista.slice().sort((uno, otro) => grupo(uno) - grupo(otro) || (orden === "caro" ? precio(otro) - precio(uno) : precio(uno) - precio(otro)));
@@ -230,11 +179,11 @@ function plantillaAsiTeVerian(perfil) {
   const color = rgbDePerfil(perfil);
   const nombre = escaparHTML(perfil.nombre || t("Jugador"));
   const frase = (perfil.sobreMi || "").trim();
-  const probando = enCarrito().length > 0;
+  const seEstaProbando = Object.keys(probando).length > 0;
   return `
     <span class="tp-donde">${t("En tu perfil")}</span>
     <header class="amigo-portada tp-portada ${visual.clase}" style="--color-vista: ${color}; ${visual.estilo}">
-      ${probando ? `<span class="tp-probando">${t("Probándotelo")}</span>` : ""}
+      ${seEstaProbando ? `<span class="tp-probando">${t("Probándotelo")}</span>` : ""}
       <span class="perfil-ficha-foto amigo-portada-foto ${claseMarco(marco)}">${fotoDeMuestra(perfil, "perfil-foto")}</span>
       <div class="amigo-portada-quien">
         <h2 class="amigo-portada-nombre-solo">${nombre}</h2>
@@ -258,81 +207,120 @@ function plantillaAsiTeVerian(perfil) {
           <span class="tp-mensaje-texto"><span><b>${nombre}</b>${placaChica}</span><p>${t("¿Alguien se apunta a un Soul Link este finde?")}</p></span>
         </div>
       </div>
-      <div>
-        <span class="tp-donde">${t("Color")}</span>
-        ${plantillaColores(perfil)}
+      <div class="tp-personalizar">
+        <span class="tp-donde">${t("Lo tuyo")}</span>
+        <div class="tp-lo-tuyo">
+          ${[["fondo", t("Fondos")], ["marco", t("Marcos")], ["titulo", t("Títulos")], ["ruleta", t("Ruleta")]].map(([tipo, nombre]) => {
+            const lista = tipo === "ruleta" ? [...TIPOS.diseno.lista(perfil), ...TIPOS.efecto.lista(perfil)] : TIPOS[tipo].lista(perfil);
+            const tuyos = lista.filter((articulo) => !articulo.sin && esTuyo(perfil, articulo)).length;
+            return `<span><b>${tuyos}</b><small>${escaparHTML(nombre)}</small></span>`;
+          }).join("")}
+          <button class="tp-ir-personalizar" data-accion="personalizar">${icono("lapiz")} ${t("Personalizar mi perfil")}</button>
+        </div>
       </div>
-    </div>`;
-}
-
-// El color de tu perfil (gratis): se elige aquí y se pone al momento, sin pasar por el carrito
-function plantillaColores(perfil) {
-  const tuyo = colorElegido(perfil) || COLOR_PERFIL_DEFECTO;
-  return `
-    <div class="tp-colores" role="radiogroup" aria-label="${t("Color")}">
-      ${COLORES_PERFIL.map((color) => `
-        <button class="tp-color ${color.id === tuyo ? "elegido" : ""}" data-color="${color.id}" style="--c: ${color.rgb}"
-                role="radio" aria-checked="${color.id === tuyo}" title="${escaparHTML(color.nombre)}" aria-label="${escaparHTML(color.nombre)}"></button>`).join("")}
     </div>`;
 }
 
 // ---------- El carrito ----------
 
-// Lo que hay en el carrito, por orden (fondo, marco, título)
-const ORDEN_CARRITO = ["fondo", "marco", "titulo"];
-const enCarrito = () => ORDEN_CARRITO.filter((tipo) => carrito[tipo]).map((tipo) => articuloDe(carrito[tipo])).filter(Boolean);
+const enCarrito = () => carrito.map(articuloDe).filter(Boolean);
 
-// Lo que hay que comprar del carrito (lo que no es tuyo y se vende)
+// Lo que se cobra: lo que no es tuyo y se vende (lo demás no entra en el carrito, pero por si acaso)
 function porComprar(perfil) {
   return enCarrito().filter((articulo) => !esTuyo(perfil, articulo) && articulo.precio);
+}
+
+function miniDe(articulo, perfil) {
+  const tipo = tipoDe(articulo.id);
+  const id = articulo.id;
+  if (tipo === "fondo") return `<span class="tp-mini tienda-muestra ${claseFondo(id)}" style="${estiloFondo(id)}"></span>`;
+  if (tipo === "marco") return `<span class="tp-mini"><span class="tienda-foto ${claseMarco(id)}">${fotoDeMuestra(perfil)}</span></span>`;
+  if (tipo === "efecto" || tipo === "diseno") return `<span class="tp-mini tienda-muestra tienda-muestra-efecto">${tipo === "diseno" ? miniaturaRuleta(id, "") : miniaturaRuleta("", id)}</span>`;
+  return `<span class="tp-mini"><span class="perfil-titulo ${claseTitulo(articulo)} pequeno">${escaparHTML(articulo.nombre)}</span></span>`;
 }
 
 function plantillaRanura(perfil, articulo, ofertas) {
   const tipo = tipoDe(articulo.id);
   const id = articulo.id;
-  let muestra;
-  if (articulo.sin) muestra = `<span class="tp-mini tienda-muestra tienda-muestra-sin">${icono("aspa")}</span>`;
-  else if (tipo === "fondo") muestra = `<span class="tp-mini tienda-muestra ${claseFondo(id)}" style="${estiloFondo(id)}"></span>`;
-  else if (tipo === "marco") muestra = `<span class="tp-mini"><span class="tienda-foto ${claseMarco(id)}">${fotoDeMuestra(perfil)}</span></span>`;
-  else muestra = `<span class="tp-mini"><span class="perfil-titulo ${claseTitulo(articulo)} pequeno">${escaparHTML(articulo.nombre)}</span></span>`;
-  let derecha;
-  if (conCandado(perfil, articulo)) derecha = `<span class="tp-candado" title="${escaparHTML(loQuePide(articulo)[0])}">${icono("candado")}${t("No lo tienes")}</span>`;
-  else if (articulo.sin) derecha = "";
-  else if (esTuyo(perfil, articulo)) derecha = `<span class="tp-tuyo">${t("Tuyo")}</span>`;
-  else derecha = `<span class="tp-precio">${ofertas.includes(id) ? `<s>${numero(articulo.precio)}</s>` : ""}${moneda(precioDeHoy(articulo))}</span>`;
   return `
     <div class="tp-ranura">
-      ${muestra}
+      ${miniDe(articulo, perfil)}
       <span class="tp-ranura-quien"><small>${TIPOS[tipo].nombre()}</small><b>${escaparHTML(articulo.nombre)}</b></span>
-      ${derecha}
-      <button class="tp-quitar" data-sacar="${tipo}" title="${t("Sacar del carrito")}" aria-label="${t("Sacar del carrito")}">${icono("aspa")}</button>
+      <span class="tp-precio">${ofertas.includes(id) ? `<s>${numero(articulo.precio)}</s>` : ""}${moneda(precioDeHoy(articulo))}</span>
+      <button class="tp-quitar" data-sacar="${escaparHTML(id)}" title="${t("Sacar del carrito")}" aria-label="${t("Sacar del carrito")}">${icono("aspa")}</button>
     </div>`;
 }
 
-// «Comprar» si hay algo que pagar; si no, «Ponérmelo». Lo que lleva candado se queda probándose: no se pone.
 function plantillaCarrito(perfil, ofertas) {
   const dentro = enCarrito();
   const comprar = porComprar(perfil);
-  const ponibles = dentro.filter((articulo) => !conCandado(perfil, articulo));
   const total = comprar.reduce((suma, articulo) => suma + precioDeHoy(articulo), 0);
   const faltan = total - saldo(perfil);
-  let boton = `<button class="tp-comprar" disabled>${t("Comprar")}</button>`;
-  if (comprar.length) {
-    boton = `<button class="tp-comprar" data-accion="comprar" ${faltan > 0 ? "disabled" : ""}>${
-      comprar.length === 1 ? t("Comprar") : t("Comprar los {n}", { n: comprar.length })}</button>`;
-  } else if (ponibles.length) boton = `<button class="tp-comprar" data-accion="poner">${t("Ponérmelo")}</button>`;
-  else if (dentro.length) boton = `<button class="tp-comprar" disabled>${t("Aún no lo tienes")}</button>`;
-  const huecos = Array.from({ length: ORDEN_CARRITO.length - dentro.length }, () => `<div class="tp-ranura tp-ranura-hueco"></div>`).join("");
+  // Hasta 3, cada uno en su hueco; con más, los 2 primeros y «+n», que abre la lista entera
+  const vistos = dentro.length > HUECOS_CARRITO ? dentro.slice(0, HUECOS_CARRITO - 1) : dentro;
+  const mas = dentro.length - vistos.length;
+  const huecos = Array.from({ length: HUECOS_CARRITO - vistos.length - (mas ? 1 : 0) }, () => `<div class="tp-ranura tp-ranura-hueco"></div>`).join("");
   return `
-    <h3>${icono("tienda")} ${t("Carrito")}</h3>
-    ${dentro.map((articulo) => plantillaRanura(perfil, articulo, ofertas)).join("")}${huecos}
+    <h3>${icono("tienda")} ${t("Carrito")} ${dentro.length ? `<small>${dentro.length}</small>` : ""}</h3>
+    ${vistos.map((articulo) => plantillaRanura(perfil, articulo, ofertas)).join("")}
+    ${mas ? `<button class="tp-ranura tp-ranura-mas" data-accion="ver-carrito">+${mas}</button>` : ""}${huecos}
     <div class="tp-total">
       <span class="tp-cuenta">
         <b>${moneda(total)}</b>
         ${faltan > 0 ? `<small class="no-llega">${t("Te faltan {n}", { n: numero(faltan) })}</small>` : ""}
       </span>
       <button class="tp-vaciar" data-accion="vaciar" ${dentro.length ? "" : "disabled"}>${t("Vaciar")}</button>
-      ${boton}
+      <button class="tp-comprar" data-accion="comprar" ${!comprar.length || faltan > 0 ? "disabled" : ""}>${
+        comprar.length > 1 ? t("Comprar los {n}", { n: comprar.length }) : t("Comprar")}</button>
+    </div>`;
+}
+
+// «+n»: todo el carrito en una ventana, para sacar lo que sobre
+let dialogoCarrito = null;
+
+function abrirCarrito() {
+  const perfil = miPerfil();
+  if (!perfil) return;
+  if (!dialogoCarrito) {
+    dialogoCarrito = document.createElement("dialog");
+    dialogoCarrito.className = "dialogo-sesion dialogo-carrito";
+    document.body.appendChild(dialogoCarrito);
+    dialogoCarrito.addEventListener("click", (e) => {
+      const caja = dialogoCarrito.getBoundingClientRect();
+      if (e.target === dialogoCarrito && (e.clientX < caja.left || e.clientX > caja.right || e.clientY < caja.top || e.clientY > caja.bottom)) {
+        dialogoCarrito.close();
+        return;
+      }
+      const boton = e.target.closest("button");
+      if (!boton) return;
+      if (boton.dataset.sacar) {
+        sacar(boton.dataset.sacar);
+        if (carrito.length <= HUECOS_CARRITO) dialogoCarrito.close();
+        else pintarVentanaCarrito();
+      } else if (boton.dataset.accion === "comprar") {
+        dialogoCarrito.close();
+        comprarCarrito();
+      } else if (boton.dataset.accion === "cerrar") dialogoCarrito.close();
+    });
+  }
+  pintarVentanaCarrito();
+  dialogoCarrito.showModal();
+}
+
+function pintarVentanaCarrito() {
+  const perfil = miPerfil();
+  const ofertas = ofertasDeHoy();
+  const comprar = porComprar(perfil);
+  const total = comprar.reduce((suma, articulo) => suma + precioDeHoy(articulo), 0);
+  dialogoCarrito.style.setProperty("--color-vista", "200, 118, 74");
+  dialogoCarrito.innerHTML = `
+    <h2>${icono("tienda")} ${t("Carrito")}</h2>
+    <div class="tp-carrito-entero">${enCarrito().map((articulo) => plantillaRanura(perfil, articulo, ofertas)).join("")}</div>
+    <div class="dialogo-botones">
+      <span class="tp-cuenta"><b>${moneda(total)}</b></span>
+      <button class="boton-gris" data-accion="cerrar">${t("Cerrar")}</button>
+      <button class="tp-comprar" data-accion="comprar" ${!comprar.length || total > saldo(perfil) ? "disabled" : ""}>${
+        comprar.length > 1 ? t("Comprar los {n}", { n: comprar.length }) : t("Comprar")}</button>
     </div>`;
 }
 
@@ -353,8 +341,7 @@ function plantillaContenidoEstante(perfil, ofertas) {
   const vistos = lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
   // Las ofertas son siempre 12: dos filas, sin una tercera de huecos
   const huecos = Array.from({ length: estante === "ofertas" ? 0 : POR_PAGINA - vistos.length }, () => `<span class="tp-hueco"></span>`).join("");
-  return `
-    <div class="tp-estante-herramientas">
+  const herramientas = `
       <div class="tp-orden">
         <button class="tp-orden-boton" data-abrir-orden aria-haspopup="listbox" aria-expanded="false" title="${t("Ordenar")}">
           ${ORDENES.find((cada) => cada.id === orden).nombre()}${icono("abajo")}
@@ -369,23 +356,27 @@ function plantillaContenidoEstante(perfil, ofertas) {
           <b>${pagina + 1}/${paginas}</b>
           <button data-pagina="1" ${pagina === paginas - 1 ? "disabled" : ""} aria-label="${t("Siguiente")}">${icono("derecha")}</button>
         </span>` : ""}
-      <span class="tp-progreso"><small>${t("Tienes {n} de {total}", { n: tuyos, total: cuentan.length })}</small><span class="tp-barrita"><i style="width: ${cuentan.length ? Math.round((100 * tuyos) / cuentan.length) : 0}%"></i></span></span>
-    </div>
-    <div class="tp-rejilla ${estante === "marcos" ? "tp-rejilla-marcos" : ""} ${estante === "ofertas" ? "tp-rejilla-ofertas" : ""}">
+      <span class="tp-progreso"><small>${t("Tienes {n} de {total}", { n: tuyos, total: cuentan.length })}</small><span class="tp-barrita"><i style="width: ${cuentan.length ? Math.round((100 * tuyos) / cuentan.length) : 0}%"></i></span></span>`;
+  const rejilla = `
+    <div class="tp-rejilla ${estante === "marcos" ? "tp-rejilla-marcos" : ""} ${estante === "ruleta" ? "tp-rejilla-ruleta" : ""} ${estante === "ofertas" ? "tp-rejilla-ofertas" : ""}">
       ${vistos.map((articulo) => plantillaArticulo(articulo, perfil, ofertas)).join("")}${huecos}
     </div>`;
+  return { herramientas, rejilla };
 }
 
+// Una sola fila arriba: los estantes y, separados, ordenar, las páginas y, en la esquina, cuántos tienes
 function plantillaEstante(perfil, ofertas) {
-  const nombres = { ofertas: t("Ofertas del día de hoy"), fondos: t("Fondos"), marcos: t("Marcos"), titulos: t("Títulos") };
+  const { herramientas, rejilla } = plantillaContenidoEstante(perfil, ofertas);
+  const nombres = { ofertas: t("Ofertas del día de hoy"), fondos: t("Fondos"), marcos: t("Marcos"), titulos: t("Títulos"), ruleta: t("Ruleta") };
   return `
     <div class="tp-estante-cabeza">
       <div class="tp-segmentos" role="tablist">
         <span class="tp-indicador" aria-hidden="true"></span>
         ${ESTANTES.map((cada) => `<button data-estante="${cada}" class="${cada === estante ? "activo" : ""}">${nombres[cada]}</button>`).join("")}
       </div>
+      <div class="tp-estante-herramientas">${herramientas}</div>
     </div>
-    <div class="tp-estante-contenido">${plantillaContenidoEstante(perfil, ofertas)}</div>`;
+    <div class="tp-estante-contenido">${rejilla}</div>`;
 }
 
 // El resalte de la pestaña elegida, debajo de ella (se desliza al cambiar: css/tienda.css, .tp-indicador)
@@ -406,7 +397,10 @@ function pintarEstante() {
   if (!perfil || !caja) return pintarCuerpo();
   for (const boton of cuerpo.querySelectorAll(".tp-segmentos [data-estante]")) boton.classList.toggle("activo", boton.dataset.estante === estante);
   moverIndicador();
-  caja.innerHTML = plantillaContenidoEstante(perfil, ofertasDeHoy());
+  const { herramientas, rejilla: nueva } = plantillaContenidoEstante(perfil, ofertasDeHoy());
+  caja.innerHTML = nueva;
+  const barra = cuerpo.querySelector(".tp-estante-herramientas");
+  if (barra) barra.innerHTML = herramientas;
   const rejilla = caja.querySelector(".tp-rejilla");
   rejilla.classList.remove("entra");
   void rejilla.offsetWidth;
@@ -425,8 +419,7 @@ function pintarArriba() {
   caja.innerHTML = plantillaCarrito(perfil, ofertas);
   // Lo elegido, marcado en el estante
   for (const boton of cuerpo.querySelectorAll(".tp-estante [data-elegir]")) {
-    const tipo = tipoDe(boton.dataset.elegir);
-    boton.classList.toggle("elegido", carrito[tipo] === boton.dataset.elegir);
+    boton.classList.toggle("elegido", carrito.includes(boton.dataset.elegir));
   }
   return undefined;
 }
@@ -464,45 +457,61 @@ function pintarTodo() {
   pintarCuerpo();
 }
 
-// Tocar algo: al carrito (en el hueco de su tipo); otra vez, fuera. Lo que ya llevas puesto no entra.
+// Tocar algo: te lo pruebas (se ve arriba y, un efecto, encima de su tarjeta); si se vende y no es tuyo, además
+// entra en el carrito (otra vez, sale)
 function elegir(id) {
   const perfil = miPerfil();
+  const articulo = articuloDe(id);
+  if (!articulo) return;
   const tipo = tipoDe(id);
-  if (carrito[tipo] === id) delete carrito[tipo];
-  else if (puestoDe(perfil, tipo) === id) return;
-  else carrito[tipo] = id;
+  const sePuedeComprar = !articulo.sin && articulo.precio && !esTuyo(perfil, articulo);
+  if (sePuedeComprar && carrito.includes(id)) {
+    carrito = carrito.filter((cada) => cada !== id);
+    if (probando[tipo] === id) delete probando[tipo];
+  } else {
+    if (sePuedeComprar) carrito.push(id);
+    if (puestoDe(perfil, tipo) === id) delete probando[tipo];
+    else probando[tipo] = id;
+  }
+  pintarArriba();
+  if (tipo === "efecto" && !articulo.sin && probando.efecto === id) {
+    const tarjeta = [...cuerpo.querySelectorAll("[data-elegir]")].find((boton) => boton.dataset.elegir === id);
+    const muestra = tarjeta && tarjeta.querySelector(".tienda-muestra");
+    if (muestra) probarEfecto(id, muestra, muestra);
+  }
+}
+
+function sacar(id) {
+  carrito = carrito.filter((cada) => cada !== id);
+  for (const [tipo, cada] of Object.entries(probando)) if (cada === id) delete probando[tipo];
   pintarArriba();
 }
 
-function sacar(tipo) {
-  delete carrito[tipo];
-  pintarArriba();
+// Ir a ponérselo: «Editar perfil» → «Personalización»
+function irAPersonalizar() {
+  import("../perfil.js")
+    .then(({ abrirPersonalizacion }) => abrirPersonalizacion())
+    .catch((error) => console.error(error));
 }
 
-async function comprarCarrito(soloPoner) {
+// Comprar lo del carrito (no se pone: eso, en la personalización del perfil)
+async function comprarCarrito() {
   const perfil = miPerfil();
   if (!perfil || ocupado) return;
-  const comprar = soloPoner ? [] : porComprar(perfil);
+  const comprar = porComprar(perfil);
+  if (!comprar.length) return;
   const total = comprar.reduce((suma, articulo) => suma + precioDeHoy(articulo), 0);
-  if (comprar.length) {
-    const lista = comprar.map((articulo) => `«${articulo.nombre}»`).join(", ");
-    const vale = await confirmar(t("¿Comprar {lista} por {n} Pokédólares? Te lo pones al momento.", { lista, n: numero(total) }), { aceptar: t("Comprar") });
-    if (!vale) return;
-  }
-  // Lo que lleva candado no se pone: se queda en el carrito, probándotelo
-  const ponerse = {};
-  const seQuedan = {};
-  for (const tipo of Object.keys(carrito)) {
-    const articulo = articuloDe(carrito[tipo]);
-    if (!articulo) continue;
-    if (conCandado(perfil, articulo)) seQuedan[tipo] = carrito[tipo];
-    else ponerse[TIPOS[tipo].campo] = articulo.sin ? TIPOS[tipo].nada : articulo.id;
-  }
+  const lista = comprar.map((articulo) => `«${articulo.nombre}»`).join(", ");
+  if (!(await confirmar(t("¿Comprar {lista} por {n} Pokédólares?", { lista, n: numero(total) }), { aceptar: t("Comprar") }))) return;
   ocupado = true;
+  let comprado = false;
   try {
-    const fallo = await comprarYPoner(comprar.map((articulo) => articulo.id), ponerse);
+    const fallo = await comprarYPoner(comprar.map((articulo) => articulo.id), {});
     if (fallo) await avisar(fallo);
-    else carrito = seQuedan;
+    else {
+      comprado = true;
+      carrito = [];
+    }
   } catch (error) {
     console.error(error);
     await avisar(t("No se ha podido guardar. Prueba otra vez."));
@@ -510,20 +519,8 @@ async function comprarCarrito(soloPoner) {
     ocupado = false;
     pintarCuerpo();
   }
-}
-
-// El color se pone al momento (es gratis); la vista de arriba se repinta sola al cambiar tu perfil
-async function ponerColor(id) {
-  const perfil = miPerfil();
-  if (!perfil || ocupado || (colorElegido(perfil) || COLOR_PERFIL_DEFECTO) === id) return;
-  ocupado = true;
-  try {
-    await guardarMiPerfil({ color: id });
-  } catch (error) {
-    console.error(error);
-    await avisar(t("No se ha podido guardar. Prueba otra vez."));
-  } finally {
-    ocupado = false;
+  if (comprado && (await confirmar(t("¡Comprado! Ya es tuyo. ¿Te lo pones ahora?"), { aceptar: t("Personalizar mi perfil"), cancelar: t("Ahora no") }))) {
+    irAPersonalizar();
   }
 }
 
@@ -560,14 +557,15 @@ function alPulsar(e) {
   } else if (boton.dataset.pagina) {
     pagina += Number(boton.dataset.pagina);
     pintarEstante();
-  } else if (boton.dataset.color) ponerColor(boton.dataset.color);
-  else if (boton.dataset.elegir) elegir(boton.dataset.elegir);
+  } else if (boton.dataset.elegir) elegir(boton.dataset.elegir);
   else if (boton.dataset.sacar) sacar(boton.dataset.sacar);
   else if (boton.dataset.accion === "vaciar") {
-    carrito = {};
+    carrito = [];
+    probando = {};
     pintarArriba();
-  } else if (boton.dataset.accion === "comprar") comprarCarrito(false);
-  else if (boton.dataset.accion === "poner") comprarCarrito(true);
+  } else if (boton.dataset.accion === "comprar") comprarCarrito();
+  else if (boton.dataset.accion === "ver-carrito") abrirCarrito();
+  else if (boton.dataset.accion === "personalizar") irAPersonalizar();
 }
 
 export function iniciar() {
@@ -601,7 +599,8 @@ export function iniciar() {
     } else pintarCuerpo();
   });
   alCambiarSesion(() => {
-    carrito = {};
+    carrito = [];
+    probando = {};
     if (!vista.hidden) pintarTodo();
   });
 }
@@ -620,6 +619,19 @@ function irA(id) {
 export function mostrar(_vista, opciones = {}) {
   if (opciones && opciones.pestana) irA(opciones.pestana);
   pintarTodo();
+}
+
+// Desde «Personalización»: lo probado va al carrito (si se vende y no es tuyo) y se ve puesto
+export function llevarAlCarrito(ids) {
+  const perfil = miPerfil();
+  pestana = "probador";
+  for (const id of ids) {
+    const articulo = articuloDe(id);
+    if (!articulo) continue;
+    probando[tipoDe(id)] = id;
+    if (articulo.precio && !esTuyo(perfil, articulo) && !carrito.includes(id)) carrito.push(id);
+  }
+  if (!vista.hidden) pintarTodo();
 }
 
 export function abrirPestana(id) {

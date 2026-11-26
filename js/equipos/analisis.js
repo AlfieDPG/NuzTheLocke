@@ -696,6 +696,27 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   };
 }
 
+// ---------- Potencial: lo que ganaría al evolucionar ----------
+
+// La mejor de sus evoluciones (con los mismos ataques, habilidad, objeto y nivel), si con ella su nota sube
+// MINIMA_EVOLUCION o más: { poke (ya evolucionado), analisis, sube } | null. contexto.filas: la Pokédex
+// (Map clave -> { id, es, en, tipos, bases }); sin ella, null.
+export function mejorEvolucion(m, contexto) {
+  const { familias, filas } = contexto;
+  if (!familias || !filas || !m || !m.poke) return null;
+  let mejor = null;
+  for (const [hijo, padre] of Object.entries(familias)) {
+    if (padre !== m.poke.id) continue;
+    const fila = filas.get(Number(hijo));
+    if (!fila || !(fila.tipos || []).length || !fila.bases) continue;
+    const poke = { ...m.poke, id: fila.id, idForma: fila.id, formaPMD: 0, imagenForma: undefined, es: fila.es, en: fila.en, tipos: fila.tipos, stats: fila.bases };
+    const analisis = analizarPokemon(poke, contexto);
+    const sube = analisis.nota - m.nota;
+    if (sube >= MINIMA_EVOLUCION && (!mejor || sube > mejor.sube)) mejor = { poke, analisis, sube };
+  }
+  return mejor;
+}
+
 // ---------- El equipo ----------
 
 // Las cuentas de la nota del equipo, sin textos (buscarEquipos las hace miles de veces):
@@ -1028,6 +1049,10 @@ export function buscarEquipos(fijos, candidatos, { tamano = 6, cuantos = 3, repe
 // Lo que tiene que subir la nota del equipo para que valga la pena decirlo (un objeto que sube
 // 4 puntos a un Pokémon sube menos de 1 la del equipo: es la media de seis y algo más)
 const MINIMO_MEJORA = 0.2;
+// Una MT que mejora sus ataques se recomienda aunque el equipo no lo note, si su nota sube esto (sin bajar la del equipo)
+const MINIMO_MT_SUYO = 1.5;
+// Lo que tiene que subir su nota al evolucionar para decir que tiene potencial
+export const MINIMA_EVOLUCION = 5;
 
 // Lo que más subiría la nota del equipo cambiando una sola cosa a uno de sus Pokémon:
 //   · un objeto, de los que hay. objetos: [{ objeto: { id, es, en }, cantidad, mochila }]
@@ -1093,7 +1118,10 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
         if (actual && ESTADO[clave(actual.en)]) continue;
         for (const m of suyas) {
           const cuanto = sube(i, { ...poke, ataques: [0, 1, 2, 3].map((j) => (j === hueco ? m.ataque : suyos[j] || null)) });
-          if (cuanto.equipo >= MINIMO_MEJORA && (!mejor || cuanto.equipo > mejor.sube)) {
+          // Vale si sube el equipo o, sin bajarlo, si sube él (un moveset mejor aunque el suyo ya sea bueno)
+          const vale = cuanto.equipo >= MINIMO_MEJORA || (cuanto.equipo >= 0 && cuanto.el >= MINIMO_MT_SUYO);
+          const puntos = cuanto.equipo + cuanto.el / 100;
+          if (vale && (!mejor || puntos > mejor.sube + mejor.subeEl / 100)) {
             mejor = { poke, que: "mt", maquina: m, quita: actual, sube: cuanto.equipo, subeEl: cuanto.el };
           }
         }
@@ -1119,5 +1147,13 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
     if (mejor) sugerencias.push(mejor);
   });
 
-  return sugerencias.sort((a, b) => b.sube - a.sube);
+  // Evolucionar: si con su evolución su nota sube bastante (y la del equipo no baja)
+  miembros.forEach((m, i) => {
+    const evolucion = mejorEvolucion(m, contexto);
+    if (!evolucion) return;
+    const equipo = cuentasEquipo(miembros.map((otro, j) => (j === i ? evolucion.analisis : otro))).nota - base;
+    if (equipo >= 0) sugerencias.push({ poke: m.poke, que: "evolucion", evolucion: evolucion.poke, sube: equipo, subeEl: evolucion.sube });
+  });
+
+  return sugerencias.sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
 }

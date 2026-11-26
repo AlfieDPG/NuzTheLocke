@@ -17,9 +17,15 @@
 //
 // Reglas en firestore.rules («Juegos con amigos»): solo los dos leen y escriben, solo a un amigo, y la
 // semilla, el juego y los jugadores no cambian.
+//
+// Apuesta (opcional, «apuesta»: Pokédólares de cada uno): como en los combates (js/comun/luchas.js), cada uno
+// deja lo suyo en perfil.apuestas["j_<id>"] = -n (quien reta al retar, el otro al aceptar, en el mismo lote).
+// Al acabar, el ganador cobra (+n: lo suyo y lo del otro) y en un empate cada uno recupera lo suyo (0). Un reto
+// con apuesta no se borra al rechazarlo: pasa a «rechazado», y quien retó recupera lo suyo y lo borra. Una
+// partida con apuesta ya terminada no se quita de la lista (así nadie puede reclamar lo perdido).
 
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
-import { miPerfil, amigosAceptados } from "./perfiles.js";
+import { miPerfil, amigosAceptados, alCambiarMiPerfil } from "./perfiles.js";
 import { guardarJugada } from "./fichas.js";
 import { t } from "./idioma.js";
 
@@ -96,6 +102,7 @@ function escuchar(usuario) {
         .sort((una, otra) => (otra.actualizado || 0) - (una.actualizado || 0));
       avisar();
       cobrarPremios();
+      liquidarApuestasJuntos();
     },
     (error) => {
       console.error("No se pueden leer las partidas con amigos", error);
@@ -107,6 +114,8 @@ function escuchar(usuario) {
 }
 
 export function iniciarJuntos() {
+  // El perfil puede llegar después que las partidas: también entonces se mira si hay algo que cobrar
+  alCambiarMiPerfil(liquidarApuestasJuntos);
   alCambiarSesion((usuario) => {
     if (dejarDeEscuchar) dejarDeEscuchar();
     dejarDeEscuchar = null;
@@ -124,11 +133,16 @@ function semillaNueva() {
 }
 
 // datos: lo del principio de cada juego (js/juegos/amigos-*.js, datosIniciales)
-export async function retarJuntos(juego, rival, nombreRival, fotoRival, datos = {}) {
+export async function retarJuntos(juego, rival, nombreRival, fotoRival, datos = {}, apuesta = 0) {
   const { bd, fn, usuario } = acceso();
   const perfil = miPerfil() || {};
-  const referencia = await fn.addDoc(fn.collection(bd, "juntos"), {
+  apuesta = apuestaValida(apuesta);
+  const referencia = fn.doc(fn.collection(bd, "juntos"));
+  const lote = fn.writeBatch(bd);
+  if (apuesta) lote.update(fn.doc(bd, "perfiles", usuario.uid), { [`apuestas.j_${referencia.id}`]: -apuesta, ultimaApuesta: `j_${referencia.id}` });
+  lote.set(referencia, {
     juego,
+    apuesta,
     jugadores: [usuario.uid, rival],
     nombres: { [usuario.uid]: perfil.nombre || "", [rival]: nombreRival || "" },
     fotos: { [usuario.uid]: perfil.foto || "", [rival]: fotoRival || "" },
@@ -140,13 +154,83 @@ export async function retarJuntos(juego, rival, nombreRival, fotoRival, datos = 
     creado: Date.now(),
     actualizado: Date.now()
   });
+  await lote.commit();
   return referencia.id;
 }
 
-// Al aceptar empieza quien fue retado (turno), salvo que el juego diga otra cosa
+// Al aceptar empieza quien fue retado (turno), salvo que el juego diga otra cosa. Con apuesta, deja lo suyo.
 export async function aceptarJuntos(id, cambios = {}) {
   const { bd, fn, usuario } = acceso();
-  await fn.updateDoc(fn.doc(bd, "juntos", id), { estado: "jugando", turno: usuario.uid, actualizado: Date.now(), ...cambios });
+  const partida = partidaJuntos(id);
+  const apuesta = (partida && partida.apuesta) || 0;
+  const lote = fn.writeBatch(bd);
+  if (apuesta) lote.update(fn.doc(bd, "perfiles", usuario.uid), { [`apuestas.j_${id}`]: -apuesta, ultimaApuesta: `j_${id}` });
+  lote.update(fn.doc(bd, "juntos", id), { estado: "jugando", turno: usuario.uid, actualizado: Date.now(), ...cambios });
+  await lote.commit();
+}
+
+// Rechazar una invitación: sin apuesta se borra; con ella pasa a «rechazado» (quien retó recupera lo suyo y la borra)
+export async function rechazarJuntos(id) {
+  const partida = partidaJuntos(id);
+  if (!partida || !partida.apuesta) return borrarJuntos(id);
+  const { bd, fn } = acceso();
+  await fn.updateDoc(fn.doc(bd, "juntos", id), { estado: "rechazado", actualizado: Date.now() });
+  return undefined;
+}
+
+// Retirar mi invitación: con apuesta, recupero lo mío en el mismo lote
+export async function retirarJuntos(id) {
+  const partida = partidaJuntos(id);
+  if (!partida || !partida.apuesta) return borrarJuntos(id);
+  const { bd, fn, usuario } = acceso();
+  const lote = fn.writeBatch(bd);
+  lote.update(fn.doc(bd, "perfiles", usuario.uid), { [`apuestas.j_${id}`]: 0, ultimaApuesta: `j_${id}` });
+  lote.delete(fn.doc(bd, "juntos", id));
+  await lote.commit();
+  return undefined;
+}
+
+// Se puede quitar de la lista (con apuesta, ya terminada, no)
+export function sePuedeQuitarJuntos(partida) {
+  return !partida.apuesta || partida.estado === "rechazado";
+}
+
+const APUESTA_MAXIMA = 1000000;
+function apuestaValida(n) {
+  const numero = Number(n);
+  return Number.isInteger(numero) && numero > 0 && numero <= APUESTA_MAXIMA ? numero : 0;
+}
+
+// ---------- Cobrar y devolver solo (como en los combates) ----------
+
+const liquidando = new Set();
+
+function liquidarApuestasJuntos() {
+  const usuario = usuarioActual();
+  const perfil = miPerfil();
+  if (!usuario || !perfil || !baseDeDatos()) return;
+  const mias = perfil.apuestas || {};
+  for (const partida of todas) {
+    const n = partida.apuesta || 0;
+    const clave = `j_${partida.id}`;
+    if (!n || mias[clave] !== -n) continue;
+    let valor = null;
+    if (partida.estado === "fin" && partida.ganador === usuario.uid) valor = n;
+    else if (partida.estado === "fin" && partida.ganador === "empate") valor = 0;
+    else if (partida.estado === "rechazado" && partida.jugadores[0] === usuario.uid) valor = 0;
+    if (valor === null) continue;
+    const marca = `${partida.id}/${partida.estado}`;
+    if (liquidando.has(marca)) continue;
+    liquidando.add(marca);
+    const { bd, fn } = acceso();
+    const lote = fn.writeBatch(bd);
+    lote.update(fn.doc(bd, "perfiles", usuario.uid), { [`apuestas.${clave}`]: valor, ultimaApuesta: clave });
+    if (partida.estado === "rechazado") lote.delete(fn.doc(bd, "juntos", partida.id));
+    lote.commit().catch((error) => {
+      console.error("No se ha podido cobrar o devolver la apuesta", error);
+      liquidando.delete(marca);
+    });
+  }
 }
 
 // Cambia la partida: cambios con rutas de Firestore («datos.tachados.uid»...)

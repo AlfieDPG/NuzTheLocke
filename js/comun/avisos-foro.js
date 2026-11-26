@@ -21,6 +21,9 @@
 //   · alguien pide unirse al grupo de un hilo tuyo de «Busco compañeros»;
 //   · el autor de un hilo te ha aceptado en su grupo.
 // Los hilos silenciados (perfil.foroSilenciados, se silencian desde el foro) no avisan de nada.
+//
+// Y al administrador (moderadores/{uid} con rol «admin»), todo lo del foro (escucharTodoElForo): hilos
+// nuevos y respuestas nuevas en cualquier hilo (los 30 con algo más reciente). Lo visto, en CLAVE_ADMIN.
 
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
 import { leer, escribir } from "./almacen.js";
@@ -102,6 +105,7 @@ async function comprobar(hilo, visto) {
 
 // Apunta que ya has visto esas respuestas (o, sin número, las que tiene el hilo ahora)
 export function marcarHiloVisto(id, respuestas) {
+  abiertoAhora = id;
   marcarOtrosVistos(id);
   const hilo = hilos.find((cada) => cada.id === id);
   const cuantas = respuestas == null ? hilo && hilo.respuestas : respuestas;
@@ -220,6 +224,7 @@ function marcarOtrosVistos(id) {
   for (const respuesta of respuestasAMi) if (respuesta.hilo === id) apuntar(vistosOtros.respuestas, `${id}/${respuesta.id}`);
   for (const solicitud of solicitudesPendientes.get(id) || []) apuntar(vistosOtros.solicitudes, `${id}/${solicitud.uid}`);
   if (gruposConmigo.some((hilo) => hilo.id === id)) apuntar(vistosOtros.aceptado, id);
+  marcarActividadVista(id);
   if (JSON.stringify(vistosOtros) !== antes) {
     escribir(CLAVE_OTROS, vistosOtros);
     avisar();
@@ -227,8 +232,10 @@ function marcarOtrosVistos(id) {
 }
 
 function pararTodoLoOtro() {
+  vuelta++;
   for (const parar of pararOtros) parar();
   pararOtros = [];
+  actividad = [];
   for (const parar of escuchasSolicitudes.values()) parar();
   escuchasSolicitudes.clear();
   solicitudesPendientes.clear();
@@ -274,6 +281,8 @@ function escucharOtros(uid) {
     },
     (error) => console.warn("No se pueden leer las respuestas que te han hecho en el foro (¿falta el índice de grupo de colección?)", error)
   ));
+
+  escucharTodoElForo(uid);
 
   // Hilos de otros en cuyo grupo te han aceptado. La primera vez, lo que ya había se da por visto.
   let primera = !leer(CLAVE_OTROS, null);
@@ -362,6 +371,111 @@ export function avisosDelForo() {
     if (vistosOtros.aceptado.includes(hilo.id) || hiloSilenciado(hilo.id)) continue;
     avisos.push({ tipo: "aceptado", id: hilo.id, titulo: hilo.titulo, quien: nombres.get(hilo.autor) || "", ultimo: Date.now() });
   }
+  // El administrador: lo demás que pasa en el foro (sin repetir un hilo que ya tiene su aviso)
+  for (const aviso of avisosDeActividad()) {
+    if (!avisos.some((cada) => cada.id === aviso.id)) avisos.push(aviso);
+  }
   return avisos.sort((uno, otro) => (otro.ultimo || 0) - (uno.ultimo || 0));
 }
 
+
+// ---------- El administrador: todo lo que pasa en el foro ----------
+//
+// CLAVE_ADMIN: { desde, hilos: { idHilo: { visto: respuestas vistas, nuevo: true si el hilo aún no se ha visto } } }.
+// Al empezar (la primera vez en este navegador) lo que ya hay se da por visto. Un hilo que aparece y no está
+// apuntado: si se creó después, es nuevo; si no, ha subido por una respuesta nueva (al menos una).
+// Tus hilos no entran (de esos ya avisa «respuestas nuevas en tu hilo»), ni tus respuestas: al abrir un hilo,
+// o al escribir en él, queda visto (marcarHiloVisto).
+
+const CLAVE_ADMIN = "poketeams-avisos-foro-admin-v1";
+const MAX_ACTIVIDAD = 30;
+const MAX_ADMIN = 300;
+let actividad = [];   // { id, titulo, uid, respuestas, creado, ultimo }: los hilos con algo más reciente
+let vuelta = 0;       // para no escuchar tarde si se ha cerrado la sesión mientras se preguntaba el rol
+let soyAdmin = false;
+let abiertoAhora = null; // el hilo abierto en el foro: lo que pase en él ya lo estás viendo
+
+// El foro lo llama al cerrar el hilo (al abrirlo, marcarHiloVisto lo apunta)
+export function dejarDeVerHilo() {
+  abiertoAhora = null;
+}
+
+function apuntesAdmin() {
+  const guardado = leer(CLAVE_ADMIN, null);
+  return guardado && typeof guardado === "object" && guardado.hilos ? guardado : null;
+}
+
+function guardarApuntesAdmin(apuntes) {
+  const claves = Object.keys(apuntes.hilos);
+  for (const vieja of claves.slice(0, Math.max(0, claves.length - MAX_ADMIN))) delete apuntes.hilos[vieja];
+  escribir(CLAVE_ADMIN, apuntes);
+}
+
+async function escucharTodoElForo(uid) {
+  const base = baseDeDatos();
+  if (!base) return;
+  const { bd, fn } = base;
+  const mia = vuelta;
+  let rol = "";
+  try {
+    const documento = await fn.getDoc(fn.doc(bd, "moderadores", uid));
+    rol = documento.exists() ? documento.data().rol || "" : "";
+  } catch {
+    return;
+  }
+  soyAdmin = rol === "admin";
+  if (!soyAdmin || mia !== vuelta) return;
+  pararOtros.push(fn.onSnapshot(
+    fn.query(fn.collection(bd, "foro"), fn.orderBy("ultimo", "desc"), fn.limit(MAX_ACTIVIDAD)),
+    (instantanea) => {
+      actividad = instantanea.docs.map((documento) => {
+        const datos = documento.data({ serverTimestamps: "estimate" });
+        return { id: documento.id, titulo: datos.titulo || "", uid: datos.uid || "", respuestas: datos.respuestas || 0, creado: milisegundos(datos.creado), ultimo: milisegundos(datos.ultimo) };
+      });
+      let apuntes = apuntesAdmin();
+      const primera = !apuntes;
+      if (primera) apuntes = { desde: Date.now(), hilos: {} };
+      for (const hilo of actividad) {
+        if (hilo.id === abiertoAhora) apuntes.hilos[hilo.id] = { visto: hilo.respuestas, nuevo: false };
+        if (hilo.id in apuntes.hilos) continue;
+        if (primera || hilo.uid === uid) apuntes.hilos[hilo.id] = { visto: hilo.respuestas, nuevo: false };
+        else if (hilo.creado > apuntes.desde) apuntes.hilos[hilo.id] = { visto: 0, nuevo: true };
+        else if (hilo.ultimo > apuntes.desde) apuntes.hilos[hilo.id] = { visto: Math.max(0, hilo.respuestas - 1), nuevo: false };
+        else apuntes.hilos[hilo.id] = { visto: hilo.respuestas, nuevo: false };
+      }
+      guardarApuntesAdmin(apuntes);
+      avisar();
+      completar(actividad.map((hilo) => hilo.uid), []);
+    },
+    (error) => console.warn("No se puede leer lo último del foro", error)
+  ));
+}
+
+function avisosDeActividad() {
+  if (!soyAdmin || !actividad.length) return [];
+  const apuntes = apuntesAdmin();
+  const usuario = usuarioActual();
+  if (!apuntes || !usuario) return [];
+  return actividad
+    .filter((hilo) => hilo.uid !== usuario.uid && !hiloSilenciado(hilo.id) && apuntes.hilos[hilo.id])
+    .map((hilo) => {
+      const apunte = apuntes.hilos[hilo.id];
+      const nuevas = Math.max(0, hilo.respuestas - apunte.visto);
+      return apunte.nuevo
+        ? { tipo: "nuevo-hilo", id: hilo.id, titulo: hilo.titulo, quien: nombres.get(hilo.uid) || "", nuevas, ultimo: hilo.ultimo }
+        : { tipo: "actividad", id: hilo.id, titulo: hilo.titulo, nuevas, ultimo: hilo.ultimo };
+    })
+    .filter((aviso) => aviso.tipo === "nuevo-hilo" || aviso.nuevas > 0);
+}
+
+function marcarActividadVista(id) {
+  if (!soyAdmin) return;
+  const apuntes = apuntesAdmin();
+  const hilo = actividad.find((cada) => cada.id === id);
+  if (!apuntes || !hilo) return;
+  const antes = apuntes.hilos[id];
+  if (antes && !antes.nuevo && antes.visto === hilo.respuestas) return;
+  apuntes.hilos[id] = { visto: hilo.respuestas, nuevo: false };
+  guardarApuntesAdmin(apuntes);
+  avisar();
+}

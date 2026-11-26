@@ -1,6 +1,10 @@
 // Foro (js/foro, js/comun/foro.js)
 
 export default {
+  "{quien} ha abierto un hilo": "{quien} started a thread",
+  "{n} respuesta nueva en el foro": "{n} new reply in the forum",
+  "{n} respuestas nuevas en el foro": "{n} new replies in the forum",
+  "{n} respuesta": "{n} reply",
   // ---------- Menú, pestañas y barra ----------
   "Foro": "Forum",
   "Busco compañeros": "Looking for players",
@@ -194,5 +198,26 @@ export default {
   "{quien} te ha aceptado en su grupo": "{quien} accepted you into their group",
   "Dudas": "Questions",
   "Mensaje del hilo": "Thread post",
-  "Respuestas": "Replies"
+  "Respuestas": "Replies",
+
+  // Me gusta, encuestas y etiquetas
+  "Me gusta": "Like",
+  "Quitar el me gusta": "Unlike",
+  "1 voto": "1 vote",
+  "{n} votos": "{n} votes",
+  "cerrada": "closed",
+  "Encuesta": "Poll",
+  "Añadir encuesta": "Add a poll",
+  "Sin encuesta": "No poll",
+  "Otra opción": "Another option",
+  "Opción {n}": "Option {n}",
+  "de 2 a {n} opciones": "2 to {n} options",
+  "La encuesta necesita al menos 2 opciones distintas (o quítala).": "The poll needs at least 2 different options (or remove it).",
+  "Cualquier etiqueta": "Any tag",
+  "Etiquetas": "Tags",
+  "Monotipo": "Monotype",
+  "Guía": "Guide",
+  "Duda": "Question",
+  "Humor": "Humor",
+  "Logro": "Achievement"
 };

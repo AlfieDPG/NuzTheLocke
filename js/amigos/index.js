@@ -214,7 +214,18 @@ function cerrarFlotante() {
   if (!flotante) return;
   flotante.remove();
   flotante = null;
-  for (const marcado of lista.querySelectorAll(".locke-ganado.abierto")) marcado.classList.remove("abierto");
+  for (const marcado of document.querySelectorAll(".locke-ganado.abierto")) marcado.classList.remove("abierto");
+}
+
+// El perfil de quien sea (el tuyo, un amigo o alguien del foro) lo apunta js/perfil.js al pintar sus lockes
+function abrirLockeDePerfil(elemento) {
+  const uid = elemento.dataset.uid;
+  const mio = usuarioActual() && uid === usuarioActual().uid;
+  const perfil = mio ? miPerfil() : (modPerfil && modPerfil.perfilPintado(uid)) || perfilesDeAmigos().get(uid);
+  if (!perfil) return;
+  const ficha = fichaDePerfil({ ...perfil, uid }, Boolean(mio));
+  const ganado = ficha.jugados[Number(elemento.dataset.posicion)];
+  if (ganado) abrirFlotante(elemento, ganado, ficha);
 }
 
 function abrirFlotante(elemento, ganado, ficha) {
@@ -231,7 +242,8 @@ function abrirFlotante(elemento, ganado, ficha) {
     const boton = e.target.closest(".flotante-mi-equipo");
     if (boton) elegirMiEquipo(boton, ganado.de || ficha.clave, ganado).catch((error) => console.error(error));
   });
-  document.body.appendChild(flotante);
+  // Dentro de la ventana abierta (Mi perfil, «Ver todos»), o quedaría debajo de ella
+  (elemento.closest("dialog[open]") || document.body).appendChild(flotante);
   elemento.classList.add("abierto");
 
   // A la derecha del locke si cabe; si no, a la izquierda. Y sin salirse por abajo.
@@ -1554,15 +1566,6 @@ async function elegirEquipoPalmares(boton) {
 
 function activarCuerpo() {
   lista.addEventListener("click", async (e) => {
-    // Un locke de «Sus lockes»: abre sus datos
-    const locke = e.target.closest(".locke-ganado");
-    if (locke) {
-      const datos = fichasPintadas.get(elegido);
-      const ganado = datos && datos.jugados[Number(locke.dataset.posicion)];
-      if (ganado) abrirFlotante(locke, ganado, datos);
-      return;
-    }
-
     // Otro amigo de la lista
     const fila = e.target.closest(".amigo-fila");
     if (fila) {
@@ -1766,11 +1769,21 @@ export function iniciar() {
 
   // El recuadro de datos de un locke se cierra al pulsar fuera, con Escape o al moverse
   document.addEventListener("click", (e) => {
-    if (!flotante || flotante.contains(e.target) || e.target.closest(".locke-ganado")) return;
+    // Un locke de una lista de lockes (perfil, Amigos, «Ver todos»): abre sus datos, con los equipos
+    const locke = e.target.closest(".perfil-locke.locke-ganado");
+    if (locke && !(flotante && flotante.contains(e.target))) {
+      abrirLockeDePerfil(locke);
+      return;
+    }
+    if (!flotante || flotante.contains(e.target)) return;
     cerrarFlotante();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") cerrarFlotante();
+    else if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".perfil-locke.locke-ganado")) {
+      e.preventDefault();
+      abrirLockeDePerfil(e.target);
+    }
   });
   window.addEventListener("scroll", cerrarFlotante, true);
   window.addEventListener("resize", cerrarFlotante);

@@ -4,7 +4,9 @@
 // en ./analisis.js.
 
 import { estado, guardarEquipo } from "./estado.js";
-import { analizarPokemon, analizarEquipo, palabraNota, sugerirMejoras, OBJETOS_HABITUALES } from "./analisis.js";
+import { analizarPokemon, analizarEquipo, palabraNota, sugerirMejoras, mejorEvolucion, OBJETOS_HABITUALES } from "./analisis.js";
+import { cargarPokedex, nombreDeFila } from "../pokedex/datos.js";
+import { icono } from "../comun/iconos.js";
 import { cargarAtaques } from "../calculadora/ataques.js";
 import { clave } from "../calculadora/danio.js";
 import { datos } from "../comun/datos.js";
@@ -18,7 +20,8 @@ const dialogo = document.getElementById("dialogo-analisis");
 const cuerpo = dialogo.querySelector(".analisis-cuerpo");
 
 // Las sugerencias que se enseñan, como mucho
-const MAX_MEJORAS = 5;
+const MAX_MEJORAS = 6;
+const MAX_MT = 3;
 
 // Lo que se está enseñando: { miembros (analizados), mochila } (para las mejoras)
 let mostrado = null;
@@ -38,11 +41,33 @@ const URL_FAMILIAS = new URL("../../datos/familias.json", import.meta.url);
 // Lo que necesita el análisis además del equipo: se descarga la primera vez que se abre
 let contexto = null;
 
+let contextoListo = null; // el de cargarContexto, ya llegado (para lo que se pinta sin esperar)
+
+// Lo que ganaría al evolucionar, como un icono con su explicación (para las fichas de aquí y de «Buscar equipo»)
+export function iconoPotencial(m, { nivel = false } = {}) {
+  // (en «Buscar equipo» ya viene hecho: m.evolucion)
+  const evolucion = "evolucion" in m ? m.evolucion : contextoListo ? mejorEvolucion(m, contextoListo) : null;
+  if (!evolucion && !nivel) return "";
+  const textos = [];
+  if (evolucion) {
+    textos.push(t("Si evoluciona a {especie}, su nota sube de {antes} a {despues}", {
+      especie: nombre(evolucion.poke), antes: Math.round(m.nota), despues: Math.round(evolucion.analisis.nota)
+    }));
+  }
+  if (nivel) textos.push(t("Va por detrás en nivel, pero su nota ya es de las mejores de la caja: súbelo"));
+  return `<span class="potencial" title="${escaparHTML(textos.join(". "))}" aria-label="${escaparHTML(textos.join(". "))}">${icono("potencial")}</span>`;
+}
+
 export function cargarContexto() {
   if (!contexto) {
     const json = (url) => fetch(url).then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(new Error(url))));
-    contexto = Promise.all([cargarAtaques(), json(URL_NOTAS), json(URL_FAMILIAS)])
-      .then(([ataques, notas, familias]) => ({ ataques, notas, familias }));
+    // filas: la Pokédex, para ver lo que ganaría cada uno al evolucionar (mejorEvolucion)
+    contexto = Promise.all([cargarAtaques(), json(URL_NOTAS), json(URL_FAMILIAS), cargarPokedex().catch(() => [])])
+      .then(([ataques, notas, familias, pokedex]) => {
+        const filas = new Map(pokedex.map((fila) => [fila.clave, { id: fila.clave, es: fila.nombre, en: nombreDeFila(fila, "en"), tipos: fila.tipos || [], bases: fila.bases }]));
+        contextoListo = { ataques, notas, familias, filas };
+        return contextoListo;
+      });
     contexto.catch(() => (contexto = null));
   }
   return contexto;
@@ -107,6 +132,8 @@ function filaMejora(s) {
     const icono = imagenConRespaldo(urlsIconoObjeto(s.objeto.en), `class="mejora-icono" alt="" data-quitar-si-falla`);
     const datosObjeto = { objeto: `<b>${icono}${escaparHTML(nombre(s.objeto))}</b>` };
     texto = s.mochila ? t("Ponle {objeto} (lo tienes en la mochila)", datosObjeto) : t("Ponle {objeto}, si lo tienes", datosObjeto);
+  } else if (s.que === "evolucion") {
+    texto = t("Evoluciónalo a {especie}", { especie: `<b>${escaparHTML(nombre(s.evolucion))}</b>` });
   } else if (s.que === "mt") {
     const { ataque, nombre: mt } = s.maquina;
     const disco = ataque.tipo ? `<img class="mejora-icono" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/tm-${ataque.tipo}.png" data-quitar-si-falla>` : "";
@@ -147,7 +174,10 @@ async function pintarMejoras(miembros, mochila, opciones = {}) {
   if (!caja || !mostrado || mostrado.miembros !== miembros) return;
   try {
     const maquinas = (mochila && mochila.maquinas) || null;
-    const lista = sugerirMejoras(miembros, await cargarContexto(), mochila ? mochila.objetos : objetosHabituales(), { ...opciones, maquinas }).slice(0, MAX_MEJORAS);
+    // Las MT que mejoran sus ataques salen siempre (hasta MAX_MT), aunque suban menos que un objeto
+    const todas = sugerirMejoras(miembros, await cargarContexto(), mochila ? mochila.objetos : objetosHabituales(), { ...opciones, maquinas });
+    const mts = todas.filter((s) => s.que === "mt").slice(0, MAX_MT);
+    const lista = [...mts, ...todas.filter((s) => !mts.includes(s))].slice(0, MAX_MEJORAS).sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
     if (!mostrado || mostrado.miembros !== miembros) return; // mientras, se ha abierto otro
     const deDonde = mochila
       ? t("Los objetos, de la mochila de «{locke}».", { locke: escaparHTML(mochila.nombre) })
@@ -271,7 +301,7 @@ function miembro(m) {
       ${retrato}
       <div class="analisis-miembro-datos">
         <div class="analisis-miembro-cabeza">
-          <strong>${escaparHTML(nombreDe(poke))}</strong>
+          <strong>${escaparHTML(nombreDe(poke))}${iconoPotencial(m)}</strong>
           <span class="analisis-miembro-nota" style="color:${colorNota(m.nota)}">${Math.round(m.nota)} · ${palabraNota(m.nota)}</span>
         </div>
         <div class="analisis-barras">

@@ -19,5 +19,6 @@ import chat from "./chat.js";
 import juegos from "./juegos.js";
 import jugar from "./jugar.js";
 import lucha from "./lucha.js";
+import overlays from "./overlays.js";
 
-export default { ...comun, ...pagina, ...inicio, ...equipos, ...lockes, ...rutas, ...pokedex, ...calculadora, ...normas, ...logros, ...amigos, ...perfil, ...randomizer, ...foro, ...chat, ...juegos, ...jugar, ...lucha };
+export default { ...comun, ...pagina, ...inicio, ...equipos, ...lockes, ...rutas, ...pokedex, ...calculadora, ...normas, ...logros, ...amigos, ...perfil, ...randomizer, ...foro, ...chat, ...juegos, ...jugar, ...lucha, ...overlays };

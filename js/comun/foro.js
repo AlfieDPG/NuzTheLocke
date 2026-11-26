@@ -5,9 +5,11 @@
 // puede hacer cada uno) están en firestore.rules, en «Foro».
 //
 //   foro/{id}                    hilo: { uid, titulo, texto, categoria, juego, juegoOtro, tipo,
-//                                        huecos, creado, ultimo, respuestas, cerrado, fijado, grupo }
+//                                        huecos, creado, ultimo, respuestas, cerrado, fijado, grupo,
+//                                        etiquetas: [id de ETIQUETAS] (hasta 3), likes: { uid: true },
+//                                        encuesta: { opciones: [texto] (2 a 6), votos: { uid: nº de opción } } }
 //                                («huecos»: la gente que busca; «grupo»: los uids que ha aceptado)
-//   foro/{id}/comentarios/{cid}  { uid, texto, creado, respondeA?, rama? }  (cid = «uid_N», ver abajo)
+//   foro/{id}/comentarios/{cid}  { uid, texto, creado, respondeA?, rama?, likes? }  (cid = «uid_N», ver abajo)
 //                                («respondeA»: { id, uid } del mensaje al que contesta; «rama»: el
 //                                id del comentario de primer nivel del que cuelga. Sin ellos, es
 //                                una respuesta al hilo y empieza su propia rama)
@@ -34,6 +36,11 @@ import { t } from "./idioma.js";
 
 // El «tipo» de hilo (en el código, categoría). No hay pestañas: se elige al crear el hilo.
 export const CATEGORIAS = ["busco", "general", "ayuda"];
+// Las etiquetas que se le pueden poner a un hilo (hasta MAX_ETIQUETAS). Las mismas en firestore.rules.
+export const ETIQUETAS = ["nuzlocke", "randomlocke", "soullink", "hardcore", "monotipo", "guia", "duda", "humor", "logro", "spoiler"];
+export const MAX_ETIQUETAS = 3;
+export const MAX_OPCIONES_ENCUESTA = 6;
+export const MAX_OPCION = 80;
 export const POR_PAGINA = 25;
 export const MAX_TITULO = 100;
 export const MAX_TEXTO = 2000;
@@ -201,6 +208,8 @@ export async function crearHilo(datos) {
     juegoOtro: (datos.juegoOtro || "").slice(0, 60),
     tipo: (datos.tipo || "").slice(0, 30),
     huecos: datos.huecos || 0,
+    etiquetas: etiquetasBien(datos.etiquetas),
+    ...(encuestaBien(datos.encuesta) ? { encuesta: { opciones: encuestaBien(datos.encuesta), votos: {} } } : {}),
     creado: ahora,
     ultimo: ahora,
     respuestas: 0,
@@ -230,8 +239,34 @@ export async function editarHilo(hilo, cambios) {
     juegoOtro: (nuevo.juegoOtro || "").slice(0, 60),
     tipo: (nuevo.tipo || "").slice(0, 30),
     huecos: nuevo.huecos || 0,
+    etiquetas: etiquetasBien(nuevo.etiquetas),
     cerrado: Boolean(nuevo.cerrado)
   });
+}
+
+function etiquetasBien(lista) {
+  return [...new Set((lista || []).filter((id) => ETIQUETAS.includes(id)))].slice(0, MAX_ETIQUETAS);
+}
+
+// Las opciones de una encuesta, limpias (2 a 6, sin vacías ni repetidas), o null
+function encuestaBien(opciones) {
+  const limpias = [...new Set((opciones || []).map((opcion) => limpiarTexto(opcion).slice(0, MAX_OPCION)).filter(Boolean))].slice(0, MAX_OPCIONES_ENCUESTA);
+  return limpias.length >= 2 ? limpias : null;
+}
+
+// ---------- Likes y votos ----------
+
+// Mi like a un hilo (idComentario null) o a una respuesta: si = true lo pone, false lo quita
+export async function darLike(idHilo, idComentario, si) {
+  const { bd, fn, usuario } = acceso();
+  const ruta = idComentario ? fn.doc(bd, "foro", idHilo, "comentarios", idComentario) : fn.doc(bd, "foro", idHilo);
+  await fn.updateDoc(ruta, { [`likes.${usuario.uid}`]: si ? true : fn.deleteField() });
+}
+
+// Mi voto en la encuesta de un hilo (opcion: su número; null lo quita)
+export async function votar(idHilo, opcion) {
+  const { bd, fn, usuario } = acceso();
+  await fn.updateDoc(fn.doc(bd, "foro", idHilo), { [`encuesta.votos.${usuario.uid}`]: opcion === null ? fn.deleteField() : opcion });
 }
 
 export async function cerrarHilo(hilo, cerrado) {

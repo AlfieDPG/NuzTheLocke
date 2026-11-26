@@ -1012,3 +1012,200 @@
   width: 0.75rem;
   height: 0.75rem;
 }
+
+/* La muestra de un efecto de ruleta: la ruleta pequeña con su efecto (js/comun/efectos-ruleta.js, miniaturaEfecto) */
+.tienda-muestra-efecto {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #3b3431, #1c1a19 75%);
+}
+
+.tienda-muestra-efecto .efecto-miniatura {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* «Luces arcoíris», al probarlo: la miniatura cambia de color (las de verdad, en css/ruleta.css) */
+.tienda-muestra-efecto.con-arcoiris .efecto-miniatura {
+  animation: tienda-arcoiris 0.8s linear infinite;
+}
+
+@keyframes tienda-arcoiris {
+  from { filter: hue-rotate(0deg) saturate(1.4); }
+  to { filter: hue-rotate(360deg) saturate(1.4); }
+}
+
+/* ---------- Carrito de verdad (2026-11-26): 3 huecos y, con más, «+n» ---------- */
+.tp-ranura-mas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border: 2px solid rgba(var(--color-vista), 0.5);
+  background: rgba(var(--color-vista), 0.14);
+  color: rgb(var(--color-vista));
+  font-family: var(--letra-titulos);
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tp-ranura-mas:hover {
+  background: rgba(var(--color-vista), 0.24);
+}
+
+.tp-carrito h3 small {
+  margin-left: 0.3rem;
+  color: var(--t-gris);
+  font-family: var(--letra);
+  font-size: 0.8rem;
+}
+
+/* En el sitio del color: cuánto tienes de cada tipo y el botón que lleva a ponérselo */
+.tp-personalizar {
+  display: flex;
+  flex-direction: column;
+}
+
+.tp-lo-tuyo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 0.25rem;
+  height: 4.2rem;
+  padding: 0.4rem 0.6rem;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--t-panel-3);
+}
+
+.tp-lo-tuyo > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.tp-lo-tuyo b {
+  color: rgb(var(--color-vista));
+  font-family: var(--letra-titulos);
+  font-size: 1.15rem;
+}
+
+.tp-lo-tuyo small {
+  color: var(--t-gris);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.tp-ir-personalizar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.2rem;
+  margin-left: 0.4rem;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: rgb(var(--color-vista));
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tp-ir-personalizar:hover {
+  filter: brightness(1.1);
+}
+
+.tp-ir-personalizar .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* La ventana del carrito entero */
+.dialogo-carrito {
+  width: min(32rem, 94vw);
+}
+
+.dialogo-carrito h2 .icono {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.tp-carrito-entero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.dialogo-carrito .dialogo-botones {
+  align-items: center;
+}
+
+.dialogo-carrito .tp-cuenta {
+  margin-right: auto;
+}
+
+.dialogo-carrito .boton-gris {
+  height: 2.6rem;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* El estante «Ruleta» (diseños y efectos): columnas estrechas, como los marcos, y la ruleta casi cuadrada */
+.tp-rejilla.tp-rejilla-ruleta {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.tp-rejilla-ruleta .tienda-muestra {
+  height: auto;
+  aspect-ratio: 6 / 5;
+}
+
+.tp-rejilla-ruleta .tp-pie {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  height: 2.4rem;
+}
+
+.tp-rejilla-ruleta .tp-pie b {
+  flex: none;
+  width: 100%;
+}
+
+@media (max-width: 1000px) {
+  .tp-rejilla.tp-rejilla-ruleta {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+}
+
+/* ---------- Una sola fila: estantes | ordenar, páginas y, en la esquina, cuántos tienes ---------- */
+.tp-estante-cabeza .tp-estante-herramientas {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0.9rem;
+  border-left: 2px solid rgba(var(--t-tinte), 0.14);
+}
+
+.tp-estante-cabeza .tp-paginas {
+  margin-left: 0;
+}
+
+.tp-estante-cabeza .tp-progreso {
+  width: 11rem;
+}

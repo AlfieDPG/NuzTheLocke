@@ -15,7 +15,7 @@ import {
 import { avisar } from "../comun/ventanas.js";
 import { usarMTDeLaRom } from "./editor-comun.js";
 import { lockeDeLaPartida } from "../partida/vinculo.js";
-import { JUEGOS_CON_MOD, leerMTDelMod } from "./leer-mod.js";
+import { JUEGOS_CON_MOD, leerMTDelMod, queElegir } from "./leer-mod.js";
 import { t } from "../comun/idioma.js";
 
 const NOMBRES = {
@@ -52,6 +52,8 @@ function fila(e, bolsillo, juego) {
 function avisoMT(juego, idPartida) {
   const estado = estadoMTDeLaRom();
   const conMod = JUEGOS_CON_MOD.has(juego) && Boolean(lockeDeLaPartida(idPartida));
+  const elegir = queElegir(juego);
+  const entrada = `<input class="bolsa-mod" type="file" ${elegir.acepta ? `accept="${elegir.acepta}"` : ""} ${elegir.varios ? "multiple" : ""} hidden>`;
   if (estado === "rom") {
     // Con lo que dice la MT01, para ver de un vistazo si es la de tu ROM; y por si se leyó otro archivo, volver a leer
     const primera = nombreObjeto(328, juego);
@@ -59,21 +61,19 @@ function avisoMT(juego, idPartida) {
       <div class="bolsa-aviso-mt ok">
         ${icono("disco")}
         <span>${t("Las MT de tu ROM randomizada (la primera: {mt}).", { mt: escaparHTML(primera) })}</span>
-        ${conMod ? `<button class="bolsa-leer-mod">${t("Volver a leer")}</button><input class="bolsa-mod" type="file" hidden>` : ""}
+        ${conMod ? `<button class="bolsa-leer-mod">${t("Volver a leer")}</button>${entrada}` : ""}
       </div>`;
   }
   if (!conMod && estado !== "falta") return "";
   return `
     <div class="bolsa-aviso-mt">
       ${icono("disco")}
-      <span>${conMod
-        ? t("Si tu ROM es randomizada, estas MT pueden ser las del juego original. Para ver las tuyas, elige el mod que tienes puesto (el .zip del randomizer o el archivo personal_masterdatas).")
-        : t("Estas MT son las del juego original. Para ver las de tu ROM randomizada, vuelve a randomizarla desde el locke.")}</span>
-      ${conMod ? `<button class="bolsa-leer-mod">${t("Leer las MT de mi mod")}</button><input class="bolsa-mod" type="file" hidden>` : ""}
+      <span>${conMod ? elegir.texto : t("Estas MT son las del juego original. Para ver las de tu ROM randomizada, vuelve a randomizarla desde el locke.")}</span>
+      ${conMod ? `<button class="bolsa-leer-mod">${t("Leer las MT de mi mod")}</button>${entrada}` : ""}
     </div>`;
 }
 
-async function leerMod(contenedor, idPartida, archivo) {
+async function leerMod(contenedor, idPartida, archivos) {
   const boton = contenedor.querySelector(".bolsa-leer-mod");
   if (boton) {
     boton.disabled = true;
@@ -82,7 +82,7 @@ async function leerMod(contenedor, idPartida, archivo) {
   try {
     const idLocke = lockeDeLaPartida(idPartida);
     const juego = formatoDeSeguro(await partidaDeTrabajo(idPartida)).id;
-    const { cuantas, tabla, guardado } = await leerMTDelMod(idLocke, juego, archivo);
+    const { cuantas, tabla, guardado } = await leerMTDelMod(idLocke, juego, archivos);
     usarMTDeLaRom(tabla);
     avisar(guardado
       ? t("Listo: {n} MT leídas de tu mod. La bolsa y el analizador ya usan las de tu ROM (y los combates del locke, sus tipos y estadísticas).", { n: cuantas })
@@ -199,7 +199,7 @@ export function activarBolsa(contenedor, idDe) {
   });
   contenedor.addEventListener("change", (e) => {
     if (e.target.matches(".bolsa-mod")) {
-      if (e.target.files[0]) leerMod(contenedor, idDe(), e.target.files[0]);
+      if (e.target.files.length) leerMod(contenedor, idDe(), [...e.target.files]);
       return;
     }
     if (!e.target.matches(".bolsa-cantidad")) return;

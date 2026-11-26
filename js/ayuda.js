@@ -156,8 +156,13 @@ const TEMAS = [
     ]
   },
   {
-    id: "herramientas", icono: "mezclar", es: "Randomizer y ruleta", en: "Randomizer and wheel",
+    id: "herramientas", icono: "mezclar", es: "Randomizer, ruleta y overlays", en: "Randomizer, wheel and overlays",
     preguntas: [
+      {
+        es: "¿Cómo pongo un overlay en mi directo?", en: "How do I add an overlay to my stream?",
+        res: `En «Overlays» crea uno (con una plantilla o vacío) y elige su locke. En el editor añades capas (tu equipo, un Pokémon suelto, las medallas, los caídos, las vidas y otros datos, textos, imágenes y recuadros), las mueves y las cambias de tamaño, y eliges el tipo de imagen de los Pokémon (Mundo Misterioso, arte oficial o sprite). Con «Poner en OBS» copias el enlace: en OBS, una fuente «Navegador» con ese enlace y el tamaño del overlay. Mientras tengas la web abierta con la partida vinculada al locke, el overlay se pone al día cada vez que guardas, aunque juegues fuera de la web (3DS, Switch...). También lo puedes descargar en PNG.`,
+        ren: `In “Overlays” create one (from a template or blank) and choose its locke. In the editor you add layers (your team, a single Pokémon, badges, the fallen, lives and other stats, texts, images and boxes), move and resize them, and choose the Pokémon image type (Mystery Dungeon, official art or sprite). “Add to OBS” copies the link: in OBS, a “Browser” source with that link and the overlay's size. While you keep the site open with your save file linked to the locke, the overlay updates every time you save, even if you play outside the site (3DS, Switch...). You can also download it as a PNG.`
+      },
       {
         es: "¿Cómo randomizo mi juego?", en: "How do I randomize my game?",
         res: `En «Randomizer» eliges qué cambiar (Pokémon, ataques, entrenadores, salvajes, objetos...) y luego tu juego: el .gba de Rojo Fuego / Verde Hoja, el .nds en los de DS, el .3ds descifrado en los de 3DS y, en los de Switch, la carpeta «romfs» que sacas desde el emulador. La web lo randomiza en tu ordenador (el juego no se sube a ningún sitio) y te lo da para descargar; con GBA y DS, «Randomizar y jugar» lo abre directamente en «Jugar». En el «?» al lado de «Elegir ROM» tienes cómo hacerlo en cada consola. En un locke con randomizer, pulsa «Randomizar mi ROM» en el locke: a cada uno le sale un juego distinto con las mismas normas.`,
@@ -173,6 +178,11 @@ const TEMAS = [
   {
     id: "comunidad", icono: "amigos", es: "Comunidad y juegos", en: "Community and games",
     preguntas: [
+      {
+        es: "¿Cómo hago un torneo con mis amigos?", en: "How do I run a tournament with my friends?",
+        res: `En «Combates», pulsa «Torneos» (al lado de «Luchar») y «Nuevo torneo»: ponle nombre, invita a 3 o a 7 amigos (con 4 u 8 jugadores se puede empezar) y elige las reglas. Cuando estén todos dentro, «Empezar» sortea el cuadro. Cada partido es un combate normal: en tu partido sale «Jugar» (también en «Combates pendientes») y, al acabar, el ganador pasa solo a la siguiente ronda. Los del torneo pueden luchar entre sí aunque no sean amigos. Si un combate acaba en empate, se vuelve a jugar.`,
+        ren: `In “Battles”, click “Tournaments” (next to “Battle”) and “New tournament”: give it a name, invite 3 or 7 friends (you can start with 4 or 8 players) and choose the rules. When everyone is in, “Start” draws the bracket. Each match is a normal battle: your match shows “Play” (also in “Pending battles”) and, when it ends, the winner moves on to the next round on their own. Tournament players can battle each other even if they aren't friends. If a battle ends in a draw, it's played again.`
+      },
       {
         es: "¿Cómo funciona el foro?", en: "How does the forum work?",
         res: `Cualquiera con sesión crea hilos de tres tipos: «Busco compañeros», «Charla» y «Dudas». Puedes responder al hilo o a un mensaje concreto (a quien le respondes le llega a la campana). En «Busco compañeros», «Pedir unirme» le manda una solicitud al autor, que acepta a quien quiera hasta llenar el grupo. Con «Avisos» dejas de recibir avisos de un hilo. Lo que no deba estar se denuncia desde el «⋯» del mensaje.`,
@@ -195,8 +205,8 @@ const TEMAS = [
       },
       {
         es: "¿Para qué sirven los Pokédólares?", en: "What are Pokédollars for?",
-        res: `Se ganan con los retos del día, con los logros y al terminar lockes, y se gastan en la «Tienda»: fondos para tu tarjeta, marcos para tu foto, títulos y huevos para tu colección de Pokémon. Todo es estético: nada cambia tus lockes.`,
-        ren: `You earn them with the daily challenges, with achievements and by finishing lockes, and spend them in the “Shop”: backgrounds for your card, frames for your picture, titles and eggs for your Pokémon collection. It's all cosmetic: nothing changes your lockes.`
+        res: `Se ganan con los retos del día, con los logros y al terminar lockes, y se gastan en la «Tienda»: fondos para tu tarjeta, marcos para tu foto, títulos, efectos para la ruleta y huevos para tu colección de Pokémon. Lo comprado te lo pones en tu perfil: «Editar perfil» → «Personalización» (en la Tienda hay un botón que lleva allí). Todo es estético: nada cambia tus lockes.`,
+        ren: `You earn them with the daily challenges, with achievements and by finishing lockes, and spend them in the “Shop”: backgrounds for your card, frames for your picture, titles, wheel effects and eggs for your Pokémon collection. You put on what you buy from your profile: “Edit profile” → “Customization” (the Shop has a button that takes you there). It's all cosmetic: nothing changes your lockes.`
       },
       {
         es: "¿Cómo se consiguen los logros?", en: "How do you get achievements?",
@@ -212,12 +222,13 @@ const TEMA_DE_VISTA = {
   inicio: "empezar", lockes: "lockes", normas: "lockes",
   jugar: "partida", rutas: "partida", levelcaps: "partida",
   equipos: "equipos", crear: "equipos", pokedex: "equipos", calculadora: "equipos",
-  randomizer: "herramientas", ruleta: "herramientas",
+  randomizer: "herramientas", ruleta: "herramientas", overlays: "herramientas",
   foro: "comunidad", amigos: "comunidad", lucha: "comunidad", juegos: "comunidad", tienda: "comunidad", logros: "comunidad"
 };
 
 let dialogo = null;
 let tema = "empezar";
+let guia = ""; // el tutorial de la sección abierta (js/comun/tutorial.js)
 
 function normalizar(texto) {
   return quitarAcentos(String(texto).replace(/<[^>]+>/g, " ")).toLowerCase();
@@ -273,12 +284,18 @@ function crear() {
     </div>
     <div class="ayuda-lista"></div>
     <div class="dialogo-botones">
+      <button class="ayuda-guia" hidden>${t("Ver la guía de esta sección")}</button>
       <button class="ayuda-cerrar">${t("Cerrar")}</button>
     </div>`;
 
   dialogo.querySelector(".ayuda-buscar").addEventListener("input", pintar);
   dialogo.addEventListener("click", (e) => {
     if (e.target.closest(".ayuda-cerrar")) return dialogo.close();
+    if (e.target.closest(".ayuda-guia")) {
+      dialogo.close();
+      import("./comun/tutorial.js").then((modulo) => modulo.verTutorial(guia)).catch((error) => console.error(error));
+      return undefined;
+    }
     const boton = e.target.closest(".ayuda-temas button");
     if (!boton) return;
     tema = boton.dataset.tema;
@@ -291,6 +308,10 @@ export function abrirAyuda() {
   if (!dialogo) crear();
   const vista = decodeURIComponent(location.hash.slice(1)) || "inicio";
   tema = TEMA_DE_VISTA[vista] || "empezar";
+  // La guía de la sección (en «Overlays», la del editor si está abierto)
+  const editor = document.querySelector("#vista-overlays .ov-editor");
+  guia = vista === "overlays" && editor && !editor.hidden ? "overlays-editor" : vista;
+  import("./comun/tutorial.js").then((modulo) => (dialogo.querySelector(".ayuda-guia").hidden = !modulo.hayTutorial(guia))).catch(() => {});
   dialogo.querySelector(".ayuda-buscar").value = "";
   pintar();
   dialogo.showModal();

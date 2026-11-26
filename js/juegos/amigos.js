@@ -16,12 +16,20 @@ import { icono } from "../comun/iconos.js";
 import { usuarioActual } from "../comun/nube.js";
 import { amigosAceptados, perfilesDeAmigos } from "../comun/perfiles.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
-import { azarDelDia, claseMarco, marcoDe, fondoVisual, plantillaTituloDe } from "../comun/fichas.js";
+import { azarDelDia, claseMarco, marcoDe, fondoVisual, plantillaTituloDe, saldo } from "../comun/fichas.js";
+import { miPerfil } from "../comun/perfiles.js";
 import { t } from "../comun/idioma.js";
 import {
   alCambiarJuntos, partidasJuntos, partidaJuntos, retarJuntos, aceptarJuntos, cambiarJuntos, cambiarJuntosSeguro,
-  terminarJuntos, borrarJuntos, rendirseJuntos, otroDe, fallanJuntos, PREMIO_DIA, alCobrarPremio
+  terminarJuntos, borrarJuntos, rendirseJuntos, otroDe, fallanJuntos, PREMIO_DIA, alCobrarPremio,
+  rechazarJuntos, retirarJuntos, sePuedeQuitarJuntos
 } from "../comun/juntos.js";
+
+// Apuesta al retar (la misma para todos los «Retar» de la lista; se queda hasta que se cambie)
+const APUESTAS_JUNTOS = [0, 50, 100, 250, 500];
+let apuestaElegida = 0;
+const miSaldo = () => saldo(miPerfil());
+const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${Number(n).toLocaleString()}</span>`;
 import { cargarEspecies } from "./comun.js";
 
 const MODULOS = {
@@ -99,20 +107,26 @@ function plantillaFila(partida) {
   const quien = escaparHTML(nombreDe(partida, otro));
   let estado;
   let botones;
-  if (partida.estado === "reto" && partida.jugadores[1] === uid) {
-    estado = t("Te invita");
-    botones = `<button class="juntos-aceptar" data-id="${partida.id}">${t("Jugar")}</button>
-               <button class="juntos-borrar" data-id="${partida.id}">${t("Rechazar")}</button>`;
+  const apuesta = partida.apuesta || 0;
+  if (partida.estado === "rechazado") {
+    estado = t("Rechazada");
+    botones = "";
+  } else if (partida.estado === "reto" && partida.jugadores[1] === uid) {
+    const falta = apuesta > miSaldo();
+    estado = apuesta ? `${t("Te invita")} · ${t("apuesta {n}", { n: moneda(apuesta) })}` : t("Te invita");
+    botones = `<button class="juntos-aceptar" data-id="${partida.id}" ${falta ? `disabled title="${escaparHTML(t("No tienes suficientes Pokédólares"))}"` : ""}>${apuesta ? t("Jugar y apostar") : t("Jugar")}</button>
+               <button class="juntos-rechazar" data-id="${partida.id}">${t("Rechazar")}</button>`;
   } else if (partida.estado === "reto") {
-    estado = t("Esperando a que acepte");
-    botones = `<button class="juntos-borrar" data-id="${partida.id}">${t("Retirar")}</button>`;
+    estado = apuesta ? `${t("Esperando a que acepte")} · ${t("apuesta {n}", { n: moneda(apuesta) })}` : t("Esperando a que acepte");
+    botones = `<button class="juntos-retirar" data-id="${partida.id}">${t("Retirar")}</button>`;
   } else if (partida.estado === "jugando") {
     estado = partida.turno === uid ? t("Te toca") : partida.turno ? t("Le toca") : t("En marcha");
     botones = `<button class="juntos-abrir" data-id="${partida.id}">${t("Abrir")}</button>`;
   } else {
     estado = partida.ganador === uid ? t("Ganaste") : partida.ganador === "empate" ? t("Empate") : t("Perdiste");
+    if (apuesta && partida.ganador !== "empate") estado += ` · ${partida.ganador === uid ? "+" : "−"}${moneda(apuesta)}`;
     botones = `<button class="juntos-abrir" data-id="${partida.id}">${t("Ver")}</button>
-               <button class="juntos-borrar" data-id="${partida.id}" title="${t("Quitar de la lista")}">${icono("aspa")}</button>`;
+               ${sePuedeQuitarJuntos(partida) ? `<button class="juntos-borrar" data-id="${partida.id}" title="${t("Quitar de la lista")}">${icono("aspa")}</button>` : ""}`;
   }
   const clase = partida.estado === "fin" ? (partida.ganador === uid ? "ganada" : partida.ganador === "empate" ? "" : "perdida") : partida.turno === uid || (partida.estado === "reto" && partida.jugadores[1] === uid) ? "me-toca" : "";
   return `
@@ -120,6 +134,25 @@ function plantillaFila(partida) {
       <span class="juntos-fila-quien"><strong>${quien}</strong><small>${estado}</small></span>
       <span class="juntos-fila-botones">${botones}</span>
     </li>`;
+}
+
+// La apuesta para los retos que mandes: las de un clic y otra cantidad (hasta lo que tienes)
+function plantillaApuesta() {
+  const tengo = miSaldo();
+  if (apuestaElegida > tengo) apuestaElegida = 0;
+  const fija = APUESTAS_JUNTOS.includes(apuestaElegida);
+  return `
+    <div class="juntos-apuesta">
+      <span class="juntos-apuesta-nombre">${t("Apuesta")} <small>${t("tienes")} ${moneda(tengo)}</small></span>
+      <div class="lucha-retar-nivel juntos-apuesta-opciones">
+        ${APUESTAS_JUNTOS.map((n) => `<button type="button" data-apostar="${n}" class="${fija && apuestaElegida === n ? "elegido" : ""}" ${n > tengo ? "disabled" : ""}>${n ? moneda(n) : t("Sin apuesta")}</button>`).join("")}
+        <label class="juntos-apuesta-otra">
+          <span>${t("Personalizado")}:</span>
+          <input class="juntos-apuesta-cantidad" type="number" min="1" max="${tengo}" step="1" value="${fija ? "" : apuestaElegida}" ${tengo < 1 ? "disabled" : ""} aria-label="${escaparHTML(t("¿Cuánto? (hasta {n})", { n: tengo }))}">
+          <span>${t("hasta {n}", { n: moneda(tengo) })}</span>
+        </label>
+      </div>
+    </div>`;
 }
 
 // Un amigo con su botón de retar (o de abrir, si ya tenéis una partida de este juego a medias)
@@ -156,6 +189,7 @@ function plantillaVestibulo() {
   return `
     <p class="juntos-como">${modulo.COMO()}</p>
     <p class="juntos-premio">${icono("estrella")} ${t("La primera partida que ganes cada día: +{n} Pokédólares.", { n: PREMIO_DIA })}</p>
+    ${conAmigos.length ? plantillaApuesta() : ""}
     ${conAmigos.length
       ? `<section class="juntos-grupo">
           <h3>${t("Tus amigos")}</h3>
@@ -242,9 +276,12 @@ async function retar(boton) {
   if (!perfil) return;
   boton.disabled = true;
   try {
-    const id = await retarJuntos(juego, perfil.uid, perfil.nombre, perfil.foto || "", modulo.datosIniciales());
+    const apuesta = Math.min(apuestaElegida, miSaldo());
+    const id = await retarJuntos(juego, perfil.uid, perfil.nombre, perfil.foto || "", modulo.datosIniciales(), apuesta);
     abierta = "";
-    avisar(t("Invitación mandada a {quien}. La partida empieza cuando acepte.", { quien: perfil.nombre }));
+    avisar(apuesta
+      ? t("Invitación mandada a {quien}, con {n} de apuesta cada uno. La partida empieza cuando acepte.", { quien: perfil.nombre, n: apuesta })
+      : t("Invitación mandada a {quien}. La partida empieza cuando acepte.", { quien: perfil.nombre }));
     return id;
   } catch (error) {
     console.error(error);
@@ -257,12 +294,30 @@ async function retar(boton) {
 }
 
 export function activarAmigos(contenedor) {
+  contenedor.addEventListener("change", (e) => {
+    if (!e.target.matches(".juntos-apuesta-cantidad")) return;
+    apuestaElegida = Math.max(0, Math.min(miSaldo(), Math.floor(Number(e.target.value) || 0)));
+    const opciones = caja && caja.querySelector(".juntos-apuesta");
+    if (opciones) opciones.outerHTML = plantillaApuesta();
+  });
   contenedor.addEventListener("click", async (e) => {
     const boton = e.target.closest("button");
     if (!boton || !caja || !caja.contains(boton)) return;
     const id = boton.dataset.id;
+    if (boton.dataset.apostar !== undefined) {
+      apuestaElegida = Number(boton.dataset.apostar) || 0;
+      const opciones = caja.querySelector(".juntos-apuesta");
+      if (opciones) opciones.outerHTML = plantillaApuesta();
+      return;
+    }
     try {
-      if (boton.matches(".juntos-retar-a")) {
+      if (boton.matches(".juntos-rechazar")) {
+        boton.disabled = true;
+        await rechazarJuntos(id);
+      } else if (boton.matches(".juntos-retirar")) {
+        boton.disabled = true;
+        await retirarJuntos(id);
+      } else if (boton.matches(".juntos-retar-a")) {
         await retar(boton);
       } else if (boton.matches(".juntos-aceptar")) {
         boton.disabled = true;

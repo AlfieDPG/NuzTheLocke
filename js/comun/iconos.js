@@ -152,7 +152,15 @@ const DIBUJOS = {
   chincheta: `<path d="M12 17v5"/><path d="M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.7l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>`,
   refrescar: `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>`,
   salir: `<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>`,
-  lupa: `<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>`
+  lupa: `<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>`,
+  // Analizador: tiene potencial (evolucionar, subir de nivel)
+  potencial: `<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>`,
+  // Overlays
+  capas: `<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z"/>
+          <path d="m2 12 8.6 3.9a2 2 0 0 0 1.6 0L21 12"/><path d="m2 17 8.6 3.9a2 2 0 0 0 1.6 0L21 17"/>`,
+  ojo: `<path d="M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0"/><circle cx="12" cy="12" r="3"/>`,
+  ojoTachado: `<path d="M10.7 5.1a10.7 10.7 0 0 1 11.2 6.6 1 1 0 0 1 0 .7 10.8 10.8 0 0 1-1.4 2.5"/><path d="M14.1 14.2a3 3 0 0 1-4.2-4.2"/>
+               <path d="M17.5 17.5a10.8 10.8 0 0 1-15.4-5.1 1 1 0 0 1 0-.7 10.8 10.8 0 0 1 4.4-5.2"/><path d="m2 2 20 20"/>`
 };
 
 // Los que son una imagen (blanca sobre transparente): se usa de máscara y se pinta con el color

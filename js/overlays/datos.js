@@ -1,0 +1,281 @@
+// ---------- Overlays: guardarlos y tenerlos al día ----------
+//
+// Cada overlay es un documento de Firestore que lee la página de OBS (overlay.html?o=ID) sin
+// sesión, como seguir.html con los lockes públicos: quien no tenga el enlace no lo encuentra.
+//
+//   overlays/{id}  { dueno, nombre, ancho, alto, capas: [capa], idLocke, idioma, creado, actualizado,
+//                    datos: { equipo, caja, caidos, caidosTotal, medallas, vidas, victorias, puesto, proximo,
+//                             jugadores, locke, juego, entrenador, cuando } }
+//
+// Los datos los apunta TU web (la que tiene la partida vinculada o la que juega en «Jugar»): cada
+// vez que se lee la partida o cambia el locke, se rehacen y, si han cambiado, se escriben (como
+// mucho uno cada pocos segundos, para no gastar la cuota de escrituras). Así el overlay se pone
+// al día solo aunque juegues fuera de la web (3DS, Switch...): basta con guardar en el juego.
+//
+// Qué overlays tienes y de qué locke es cada uno se recuerda en este navegador: quien no tiene
+// ninguno no gasta ni una lectura al entrar.
+
+import { usuarioActual, baseDeDatos } from "../comun/nube.js";
+import { lockePorId, alCambiarLockes, victoriasDe, muertosDe, puestosDe, combatesDe, nombreCombate, medallasDe, estadoDe, estaEliminado } from "../comun/lockes.js";
+import { medallasDelLocke } from "../comun/medallas.js";
+import { nombreJuegoJugado } from "../comun/campo-juego.js";
+import { partidaDe, cajasMuertosDe, alGuardarPartida } from "../partida/partidas.js";
+import { cargarPokedex } from "../pokedex/datos.js";
+import { enIngles, t } from "../comun/idioma.js";
+
+const COLECCION = "overlays";
+const CADA = 6000;           // ms mínimos entre dos escrituras de los datos de un overlay
+const MAX_CAIDOS = 30;
+export const MAX_TAMANO = 900 * 1024; // Firestore admite 1 MiB por documento: se deja margen
+
+const claveLocal = (uid) => `nuzthelocke-overlays-${uid}`;
+
+// ---------- Lo que se recuerda en este navegador: [{ id, idLocke }] ----------
+
+function recordados() {
+  const usuario = usuarioActual();
+  if (!usuario) return [];
+  try {
+    return JSON.parse(localStorage.getItem(claveLocal(usuario.uid)) || "[]") || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function recordar(lista) {
+  const usuario = usuarioActual();
+  if (!usuario) return;
+  try {
+    localStorage.setItem(claveLocal(usuario.uid), JSON.stringify(lista.map(({ id, idLocke }) => ({ id, idLocke: idLocke || "" }))));
+  } catch (error) {
+    // sin sitio: se vuelve a preguntar al abrir «Overlays»
+  }
+}
+
+// ---------- Leer y guardar ----------
+
+function acceso() {
+  const usuario = usuarioActual();
+  const bd = baseDeDatos();
+  if (!usuario || !bd) throw new Error(t("Inicia sesión para guardar tus overlays."));
+  return { usuario, ...bd };
+}
+
+export async function misOverlays() {
+  const { usuario, bd, fn } = acceso();
+  const respuesta = await fn.getDocs(fn.query(fn.collection(bd, COLECCION), fn.where("dueno", "==", usuario.uid)));
+  const lista = respuesta.docs
+    .map((documento) => ({ id: documento.id, ...documento.data() }))
+    .sort((uno, otro) => (otro.actualizado || 0) - (uno.actualizado || 0));
+  recordar(lista);
+  return lista;
+}
+
+export function tamanoDe(overlay) {
+  return new Blob([JSON.stringify({ capas: overlay.capas, datos: overlay.datos || null })]).size;
+}
+
+export async function crearOverlay(overlay) {
+  const { usuario, bd, fn } = acceso();
+  const ahora = Date.now();
+  const documento = {
+    dueno: usuario.uid,
+    nombre: overlay.nombre || t("Overlay"),
+    ancho: overlay.ancho,
+    alto: overlay.alto,
+    capas: overlay.capas || [],
+    idLocke: overlay.idLocke || "",
+    idioma: enIngles ? "en" : "es",
+    datos: overlay.idLocke ? datosDelLocke(overlay.idLocke) : null,
+    creado: ahora,
+    actualizado: ahora
+  };
+  const ref = await fn.addDoc(fn.collection(bd, COLECCION), limpio(documento));
+  recordar([...recordados(), { id: ref.id, idLocke: documento.idLocke }]);
+  return { id: ref.id, ...documento };
+}
+
+// cambios: nombre, ancho, alto, capas, idLocke
+export async function guardarOverlay(id, cambios) {
+  const { bd, fn } = acceso();
+  const documento = { ...cambios, idioma: enIngles ? "en" : "es", actualizado: Date.now() };
+  if ("idLocke" in cambios) {
+    documento.datos = cambios.idLocke ? datosDelLocke(cambios.idLocke) : null;
+    recordar(recordados().map((cada) => (cada.id === id ? { id, idLocke: cambios.idLocke } : cada)));
+    enviados.delete(id);
+  }
+  await fn.updateDoc(fn.doc(bd, COLECCION, id), limpio(documento));
+}
+
+export async function borrarOverlay(id) {
+  const { bd, fn } = acceso();
+  await fn.deleteDoc(fn.doc(bd, COLECCION, id));
+  recordar(recordados().filter((cada) => cada.id !== id));
+}
+
+// Firestore no acepta «undefined»
+function limpio(objeto) {
+  return JSON.parse(JSON.stringify(objeto));
+}
+
+export function enlaceDe(id) {
+  return new URL(`overlay.html?o=${encodeURIComponent(id)}`, location.href).href;
+}
+
+// ---------- Los datos de un locke (los tuyos) ----------
+
+let filas = null; // Pokédex: clave -> tipos
+let pidiendoFilas = null;
+
+function prepararTipos() {
+  if (filas || pidiendoFilas) return pidiendoFilas || Promise.resolve();
+  pidiendoFilas = cargarPokedex()
+    .then((pokedex) => {
+      filas = new Map(pokedex.map((fila) => [fila.clave, fila.tipos || []]));
+      // Con los tipos ya, se rehacen los que se hayan mandado sin ellos
+      for (const { idLocke } of recordados()) if (idLocke) pedirEnvio(idLocke);
+    })
+    .catch(() => {})
+    .finally(() => (pidiendoFilas = null));
+  return pidiendoFilas;
+}
+
+function tiposDe(p) {
+  if (!filas) return [];
+  return filas.get(p.idForma || p.id) || filas.get(p.id) || [];
+}
+
+function nombreDeEspecie(p) {
+  if (enIngles) return p.nombreEn || p.en || p.nombre || p.es || "";
+  return p.nombre || p.es || "";
+}
+
+function pokemonDelOverlay(p) {
+  const salida = {
+    id: p.id,
+    especie: nombreDeEspecie(p),
+    mote: p.mote || "",
+    nivel: p.nivel || 0,
+    shiny: Boolean(p.shiny),
+    tipos: tiposDe(p)
+  };
+  for (const campo of ["idForma", "formaPMD", "imagenForma", "genero", "difGenero"]) if (p[campo]) salida[campo] = p[campo];
+  return salida;
+}
+
+export function datosDelLocke(idLocke) {
+  const usuario = usuarioActual();
+  const locke = lockePorId(idLocke);
+  if (!usuario || !locke) return null;
+  const uid = usuario.uid;
+  const partida = partidaDe(idLocke);
+
+  const equipo = partida ? (partida.equipo || []).filter((p) => !p.huevo).slice(0, 6).map(pokemonDelOverlay) : [];
+  const muertas = partida ? new Set(cajasMuertosDe(partida)) : new Set();
+  const caja = partida
+    ? (partida.cajas || []).reduce((total, cajaDe, i) => (muertas.has(i) ? total : total + (cajaDe.pokemon || []).filter((p) => !p.huevo).length), 0)
+    : 0;
+
+  const caidos = muertosDe(locke, uid).map((muerto) => {
+    const salida = { id: muerto.especie, especie: (enIngles && muerto.en) || muerto.nombre || "", mote: muerto.mote || "" };
+    for (const campo of ["idForma", "formaPMD", "imagenForma"]) if (muerto[campo]) salida[campo] = muerto[campo];
+    return salida;
+  });
+
+  const deLocke = medallasDe(locke, uid);
+  const tiene = new Set(deLocke.tiene);
+  const medallas = medallasDelLocke(locke, (partida && partida.version) || deLocke.version).map((medalla, i) => ({
+    imagen: medalla.imagen,
+    tiene: tiene.has(i) || Boolean(partida && (partida.medallas || [])[i])
+  }));
+
+  const proximo = combatesDe(locke).find((combate) => !((locke.resultados || {})[combate.id] || {}).ganador);
+  const puestos = puestosDe(locke);
+  const vidasDe = (quien) => (locke.vidasIlimitadas ? "∞" : Math.max(0, (locke.vidas || {})[quien] || 0));
+  const jugadores = (locke.jugadores || [])
+    .filter((quien) => estadoDe(locke, quien) !== "pendiente")
+    .map((quien) => ({
+      nombre: (locke.nombres || {})[quien] || t("Jugador"),
+      vidas: estaEliminado(locke, quien) ? 0 : vidasDe(quien),
+      victorias: victoriasDe(locke, quien),
+      muertos: muertosDe(locke, quien).length,
+      yo: quien === uid
+    }));
+
+  return {
+    entrenador: (partida && partida.entrenador) || "",
+    juego: nombreJuegoJugado(locke, uid),
+    locke: locke.nombre || "",
+    equipo,
+    caja,
+    caidos: caidos.slice(-MAX_CAIDOS),
+    caidosTotal: caidos.length,
+    medallas,
+    vidas: vidasDe(uid),
+    victorias: victoriasDe(locke, uid),
+    puesto: (puestos && puestos.puestos[uid]) || 0,
+    proximo: proximo ? nombreCombate(locke, proximo.id) : "",
+    jugadores
+  };
+}
+
+// ---------- Mandar los datos a tus overlays ----------
+
+const enviados = new Map(); // id del overlay -> texto de lo último mandado
+const ultimaVez = new Map(); // id -> cuándo se mandó
+const esperando = new Map(); // id -> temporizador
+let iniciado = false;
+
+function pedirEnvio(idLocke) {
+  for (const overlay of recordados()) {
+    if (overlay.idLocke !== idLocke) continue;
+    if (esperando.has(overlay.id)) continue;
+    const falta = Math.max(0, CADA - (Date.now() - (ultimaVez.get(overlay.id) || 0)));
+    esperando.set(overlay.id, setTimeout(() => {
+      esperando.delete(overlay.id);
+      enviar(overlay.id, idLocke).catch((error) => console.error("No se ha podido poner al día un overlay", error));
+    }, Math.max(400, falta)));
+  }
+}
+
+async function enviar(id, idLocke) {
+  if (!filas) await prepararTipos();
+  const datos = datosDelLocke(idLocke);
+  if (!datos) return;
+  const texto = JSON.stringify(datos);
+  if (enviados.get(id) === texto) return;
+  const bd = baseDeDatos();
+  if (!bd || !usuarioActual()) return;
+  ultimaVez.set(id, Date.now());
+  try {
+    await bd.fn.updateDoc(bd.fn.doc(bd.bd, COLECCION, id), { datos: { ...JSON.parse(texto), cuando: Date.now() } });
+    enviados.set(id, texto);
+  } catch (error) {
+    // Borrado desde otro sitio: se olvida
+    if (error && error.code === "not-found") recordar(recordados().filter((cada) => cada.id !== id));
+    else throw error;
+  }
+}
+
+// Al entrar con sesión (js/main.js): solo si en este navegador hay overlays de algún locke
+export function iniciarDirectoOverlays() {
+  if (iniciado) return;
+  iniciado = true;
+  alGuardarPartida((idLocke) => {
+    if (recordados().some((cada) => cada.idLocke === idLocke)) pedirEnvio(idLocke);
+  });
+  alCambiarLockes(() => {
+    for (const idLocke of new Set(recordados().map((cada) => cada.idLocke).filter(Boolean))) {
+      if (lockePorId(idLocke)) pedirEnvio(idLocke);
+    }
+  });
+}
+
+export function hayOverlaysRecordados() {
+  return recordados().length > 0;
+}
+
+// El editor, al cambiar de locke o al crear uno, pide que se mande ya
+export function ponerAlDia(idLocke) {
+  if (idLocke) pedirEnvio(idLocke);
+}

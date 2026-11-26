@@ -147,6 +147,7 @@ main {
 .menu-lateral [data-vista="tienda"]      { --color-boton: 200, 118, 74; }
 .menu-lateral [data-vista="jugar"]       { --color-boton: 186, 62, 102; }
 .menu-lateral [data-vista="lucha"]       { --color-boton: 196, 88, 34; }
+.menu-lateral [data-vista="overlays"]    { --color-boton: 230, 90, 175; }
 
 .menu-lateral :is(button, summary) .icono {
   color: color-mix(in srgb, rgb(var(--color-boton, var(--t-texto-rgb))) var(--t-vivo), black);
@@ -377,6 +378,11 @@ main {
 
 .aviso .aviso-no:hover:not(:disabled) {
   background: var(--t-rojo-oscuro);
+}
+
+/* «Visto»: lo quita sin aceptar ni rechazar */
+.aviso .aviso-visto:hover:not(:disabled) {
+  background: var(--t-control-2);
 }
 
 .aviso .icono {
@@ -1194,6 +1200,110 @@ button.avatar-muestra:hover:not(:disabled) .avatar-cara {
   color: var(--t-texto);
 }
 
+.ayuda-guia {
+  margin-right: auto;
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+/* ---------- Tutoriales (js/comun/tutorial.js): bocadillo con flecha y lo demás oscurecido ---------- */
+.tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.tutorial-foco {
+  position: fixed;
+  border-radius: 0.7rem;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6), 0 0 0 3px rgb(var(--color-vista));
+  transition: left 0.2s, top 0.2s, width 0.2s, height 0.2s;
+  pointer-events: none;
+}
+
+.tutorial-bocadillo {
+  position: fixed;
+  box-sizing: border-box;
+  width: min(21rem, calc(100vw - 24px));
+  padding: 0.9rem 1rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--t-panel-3);
+  color: var(--t-texto);
+  box-shadow: inset 3px 0 0 rgb(var(--color-vista)), 0 10px 30px rgba(0, 0, 0, 0.5);
+  transition: left 0.2s, top 0.2s;
+}
+
+/* La flecha, hacia el elemento */
+.tutorial-bocadillo::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--flecha, 50%) - 8px);
+  width: 16px;
+  height: 16px;
+  background: var(--t-panel-3);
+  transform: rotate(45deg);
+}
+
+.tutorial-bocadillo[data-lado="abajo"]::before { top: -8px; }
+.tutorial-bocadillo[data-lado="arriba"]::before { bottom: -8px; }
+.tutorial-bocadillo[data-lado="dentro"]::before { display: none; }
+
+.tutorial-bocadillo p {
+  position: relative;
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.tutorial-pie {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tutorial-puntos {
+  display: flex;
+  flex: 1;
+  gap: 0.3rem;
+}
+
+.tutorial-puntos i {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: rgba(var(--t-tinte), 0.22);
+}
+
+.tutorial-puntos i.activo {
+  background: rgb(var(--color-vista));
+}
+
+.tutorial-pie button {
+  height: 2rem;
+  padding: 0 0.85rem;
+  border: none;
+  border-radius: 0.45rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.tutorial-saltar {
+  background: transparent;
+  color: var(--t-gris-2);
+}
+
+.tutorial-saltar:hover {
+  color: var(--t-texto);
+}
+
+.tutorial-siguiente {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
 .enlace-legal {
   flex: none;
   color: inherit;
@@ -1274,6 +1384,7 @@ button.avatar-muestra:hover:not(:disabled) .avatar-cara {
 :root:has(#vista-tienda:not([hidden])) { --color-vista: 200, 118, 74; }
 :root:has(#vista-jugar:not([hidden])) { --color-vista: 186, 62, 102; }
 :root:has(#vista-lucha:not([hidden])) { --color-vista: 196, 88, 34; }
+:root:has(#vista-overlays:not([hidden])) { --color-vista: 230, 90, 175; }
 
 /* ---------- Pantallas estrechas (móvil) ---------- */
 
@@ -1441,8 +1552,8 @@ dialog textarea {
    «Combates» al abrir uno, Nueva partida): mismo alto, misma letra y mismo sitio en todas; el ancho, el
    de su texto. (La lista de Combates no lleva barra: su «Luchar» va dentro de «Tu marcador».) Con dos ids de especificidad para ganar a las reglas de cada sección
    (jugar.css y lucha.css se cargan después). */
-:is(#vista-equipos, #vista-lockes, #vista-lucha, #vista-jugar)
-  :is(#crear-equipo-nuevo, #nuevo-locke, .lockes-volver, .lucha-cabeza > .lucha-volver, .jugar-barra > .jugar-nueva-boton) {
+:is(#vista-equipos, #vista-lockes, #vista-lucha, #vista-jugar, #vista-overlays)
+  :is(#crear-equipo-nuevo, #nuevo-locke, .lockes-volver, .lucha-cabeza > .lucha-volver, .jugar-barra > .jugar-nueva-boton, .ov-barra > .ov-nuevo, .ov-barra > .ov-volver) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1470,4 +1581,88 @@ dialog textarea {
 /* Y sus barras empiezan arriba del todo, como la de Equipos */
 :is(#vista-lucha, #vista-jugar) :is(.lucha-cabeza, .jugar-barra) {
   margin-top: 0;
+}
+
+/* ---------- Selector de dos (p. ej. «Nuevas | Antiguas», «Lo tuyo | Todo») ----------
+   Como el de tarjetas/lista de «Mis equipos» (css/equipos.css, .vista-equipos), con texto: una tarjetita y la
+   sombra del elegido, que se desliza al otro (.en-segundo). */
+.selector-doble {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 0.55rem;
+  background: var(--t-panel);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.selector-doble::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  left: 0.2rem;
+  width: calc(50% - 0.275rem);
+  border-radius: 0.4rem;
+  background: var(--t-control);
+  transition: transform 0.22s ease;
+}
+
+.selector-doble.en-segundo::before {
+  transform: translateX(calc(100% + 0.15rem));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selector-doble::before {
+    transition: none;
+  }
+}
+
+.selector-doble button {
+  position: relative;
+  min-width: 4.6rem;
+  height: 1.9rem;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--t-gris);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.selector-doble button:hover,
+.selector-doble button.elegido {
+  color: var(--t-texto);
+}
+
+/* La campana: el título y «Nuevas | Antiguas» en una fila; las antiguas, apagadas y con cuándo */
+.avisos-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.avisos-cabeza h2 {
+  margin: 0;
+}
+
+.aviso.antigua {
+  opacity: 0.7;
+}
+
+.aviso.antigua .aviso-ir {
+  cursor: default;
+}
+
+.aviso-cuando {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--t-gris);
+  white-space: nowrap;
 }

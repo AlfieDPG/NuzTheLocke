@@ -205,5 +205,6 @@ export default {
   "Añadir al locke": "Add to the locke",
 
   // ---------- Elegir forma ----------
-  "Elige la forma": "Choose the form"
+  "Elige la forma": "Choose the form",
+  "Ver la guía de esta sección": "See this section's guide"
 };
