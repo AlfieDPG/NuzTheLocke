@@ -5111,7 +5111,7 @@ button.cara-equipo.mvp:hover img {
 .amigo-p:not(#_) .amigo-editar-abajo {
   min-height: 2.6rem;
   margin: 0;
-  padding-top: 3px;
+  padding: 3px 0.9rem 0;
   border-radius: 0.7rem;
 }
 
