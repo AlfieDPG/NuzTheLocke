@@ -66,7 +66,8 @@ let lista = null;
 let aviso = null;
 let dialogo = null;
 let botonNuevo = null;
-let barra = null;      // la barra de arriba (Nuevo locke, aviso, vista): se esconde con un locke abierto
+let botonVolver = null; // «Lockes» (volver a la lista): en la barra, en el sitio de «Nuevo locke», con un locke abierto
+let barra = null;      // la barra de arriba (el nombre, Nuevo locke, aviso, pestañas, vista)
 let panelLocke = null; // el panel de la derecha de un locke abierto (js/versus/panel.js)
 
 const VIDAS_POR_DEFECTO = 10;
@@ -746,9 +747,13 @@ function pintarAbierto(locke) {
   const elementos = agruparEnCadenas(misLockes());
   const suyo = elementos.find((elemento) => (elemento.etapas ? elemento.etapas.some((etapa) => etapa.id === locke.id) : elemento.locke.id === locke.id));
   seccion.classList.add("con-locke");
-  barra.hidden = true;
+  // La barra sigue (el nombre de la sección arriba): «Lockes» para volver en vez de lo de la lista
+  barra.hidden = false;
+  botonNuevo.hidden = true;
+  botonVolver.hidden = false;
+  pestanas.hidden = true;
+  seccion.querySelector(".lockes-vista").hidden = true;
   lista.innerHTML = `
-    <button class="lockes-volver">${icono("izquierda")} ${t("Lockes")}</button>
     ${suyo && suyo.etapas ? plantillaCadena(suyo.etapas) : plantillaLocke(locke, false, true)}
     ${suyo && suyo.etapas ? "" : `
       <section class="locke locke-aparte" data-id="${escaparHTML(locke.id)}">
@@ -762,9 +767,22 @@ function pintarAbierto(locke) {
 let verTerminados = false;
 let pestanas = null;
 
+// «En marcha / Terminados»: el parche de la elegida es uno solo (el ::before de la fila, css/versus.css)
+// y se desliza de una a otra, como el de tarjetas o filas. Las pestañas se vuelven a pintar, así que
+// se le dice dónde y cuánto mide la elegida. La primera vez se pone sin deslizarse.
+function colocarDeslizador() {
+  const elegido = pestanas.querySelector(".elegido");
+  if (!elegido || !elegido.offsetWidth) return;
+  pestanas.style.setProperty("--x", `${elegido.offsetLeft}px`);
+  pestanas.style.setProperty("--ancho", `${elegido.offsetWidth}px`);
+  pestanas.classList.toggle("en-terminados", verTerminados);
+  if (!pestanas.classList.contains("desliza")) requestAnimationFrame(() => pestanas.classList.add("desliza"));
+}
+
 function pintar() {
   seccion.classList.remove("con-locke");
   barra.hidden = false;
+  botonVolver.hidden = true;
   pestanas.hidden = true;
   panelLocke.hidden = true;
 
@@ -815,6 +833,7 @@ function pintar() {
   pestanas.innerHTML = `
     <button class="${verTerminados ? "" : "elegido"}" data-terminados="no" aria-pressed="${!verTerminados}">${t("En marcha ({n})", { n: enMarcha.length })}</button>
     <button class="${verTerminados ? "elegido" : ""}" data-terminados="si" aria-pressed="${verTerminados}">${icono("trofeo")} ${t("Terminados ({n})", { n: terminados.length })}</button>`;
+  colocarDeslizador();
   const visibles = verTerminados ? terminados : enMarcha;
 
   if (sinNada) {
@@ -1002,21 +1021,30 @@ const TEXTOS_ARBITRO = {
 function pintarArbitro(locke, creador) {
   const activo = Boolean(locke && locke.arbitro);
   const activas = (locke && locke.arbitro) || {};
+  // El interruptor, arriba a la derecha de su tarjeta (la explicación, al pasar el ratón); debajo,
+  // encendido, una casilla por norma que se vigila
+  const ayuda = t("Solo se vigila a quien vincule su partida, en los juegos que la web sabe leer. Si ve algo raro, lo apunta en la actividad del locke y los demás lo ven; quien lo recibe puede retirarlo si se ha equivocado.");
   campo(".locke-arbitro").innerHTML =
-    `<label>
-      <input id="locke-arbitro-activo" type="checkbox" ${activo ? "checked" : ""} ${creador ? "" : "disabled"}>
-      <span>${t("Activar el árbitro")}</span>
-    </label>
+    `${interruptorExtra("locke-arbitro-activo", t("Activar el árbitro"), ayuda, activo, creador)}
     <div class="locke-arbitro-reglas" ${activo ? "" : "hidden"}>` +
     REGLAS_ARBITRO.map((regla) => {
       const [titulo, detalle] = TEXTOS_ARBITRO[regla];
       return `
-        <label>
+        <label class="locke-arbitro-regla" title="${escaparHTML(detalle)}">
           <input type="checkbox" data-regla="${regla}" ${activas[regla] ? "checked" : ""} ${creador ? "" : "disabled"}>
-          <span>${escaparHTML(titulo)}<small>${escaparHTML(detalle)}</small></span>
+          <span>${escaparHTML(titulo)}</span>
         </label>`;
     }).join("") +
-    `</div><p class="locke-arbitro-ayuda">${t("Solo se vigila a quien vincule su partida, en los juegos que la web sabe leer. Si ve algo raro, lo apunta en la actividad del locke y los demás lo ven; quien lo recibe puede retirarlo si se ha equivocado.")}</p>`;
+    `</div>`;
+}
+
+// El interruptor de cada extra (árbitro, seguidores, cadena): el texto, para los lectores de pantalla
+function interruptorExtra(id, texto, ayuda, encendido, libre) {
+  return `
+    <label class="locke-extra-interruptor" title="${escaparHTML(ayuda)}">
+      <span class="locke-extra-texto">${escaparHTML(texto)}</span>
+      <input id="${id}" class="interruptor" type="checkbox" ${encendido ? "checked" : ""} ${libre ? "" : "disabled"}>
+    </label>`;
 }
 
 function arbitroElegido() {
@@ -1036,12 +1064,9 @@ function arbitroElegido() {
 
 function pintarSeguidores(locke, creador) {
   const publico = Boolean(locke && locke.publico);
+  const ayuda = t("Cualquiera con el enlace verá, sin cuenta, el marcador, el cementerio y la actividad, con los nombres y las fotos de todos los jugadores. No puede cambiar nada. Se apaga cuando quieras.");
   campo(".locke-seguidores").innerHTML = `
-    <label class="campo-casilla">
-      <input id="locke-publico" type="checkbox" ${publico ? "checked" : ""} ${creador ? "" : "disabled"}>
-      <span>${t("Enlace público de solo lectura")}</span>
-    </label>
-    <p class="locke-arbitro-ayuda">${t("Cualquiera con el enlace verá, sin cuenta, el marcador, el cementerio y la actividad, con los nombres y las fotos de todos los jugadores. No puede cambiar nada. Se apaga cuando quieras.")}</p>
+    ${interruptorExtra("locke-publico", t("Enlace público de solo lectura"), ayuda, publico, creador)}
     ${locke && publico ? `<div class="locke-enlace"><input readonly value="${escaparHTML(enlaceParaSeguir(locke.id))}"><button type="button" class="locke-enlace-copiar">${icono("copiar")} ${t("Copiar")}</button></div>` : ""}`;
 }
 
@@ -1070,11 +1095,9 @@ function pintarCadena(locke, creador) {
       ${campoNumero(`<input id="${id}" type="number" min="0" max="${maximo}" value="${valor}" ${creador ? "" : "disabled"}>`)}
     </label>`;
 
+  const ayuda = t("Las vidas de este locke son las de la primera etapa. Al terminarlo, quien creó la cadena crea la siguiente: cada jugador empieza con las vidas que le sobran más las extra si se pasó la ROM, y se lleva los Pokémon que marque en su equipo final.");
   campo(".locke-cadena").innerHTML = `
-    <label class="campo-casilla">
-      <input id="locke-cadena-activa" type="checkbox" ${cadena ? "checked" : ""} ${libre ? "" : "disabled"}>
-      <span>${t("Este locke es una etapa de una cadena")}</span>
-    </label>
+    ${interruptorExtra("locke-cadena-activa", t("Este locke es una etapa de una cadena"), ayuda, cadena, libre)}
     <div class="locke-cadena-campos" ${cadena ? "" : "hidden"}>
       <label class="locke-cadena-campo locke-cadena-nombre">
         <span>${t("Nombre de la cadena")}</span>
@@ -1084,8 +1107,7 @@ function pintarCadena(locke, creador) {
       ${numero("locke-cadena-extra", t("Vidas extra al pasarse la ROM de una etapa"), (cadena && cadena.vidasExtra) || 0, 99)}
       ${numero("locke-cadena-pasan", t("Pokémon que pasan a la siguiente etapa"), (cadena && cadena.pasan) || 0, 6)}
       ${numero("locke-cadena-total", t("Etapas previstas"), (cadena && cadena.total) || 0, 99, t("(0 = sin decir)"))}
-    </div>
-    <p class="locke-arbitro-ayuda">${t("Las vidas de este locke son las de la primera etapa. Al terminarlo, quien creó la cadena crea la siguiente: cada jugador empieza con las vidas que le sobran más las extra si se pasó la ROM, y se lleva los Pokémon que marque en su equipo final.")}</p>`;
+    </div>`;
 }
 
 // Lo que se guarda en el locke: los números de la cadena, o null si no es de ninguna
@@ -1517,6 +1539,8 @@ export function iniciar() {
   pestanas.setAttribute("aria-label", t("Qué lockes ver"));
   pestanas.hidden = true;
   seccion.querySelector(".lockes-vista").before(pestanas);
+  // Si se pintaron sin verse (la sección escondida) o cambia la letra, se vuelve a medir el parche
+  if ("ResizeObserver" in window) new ResizeObserver(() => colocarDeslizador()).observe(pestanas);
   pestanas.addEventListener("click", (e) => {
     const boton = e.target.closest("[data-terminados]");
     if (!boton) return;
@@ -1552,8 +1576,16 @@ export function iniciar() {
     });
   };
 
+  // El nombre de la sección, arriba a la izquierda y en grande (estilo Parches, css/layout.css)
+  barra.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("espadas")}<span>${t("Lockes")}</span></h2>`);
   botonNuevo.innerHTML = `${icono("mas")} ${t("Nuevo locke")}`;
   botonNuevo.addEventListener("click", () => abrir(null));
+  botonVolver = document.createElement("button");
+  botonVolver.className = "lockes-volver";
+  botonVolver.hidden = true;
+  botonVolver.innerHTML = `${icono("izquierda")} ${t("Lockes")}`;
+  botonVolver.addEventListener("click", () => cerrarLocke());
+  botonNuevo.after(botonVolver);
 
   for (const boton of seccion.querySelectorAll(".lockes-vista [data-modo]")) {
     boton.innerHTML = icono(boton.dataset.modo);

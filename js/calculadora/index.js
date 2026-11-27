@@ -322,8 +322,9 @@ function plantillaObjeto(c) {
 }
 
 // «Atacante» con sus espadas o «Defensor» con su escudo, encima del nombre
+// Arriba del lado, una cabecera de su color (rojo o azul) con el icono en una insignia bordada
 function plantillaRol(lado) {
-  return `<span class="calc-rol">${icono(lado === "atacante" ? "espadas" : "escudo")} ${lado === "atacante" ? t("Atacante") : t("Defensor")}</span>`;
+  return `<div class="calc-rol"><span class="calc-rol-insignia">${icono(lado === "atacante" ? "espadas" : "escudo")}</span>${lado === "atacante" ? t("Atacante") : t("Defensor")}</div>`;
 }
 
 function pintarLado(lado) {
@@ -331,10 +332,10 @@ function pintarLado(lado) {
   const ficha = columnas[lado].querySelector(".calc-ficha");
   if (!c) {
     ficha.innerHTML = `
+      ${plantillaRol(lado)}
       <div class="calc-poke calc-poke-vacio">
         <span class="calc-retrato calc-retrato-vacio"></span>
         <div class="calc-poke-datos">
-          ${plantillaRol(lado)}
           <p class="calc-vacio">${lado === "atacante" ? t("¿Quién ataca?") : t("¿Quién recibe el golpe?")}</p>
         </div>
       </div>`;
@@ -354,16 +355,16 @@ function pintarLado(lado) {
   const anulada = lado === "defensor" && habilidadAnulada(c, lados.atacante);
 
   ficha.innerHTML = `
+    ${plantillaRol(lado)}
     <div class="calc-poke">
       ${retrato(c, "calc-retrato")}
       <div class="calc-poke-datos">
-        ${plantillaRol(lado)}
         <div class="calc-nombre-fila">
           <strong class="calc-nombre">${escaparHTML(nombreDe(c))}</strong>
+          ${c.mote ? `<small class="calc-especie">${escaparHTML(nombre(c))}</small>` : ""}
           ${plantillaGenero(c)}
           ${plantillaForma(c)}
         </div>
-        ${c.mote ? `<small>${escaparHTML(nombre(c))}</small>` : ""}
         <div class="calc-tipos">${chipsTipos(c.tipos)}</div>
       </div>
       <button class="calc-poke-quitar" title="${lado === "atacante" ? t("Quitar al atacante") : t("Quitar al defensor")}"
@@ -916,6 +917,8 @@ function repintarSinPerderLaCasilla(columna, campo) {
 }
 
 export async function iniciar() {
+  // El nombre de la sección, arriba a la izquierda (estilo «Parches»)
+  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("calculadora")} ${escaparHTML(t("Calculadora"))}</h2>`);
   centro.innerHTML = `<p class="calc-vacio">${t("Cargando...")}</p>`;
   const [pokedex, conDatosCargados] = await Promise.all([cargarPokedex(), cargarAtaques(), cargarDatos()]);
   ataquesConDatos = conDatosCargados;

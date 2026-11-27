@@ -19,6 +19,8 @@ import { t, LOCALE } from "../comun/idioma.js";
 let panel = null;
 let idLocke = null;
 let filtro = "todo";    // "todo" | "chat" | "actividad"
+const FILTROS = ["todo", "chat", "actividad"];
+let filtroPintado = -1; // dónde estaba el parche de los filtros la última vez (-1: aún no)
 let uidFiltrado = null; // solo lo de esta persona
 let sucesos;            // undefined: aún no ha llegado; null: no se ha podido leer
 let mensajes = [];
@@ -56,7 +58,7 @@ function plantillaHilo(locke) {
     for (const suceso of sucesos) {
       if (uidFiltrado && suceso.uid !== uidFiltrado) continue;
       const texto = textoSuceso(suceso, locke);
-      if (texto) cosas.push({ cuando: suceso.cuando, html: `<div class="panel-suceso"><span class="suceso-icono">${iconoSuceso(suceso)}</span><span>${texto}</span><time>${hace(suceso.cuando)}</time></div>` });
+      if (texto) cosas.push({ cuando: suceso.cuando, html: `<div class="panel-suceso suceso-${escaparHTML(suceso.tipo || "")} ${suceso.delta < 0 ? "resta" : ""}"><span class="suceso-icono">${iconoSuceso(suceso)}</span><span>${texto}</span><time>${hace(suceso.cuando)}</time></div>` });
     }
   }
   if (filtro !== "actividad" && conChat(locke)) {
@@ -109,6 +111,16 @@ function pintar() {
          </form>
          <p class="panel-error" hidden></p>`
       : ""}`;
+
+  // Los filtros: el parche de lo elegido se desliza desde donde estaba (se pinta allí y se mueve)
+  const filtros = panel.querySelector(".panel-filtros");
+  if (filtros) {
+    const ahora = FILTROS.indexOf(filtro);
+    filtros.style.setProperty("--i", filtroPintado < 0 ? ahora : filtroPintado);
+    void filtros.offsetWidth;
+    filtros.style.setProperty("--i", ahora);
+    filtroPintado = ahora;
+  }
 
   const campo = panel.querySelector(".panel-campo");
   if (campo) {
@@ -173,6 +185,7 @@ export function mostrarPanel(id) {
   parar();
   idLocke = id;
   filtro = "todo";
+  filtroPintado = -1;
   uidFiltrado = null;
   sucesos = undefined;
   mensajes = [];

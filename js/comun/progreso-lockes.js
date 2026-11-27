@@ -9,6 +9,7 @@ import { escaparHTML } from "./utilidades.js";
 import { icono } from "./iconos.js";
 import { t } from "./idioma.js";
 import { colorDeTipo } from "./perfiles.js";
+import { deslizarElegidos } from "./deslizadores.js";
 import { lockesAbiertosDelJuego, lockeDeProgreso, elegirLockeDeProgreso } from "./lockes.js";
 
 // Crea la fila (vacía y escondida) justo antes de «antesDe»
@@ -23,6 +24,8 @@ export function crearFilaLockes(antesDe, alElegir) {
     elegirLockeDeProgreso(fila.dataset.juego, boton.dataset.locke);
     alElegir();
   });
+  // Al volver a la sección (escondida no se puede medir): el parche del elegido, a su sitio
+  new ResizeObserver(() => deslizarElegidos(fila, ".progreso-lockes-opciones")).observe(fila);
   return fila;
 }
 
@@ -40,12 +43,17 @@ export function pintarFilaLockes(fila, idJuego, campoPropio) {
     return;
   }
   const elegido = lockeDeProgreso(idJuego, campoPropio);
+  const deEse = lista.find((locke) => locke.id === elegido);
   fila.dataset.juego = idJuego;
+  // (Las opciones, en su surco: el parche del elegido, de su color, se desliza; css de cada sección)
   fila.innerHTML = `
     <span class="progreso-lockes-titulo">${icono("espadas")} ${t("Progreso de")}</span>
+    <span class="progreso-lockes-opciones" style="--color-elegido: ${deEse ? colorDeTipo(deEse.tipo || {}) : "transparent"}">
     ${lista.map((locke) => `
-      <button data-locke="${escaparHTML(locke.id)}" class="${locke.id === elegido ? "activo" : ""}"
+      <button data-locke="${escaparHTML(locke.id)}" class="${locke.id === elegido ? "activo elegido" : ""}"
               aria-pressed="${locke.id === elegido}" style="--color-locke: ${colorDeTipo(locke.tipo || {})}">
         ${escaparHTML(locke.nombre || t("Locke"))}
-      </button>`).join("")}`;
+      </button>`).join("")}
+    </span>`;
+  deslizarElegidos(fila, ".progreso-lockes-opciones");
 }

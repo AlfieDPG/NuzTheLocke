@@ -175,7 +175,7 @@
 .ov-editor {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 2.2rem);
+  height: calc(100dvh - 0.5rem - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
   min-height: 34rem;
 }
 
@@ -926,4 +926,718 @@
 /* Sitio arriba y abajo de la lista para la raya de «aquí cae» (si no, en la primera y la última la recorta) */
 .ov-capas {
   padding: 0.35rem 0.1rem;
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Overlays ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección y «Nuevo overlay» a su lado. Tus overlays,
+   6 huecos de TAMAÑO FIJO (el overlay, horizontal o vertical, cabe dentro de su miniatura sin estirarla):
+   cada uno un bloque con su costura; los libres, huecos hundidos. En el editor, cada caja es un bloque con
+   su cabecera de color; el lienzo, en un hueco hundido; la capa elegida, un parche del color de la sección.
+   Casillas hundidas, botones neutros en relieve, los de hacer algo del color de la sección con costura
+   blanca y los redondos de icono, insignias bordadas. REGLA FIJA: del borde a la costura, el mismo hueco
+   que de la costura al contenido. */
+#vista-overlays,
+.dialogo-overlay {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+/* ---- Los botones: neutros en relieve; los de la sección, macizos con su costura blanca ---- */
+:is(#vista-overlays, .dialogo-overlay) :is(.boton-seccion, .boton-gris):not(#_) {
+  position: relative;
+  padding-top: 3px;
+  padding-bottom: 0;
+  border-radius: 0.7rem;
+  font-weight: 800;
+}
+
+:is(#vista-overlays, .dialogo-overlay) .boton-gris:not(#_) {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+:is(#vista-overlays, .dialogo-overlay) .boton-gris:not(#_):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+:is(#vista-overlays, .dialogo-overlay) .boton-seccion:not(#_) {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:is(#vista-overlays, .dialogo-overlay) .boton-seccion:not(#_)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+:is(#vista-overlays, .dialogo-overlay) .boton-seccion:not(#_):hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+:is(#vista-overlays, .dialogo-overlay) :is(.boton-seccion, .boton-gris):not(#_) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* Los de solo icono (deshacer, rehacer, las acciones de la capa): sin el relleno de arriba */
+#vista-overlays :is(.ov-deshacer, .ov-rehacer, .ov-acciones .boton-gris):not(#_) {
+  padding-top: 0;
+}
+
+#vista-overlays :is(.ov-deshacer, .ov-rehacer, .ov-acciones .boton-gris):not(#_) .icono {
+  top: 0;
+}
+
+/* ---- Arriba: el nombre de la sección y, a su lado, «Nuevo overlay», del mismo alto ---- */
+#vista-overlays .ov-lista > .ov-barra {
+  flex-wrap: wrap;
+  gap: 0.7rem 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+#vista-overlays .ov-barra .ov-nuevo:not(#_) {
+  height: var(--marca-2);
+  padding-inline: 1.1rem;
+  font-size: 1rem;
+}
+
+/* ---- Tus overlays: 6 huecos fijos, todos del mismo tamaño ---- */
+#vista-overlays .ov-rejilla {
+  grid-auto-rows: 1fr;
+  gap: 0.9rem;
+  padding-bottom: 0.3rem; /* el canto de la última fila, entero */
+}
+
+#vista-overlays .ov-tarjeta {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--relleno-parche);
+  overflow: visible;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-overlays .ov-tarjeta::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+#vista-overlays .ov-tarjeta:hover {
+  background: var(--t-fondo-2);
+  filter: brightness(1.06);
+}
+
+/* La miniatura: siempre 16:9; el overlay (de cualquier tamaño) cabe dentro, sin estirarla. El lienzo va
+   encima de la caja (absoluto): así su tamaño de verdad (1080 × 1920...) no la hace crecer. */
+#vista-overlays .ov-miniatura {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-overlays .ov-miniatura canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#vista-overlays .ov-tarjeta-pie {
+  gap: 0.55rem;
+  height: 3.3rem;
+  padding: 0.35rem 0.2rem 0 0.35rem;
+}
+
+#vista-overlays .ov-tarjeta-texto strong {
+  font-family: var(--letra-titulos);
+}
+
+/* Poner en OBS y Borrar: insignias bordadas (del color de la sección; roja) */
+#vista-overlays .ov-insignia {
+  --color-insignia: rgb(var(--color-vista));
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  margin: 0 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  cursor: pointer;
+}
+
+#vista-overlays .ov-insignia.ov-borrar {
+  --color-insignia: var(--t-rojo-oscuro);
+}
+
+#vista-overlays .ov-insignia::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-overlays .ov-insignia:hover {
+  filter: brightness(1.12);
+}
+
+#vista-overlays .ov-insignia .icono {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* Los huecos libres: hundidos, del mismo tamaño que un overlay; al pasar, el + del color de la sección */
+#vista-overlays .ov-hueco {
+  min-height: 0;
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: rgba(var(--t-tinte), 0.28);
+}
+
+#vista-overlays .ov-hueco:hover {
+  color: rgb(var(--color-vista));
+}
+
+/* ---- Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar ---- */
+#vista-overlays .ov-sin-sesion {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  margin: 1.5rem auto 0;
+  padding: calc(var(--relleno-parche) + 1rem);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  text-align: center;
+}
+
+#vista-overlays .ov-sin-sesion::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+#vista-overlays .ov-sin-sesion p {
+  margin: 0;
+  color: var(--t-gris-2);
+  line-height: 1.45;
+}
+
+#vista-overlays .ov-entrar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1.2rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-overlays .ov-entrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-overlays .ov-entrar:hover {
+  filter: brightness(1.12);
+}
+
+#vista-overlays .ov-entrar .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---- El editor ---- */
+/* Las casillas: hundidas (también las de la barra de arriba) */
+#vista-overlays :is(input[type="text"], input[type="number"], select):not(#_),
+.dialogo-overlay :is(input[type="text"], select):not(#_) {
+  border: none;
+  border-radius: 0.6rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-overlays :is(input[type="text"], input[type="number"], select):not(#_):focus,
+.dialogo-overlay :is(input[type="text"], select):not(#_):focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-overlays .ov-editor .ov-barra {
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+#vista-overlays .ov-editor .ov-barra :is(.ov-nombre, .ov-locke):not(#_) {
+  height: 2.3rem;
+}
+
+/* Las tres columnas, del alto que hay: lo de la derecha (más o menos opciones según la capa) no cambia
+   el tamaño del lienzo */
+#vista-overlays .ov-mesa {
+  grid-template-rows: minmax(0, 1fr);
+  padding-bottom: 4px; /* el canto de los bloques, entero */
+}
+
+/* Cada caja, un bloque con su costura */
+#vista-overlays .ov-caja {
+  position: relative;
+  isolation: isolate;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-overlays .ov-caja::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* El de la derecha se desplaza por dentro (.ov-derecha-desliza, una .ventana-desliza de css/layout.css): la
+   costura se queda quieta y la barra, centrada entre el contenido y la costura */
+#vista-overlays .ov-derecha {
+  --hueco-ventana: var(--hueco-parche);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#vista-overlays .ov-derecha-desliza {
+  margin-top: -4px;
+  margin-left: -4px;
+  padding-top: 4px;
+  padding-left: 4px;
+  padding-bottom: 4px;
+}
+
+/* Su cabecera de color: relieve, costura blanca, icono y nombre en blanco */
+#vista-overlays .ov-caja h4 {
+  position: relative;
+  flex: none;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0 0 0.7rem;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-overlays .ov-caja h4::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-overlays .ov-caja h4 .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* Cuántas capas: un tono más claro, sencillo (como «Ver todos») */
+#vista-overlays .ov-caja h4 small {
+  position: relative;
+  z-index: 1;
+  padding: 0.2rem 0.5rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+/* Añadir: piezas neutras en relieve, con su icono del color de la sección */
+#vista-overlays .ov-anadir {
+  gap: 0.45rem;
+  padding-bottom: 2px;
+}
+
+#vista-overlays .ov-anadir button {
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-overlays .ov-anadir button:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-overlays .ov-anadir button .icono {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+/* Las capas: la elegida, un parche del color de la sección (sin raya a la izquierda) */
+#vista-overlays .ov-capas {
+  margin: -4px -0.4rem;
+  padding: 4px 0.4rem;
+}
+
+#vista-overlays .ov-capa {
+  border-radius: 0.65rem;
+}
+
+#vista-overlays .ov-capa:hover {
+  background: var(--t-control);
+}
+
+#vista-overlays .ov-capa.elegida {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-overlays .ov-capa.elegida > .icono,
+#vista-overlays .ov-capa.elegida .ov-ver {
+  color: #fff;
+}
+
+#vista-overlays .ov-capa.elegida .ov-ver:hover {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 80%, white);
+}
+
+#vista-overlays .ov-capa > .icono {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+#vista-overlays .ov-ver {
+  border-radius: 0.5rem;
+}
+
+/* El lienzo, en un hueco hundido */
+#vista-overlays .ov-escenario {
+  border-radius: 1.1rem;
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+/* Las acciones de la capa y lo de elegir uno (fondo de la vista) */
+#vista-overlays .ov-acciones {
+  gap: 0.4rem;
+  padding-bottom: 2px;
+}
+
+#vista-overlays .ov-acciones .boton-gris:not(#_) {
+  border-radius: 0.6rem;
+}
+
+#vista-overlays .ov-derecha h5 {
+  margin: 1rem 0 0.45rem;
+}
+
+#vista-overlays .ov-fondos button {
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 0.55rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-overlays .ov-fondos button.elegido {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 0 0 2px var(--t-fondo-2), 0 0 0 4px rgb(var(--color-vista));
+}
+
+#vista-overlays .ov-fondos {
+  gap: 0.5rem;
+  padding: 4px;
+}
+
+/* El color: la muestra en relieve; quitarlo, un botón neutro */
+#vista-overlays .ov-muestra-color {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-overlays .ov-sin-color {
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-overlays .ov-sin-color:hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+/* Sí / no: el interruptor de toda la web (css/layout.css, input.interruptor) */
+#vista-overlays .ov-interruptor {
+  width: 2.4rem;
+  height: 1.35rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), inset 0 3px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+#vista-overlays .ov-interruptor i {
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: #b9b3b0;
+}
+
+#vista-overlays .ov-interruptor.activa {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+#vista-overlays .ov-interruptor.activa i {
+  transform: translateX(1.05rem);
+  background: #fff;
+}
+
+@media (max-width: 1000px) {
+  #vista-overlays .ov-mesa {
+    grid-template-rows: none;
+  }
+
+  #vista-overlays .ov-derecha,
+  #vista-overlays .ov-derecha-desliza {
+    overflow: visible;
+  }
+}
+
+/* ---- Las ventanas: nuevo overlay y OBS, ventanas Parches (css/layout.css) ---- */
+.dialogo-overlay.ventana-parche:not(#_) {
+  width: min(46rem, 94vw);
+}
+
+.dialogo-overlay .ov-nuevo-cuerpo label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dialogo-overlay :is(input[type="text"], select):not(#_) {
+  height: 2.4rem;
+  padding-top: 2px;
+}
+
+/* El tamaño: un selector en su surco; el parche de lo elegido se desliza (js/comun/deslizadores.js) */
+.dialogo-overlay .ov-tamanos {
+  position: relative;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.85rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-overlay .ov-tamanos::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.6rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+.dialogo-overlay .ov-tamanos.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogo-overlay .ov-tamanos.desliza::before {
+    transition: none;
+  }
+}
+
+.dialogo-overlay .ov-tamanos button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 3px 0.85rem 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+.dialogo-overlay .ov-tamanos button:hover:not(.elegido) {
+  color: var(--t-texto);
+}
+
+.dialogo-overlay .ov-tamanos button.elegido {
+  border: none;
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] .dialogo-overlay .ov-tamanos button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* Para empezar: piezas en relieve; la elegida, del color de la sección */
+.dialogo-overlay .ov-plantillas {
+  gap: 0.6rem;
+  padding-bottom: 3px;
+}
+
+.dialogo-overlay .ov-plantilla {
+  border: none;
+  border-radius: 0.75rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  font-weight: 800;
+}
+
+.dialogo-overlay .ov-plantilla:hover {
+  background: var(--t-control-2);
+}
+
+.dialogo-overlay .ov-plantilla.elegido {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.dialogo-overlay .ov-plantilla canvas {
+  border-radius: 0.5rem;
+}
+
+/* OBS: el enlace hundido y «Copiar» pegado */
+.dialogo-overlay .ov-enlace input:not(#_) {
+  height: 2.4rem;
+}
+
+.dialogo-overlay .ov-enlace .boton-seccion:not(#_) {
+  height: 2.4rem;
+}
+
+/* «En desarrollo», al lado del nombre de la sección mientras se prueba: un parche ámbar macizo con
+   reborde, canto y costura blanca */
+#vista-overlays .ov-pruebas {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  box-sizing: border-box;
+  padding: 3px 0.85rem 0;
+  border-radius: 0.7rem;
+  background: #d9902a;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #d9902a 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+#vista-overlays .ov-pruebas::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-overlays .ov-pruebas .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1rem;
+  height: 1rem;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }

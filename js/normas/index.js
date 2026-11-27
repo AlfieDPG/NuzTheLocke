@@ -122,8 +122,10 @@ function ladoDelConjunto(conjunto) {
     lista.length ? `<div class="resumen-grupo">${t(titulo)}</div>${lista.map((norma) => lineaDelConjunto(norma, propia)).join("")}` : "";
   return `
     <aside class="normas-lado">
-      <span class="normas-lado-nota">${t("El conjunto")}</span>
-      <input class="normas-lado-nombre" type="text" maxlength="40" autocomplete="off" value="${escaparHTML(conjunto.nombre)}" aria-label="${t("Nombre del conjunto")}" title="${t("Cambiar el nombre")}">
+      <div class="normas-lado-cabeza">
+        ${icono("libro")}
+        <input class="normas-lado-nombre" type="text" maxlength="40" autocomplete="off" value="${escaparHTML(conjunto.nombre)}" aria-label="${t("Nombre del conjunto")}" title="${t("Cambiar el nombre")}">
+      </div>
       <div class="resumen-lista">
         ${total
           ? grupo("Generales", generales) + grupo("Variantes y cláusulas", otras) + grupo("Propias", propias, true)
@@ -149,24 +151,38 @@ function ladoDelConjunto(conjunto) {
     </aside>`;
 }
 
+// La cabecera de color de un apartado: su icono, su nombre y, a la derecha, cuántas lleva («3 / 8»)
+function cabeceraApartado(conjunto, iconoDe, titulo, lista) {
+  const cuenta = lista ? `<span class="normas-cuenta">${lista.filter((norma) => llevaGeneral(conjunto, norma.id)).length} / ${lista.length}</span>` : "";
+  return `<h3 class="normas-apartado">${icono(iconoDe)}<span>${t(titulo)}</span>${cuenta}</h3>`;
+}
+
 function cuerpoConjunto(conjunto) {
   return `
     <div class="normas-cuerpo">
       <div class="normas-izq">
-        <div class="normas-apartado">${t("Generales")} <small>${t("Márcalas o quítalas")}</small></div>
-        <div class="normas-rejilla">${NORMAS_GENERALES.map((norma) => tarjetaNorma(conjunto, norma, false)).join("")}</div>
+        <section class="normas-bloque">
+          ${cabeceraApartado(conjunto, "libro", "Generales", NORMAS_GENERALES)}
+          <div class="normas-rejilla">${NORMAS_GENERALES.map((norma) => tarjetaNorma(conjunto, norma, false)).join("")}</div>
+        </section>
 
-        <div class="normas-apartado">${t("Variantes")} <small>${t("La «i» explica cada una")}</small></div>
-        <div class="normas-rejilla">${NORMAS_VARIANTES.map((norma) => tarjetaNorma(conjunto, norma, true)).join("")}</div>
+        <section class="normas-bloque">
+          ${cabeceraApartado(conjunto, "estrella", "Variantes", NORMAS_VARIANTES)}
+          <div class="normas-rejilla">${NORMAS_VARIANTES.map((norma) => tarjetaNorma(conjunto, norma, true)).join("")}</div>
+        </section>
 
-        <div class="normas-apartado">${t("Cláusulas")} <small>${t("Para afinar")}</small></div>
-        <div class="normas-clausulas">${NORMAS_CLAUSULAS.map((norma) => clausula(conjunto, norma)).join("")}</div>
+        <section class="normas-bloque">
+          ${cabeceraApartado(conjunto, "ajustes", "Cláusulas", NORMAS_CLAUSULAS)}
+          <div class="normas-clausulas">${NORMAS_CLAUSULAS.map((norma) => clausula(conjunto, norma)).join("")}</div>
+        </section>
 
-        <div class="normas-apartado">${t("Norma propia")}</div>
-        <form class="normas-propia">
-          <input class="normas-propia-texto" type="text" maxlength="80" autocomplete="off" placeholder="${t("Escribe una norma tuya, p. ej.: «El inicial se elige con la ruleta»")}" aria-label="${t("Norma propia")}">
-          <button type="submit" class="normas-propia-anadir">${t("Añadir")}</button>
-        </form>
+        <section class="normas-bloque">
+          ${cabeceraApartado(conjunto, "lapiz", "Norma propia", null)}
+          <form class="normas-propia">
+            <input class="normas-propia-texto" type="text" maxlength="80" autocomplete="off" placeholder="${t("Escribe una norma tuya, p. ej.: «El inicial se elige con la ruleta»")}" aria-label="${t("Norma propia")}">
+            <button type="submit" class="normas-propia-anadir">${icono("mas")} ${t("Añadir")}</button>
+          </form>
+        </section>
       </div>
       ${ladoDelConjunto(conjunto)}
     </div>`;
@@ -179,7 +195,7 @@ function cuerpoLocke(locke) {
   const tipo = locke.tipo || {};
   return `
     <section class="normas-grupo del-locke" style="--color-apartado: ${colorDeTipo(tipo)}">
-      <h2>${icono("libro")} ${escaparHTML(locke.nombre)}${delLocke ? ` <small>· ${escaparHTML(t(delLocke.nombre))}</small>` : ""}</h2>
+      <h2>${icono("libro")}<span>${escaparHTML(locke.nombre)}</span>${delLocke ? `<small>${escaparHTML(t(delLocke.nombre))}</small>` : ""}</h2>
       ${normas.length
         ? `<ul>${normas.map((norma) => `<li><strong>${escaparHTML(norma.nombre)}</strong>${norma.texto ? `<p>${escaparHTML(norma.texto)}</p>` : ""}</li>`).join("")}</ul>`
         : `<p class="normas-vacio">${t("Este locke no tiene normas. Quien lo creó puede ponérselas con el lápiz del locke.")}</p>`}
@@ -191,16 +207,20 @@ function cabecera(nombre, todos, locke) {
     <div class="normas-desplegable">
       ${locke ? `<button data-conjunto="${PESTANA_LOCKE}" class="${pestana === PESTANA_LOCKE ? "activa" : ""}">${icono("libro")} ${escaparHTML(locke.nombre)}<small>${t("las del locke")}</small></button><hr>` : ""}
       ${todos.map((conjunto) => `<button data-conjunto="${escaparHTML(conjunto.id)}" class="${conjunto.id === pestana ? "activa" : ""}">${escaparHTML(conjunto.nombre)}<small>${normasCompletas(conjunto).length} ${t(normasCompletas(conjunto).length === 1 ? "norma" : "normas")}</small></button>`).join("")}
-      ${todos.length || locke ? "<hr>" : ""}
-      <button class="normas-nuevo">${icono("mas")} ${t("Nuevo conjunto")}</button>
     </div>`;
   return `
     <div class="normas-cabeza">
-      <button class="normas-nombre" aria-expanded="${abierto}" aria-haspopup="true">${escaparHTML(nombre)}<span class="flecha">${icono("abajo")}</span></button>
-      <span class="normas-nota">${pestana === PESTANA_LOCKE ? t("Solo se leen") : t("Se guarda solo")}</span>
-      ${abierto ? lista : ""}
+      ${tituloSeccion()}
+      <div class="normas-elegir">
+        <button class="normas-nombre" aria-expanded="${abierto}" aria-haspopup="true"><span class="normas-nombre-texto">${escaparHTML(nombre)}</span><span class="flecha">${icono("abajo")}</span></button>
+        ${abierto ? lista : ""}
+      </div>
+      ${pestana === PESTANA_LOCKE ? `<span class="normas-solo-leer" title="${t("Solo se leen")}">${icono("candado")}</span>` : ""}
+      <button class="normas-nuevo normas-crear">${icono("mas")} ${t("Nuevo conjunto")}</button>
     </div>`;
 }
+
+const tituloSeccion = () => `<h2 class="seccion-titulo">${icono("libro")} ${escaparHTML(t("Normas"))}</h2>`;
 
 function pintar() {
   if (!cuerpo) return;
@@ -228,6 +248,7 @@ function pintar() {
   } else {
     // Sin ningún conjunto todavía
     cuerpo.innerHTML = `
+      <div class="normas-cabeza">${tituloSeccion()}</div>
       <div class="normas-nada">
         ${icono("libro")}
         <h3>${t("Aquí van las normas de tus lockes")}</h3>

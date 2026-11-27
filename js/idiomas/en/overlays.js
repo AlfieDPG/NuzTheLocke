@@ -2,6 +2,7 @@
 
 export default {
   "Overlays": "Overlays",
+  "En desarrollo": "In development",
   "Overlay": "Overlay",
   "Nuevo overlay": "New overlay",
   "Mi overlay": "My overlay",

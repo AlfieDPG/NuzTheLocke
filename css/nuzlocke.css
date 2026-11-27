@@ -2113,7 +2113,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  max-height: calc(100dvh - 1.7rem);
+  max-height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
   padding: 0.9rem 1rem 1rem;
   border-radius: 0.9rem;
   background: var(--t-panel);
@@ -2401,4 +2401,2386 @@
 .normas-nuevo.grande .icono {
   width: 1.1rem;
   height: 1.1rem;
+}
+
+/* ---------- Estilo «Parches» (2026-11-27): las pestañas de arriba, en un surco ----------
+   Ya no cuelgan del borde: entre la costura de la tarjeta y el contenido va siempre el mismo hueco
+   (css/layout.css, --hueco-contenido). Un surco hundido y la elegida, un parche de su color con
+   reborde y costura. Solo en el ordenador (en el móvil no hay tarjeta). */
+@media (min-width: 761px) {
+  :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.3rem;
+    border-radius: 0.95rem;
+    background: var(--t-hundido);
+    box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  }
+
+  :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child button {
+    padding: 0.35rem 0.9rem;
+    border-radius: 0.7rem;
+    font-size: 0.95rem;
+  }
+
+  :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child button.activa {
+    padding-bottom: 0.35rem;
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
+  :root[data-tema="claro"] :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child button.activa {
+    color: var(--t-tinta);
+    text-shadow: none;
+  }
+
+  /* Sin las curvas de cuando colgaban; el ::after de la elegida es su costura */
+  :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child button::before,
+  :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child button:not(.activa)::after {
+    display: none;
+  }
+
+  :is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child button.activa::after {
+    inset: 3px;
+    width: auto;
+    height: auto;
+    border: 1.5px dashed rgba(255, 255, 255, 0.55);
+    border-radius: 0.5rem;
+    background: none;
+    pointer-events: none;
+  }
+
+  /* El relleno que viaja al cambiar de pestaña, con la forma nueva */
+  .pestana-viajera:not(.de-pie) {
+    border-radius: 0.7rem;
+  }
+
+  .pestana-viajera:not(.de-pie)::before,
+  .pestana-viajera:not(.de-pie)::after {
+    display: none;
+  }
+}
+
+
+/* Los lockes de «Progreso de», juntos en su fila (js/comun/progreso-lockes.js; Rutas los pone en su surco) */
+.progreso-lockes-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ---------- Estilo «Parches» (2026-11-27): Rutas ----------
+   Con las normas del rediseño (Inicio, Lockes, Combates y Jugar ya hechos). Arriba, el nombre de la
+   sección y, a su lado, las regiones y los juegos, cada fila en su surco con el parche de lo elegido que
+   se desliza (js/comun/deslizadores.js, desde js/comun/selector-juego.js), los dos del color de la sección. Debajo, un bloque con el
+   buscador, el progreso y los botones. Cada apartado, un bloque con su cabecera de color (y en ella, los
+   suyos marcados). Cada lugar SIN marcar es un hueco hundido; al marcarlo, se le cose un parche del color
+   de la sección (reborde, canto y costura blanca), con la captura en una insignia. REGLA FIJA: del borde a
+   la costura, el mismo hueco que de la costura al contenido. */
+#vista-rutas {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.1);
+  --alto-control: 2.3rem;
+}
+
+/* ---- Arriba: el nombre y, a su lado, las regiones (los juegos de la región, en la barra) ---- */
+#vista-rutas .rutas-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.7rem 1.1rem;
+}
+
+#vista-rutas .rutas-arriba > .seccion-titulo {
+  height: 2.7rem; /* el alto del surco de las regiones: centrado con él */
+}
+
+#vista-rutas .rutas-arriba > .selector-juego {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+/* Los dos surcos (regiones y juegos), del ancho de sus opciones */
+#vista-rutas .selector-juego > .selector-regiones:first-child,
+#vista-rutas .rutas-juegos > .selector-juegos {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.3rem;
+  border: none;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El parche de lo elegido: el ::before de la fila (dónde y cuánto mide, js/comun/deslizadores.js) */
+#vista-rutas .selector-juego > .selector-regiones:first-child::before,
+#vista-rutas .rutas-juegos > .selector-juegos::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-rutas :is(.selector-juego > .selector-regiones, .rutas-juegos > .selector-juegos).desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-rutas :is(.selector-juego > .selector-regiones, .rutas-juegos > .selector-juegos).desliza::before {
+    transition: none;
+  }
+}
+
+#vista-rutas .selector-juego > .selector-regiones:first-child button,
+#vista-rutas .rutas-juegos > .selector-juegos button {
+  --fondo: transparent;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2.1rem;
+  padding: 3px 0.9rem 0; /* la letra quedaba 1,5px por encima del centro (medido en una captura) */
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+#vista-rutas .rutas-juegos > .selector-juegos button {
+  height: 1.95rem;
+  padding: 5px 0.8rem 0; /* la letra quedaba 2,5px por encima del centro (medido en una captura) */
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+#vista-rutas .selector-juego > .selector-regiones:first-child button:hover:not(.elegido),
+#vista-rutas .rutas-juegos > .selector-juegos button:hover:not(.elegido) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+/* Sin las curvas ni la costura de cuando colgaban: ya las lleva el parche que se desliza */
+#vista-rutas .selector-juego > .selector-regiones:first-child button::before,
+#vista-rutas .selector-juego > .selector-regiones:first-child button::after {
+  display: none;
+}
+
+#vista-rutas .selector-juego > .selector-regiones:first-child button.elegido {
+  padding-top: 3px;
+  padding-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-rutas .selector-juego > .selector-regiones:first-child button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* El juego elegido, también en el color de la sección (en neutro casi no se veía) */
+#vista-rutas .rutas-juegos > .selector-juegos button.elegido {
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-rutas .rutas-juegos > .selector-juegos button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* «+ Nuevo» (Personalizado): un botón de acción del color de la sección, con su costura */
+#vista-rutas .rutas-juegos > .selector-juegos .juego-nuevo:not(#_) {
+  margin-left: 0.15rem;
+  border: none;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .rutas-juegos > .selector-juegos .juego-nuevo::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-rutas .rutas-juegos > .selector-juegos .juego-nuevo:not(#_):hover {
+  background: rgb(var(--color-vista));
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+/* ---- El bloque de la barra: los juegos de la región, buscador, progreso, editar y desmarcar ---- */
+#vista-rutas .barra-nuzlocke {
+  position: relative;
+  isolation: isolate;
+  gap: 0.7rem 0.85rem;
+  margin-top: 0.85rem;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Los juegos, apartados de lo demás por una raya fina: «qué juego» | «lo de ese juego» */
+#vista-rutas .rutas-juegos {
+  flex: none;
+  max-width: 100%;
+  padding-right: 0.85rem;
+  border-right: var(--raya-suave);
+}
+
+@media (max-width: 760px) {
+  #vista-rutas .rutas-juegos {
+    padding-right: 0;
+    border-right: none;
+  }
+}
+
+/* Sin juego («Personalizado» sin listas): solo los juegos, con «+ Nuevo» */
+#vista-rutas .barra-nuzlocke.sin-juego > :not(.rutas-juegos) {
+  display: none;
+}
+
+#vista-rutas .barra-nuzlocke::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* El buscador, hundido en el parche */
+#vista-rutas .barra-nuzlocke .rutas-buscar {
+  box-sizing: border-box;
+  height: var(--alto-control);
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.7rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-rutas .barra-nuzlocke .rutas-buscar:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* «18 de 83» y la barrita: un surco con el relleno del color de la sección (con su reborde) */
+#vista-rutas .rutas-progreso {
+  flex: 1 1 14rem;
+  min-width: 11rem;
+}
+
+#vista-rutas .rutas-pista {
+  height: 0.85rem;
+  border-radius: 999px;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-rutas .rutas-pista span {
+  border-radius: 999px;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+/* Los botones, del alto del buscador. Editar: neutro con reborde y canto; Listo y Desmarcar todo,
+   macizos de su color con costura blanca */
+#vista-rutas .barra-nuzlocke :is(.juego-editar, .boton-reiniciar) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--alto-control);
+  padding: 4px 1rem 0; /* la letra quedaba 2px por encima del centro (medido en una captura) */
+  border: none;
+  border-radius: 0.7rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+#vista-rutas .barra-nuzlocke .juego-editar {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-rutas .barra-nuzlocke .juego-editar:hover {
+  background: var(--t-control-2);
+}
+
+#vista-rutas .barra-nuzlocke .juego-editar.activo {
+  --boton-accion: rgb(var(--color-vista));
+}
+
+#vista-rutas .barra-nuzlocke .boton-reiniciar {
+  --boton-accion: var(--t-rojo-oscuro);
+}
+
+#vista-rutas .barra-nuzlocke :is(.juego-editar.activo, .boton-reiniciar) {
+  background: var(--boton-accion);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .barra-nuzlocke :is(.juego-editar.activo, .boton-reiniciar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-rutas .barra-nuzlocke :is(.juego-editar.activo, .boton-reiniciar):hover {
+  background: var(--boton-accion);
+  filter: brightness(1.12);
+}
+
+/* ---- «Progreso de» (varios lockes del mismo juego): un surco; el elegido, un parche del color de su
+   tipo que se desliza. Cada locke con su puntito de color (sin capa a la izquierda) ---- */
+#vista-rutas .progreso-lockes {
+  gap: 0.7rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border-top: none;
+}
+
+#vista-rutas .progreso-lockes-opciones {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-rutas .progreso-lockes-opciones::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--color-elegido);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--color-elegido) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-rutas .progreso-lockes-opciones.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease, background-color 0.25s, box-shadow 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-rutas .progreso-lockes-opciones.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-rutas .progreso-lockes button {
+  position: relative;
+  z-index: 1;
+  height: 2.1rem;
+  padding: 0 0.9rem 0 1.7rem;
+  border-radius: 0.7rem;
+  background: radial-gradient(circle closest-side, var(--color-locke) 90%, transparent) no-repeat 0.75rem 50% / 0.65rem 0.65rem;
+  box-shadow: none;
+  color: var(--t-gris-2);
+}
+
+#vista-rutas .progreso-lockes button:hover:not(.elegido) {
+  background-color: transparent;
+  color: var(--t-texto);
+}
+
+/* El elegido, sobre su parche: el puntito con un aro blanco */
+#vista-rutas .progreso-lockes button.elegido {
+  background: radial-gradient(circle closest-side, var(--color-locke) 60%, #fff 66% 90%, transparent) no-repeat 0.7rem 50% / 0.75rem 0.75rem;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- La lista: un bloque por apartado ---- */
+#vista-rutas .rutas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+  padding-bottom: 0.3rem; /* el canto del último bloque, entero */
+}
+
+#vista-rutas .rutas-grupo {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-rutas .rutas-grupo::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* La cabecera: un parche del color de la sección (como en todas), con relieve y costura blanca; a la
+   derecha, los marcados del apartado («5 / 12», con un ✓ si ya están todos) */
+#vista-rutas .rutas-grupo > h3 {
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* (el ::after era la rayita de al lado del título: ahora, la costura) */
+#vista-rutas .rutas-grupo > h3::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  flex: none;
+  width: auto;
+  height: auto;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  background: none;
+  opacity: 1;
+  pointer-events: none;
+}
+
+#vista-rutas .rutas-grupo > h3 > .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-rutas .rutas-grupo-nombre {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#vista-rutas .rutas-grupo-cuenta {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+#vista-rutas .rutas-grupo-cuenta .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* ---- Cada lugar ---- */
+#vista-rutas .rutas-botones {
+  gap: 0.45rem;
+  padding-left: 0;
+}
+
+/* Sin marcar: un hueco hundido en el bloque, con el sitio de la insignia también hundido. La tarjeta
+   mide lo mismo marcada o sin marcar (el relieve va con sombras, no con bordes): al marcarla no se mueve
+   nada. El relleno deja sitio a la costura del parche (3px del borde): del borde a la costura, lo mismo
+   que de la costura a lo de dentro. */
+#vista-rutas .ruta {
+  --fondo-ruta: var(--t-hundido);
+  position: relative;
+  gap: 0.55rem;
+  min-height: 55px;
+  padding: 7.5px 0.8rem 7.5px 7.5px;
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--fondo-ruta);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-gris-2);
+}
+
+#vista-rutas .ruta:hover {
+  color: var(--t-texto);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3), inset 0 0 0 2px rgb(var(--color-vista));
+}
+
+#vista-rutas .ruta-hueco {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: color-mix(in srgb, var(--t-hundido) 80%, black);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+/* Marcado: el parche cosido, en otro tono del verde (más apagado y oscuro que las cabeceras: si no, con
+   casi todo marcado quedaba todo del mismo verde); reborde más oscuro, canto y costura blanca */
+#vista-rutas .ruta.usada {
+  --fondo-ruta: color-mix(in srgb, rgb(var(--color-vista)) 55%, #2f3a35);
+  border: none;
+  background: var(--fondo-ruta);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-ruta) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+#vista-rutas .ruta.usada:hover {
+  border: none;
+  filter: brightness(1.08);
+}
+
+/* (el ::after era el sello ✓, ya quitado: ahora, la costura) */
+#vista-rutas .ruta.usada::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 3px;
+  width: auto;
+  height: auto;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 3px);
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Sin captura («No la conseguí»): el parche, rojo */
+#vista-rutas .ruta.usada.fallada {
+  --fondo-ruta: var(--t-mal);
+  border: none;
+  background: var(--fondo-ruta);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-ruta) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .ruta.usada :is(.ruta-mote, .ruta-detalle),
+#vista-rutas .ruta.fallada .ruta-mote {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Recién marcado: el parche se cose con un saltito */
+#vista-rutas .ruta.recien {
+  animation: ruta-coser 0.24s ease-out;
+}
+
+@keyframes ruta-coser {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.03); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-rutas .ruta.recien {
+    animation: none;
+  }
+}
+
+/* La captura, en una insignia: el retrato, como los Pokémon de Jugar (círculo del color de su primer
+   tipo, aro más oscuro y costura blanca por encima del borde del retrato); sin apuntar, una «+» bordada (un tono más
+   claro del parche, reborde y costura blanca); sin captura, igual con la ✗. En px enteros: así la
+   costura queda centrada. Al pasar el ratón, la «+» gira en su sitio (sin crecer hacia la costura). */
+#vista-rutas .ruta-captura {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  transition: filter 0.15s;
+}
+
+#vista-rutas .ruta-captura:hover {
+  transform: none;
+  filter: brightness(1.15);
+}
+
+/* El retrato en su círculo, con un aro blanco (sin el fondo del color del tipo ni la costura: quitados el
+   2026-11-27) */
+#vista-rutas .ruta-captura.con {
+  background: color-mix(in srgb, var(--fondo-ruta) 75%, white);
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: -2px;
+}
+
+#vista-rutas .ruta-captura:not(.con),
+#vista-rutas .ruta-captura.fallada {
+  border: none;
+  background: color-mix(in srgb, var(--fondo-ruta) 78%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-ruta) 62%, black);
+  color: #fff;
+}
+
+#vista-rutas .ruta-captura:not(.con)::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-rutas .ruta-captura .icono {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  transition: transform 0.15s;
+}
+
+#vista-rutas .ruta-captura:not(.con):not(.fallada):hover .icono {
+  transform: rotate(90deg);
+}
+
+/* Las caras de los compañeros, como insignias pequeñas: aro blanco y su canto (sin él flotaban en el
+   aire); quien no lo consiguió, con el aro rojo */
+#vista-rutas .ruta-companeros {
+  padding-left: 6px;
+  padding-bottom: 2px;
+}
+
+#vista-rutas :is(.ruta-comp-cara, .ruta-comp-mas) {
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 3px 0 1px rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .ruta-comp-cara.fallada {
+  box-shadow: 0 0 0 2px var(--t-mal), 0 3px 0 1px rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .ruta-comp-mas {
+  background: var(--t-control);
+  color: var(--t-texto);
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-rutas .ruta-captura .icono {
+    transition: none;
+  }
+}
+
+/* ---- Sin lugares ---- */
+#vista-rutas .rutas-vacio {
+  margin: 0;
+}
+
+/* ---- Editar unos personalizados: la cabecera (nombre, copiar y borrar), los apartados como bloques
+   con el título en su cabecera, los lugares como piezas neutras en relieve y las casillas, hundidas ---- */
+#vista-rutas .rutas-editor-cabecera {
+  margin: 0;
+}
+
+#vista-rutas .rutas-editor-cabecera :is(input, select),
+#vista-rutas .rutas-ed-grupo .ruta-ed-nuevo {
+  box-sizing: border-box;
+  height: var(--alto-control);
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-rutas .rutas-editor-cabecera :is(input, select):focus,
+#vista-rutas .rutas-ed-grupo .ruta-ed-nuevo:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-rutas .rutas-ed-borrar,
+#vista-rutas .rutas-ed-anadir-apartado {
+  position: relative;
+  height: var(--alto-control);
+  padding: 0 1rem;
+  border-radius: 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* Borrar: rojo, macizo, con su costura */
+#vista-rutas .rutas-ed-borrar {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .rutas-ed-borrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-rutas .rutas-ed-borrar:hover {
+  background: var(--t-rojo-oscuro);
+  filter: brightness(1.12);
+}
+
+/* Añadir apartado: neutro con reborde y canto; el «+» gira */
+#vista-rutas .rutas-ed-anadir-apartado {
+  align-self: flex-start;
+  margin: 0;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-rutas .rutas-ed-anadir-apartado:hover {
+  background: var(--t-control-2);
+}
+
+#vista-rutas .rutas-ed-anadir-apartado .icono {
+  transition: transform 0.15s;
+}
+
+#vista-rutas .rutas-ed-anadir-apartado:hover .icono {
+  transform: rotate(90deg);
+}
+
+/* El título del apartado, en su cabecera: una casilla de un tono más claro del color, maciza */
+#vista-rutas .rutas-ed-grupo > h3 .rutas-ed-apartado {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 16rem;
+  min-width: 0;
+  padding: 0.2rem 0.6rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  box-shadow: none;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-rutas .rutas-ed-grupo > h3 .rutas-ed-apartado::placeholder {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+#vista-rutas .rutas-ed-grupo > h3 .rutas-ed-apartado:focus {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+#vista-rutas .rutas-ed-quitar-apartado {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  padding: 0.35rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+}
+
+#vista-rutas .rutas-ed-quitar-apartado:hover {
+  background: var(--t-rojo-oscuro);
+}
+
+/* Un lugar ya puesto: una pieza neutra en relieve, con su X */
+#vista-rutas .ruta-ed {
+  min-height: var(--alto-control);
+  box-sizing: border-box;
+  padding: 0.25rem 0.3rem 0.25rem 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-rutas .ruta-ed-quitar {
+  border-radius: 0.5rem;
+}
+
+/* ---- La ventana de apuntar la captura: ventana Parches (cabecera del color de la sección). Las
+   sugerencias del buscador de Pokémon salen fuera si hace falta: es corta y no se desplaza ---- */
+#dialogo-captura.ventana-parche:not(#_):not(#_),
+#dialogo-captura.ventana-parche .ventana-desliza {
+  overflow: visible;
+}
+
+#dialogo-captura.ventana-parche:not(#_) {
+  width: min(30rem, 94vw);
+}
+
+/* Los botones, cada uno en una línea (si no caben, bajan enteros a otra fila); «Sin captura», rojo */
+#dialogo-captura .dialogo-botones {
+  flex-wrap: wrap;
+}
+
+#dialogo-captura .dialogo-botones button {
+  white-space: nowrap;
+}
+
+#dialogo-captura .captura-titulo span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- Pantallas estrechas ---- */
+@media (max-width: 760px) {
+  #vista-rutas .rutas-arriba > .seccion-titulo {
+    height: auto;
+    flex-basis: 100%;
+  }
+
+  /* Las regiones, en una sola fila que se desplaza de lado (js/movil.js centra la elegida) */
+  #vista-rutas .selector-juego > .selector-regiones:first-child {
+    flex-wrap: nowrap;
+    width: auto;
+    margin: 0;
+    padding: 0.3rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  #vista-rutas .selector-juego > .selector-regiones:first-child button {
+    flex: none;
+    padding-inline: 0.85rem;
+  }
+
+  #vista-rutas .barra-nuzlocke .rutas-buscar {
+    flex: 1 1 100%;
+  }
+
+  #vista-rutas .rutas-progreso {
+    min-width: 0;
+  }
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Normas ----------
+   Con las normas del rediseño (Inicio, Lockes, Combates, Jugar y Rutas ya hechos). Arriba, el nombre de
+   la sección, el conjunto que se ve (un botón neutro con su desplegable, un parche con costura) y «Nuevo
+   conjunto». A la izquierda, cada apartado un bloque con su cabecera de color (y cuántas lleva); cada norma
+   SIN poner es un hueco hundido y PUESTA, una pieza en relieve con su insignia ✓ del color de la sección
+   (como Rutas: hundido = no, en relieve = sí). A la derecha, el conjunto en un bloque con su nombre en la
+   cabecera. Las de un locke, un bloque con la cabecera del color de su tipo. REGLA FIJA: del borde a la
+   costura, el mismo hueco que de la costura al contenido. Los botones de alto fijo llevan 3px arriba: la
+   letra quedaba 1,5px por encima del centro (medido en capturas de las otras secciones). */
+#vista-normas {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+#vista-normas .normas {
+  gap: 0.85rem;
+  margin-top: 0;
+}
+
+/* ---- Arriba ---- */
+#vista-normas .normas-cabeza {
+  flex-wrap: wrap;
+  gap: 0.7rem 0.85rem;
+  padding-top: 0;
+}
+
+#vista-normas .normas-elegir {
+  position: relative;
+  min-width: 0;
+}
+
+/* El conjunto que se ve: neutro con reborde y canto, del alto del nombre de la sección */
+#vista-normas .normas-nombre {
+  gap: 0.6rem;
+  max-width: min(24rem, 100%);
+  height: var(--marca-2);
+  box-sizing: border-box;
+  padding: 3px 0.75rem 0 1rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  font-size: 1.05rem;
+}
+
+#vista-normas .normas-nombre:hover,
+#vista-normas .normas-nombre[aria-expanded="true"] {
+  background: var(--t-control-2);
+}
+
+#vista-normas .normas-nombre-texto {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#vista-normas .normas-nombre .flecha {
+  position: relative;
+  top: -1.5px;
+  width: auto;
+  height: auto;
+  background: none;
+  transition: transform 0.2s;
+}
+
+#vista-normas .normas-nombre[aria-expanded="true"] .flecha {
+  transform: rotate(180deg);
+}
+
+#vista-normas .normas-nombre:hover .flecha {
+  background: none;
+}
+
+/* «Solo se leen» (las de un locke): un candado en su insignia neutra */
+#vista-normas .normas-solo-leer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-gris-2);
+}
+
+#vista-normas .normas-solo-leer .icono {
+  width: 16px;
+  height: 16px;
+}
+
+/* Los botones de acción (Nuevo conjunto, Crear norma, Añadir, Usar en un locke nuevo): macizos del color de
+   la sección, reborde, canto y costura blanca */
+#vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir, .normas-usar) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir, .normas-usar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir, .normas-usar):hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir) .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.1rem;
+  height: 1.1rem;
+  transition: transform 0.15s;
+}
+
+#vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir):hover .icono {
+  transform: rotate(90deg);
+}
+
+#vista-normas .normas-crear {
+  height: var(--marca-2);
+  padding-inline: 1.35rem;
+  font-size: 1.05rem;
+}
+
+#vista-normas .normas-nuevo.grande {
+  align-self: center;
+  height: 2.6rem;
+  margin-top: 0.3rem;
+  padding-inline: 1.3rem;
+  font-size: 1rem;
+}
+
+/* El desplegable de conjuntos: un parche con reborde, canto y costura; el que se ve, del color de la
+   sección con su costura blanca */
+#vista-normas .normas-desplegable {
+  top: calc(100% + 0.5rem);
+  gap: 0.2rem;
+  width: 19rem;
+  max-width: calc(100vw - 2rem);
+  box-sizing: border-box;
+  padding: calc(2 * 5px + 2px);
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+#vista-normas :is(.normas-desplegable, .normas-menu-lista)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed var(--costura-color);
+  border-radius: calc(1rem - 5px);
+  pointer-events: none;
+}
+
+#vista-normas .normas-desplegable button {
+  position: relative;
+  border-radius: 0.6rem;
+}
+
+#vista-normas .normas-desplegable button:hover:not(.activa) {
+  background: var(--t-control);
+}
+
+#vista-normas .normas-desplegable button.activa {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: -5px;
+}
+
+#vista-normas .normas-desplegable button.activa small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+#vista-normas :is(.normas-desplegable, .normas-menu-lista) hr {
+  margin: 0.25rem 0;
+  border-top: var(--raya-suave);
+}
+
+/* ---- El cuerpo: los apartados a la izquierda y el conjunto a la derecha ---- */
+#vista-normas .normas-cuerpo {
+  gap: 0.85rem;
+  margin-top: 0;
+}
+
+#vista-normas .normas-izq {
+  gap: 0.85rem;
+  padding-bottom: 0.3rem; /* el canto del último bloque, entero */
+}
+
+/* Los bloques: apartados, el conjunto, las de un locke y el aviso sin conjuntos */
+#vista-normas :is(.normas-bloque, .normas-lado, .normas-grupo.del-locke, .normas-nada) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-normas :is(.normas-bloque, .normas-lado, .normas-grupo.del-locke, .normas-nada)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* Las cabeceras de color: relieve, costura blanca, icono y nombre en blanco */
+#vista-normas :is(.normas-apartado, .normas-lado-cabeza, .normas-grupo.del-locke > h2) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-normas :is(.normas-apartado, .normas-lado-cabeza, .normas-grupo.del-locke > h2)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  flex: none;
+  width: auto;
+  height: auto;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  background: none;
+  opacity: 1;
+  pointer-events: none;
+}
+
+#vista-normas :is(.normas-apartado, .normas-lado-cabeza, .normas-grupo.del-locke > h2) > .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-normas .normas-grupo.del-locke > h2 > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Cuántas lleva el apartado; en las de un locke, de qué conjunto son: un tono más claro, sencillo */
+#vista-normas :is(.normas-cuenta, .normas-grupo.del-locke > h2 small) {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 1;
+}
+
+/* Las de un locke: la cabecera del color de su tipo */
+#vista-normas .normas-grupo.del-locke {
+  --banda: color-mix(in srgb, var(--color-apartado) 85%, black);
+}
+
+/* ---- Las normas: sin poner, un hueco hundido; puestas, una pieza en relieve con su insignia ---- */
+#vista-normas :is(.normas-rejilla, .normas-clausulas) {
+  gap: 0.45rem;
+}
+
+#vista-normas :is(.norma, .clausula) {
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-gris-2);
+}
+
+#vista-normas :is(.norma:not(.puesta), .clausula:not(.puesta)):hover {
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3), inset 0 0 0 2px rgb(var(--color-vista));
+}
+
+#vista-normas :is(.norma, .clausula).puesta {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-normas :is(.norma, .clausula).puesta:hover {
+  background: var(--t-control-2);
+}
+
+#vista-normas .norma-alternar {
+  color: inherit;
+}
+
+/* La casilla: hundida (sin poner) o una insignia del color de la sección con su ✓ y costura blanca. En px
+   enteros: la costura, centrada */
+#vista-normas .norma-caja {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-hundido) 80%, black);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-normas .norma-caja.si {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 55%, black);
+}
+
+#vista-normas .norma-caja.si::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-normas .norma-caja .icono {
+  width: 11px;
+  height: 11px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+#vista-normas .norma-textos small {
+  color: inherit;
+  opacity: 0.85;
+}
+
+/* La «i» de las variantes: una insignia del color de la sección (como el «?») */
+#vista-normas .norma-info {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+#vista-normas .norma-info::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-normas .norma-info:hover {
+  border: none;
+  background: rgb(var(--color-vista));
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+/* El interruptor de las cláusulas, como input.interruptor (css/layout.css): surco hundido; encendido, del
+   color de la sección con la bolita blanca */
+#vista-normas .norma-interruptor {
+  width: 2.4rem;
+  height: 1.35rem;
+  background: color-mix(in srgb, var(--t-hundido) 80%, black);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-normas .norma-interruptor i {
+  top: calc(50% - 0.475rem);
+  left: 0.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+#vista-normas .norma-interruptor.activa {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+#vista-normas .norma-interruptor.activa i {
+  transform: translateX(1.05rem);
+}
+
+#vista-normas .clausula {
+  color: var(--t-gris-2);
+}
+
+#vista-normas .clausula.puesta {
+  color: var(--t-texto);
+}
+
+/* ---- Norma propia: la casilla hundida y «Añadir» ---- */
+#vista-normas .normas-propia-texto {
+  box-sizing: border-box;
+  height: 2.4rem;
+  padding: 0 0.8rem;
+  border-radius: 0.7rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-normas .normas-propia-texto:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-normas .normas-propia-anadir {
+  height: 2.4rem;
+  padding-inline: 1.1rem;
+}
+
+/* ---- El conjunto, a la derecha: su nombre en la cabecera (se cambia ahí mismo) ---- */
+#vista-normas .normas-lado {
+  gap: 0.6rem;
+}
+
+#vista-normas .normas-lado-cabeza {
+  margin: 0;
+  padding-block: 0.45rem;
+}
+
+#vista-normas .normas-lado-nombre {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2rem 0.45rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-normas .normas-lado-nombre:hover,
+#vista-normas .normas-lado-nombre:focus {
+  background: color-mix(in srgb, var(--banda) 80%, white);
+}
+
+#vista-normas .normas-lado-nombre:focus {
+  border: none;
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+/* La lista: piezas neutras y macizas; cada una con su insignia (✓ o el lápiz de las propias). Sin cortar
+   nada en los bordes de lo que se desplaza: la lista sale lo justo hacia fuera y lo recupera por dentro */
+#vista-normas .resumen-lista {
+  gap: 0.3rem;
+  margin: 0 -0.3rem;
+  padding: 0 0.3rem 0.3rem;
+}
+
+#vista-normas .resumen-grupo {
+  padding: 0.45rem 0.1rem 0.1rem;
+}
+
+#vista-normas .resumen-norma {
+  gap: 0.55rem;
+  padding: 0.3rem 0.35rem 0.3rem 0.4rem;
+  border-radius: 0.65rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+#vista-normas .resumen-norma > .icono {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 55%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -4px;
+  color: #fff;
+}
+
+#vista-normas .resumen-quitar:hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+#vista-normas .resumen-cuenta {
+  border-top: var(--raya-suave);
+}
+
+#vista-normas .normas-usar {
+  width: 100%;
+  height: 2.4rem;
+  font-size: 0.95rem;
+}
+
+/* Copiar y «⋯»: neutros con reborde y canto */
+#vista-normas :is(.normas-copiar, .normas-menu) {
+  height: 2.4rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-normas .normas-copiar {
+  padding-top: 3px;
+}
+
+#vista-normas :is(.normas-copiar, .normas-menu):hover,
+#vista-normas .normas-menu[aria-expanded="true"] {
+  background: var(--t-control-2);
+}
+
+#vista-normas .normas-botones {
+  gap: 0.45rem;
+}
+
+/* El menú del «⋯»: el mismo parche que el desplegable */
+#vista-normas .normas-menu-lista {
+  bottom: calc(100% + 0.5rem);
+  gap: 0.15rem;
+  padding: calc(2 * 5px + 2px);
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+#vista-normas .normas-menu-lista button {
+  border-radius: 0.6rem;
+}
+
+#vista-normas .normas-menu-lista .normas-borrar:hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+/* ---- Las de un locke: cada norma, una pieza neutra y maciza ---- */
+#vista-normas .normas-grupo.del-locke ul {
+  gap: 0.45rem;
+}
+
+#vista-normas .normas-grupo.del-locke li {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: var(--inicio-tarjeta-sombra);
+}
+
+#vista-normas .normas-grupo.del-locke li strong {
+  font-size: 1.02rem;
+}
+
+/* ---- Sin conjuntos: el aviso, un bloque (la insignia y el título, en css/layout.css) ---- */
+#vista-normas .normas-nada {
+  width: min(44rem, 100%);
+  margin: 0 auto;
+  padding: calc(var(--relleno-parche) + 1.1rem) calc(var(--relleno-parche) + 1rem);
+}
+
+/* ---- Pantallas estrechas ---- */
+@media (max-width: 760px) {
+  #vista-normas .normas-nombre,
+  #vista-normas .normas-crear {
+    height: 2.6rem;
+  }
+
+  #vista-normas .normas-elegir {
+    flex: 1 1 12rem;
+  }
+
+  #vista-normas .normas-nombre {
+    max-width: 100%;
+  }
+}
+
+/* ---------- Normas, 2.ª vuelta (2026-11-27) ---------- */
+
+/* Los botones de acción: sin el relleno de abajo de antes (con él, «Crear norma» quedaba 4,5px alta) */
+#vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir, .normas-usar, .normas-copiar) {
+  padding-bottom: 0;
+}
+
+/* El interruptor apagado: un surco claro con reborde (hundido del todo casi no se veía en Atardecer) */
+#vista-normas .norma-interruptor {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), inset 0 3px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+#vista-normas .norma-interruptor i {
+  background: #b9b3b0;
+}
+
+#vista-normas .norma-interruptor.activa i {
+  background: #fff;
+}
+
+/* Las ventanas de conjunto y de norma, más anchas: el nombre cabe bien */
+:is(#dialogo-conjunto, #dialogo-norma).ventana-parche {
+  width: min(32rem, 94vw);
+}
+
+/* El conjunto, a la derecha: del alto de la columna de la izquierda (de arriba de «Generales» a abajo
+   de «Norma propia»); si lleva muchas, se desplaza su lista. contain: size: su contenido no estira la
+   fila (así manda la izquierda) */
+@media (min-width: 1101px) {
+  #vista-normas .normas-cuerpo {
+    align-items: stretch;
+  }
+
+  #vista-normas .normas-lado {
+    position: relative;
+    top: 0;
+    align-self: stretch;
+    contain: size;
+    min-height: 24rem;
+    max-height: none;
+    margin-bottom: 0.3rem;
+  }
+
+  #vista-normas .resumen-lista {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Level caps, lo de arriba (copiado de Rutas) ----------
+   El nombre de la sección y las regiones; los juegos, en la barra (aquí con el progreso, las medallas, el
+   multiplicador y los botones). Ver el bloque de Rutas. */
+#vista-levelcaps {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.1);
+  --alto-control: 2.3rem;
+}
+
+/* ---- Arriba: el nombre y, a su lado, las regiones (los juegos de la región, en la barra) ---- */
+#vista-levelcaps .rutas-arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.7rem 1.1rem;
+}
+
+#vista-levelcaps .rutas-arriba > .seccion-titulo {
+  height: 2.7rem; /* el alto del surco de las regiones: centrado con él */
+}
+
+#vista-levelcaps .rutas-arriba > .selector-juego {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+/* Los dos surcos (regiones y juegos), del ancho de sus opciones */
+#vista-levelcaps .selector-juego > .selector-regiones:first-child,
+#vista-levelcaps .rutas-juegos > .selector-juegos {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.3rem;
+  border: none;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El parche de lo elegido: el ::before de la fila (dónde y cuánto mide, js/comun/deslizadores.js) */
+#vista-levelcaps .selector-juego > .selector-regiones:first-child::before,
+#vista-levelcaps .rutas-juegos > .selector-juegos::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-levelcaps :is(.selector-juego > .selector-regiones, .rutas-juegos > .selector-juegos).desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-levelcaps :is(.selector-juego > .selector-regiones, .rutas-juegos > .selector-juegos).desliza::before {
+    transition: none;
+  }
+}
+
+#vista-levelcaps .selector-juego > .selector-regiones:first-child button,
+#vista-levelcaps .rutas-juegos > .selector-juegos button {
+  --fondo: transparent;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2.1rem;
+  padding: 3px 0.9rem 0; /* la letra quedaba 1,5px por encima del centro (medido en una captura) */
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+#vista-levelcaps .rutas-juegos > .selector-juegos button {
+  height: 1.95rem;
+  padding: 5px 0.8rem 0; /* la letra quedaba 2,5px por encima del centro (medido en una captura) */
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+#vista-levelcaps .selector-juego > .selector-regiones:first-child button:hover:not(.elegido),
+#vista-levelcaps .rutas-juegos > .selector-juegos button:hover:not(.elegido) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+/* Sin las curvas ni la costura de cuando colgaban: ya las lleva el parche que se desliza */
+#vista-levelcaps .selector-juego > .selector-regiones:first-child button::before,
+#vista-levelcaps .selector-juego > .selector-regiones:first-child button::after {
+  display: none;
+}
+
+#vista-levelcaps .selector-juego > .selector-regiones:first-child button.elegido {
+  padding-top: 3px;
+  padding-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-levelcaps .selector-juego > .selector-regiones:first-child button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* El juego elegido, también en el color de la sección (en neutro casi no se veía) */
+#vista-levelcaps .rutas-juegos > .selector-juegos button.elegido {
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-levelcaps .rutas-juegos > .selector-juegos button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* «+ Nuevo» (Personalizado): un botón de acción del color de la sección, con su costura */
+#vista-levelcaps .rutas-juegos > .selector-juegos .juego-nuevo:not(#_) {
+  margin-left: 0.15rem;
+  border: none;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-levelcaps .rutas-juegos > .selector-juegos .juego-nuevo::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-levelcaps .rutas-juegos > .selector-juegos .juego-nuevo:not(#_):hover {
+  background: rgb(var(--color-vista));
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+/* ---- El bloque de la barra: los juegos de la región, buscador, progreso, editar y desmarcar ---- */
+#vista-levelcaps .barra-nuzlocke {
+  position: relative;
+  isolation: isolate;
+  gap: 0.7rem 0.85rem;
+  margin-top: 0.85rem;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Los juegos, apartados de lo demás por una raya fina: «qué juego» | «lo de ese juego» */
+#vista-levelcaps .rutas-juegos {
+  flex: none;
+  max-width: 100%;
+  padding-right: 0.85rem;
+  border-right: var(--raya-suave);
+}
+
+@media (max-width: 760px) {
+  #vista-levelcaps .rutas-juegos {
+    padding-right: 0;
+    border-right: none;
+  }
+}
+
+/* Sin juego («Personalizado» sin listas): solo los juegos, con «+ Nuevo» */
+#vista-levelcaps .barra-nuzlocke.sin-juego > :not(.rutas-juegos) {
+  display: none;
+}
+
+#vista-levelcaps .barra-nuzlocke::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* El buscador, hundido en el parche */
+#vista-levelcaps .barra-nuzlocke .rutas-buscar {
+  box-sizing: border-box;
+  height: var(--alto-control);
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.7rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-levelcaps .barra-nuzlocke .rutas-buscar:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* «18 de 83» y la barrita: un surco con el relleno del color de la sección (con su reborde) */
+#vista-levelcaps .rutas-progreso {
+  flex: 1 1 14rem;
+  min-width: 11rem;
+}
+
+#vista-levelcaps .rutas-pista {
+  height: 0.85rem;
+  border-radius: 999px;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .rutas-pista span {
+  border-radius: 999px;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+/* Los botones, del alto del buscador. Editar: neutro con reborde y canto; Listo y Desmarcar todo,
+   macizos de su color con costura blanca */
+#vista-levelcaps .barra-nuzlocke :is(.juego-editar, .boton-reiniciar) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--alto-control);
+  padding: 4px 1rem 0; /* la letra quedaba 2px por encima del centro (medido en una captura) */
+  border: none;
+  border-radius: 0.7rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+#vista-levelcaps .barra-nuzlocke .juego-editar {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-levelcaps .barra-nuzlocke .juego-editar:hover {
+  background: var(--t-control-2);
+}
+
+#vista-levelcaps .barra-nuzlocke .juego-editar.activo {
+  --boton-accion: rgb(var(--color-vista));
+}
+
+#vista-levelcaps .barra-nuzlocke .boton-reiniciar {
+  --boton-accion: var(--t-rojo-oscuro);
+}
+
+#vista-levelcaps .barra-nuzlocke :is(.juego-editar.activo, .boton-reiniciar) {
+  background: var(--boton-accion);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-levelcaps .barra-nuzlocke :is(.juego-editar.activo, .boton-reiniciar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-levelcaps .barra-nuzlocke :is(.juego-editar.activo, .boton-reiniciar):hover {
+  background: var(--boton-accion);
+  filter: brightness(1.12);
+}
+
+/* ---- «Progreso de» (varios lockes del mismo juego): un surco; el elegido, un parche del color de su
+   tipo que se desliza. Cada locke con su puntito de color (sin capa a la izquierda) ---- */
+#vista-levelcaps .progreso-lockes {
+  gap: 0.7rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border-top: none;
+}
+
+#vista-levelcaps .progreso-lockes-opciones {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .progreso-lockes-opciones::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--color-elegido);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--color-elegido) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-levelcaps .progreso-lockes-opciones.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease, background-color 0.25s, box-shadow 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-levelcaps .progreso-lockes-opciones.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-levelcaps .progreso-lockes button {
+  position: relative;
+  z-index: 1;
+  height: 2.1rem;
+  padding: 0 0.9rem 0 1.7rem;
+  border-radius: 0.7rem;
+  background: radial-gradient(circle closest-side, var(--color-locke) 90%, transparent) no-repeat 0.75rem 50% / 0.65rem 0.65rem;
+  box-shadow: none;
+  color: var(--t-gris-2);
+}
+
+#vista-levelcaps .progreso-lockes button:hover:not(.elegido) {
+  background-color: transparent;
+  color: var(--t-texto);
+}
+
+/* El elegido, sobre su parche: el puntito con un aro blanco */
+#vista-levelcaps .progreso-lockes button.elegido {
+  background: radial-gradient(circle closest-side, var(--color-locke) 60%, #fff 66% 90%, transparent) no-repeat 0.7rem 50% / 0.75rem 0.75rem;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Level caps, la barra y la ruta ----------
+   La barra (los juegos | el progreso, las medallas, el multiplicador, Desmarcar todo y Editar) es un
+   bloque que se queda pegado arriba al bajar. La ruta, en otro bloque: el riel, una raya fina lisa; cada
+   combate SIN superar, su punto en un hueco hundido (con el aro del color de su tipo); superado, una
+   insignia verde con su ✓. El próximo combate, un parche del color de su tipo con relieve y costura
+   blanca (el marco que viaja al marcar copia su fondo y su sombra). Los tramos (Alto Mando, Campeón,
+   Kanto...), cabeceras de color. Sin rayas de color a la izquierda. */
+
+/* ---- La barra: un bloque pegajoso (sticky: no se le pisa con position: relative) ---- */
+#vista-levelcaps .barra-nuzlocke,
+#vista-levelcaps .barra-nuzlocke:has(> .juego-editar[hidden]) {
+  position: sticky;
+  top: 0.6rem;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Lo del resumen va suelto en la barra (en su sitio, entre los juegos y Editar) */
+#vista-levelcaps .barra-nuzlocke .caps-resumen:not([hidden]) {
+  display: contents;
+}
+
+#vista-levelcaps .barra-nuzlocke .caps-resumen[hidden] {
+  display: none;
+}
+
+#vista-levelcaps .caps-progreso {
+  flex: 1 1 14rem;
+  min-width: 11rem;
+}
+
+#vista-levelcaps .caps-pista {
+  height: 0.85rem;
+  border-radius: 999px;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .caps-pista i {
+  border-radius: 999px;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+/* El multiplicador: un surco hundido con − y + en relieve */
+#vista-levelcaps .barra-nuzlocke .multiplicador {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: var(--alto-control);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.25rem 0.3rem 0.25rem 0.75rem;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-gris-2);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+#vista-levelcaps .barra-nuzlocke .multiplicador button {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+  line-height: 1;
+}
+
+#vista-levelcaps .barra-nuzlocke .multiplicador button:hover {
+  background: var(--t-control-2);
+}
+
+#vista-levelcaps .multiplicador-valor {
+  min-width: 2.6rem;
+  color: var(--t-texto);
+  font-family: var(--letra-titulos);
+  text-align: center;
+}
+
+#vista-levelcaps .barra-nuzlocke .boton-reiniciar {
+  margin: 0;
+}
+
+/* ---- La ruta: un bloque ---- */
+#vista-levelcaps .caps-lista {
+  margin-top: 0.85rem;
+  margin-bottom: 0.3rem;
+  padding: var(--relleno-parche) calc(var(--relleno-parche) + 0.2rem);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+#vista-levelcaps .caps-lista:empty {
+  display: none;
+}
+
+/* El riel: una raya fina lisa (antes, de puntos) */
+#vista-levelcaps .caps-ruta .cap::before {
+  border-left: 2px solid rgba(var(--t-tinte), 0.14);
+}
+
+/* El punto de cada combate: sin superar, un hueco hundido con el aro de su color; superado, una
+   insignia verde con su ✓ y su costura */
+#vista-levelcaps .caps-ruta .cap input {
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  margin: 0 0 0 calc(1.2rem - 15px + 1px);
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35), 0 0 0 2px var(--capa);
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-ruta .cap input:checked {
+  border: none;
+  background: #2e9e5b;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #2e9e5b 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -5px;
+}
+
+#vista-levelcaps .caps-ruta .cap input:checked::after {
+  font-size: 0.85rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+#vista-levelcaps .caps-ruta .cap input:focus-visible {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 3px;
+}
+
+/* El retrato de cada uno: tal cual, sin aro; sin retrato, un hueco hundido */
+#vista-levelcaps .cap-retrato {
+  border-radius: 0.6rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-levelcaps span.cap-retrato {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-levelcaps .cap-nombre {
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+}
+
+/* La barra del nivel: un surco hundido con el relleno de su color (y su reborde) */
+#vista-levelcaps .cap-barra {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .cap-barra i {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--capa) 62%, black);
+}
+
+/* ---- El próximo combate: un parche del color de su tipo, con relieve y costura blanca ---- */
+#vista-levelcaps .caps-ruta .cap.siguiente {
+  --fondo-siguiente: color-mix(in srgb, var(--capa) 85%, black);
+  margin: 0.5rem 0;
+  border-radius: 1rem;
+  background: var(--fondo-siguiente);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fondo-siguiente) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(1rem - 5px);
+  pointer-events: none;
+}
+
+/* Mientras el marco viaja hasta él, sin el suyo (js/levelcaps/index.js, moverMarco) */
+#vista-levelcaps .caps-ruta .cap.siguiente.marco-llegando {
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente.marco-llegando::after {
+  display: none;
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente label {
+  padding-left: 0.3rem;
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente input:not(:checked) {
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35), 0 0 0 2px #fff;
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente :is(.cap-nombre, .cap-etiqueta, .cap-lugar, .cap-leyenda, .cap-nivel) {
+  color: #fff;
+  opacity: 1;
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente .cap-chapa {
+  align-self: flex-start;
+  padding: 0.2rem 0.5rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--fondo-siguiente) 78%, white);
+  color: #fff;
+  text-shadow: none;
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente .cap-barra {
+  background: color-mix(in srgb, var(--fondo-siguiente) 60%, black);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-levelcaps .caps-ruta .cap.siguiente .cap-barra i {
+  background: #fff;
+  box-shadow: none;
+}
+
+/* ---- Los tramos (Alto Mando, Campeón, Kanto y las secciones aparte): cabeceras de color ---- */
+#vista-levelcaps :is(.caps-tramo, .caps-seccion) {
+  margin: 0.9rem 0 0.55rem;
+  list-style: none;
+}
+
+#vista-levelcaps :is(.caps-tramo, .caps-seccion):first-child {
+  margin-top: 0;
+}
+
+#vista-levelcaps :is(.caps-tramo, .caps-seccion) h3,
+#vista-levelcaps .caps-opcional {
+  --banda-tramo: color-mix(in srgb, var(--capa, rgb(var(--color-vista))) 85%, black);
+}
+
+#vista-levelcaps :is(.caps-tramo:not(.caps-opcional), .caps-seccion) h3,
+#vista-levelcaps .caps-opcional {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda-tramo);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda-tramo) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-levelcaps :is(.caps-tramo:not(.caps-opcional), .caps-seccion) h3::after,
+#vista-levelcaps .caps-opcional::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+/* Kanto (opcional): su nombre y, a la derecha, el interruptor de jugarlo */
+#vista-levelcaps .caps-opcional {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+#vista-levelcaps .caps-opcional h3 {
+  margin: 0;
+  color: #fff;
+  font: inherit;
+}
+
+#vista-levelcaps .caps-opcional label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--letra);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+/* Lo que se explica de los gimnasios en cualquier orden: una pieza neutra */
+#vista-levelcaps .caps-nota {
+  margin: 0.3rem 0 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.75rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-gris-2);
+  list-style: none;
+}
+
+/* ---- El editor de los personalizados ---- */
+#vista-levelcaps .caps-lista:not(.caps-ruta) .cap {
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .caps-lista:not(.caps-ruta) :is(input:not([type="checkbox"]), select) {
+  border: none;
+  border-radius: 0.6rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-levelcaps :is(.cap-ed-subir, .cap-ed-bajar, .cap-ed-quitar, .cap-ed-imagen, .caps-ed-borrar) {
+  border: none;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-levelcaps :is(.cap-ed-subir, .cap-ed-bajar, .cap-ed-imagen):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-levelcaps :is(.cap-ed-quitar, .caps-ed-borrar):hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+#vista-levelcaps .caps-ed-anadir {
+  position: relative;
+  min-height: 2.4rem;
+  box-sizing: border-box;
+  padding: 3px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-levelcaps .caps-ed-anadir::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-ed-anadir:hover {
+  filter: brightness(1.12);
 }

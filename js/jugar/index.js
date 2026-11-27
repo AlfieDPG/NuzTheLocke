@@ -24,6 +24,7 @@
 // portada, su equipo y sus medallas: ./portadas.js) y las demás en filas; jugando, la pantalla con sus botones debajo
 // y, a la derecha, cajas: los avisos, tu equipo, las teclas (plegadas) y el directo.
 
+import { huecoAbajo } from "../comun/hueco-abajo.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { leer, escribir } from "../comun/almacen.js";
@@ -221,7 +222,7 @@ async function nuevaPartida(idLocke = "") {
   const misNormas = misReglas();
   const jugables = lockesJugables();
   const dialogo = document.createElement("dialog");
-  dialogo.className = "ventana-web jugar-nueva";
+  dialogo.className = "ventana-web ventana-parche jugar-nueva";
   let archivo = null;
   let bytes = null;
   let tipo = null; // { consola, juego } de la ROM elegida
@@ -244,6 +245,7 @@ async function nuevaPartida(idLocke = "") {
   };
 
   dialogo.innerHTML = `
+    <div class="ventana-desliza">
     <h2>${icono("consola")} ${t("Nueva partida")}</h2>
     <div class="jugar-nueva-campos">
       <div class="jugar-nueva-fila">
@@ -263,6 +265,7 @@ async function nuevaPartida(idLocke = "") {
       <label class="jugar-nueva-fila"><span>${t("Randomizar")}</span><select class="jugar-nueva-random"></select></label>
       <p class="jugar-nota">${t("Si la ROM ya viene randomizada (de la sección «Randomizer»), deja «No»: si no, se randomizaría dos veces.")}</p>
       <p class="jugar-nueva-error con-error" hidden></p>
+    </div>
     </div>
     <div class="dialogo-botones">
       <button type="button" class="ventana-cancelar">${t("Cancelar")}</button>
@@ -373,10 +376,14 @@ function pintar() {
 // Un Pokémon en retrato (Mundo Misterioso), por su número
 const retrato = (especie, clase) => caraDePokemon({ id: especie, nombre: "" }, clase);
 
-// Arriba: sin jugar, «Nueva partida»; jugando, la partida (portada, nombre, locke y juego), su partida guardada y «Parar»
+// Arriba: sin jugar, el nombre de la sección en grande y, a su lado, «Nueva partida» (estilo Parches);
+// jugando, la partida (portada, nombre, locke y juego), su partida guardada y «Parar»
 function pintarBarra() {
+  barra.classList.toggle("en-lista", !partida);
   if (!partida) {
-    barra.innerHTML = "";
+    barra.innerHTML = `
+      <h2 class="seccion-titulo">${icono("consola")}<span>${t("Jugar")}</span></h2>
+      <button class="jugar-nueva-boton">${icono("mas")} ${t("Nueva partida")}</button>`;
     return;
   }
   const { especie, color } = portadaDe({ juego: partida.juego }, partida.resumen);
@@ -450,8 +457,8 @@ const seisHuecos = (equipo, pintar, vacio) => Array.from({ length: 6 }, (_, i) =
 // tus cifras del locke y «Seguir jugando». A la derecha: las demás partidas, los amigos que emiten en
 // directo y los juegos que se pueden jugar. Diseño fijo: lo que no cabe, en «Ver todas».
 
-const OTRAS_VISIBLES = 4;
-const HUECOS_DIRECTO = 3;
+const OTRAS_VISIBLES = 3; // (una menos: que quepa todo lo del lado, «Se puede jugar» entero)
+const HUECOS_DIRECTO = 2; // (uno menos que antes: «Se puede jugar» necesita el sitio para que se vean todos)
 const CARAS_CAJA = 7;
 const CARAS_CAIDOS = 5;
 const JUEGOS_QUE_VAN = [
@@ -522,8 +529,10 @@ function tarjetaPokemon(p) {
   const { parte, clase } = nivelDePs(p);
   const objeto = nombreDeObjeto(p);
   const ataques = ataquesDe(p);
+  // Su color (el de su primer tipo): el de la insignia de su retrato
+  const primero = tiposDe(p)[0];
   return `
-    <div class="jj-poke ${p.ps === 0 ? "debilitado" : ""}">
+    <div class="jj-poke ${p.ps === 0 ? "debilitado" : ""}" style="--color-poke: ${(primero && coloresTipo[primero]) || "#8a8a8a"}">
       ${caraDePokemon(p, "jugar-cara")}
       <b class="jj-poke-nombre">${escaparHTML(nombreDe(p))}</b>
       <small>${t("Nv.")} ${p.nivel}</small>
@@ -719,7 +728,6 @@ function pintarLista() {
             const color = colores.length > 1 ? `linear-gradient(180deg, ${colores[0]} 50%, ${colores[1]} 50%)` : colores[0];
             return `<li style="--juego: ${colores[0]}; --raya: ${color}"><span class="jj-raya"></span><span class="jj-nombre-juego" title="${escaparHTML(t(juego.nombre))}">${escaparHTML(t(juego.nombre))}</span><small>${juego.consola}</small></li>`;
           }).join("")}</ul>
-          <button class="jugar-nueva-boton jj-nueva">${icono("mas")} ${t("Nueva partida")}</button>
         </section>
       </aside>
     </div>`;
@@ -876,12 +884,14 @@ function pintarTira() {
 function abrirListaTeclas() {
   if (!partida) return;
   const dialogo = document.createElement("dialog");
-  dialogo.className = "ventana-web jugar-teclas-ventana";
+  dialogo.className = "ventana-web ventana-parche jugar-teclas-ventana";
   dialogo.innerHTML = `
-    <h2>${icono("mando")} ${t("Teclas y mando")}</h2>
-    <dl class="jugar-teclas">
-      ${listaTeclas(partida.consola).map(([tecla, boton]) => `<dt>${escaparHTML(tecla)}</dt><dd>${escaparHTML(boton)}</dd>`).join("")}
-    </dl>
+    <div class="ventana-desliza">
+      <h2>${icono("mando")} ${t("Teclas y mando")}</h2>
+      <dl class="jugar-teclas">
+        ${listaTeclas(partida.consola).map(([tecla, boton]) => `<dt>${escaparHTML(tecla)}</dt><dd>${escaparHTML(boton)}</dd>`).join("")}
+      </dl>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="ventana-cancelar jugar-lista-cambiar">${icono("lapiz")} ${t("Cambiar teclas")}</button>
       <button type="button" class="ventana-aceptar jugar-lista-cerrar">${t("Cerrar")}</button>
@@ -1478,7 +1488,8 @@ function ajustarPantalla() {
   if (!partida || consola_.hidden || document.fullscreenElement) return;
   const arriba = pantalla.getBoundingClientRect().top + scrollY;
   const separacion = parseFloat(getComputedStyle(consola_).rowGap) || 12;
-  let debajo = 20;
+  // el hueco de abajo de la página (relleno de <main> y margen de la tarjeta) y un poco más
+  let debajo = huecoAbajo() + 6;
   const fila = Math.max(controles.hidden ? 0 : controles.offsetHeight, tira.hidden ? 0 : tira.offsetHeight);
   if (fila) debajo += fila + separacion;
   if (!mando.hidden) debajo += mando.offsetHeight + separacion;

@@ -121,6 +121,11 @@ export default {
   "Ruleta {n}": "Wheel {n}",
   "¿Borrar la ruleta «{nombre}»?": "Delete the wheel “{nombre}”?",
   "¿Quitar todas las opciones de esta ruleta?": "Remove every option from this wheel?",
+  "Estilo de la ruleta": "Wheel style",
+  "Diseño": "Design",
+  "Efecto": "Effect",
+  "Más en la Tienda": "More in the Shop",
+  "En la Tienda": "In the Shop",
 
   // Ruleta: casillas por opción y opciones con dibujo
   "Texto": "Text",

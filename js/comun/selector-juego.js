@@ -2,12 +2,14 @@ import { REGIONES, JUEGOS } from "./juegos.js";
 import { t } from "./idioma.js";
 import { leer, escribir } from "./almacen.js";
 import { escaparHTML } from "./utilidades.js";
+import { deslizarElegidos } from "./deslizadores.js";
 
 // Pestañas de región y, debajo, los juegos de esa región (solo salen las regiones con juegos).
 // Al final, «Personalizado»: las listas propias de la sección (js/comun/personalizados.js) y
 // un botón para crear otra.
 //
-//   propios: { almacen, alNuevo }  -> almacen es rutasPropias o capsPropios
+//   propios: { almacen, alNuevo, juegosEn? }  -> almacen es rutasPropias o capsPropios; juegosEn: dónde van
+//   los juegos de la región, si no es debajo de las regiones (Rutas: en su barra)
 //
 // Recuerda la última elección en claveGuardado.
 // Llama a alElegir(juego) al empezar y cada vez que cambia el juego (también si cambia la
@@ -31,6 +33,7 @@ export function crearSelectorJuego(contenedor, claveGuardado, alElegir, propios)
     ];
   }
 
+  const juegosEn = propios.juegosEn || null;
   let actual = todos().find((j) => j.id === leer(claveGuardado, null)) || JUEGOS[0];
   let region = actual.region;
 
@@ -38,19 +41,31 @@ export function crearSelectorJuego(contenedor, claveGuardado, alElegir, propios)
     const deLaRegion = todos().filter((j) => j.region === region);
     const idActual = actual ? actual.id : null;
 
-    contenedor.innerHTML = `
+    const htmlRegiones = `
       <div class="selector-regiones">
         ${regiones
-          .map((r) => `<button data-region="${r.id}" class="${r.id === region ? "activa" : ""} ${r.id === REGION_PROPIOS ? "region-propios" : ""}">${r.nombre}</button>`)
+          .map((r) => `<button data-region="${r.id}" class="${r.id === region ? "activa elegido" : ""} ${r.id === REGION_PROPIOS ? "region-propios" : ""}">${r.nombre}</button>`)
           .join("")}
-      </div>
+      </div>`;
+    const htmlJuegos = `
       <div class="selector-juegos">
         ${deLaRegion
-          .map((j) => `<button data-juego="${escaparHTML(j.id)}" class="${j.id === idActual ? "activo" : ""}">${escaparHTML(j.nombre)}</button>`)
+          .map((j) => `<button data-juego="${escaparHTML(j.id)}" class="${j.id === idActual ? "activo elegido" : ""}">${escaparHTML(j.nombre)}</button>`)
           .join("")}
         ${region === REGION_PROPIOS ? `<button class="juego-nuevo">+ ${t("Nuevo")}</button>` : ""}
       </div>
     `;
+    if (juegosEn) {
+      contenedor.innerHTML = htmlRegiones;
+      juegosEn.innerHTML = htmlJuegos;
+    } else contenedor.innerHTML = htmlRegiones + htmlJuegos;
+    // En las secciones ya en estilo «Parches» (Rutas), lo elegido de cada fila se desliza (css de la sección)
+    deslizar();
+  }
+
+  function deslizar() {
+    deslizarElegidos(contenedor, ".selector-regiones, .selector-juegos");
+    if (juegosEn) deslizarElegidos(juegosEn, ".selector-juegos");
   }
 
   function elegir(juego) {
@@ -74,8 +89,8 @@ export function crearSelectorJuego(contenedor, claveGuardado, alElegir, propios)
     alElegir(null);
   }
 
-  // Un solo oyente para todos los botones
-  contenedor.addEventListener("click", (e) => {
+  // Un solo oyente para todos los botones (y el mismo en los juegos, si van aparte)
+  const alPulsar = (e) => {
     const boton = e.target.closest("button");
     if (!boton) return;
     if (boton.classList.contains("juego-nuevo")) {
@@ -88,7 +103,9 @@ export function crearSelectorJuego(contenedor, claveGuardado, alElegir, propios)
       else quedarseSinNada();
     }
     if (boton.dataset.juego) elegir(todos().find((j) => j.id === boton.dataset.juego));
-  });
+  };
+  contenedor.addEventListener("click", alPulsar);
+  if (juegosEn) juegosEn.addEventListener("click", alPulsar);
 
   // Si cambia la lista propia abierta, se vuelve a pintar; si se borra, a la primera que
   // quede (o a la pestaña vacía)
@@ -111,6 +128,10 @@ export function crearSelectorJuego(contenedor, claveGuardado, alElegir, propios)
 
   pintar();
   alElegir(actual);
+  // Al volver a la sección (escondida, no se puede medir) o si las filas cambian de ancho: el parche, a su sitio
+  const vigia = new ResizeObserver(deslizar);
+  vigia.observe(contenedor);
+  if (juegosEn) vigia.observe(juegosEn);
 
   return {
     elegirPorId(id) {

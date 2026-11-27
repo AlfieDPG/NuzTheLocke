@@ -3673,7 +3673,7 @@ img.con-marco.con-marco {
     flex-direction: column;
     /* el alto de la ventana menos el margen de arriba y abajo de la página (main); en ventanas muy
        bajas, un mínimo y la página se desplaza */
-    height: max(calc(100dvh - 1.7rem), 40rem);
+    height: max(calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta)), 40rem);
   }
 
   #vista-juegos .juegos-cuerpo {
@@ -4986,4 +4986,1354 @@ img.con-marco.con-marco {
   width: 5.5rem;
   padding: 0.25rem 0.4rem;
   background: var(--t-panel);
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Juegos ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección. Las tres columnas (la cartilla, el reto y lo
+   de los amigos), bloques con su costura y su cabecera de color. Como las columnas se desplazan por dentro
+   si no caben, la costura es un outline hacia dentro (no se mueve al bajar). En la cartilla, cada reto SIN
+   hacer lleva su icono en un hueco hundido; hecho, una insignia bordada del color de la sección con lo que
+   dio; el elegido, un parche del color de la sección que se desliza de uno a otro (también «Esta semana /
+   Siempre»). Casillas hundidas; los botones de hacer algo, del color de la sección con costura blanca; los
+   neutros, en relieve. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al contenido. */
+#vista-juegos {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+#vista-juegos > .seccion-titulo {
+  flex: none;
+  margin-bottom: 0.85rem;
+}
+
+#vista-juegos .retos-cuerpo {
+  gap: 0.9rem;
+  padding-bottom: 4px; /* el canto de los bloques, entero */
+}
+
+/* ---- Los bloques ---- */
+#vista-juegos :is(.retos-cartilla, .retos-caja, .retos-juego .juego) {
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+#vista-juegos .retos-cartilla {
+  gap: 0.35rem;
+}
+
+#vista-juegos .retos-lado {
+  gap: 0.9rem;
+}
+
+/* ---- Las cabeceras de color (la cartilla, el reto y cada caja de la derecha) ---- */
+#vista-juegos :is(.cartilla-cabeza, .juego-cabeza, .retos-caja h3) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-juegos :is(.cartilla-cabeza, .juego-cabeza, .retos-caja h3)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-juegos :is(.cartilla-cabeza h2, .juego-cabeza h2, .retos-caja h3) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+#vista-juegos :is(.cartilla-cabeza h2, .juego-cabeza h2, .retos-caja h3) .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* La fecha de hoy: un tono más claro, sencillo */
+#vista-juegos .cartilla-cabeza .juegos-nota {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 0.2rem 0.5rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+#vista-juegos .retos-caja-cabeza {
+  display: block;
+}
+
+/* Los intentos del reto, en la cabecera: piezas macizas (aún no, un tono más claro; bien y mal, de su color) */
+#vista-juegos .juego-cabeza .juego-intentos {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+}
+
+#vista-juegos .juego-cabeza .juego-intento {
+  width: 0.8rem;
+  height: 0.8rem;
+  background: color-mix(in srgb, var(--banda) 72%, white);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.25);
+}
+
+#vista-juegos .juego-cabeza .juego-intento.fallo { background: var(--t-mal); }
+#vista-juegos .juego-cabeza .juego-intento.acierto { background: var(--t-bien); }
+
+/* ---- La semana: los días jugados, en relieve (naranja de la racha); los demás, huecos hundidos ---- */
+#vista-juegos .semana-dia > span {
+  box-sizing: border-box;
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-juegos .semana-dia.jugado > span {
+  border: none;
+  background: #e0952e;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #e0952e 60%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .semana-dia.hoy > span {
+  outline: 2px solid #f0a53c;
+  outline-offset: 2px;
+}
+
+#vista-juegos .semana-dia.hoy.jugado > span {
+  background: #e0952e;
+}
+
+/* ---- Los retos de la cartilla: el elegido, un parche que se desliza (js/comun/deslizadores.js) ---- */
+#vista-juegos .cartilla-retos {
+  position: relative;
+  gap: 0.2rem;
+}
+
+#vista-juegos .cartilla-retos::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.75rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+/* (El de la cartilla no se desliza: salta de un reto a otro, sin moverse en diagonal) */
+#vista-juegos .segmentos-juegos.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-juegos .segmentos-juegos.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-juegos .reto-fila {
+  position: relative;
+  z-index: 1;
+  gap: 0.6rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.75rem;
+}
+
+#vista-juegos .reto-fila:hover:not(.elegido) {
+  background: var(--t-control);
+}
+
+#vista-juegos .reto-fila.activo {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-juegos .reto-fila.activo :is(.reto-texto strong, .reto-texto small) {
+  color: #fff;
+}
+
+/* La marca: sin hacer, un hueco hundido con su icono; hecho, una insignia bordada con lo que dio */
+#vista-juegos .reto-marca {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  margin: 0 2px;
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+  color: var(--t-gris-2);
+  transform: none;
+}
+
+#vista-juegos .reto-marca .icono {
+  width: 15px;
+  height: 15px;
+}
+
+#vista-juegos .reto-fila.hecho .reto-marca,
+#vista-juegos .reto-fila.hecho.activo .reto-marca {
+  border: none;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 0.72rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  transform: none;
+}
+
+#vista-juegos .reto-fila.hecho .reto-marca::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* El elegido sin hacer: su icono en una pieza un tono más clara del parche */
+#vista-juegos .reto-fila.activo:not(.hecho) .reto-marca {
+  border: none;
+  background: color-mix(in srgb, rgb(var(--color-vista)) 75%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+}
+
+#vista-juegos .cartilla-sub {
+  margin: 0.55rem 0.2rem 0.15rem;
+  padding-top: 0.55rem;
+  color: var(--t-texto-fuerte);
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+#vista-juegos .cartilla-sub .icono {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+/* «Copiar mis resultados»: un botón neutro en relieve */
+#vista-juegos .cartilla-pie {
+  padding: 0.6rem 0.2rem 2px;
+}
+
+#vista-juegos .juegos-compartir-enlace {
+  height: 2.3rem;
+  box-sizing: border-box;
+  padding: 3px 0.9rem 0;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+}
+
+#vista-juegos .juegos-compartir-enlace:hover {
+  background: var(--t-control-2);
+  text-decoration: none;
+}
+
+#vista-juegos .juegos-compartir-enlace .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* ---- La derecha: Esta semana / Siempre en su surco, la clasificación y lo de hoy ---- */
+#vista-juegos .retos-caja {
+  gap: 0.7rem;
+}
+
+#vista-juegos .segmentos-juegos {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.85rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos .segmentos-juegos::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.6rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-juegos .segmentos-juegos button {
+  position: relative;
+  z-index: 1;
+  height: 2rem;
+  padding: 3px 0.4rem 0;
+  border-radius: 0.6rem;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+#vista-juegos .segmentos-juegos button:hover:not(.elegido) {
+  color: var(--t-texto);
+}
+
+#vista-juegos .segmentos-juegos button.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-juegos :is(.segmentos-juegos button, .reto-fila).elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* Tú en la clasificación: una pieza en relieve (sin el tinte de color) */
+#vista-juegos .retos-lado .clasificacion-fila.mia {
+  background: var(--t-panel);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos .amigos-hoy-puntos {
+  background: color-mix(in srgb, var(--t-bien) 70%, black);
+  color: #fff;
+  font-weight: 800;
+}
+
+/* ---- Dentro del reto: casillas hundidas y botones de hacer algo del color de la sección ---- */
+#vista-juegos .juego-campo input {
+  height: 2.6rem;
+  box-sizing: border-box;
+  padding: 2px 0.8rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos .juego-campo input:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-juegos :is(.juego-form button, .juego-empezar, .juego-reintentar) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  padding-bottom: 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-juegos :is(.juego-form button, .juego-empezar) {
+  min-height: 2.6rem;
+}
+
+#vista-juegos :is(.juego-form button, .juego-empezar, .juego-reintentar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-juegos :is(.juego-form button, .juego-empezar, .juego-reintentar):hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+/* Antes de empezar: un hueco hundido con el icono en una insignia grande */
+#vista-juegos .juego-intro {
+  border-radius: 0.9rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos .juego-intro > .icono {
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  padding: 16px;
+  border-radius: 50%;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 4px 0 3px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -7px;
+  color: #fff;
+}
+
+/* Las opciones de los retos tipo test: piezas neutras en relieve */
+#vista-juegos .test-opcion:not(.buena, .mala) {
+  border-color: transparent;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos .test-opcion:not(.buena, .mala):hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--t-control-2);
+}
+
+/* Los retratos de las opciones, con el aro blanco de toda la web */
+#vista-juegos .test-opcion img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+
+/* ---------- Juegos, 2.ª vuelta (2026-11-27): TODO lo de dentro de los retos, al estilo Parches ----------
+   Pedido: el botón de la Tienda, Más/Menos y el «VS», las rondas de ¿Quién es ese Pokémon?, el botón de
+   escuchar, los tipos, los botones de retar... y todo lo demás. Reglas: piezas neutras macizas en relieve
+   (reborde y canto) o huecos hundidos; lo de hacer algo, macizo de su color con costura blanca; los
+   redondos de icono, insignias bordadas; los retratos, con el aro blanco; sin rayas de color a la
+   izquierda ni tintes transparentes. Los retos de la cartilla, de dos en dos y más altos: caben todos sin
+   bajar. */
+#vista-juegos {
+  --pieza: var(--t-panel);
+  --pieza-reborde: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black);
+  --canto: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  --hundido: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---- El botón de la Tienda (y el saldo de la Tienda): macizo de su color, reborde, canto y costura ---- */
+:is(#vista-juegos, #vista-tienda) .boton-ir:not(#_) {
+  position: relative;
+  min-height: 3.1rem;
+  padding: 0.6rem 0.9rem 0.5rem 1rem;
+  border-radius: 0.8rem;
+  background: rgb(var(--ir));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--ir)) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+:is(#vista-juegos, #vista-tienda) .boton-ir:not(#_)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+:is(#vista-juegos, #vista-tienda) .boton-ir:not(#_) :is(.ficha-cifra, .boton-ir-texto, .boton-ir-flechas) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- La cartilla: los retos de dos en dos, más altos (caben todos sin bajar) ---- */
+#vista-juegos .cartilla-retos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+#vista-juegos .reto-fila {
+  align-items: center;
+  min-height: 3.5rem;
+  box-sizing: border-box;
+  padding: 0.45rem 0.5rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-juegos .reto-fila:hover:not(.elegido) {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), var(--canto);
+}
+
+#vista-juegos .reto-fila.elegido {
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-juegos .reto-texto strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.82rem;
+  line-height: 1.15;
+}
+
+#vista-juegos .reto-texto small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#vista-juegos .reto-aviso {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  z-index: 2;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #d9534a 55%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .cartilla-racha {
+  margin: 0.2rem 0.3rem 0.3rem;
+}
+
+@media (min-width: 1001px) {
+  #vista-juegos .retos-cartilla {
+    align-self: stretch;
+  }
+}
+
+/* ---- Lo común de los retos ---- */
+/* Las piezas de dentro: neutras y macizas, en relieve */
+#vista-juegos .retos-juego :is(.test-pregunta, .masomenos-lado, .eficaz-rival, .juego-fin, .test-resumen li, .silueta-pistas li, .cromos-marcador, .quien-aviso, .siluetas-repaso li, .cromos-historial li, .lockedia-lider, .lockedia-mensaje, .lockedia-solucion, .juntos-fila, .juego-intro) {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  background-image: none;
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+/* Lo que aún no está: huecos hundidos */
+#vista-juegos .retos-juego :is(.silueta-pistas li.cerrada, .juego-intro) {
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+/* Bien y mal: el reborde de su color (sin tintes) */
+#vista-juegos .retos-juego :is(.test-resumen li.bien, .cromos-historial li.bien, .juntos-fila.ganada, .masomenos-lado.bien, .juego-fin.acierto, .lockedia-mensaje.cae-suyo, .lockedia-solucion) {
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 3px var(--t-bien), var(--canto);
+}
+
+#vista-juegos .retos-juego :is(.test-resumen li.mal, .cromos-historial li.mal, .juntos-fila.perdida, .masomenos-lado.mal, .juego-fin.fallo, .lockedia-mensaje.cae-mio) {
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 3px var(--t-mal), var(--canto);
+}
+
+#vista-juegos .retos-juego :is(.juntos-fila.me-toca, .lockedia-mensaje.mio, .quien-aviso.destacado) {
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+/* Los retratos de los Pokémon: el aro blanco de toda la web */
+#vista-juegos .retos-juego :is(.test-resumen img, .pistas-quien img, .silueta-ronda-detalle img, .masomenos-lado img, .evolucion-padre img, .eficaz-rival img, .lockedia-poke img, .lockedia-banca-poke img, .lockedia-solucion-poke img, .lockedia-luchador img, .quien-tuyo img, .quien-casilla img, .cromo-retrato, .cromos-h-carta img) {
+  background: transparent;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Los botones de hacer algo: macizos del color de la sección, con su costura blanca */
+#vista-juegos .retos-juego :is(.lockedia-combatir, .tipos-comprobar, .quien-botones button:not(.boton-gris), .juntos-aceptar, .juntos-abrir, .juntos-retar-a, .siluetas-opcion:not(.buena, .mala)) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 3px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  filter: none;
+}
+
+#vista-juegos .retos-juego :is(.lockedia-combatir, .tipos-comprobar, .quien-botones button:not(.boton-gris), .juntos-aceptar, .juntos-abrir, .juntos-retar-a, .siluetas-opcion:not(.buena, .mala))::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-juegos .retos-juego :is(.lockedia-combatir, .tipos-comprobar, .quien-botones button:not(.boton-gris), .juntos-aceptar, .juntos-abrir, .juntos-retar-a, .siluetas-opcion:not(.buena, .mala)):hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-juegos .retos-juego :is(.lockedia-combatir, .tipos-comprobar, .quien-botones button, .juntos-fila-botones button, .juntos-cabeza button) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* Los neutros (Volver, Rendirse, Rechazar, Retirar, Resolver, Borrar todo, Pasar...): en relieve */
+#vista-juegos .retos-juego :is(.boton-gris, .juntos-rechazar, .juntos-retirar, .juntos-borrar, .juntos-mas):not(#_) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  padding: 3px 0.95rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+  text-shadow: none;
+  filter: none;
+}
+
+#vista-juegos .retos-juego :is(.boton-gris, .juntos-rechazar, .juntos-retirar, .juntos-borrar, .juntos-mas):not(#_):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-juegos .retos-juego :is(.juntos-rechazar, .juntos-borrar, .juntos-rendirse):not(#_):hover:not(:disabled) {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+#vista-juegos .retos-juego .juntos-borrar:not(#_) {
+  width: 2.5rem;
+  padding: 0;
+}
+
+/* Los botones de las respuestas, más altos (no apretaditos) */
+#vista-juegos .retos-juego :is(.juego-form button, .juego-empezar) {
+  min-height: 2.9rem;
+  padding-inline: 1.2rem;
+}
+
+#vista-juegos .retos-juego .juego-campo input {
+  height: 2.9rem;
+}
+
+/* ---- ¿Quién es ese Pokémon? ---- */
+/* Las rondas (Fácil, Medio, Difícil, Experto): por jugar, huecos hundidos; la de ahora, un parche del
+   color de la sección con su costura; las hechas, piezas en relieve con el retrato y lo que dio */
+#vista-juegos .silueta-ronda {
+  position: relative;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-juegos .silueta-ronda.hecha {
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-juegos .silueta-ronda.actual {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-juegos .silueta-ronda.actual::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-juegos .silueta-ronda.actual :is(strong small, .silueta-ronda-detalle small) {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+#vista-juegos .silueta-ronda strong {
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+}
+
+/* El número y el nombre encima de la silueta: piezas oscuras macizas */
+#vista-juegos .silueta-pantalla {
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25);
+}
+
+#vista-juegos :is(.silueta-numero, .silueta-nombre) {
+  padding: 0.3rem 0.85rem 0.2rem;
+  border-radius: 0.6rem;
+  background: #2b2321;
+  box-shadow: inset 0 0 0 2px #120e0d, 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-juegos .silueta-pistas li .icono {
+  flex: none;
+}
+
+/* ---- Adivínalo: las casillas de color, en relieve; las que faltan, huecos hundidos ---- */
+#vista-juegos .pistas-casilla:not(.vacia) {
+  border-radius: 0.55rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .pistas-casilla.vacia {
+  border: none;
+  border-radius: 0.55rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-juegos .pistas-hueco-foto {
+  border: none;
+  border-radius: 50%;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-juegos .pistas-quien img {
+  border-radius: 50%;
+}
+
+#vista-juegos .pistas-muestra {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- ¿Más o menos? ---- */
+#vista-juegos .masomenos-lado.adivinar {
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+/* El «VS»: una insignia bordada grande del color de la sección; detrás, una raya fina lisa */
+#vista-juegos .masomenos-vs::before {
+  background: rgba(var(--t-tinte), 0.12);
+}
+
+#vista-juegos .masomenos-vs span {
+  width: 60px;
+  height: 60px;
+  padding-top: 3px;
+  box-sizing: border-box;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 4px 0 3px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -7px;
+  font-style: normal;
+}
+
+/* Más (rojo) y Menos (azul): macizos, reborde, canto y costura blanca */
+#vista-juegos .masomenos-botones button {
+  position: relative;
+  border: none;
+  border-radius: 0.7rem;
+  padding-top: 3px;
+  padding-bottom: 0;
+  font-weight: 800;
+  transition: filter 0.12s;
+}
+
+#vista-juegos .masomenos-botones [data-respuesta="mas"] {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #d9534a 60%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .masomenos-botones [data-respuesta="menos"] {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #3d7fd9 60%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .masomenos-botones button::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-juegos .masomenos-botones button .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* ---- ¿De quién es este grito?: escuchar, una insignia bordada grande ---- */
+#vista-juegos .grito-escuchar {
+  position: relative;
+  padding-top: 4px;
+  box-sizing: border-box;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 4px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 5px 0 4px rgba(0, 0, 0, 0.25);
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-juegos .grito-escuchar::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-juegos .grito-escuchar:hover {
+  filter: brightness(1.12);
+}
+
+#vista-juegos .grito-escuchar .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+@keyframes late {
+  to { transform: scale(1.06); }
+}
+
+/* ---- Tipos (Supereficaz y ¿De qué tipo es?): macizos del color del tipo, reborde y canto ---- */
+#vista-juegos :is(.eficaz-opciones, .tipos-opciones) button {
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-tipo) 50%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* Supereficaz: se pulsa uno y ya, como un botón de hacer algo: con su costura blanca */
+#vista-juegos .eficaz-opciones button {
+  position: relative;
+}
+
+#vista-juegos .eficaz-opciones button::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+/* ¿De qué tipo es?: los marcados, con la costura blanca (y la ✓); sin marcar, sin ella */
+#vista-juegos .tipos-opciones button.elegido {
+  background: color-mix(in srgb, var(--color-tipo) 78%, black);
+  box-shadow: inset 0 0 0 3px #fff, 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .tipos-opciones button.elegido::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+#vista-juegos .tipos-opciones button.buena {
+  box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px var(--t-bien), 0 2px 0 3px rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .tipos-opciones button.mala {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.6), 0 0 0 3px var(--t-mal), 0 2px 0 3px rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .tipos-comprobar:not(:disabled) {
+  min-height: 3rem;
+}
+
+/* El tipo que sale escrito (Supereficaz, en el resumen) y el reloj */
+#vista-juegos .eficaz-tipo {
+  border-radius: 0.45rem;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .eficaz-reloj,
+#vista-juegos .lockedia-ps {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+/* ---- Retos tipo test: la buena y la mala, macizas de su color ---- */
+#vista-juegos .test-opcion.buena {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--t-bien) 80%, black);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-bien) 50%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-juegos .test-opcion.mala {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--t-mal) 80%, black);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-mal) 50%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-juegos .test-opcion {
+  border-radius: 0.8rem;
+}
+
+#vista-juegos .test-pregunta {
+  border-radius: 0.9rem;
+}
+
+/* ---- Locke del día ---- */
+#vista-juegos .lockedia-lider {
+  box-shadow: inset 0 0 0 3px var(--color-tipo), var(--canto);
+}
+
+#vista-juegos .lockedia-poke {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-juegos .lockedia-poke:hover:not(:disabled) {
+  background: var(--t-control);
+}
+
+#vista-juegos .lockedia-poke.elegido {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-juegos .lockedia-poke.caido {
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+/* El número del orden: una insignia pequeña */
+#vista-juegos .lockedia-orden {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 78%, black);
+  box-shadow: 0 0 0 2px #fff, 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#vista-juegos .lockedia-arena {
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25), var(--canto);
+}
+
+#vista-juegos .lockedia-banca-poke {
+  background: transparent;
+}
+
+#vista-juegos .lockedia-banca-poke.activo img {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(var(--color-vista));
+}
+
+#vista-juegos .lockedia-registro summary {
+  cursor: pointer;
+}
+
+/* ---- Juegos con amigos ---- */
+/* La apuesta, en una sola línea: el nombre y, en su surco, las cantidades (la elegida se desliza) */
+#vista-juegos .juntos-apuesta {
+  flex-wrap: nowrap;
+  gap: 0.8rem;
+  margin: 0;
+}
+
+#vista-juegos .juntos-apuesta-nombre {
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+#vista-juegos .juntos-apuesta-opciones {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.3rem;
+  border-radius: 0.9rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-juegos .juntos-apuesta-opciones::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.6rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-juegos .juntos-apuesta-opciones.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-juegos .juntos-apuesta-opciones.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-juegos .juntos-apuesta-opciones button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2.1rem;
+  padding: 3px 0.7rem 0;
+  border-radius: 0.6rem;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+#vista-juegos .juntos-apuesta-opciones button:hover:not(:disabled, .elegido) {
+  color: var(--t-texto);
+}
+
+#vista-juegos .juntos-apuesta-opciones button.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Otra cantidad: dentro del surco ya hundido, una casilla --t-control con reborde (como en Combates) */
+#vista-juegos .juntos-apuesta-cantidad {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 5rem;
+  height: 2.1rem;
+  box-sizing: border-box;
+  margin-left: 0.15rem;
+  padding: 2px 0.5rem 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+  font: inherit;
+  font-weight: 800;
+}
+
+#vista-juegos .juntos-apuesta-cantidad.elegida {
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista));
+}
+
+#vista-juegos .juntos-apuesta-cantidad:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* Las filas: piezas en relieve; los amigos, con su fondo de tarjeta */
+#vista-juegos .juntos-lista {
+  gap: 0.45rem;
+  padding-bottom: 2px;
+}
+
+#vista-juegos .juntos-fila {
+  padding: 0.5rem 0.6rem 0.5rem 0.8rem;
+}
+
+#vista-juegos .juntos-amigos .juntos-fila.lleva-fondo {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), var(--canto);
+}
+
+#vista-juegos .juntos-grupo h3 {
+  margin: 0.3rem 0.2rem 0.45rem;
+  font-family: var(--letra-titulos);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* «Ver más»: el cuarto hueco, a todo el ancho */
+#vista-juegos .juntos-ver-mas {
+  display: flex;
+}
+
+#vista-juegos .juntos-ver-mas .juntos-mas:not(#_) {
+  flex: 1;
+}
+
+#vista-juegos .juntos-mas small {
+  color: var(--t-gris-2);
+}
+
+/* La cabecera de una partida: con Volver y Rendirse (neutros, dentro de la cabecera de color) */
+#vista-juegos .juntos-cabeza {
+  flex-wrap: wrap;
+}
+
+#vista-juegos .juntos-cabeza > :not(h2) {
+  position: relative;
+  z-index: 1;
+}
+
+#vista-juegos .juntos-cabeza :is(.juntos-contra, .juntos-estado) {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+#vista-juegos .juntos-cabeza .juntos-estado.me-toca {
+  color: #fff;
+}
+
+#vista-juegos .juntos-cabeza :is(.juntos-volver, .juntos-rendirse):not(#_) {
+  min-height: 2.1rem;
+  padding-inline: 0.75rem;
+}
+
+/* ¿Quién es quién? */
+#vista-juegos .quien-casilla {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-juegos .quien-casilla:hover {
+  background: var(--t-control);
+}
+
+#vista-juegos .quien-casilla.mia {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+#vista-juegos .quien-casilla.revelada {
+  box-shadow: inset 0 0 0 3px var(--t-bien), var(--canto);
+}
+
+#vista-juegos .quien-casilla.tachada {
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+/* Cromos: cada carta, una pieza con el reborde del color de su tipo; boca abajo, un hueco hundido */
+#vista-juegos .cromo {
+  border: none;
+  border-radius: 0.9rem;
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 3px var(--color-tipo, #888), var(--canto);
+}
+
+#vista-juegos .cromo.boca-abajo {
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-juegos .cromo-stat {
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos .cromo-stat:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-tipo, #888) 78%, black);
+  color: #fff;
+}
+
+/* Siluetas: la buena y la mala, macizas de su color */
+#vista-juegos .siluetas-opcion:is(.buena, .mala) {
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .siluetas-final small.rapido {
+  background: color-mix(in srgb, var(--t-bien) 70%, black);
+  color: #fff;
+}
+
+/* Dibujo: la pizarra en relieve; los colores y grosores, piezas (la elegida, con el aro de la sección) */
+#vista-juegos .dibujo-lienzo {
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.2), var(--canto);
+}
+
+#vista-juegos .dibujo-lienzo.mio {
+  box-shadow: 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+#vista-juegos .dibujo-color {
+  border: none;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .dibujo-grosor {
+  border: none;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-juegos :is(.dibujo-color, .dibujo-grosor).elegido {
+  box-shadow: 0 0 0 2px var(--t-fondo-2), 0 0 0 4px rgb(var(--color-vista));
+}
+
+#vista-juegos .dibujo-modelo {
+  border-radius: 0.7rem;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.15), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-juegos .dibujo-aviso {
+  background: var(--t-fondo-2);
+}
+
+/* El final del reto y el sello de «¡Correcto!» / «¡Fallaste!»: macizos, con reborde */
+#vista-juegos .juego-veredicto {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-juegos .juego-fin {
+  padding: 0.8rem 1rem;
+}
+
+/* ---------- Juegos, 3.ª vuelta (2026-11-27) ---------- */
+
+/* Las partidas terminadas: el resultado en su chapa, a la izquierda de «Ver» (la de «Combates»):
+   parche macizo de su color con reborde, canto y costura blanca */
+#vista-juegos .juntos-resultado {
+  --color-estado: var(--t-control);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 1.75rem;
+  box-sizing: border-box;
+  padding: 2px 0.75rem 0;
+  border-radius: 0.55rem;
+  background: var(--color-estado);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-estado) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: var(--t-texto);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#vista-juegos .juntos-resultado.gana {
+  --color-estado: var(--t-bien-oscuro);
+}
+
+#vista-juegos .juntos-resultado.pierde {
+  --color-estado: var(--t-rojo-oscuro);
+}
+
+#vista-juegos .juntos-resultado:is(.gana, .pierde) {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-juegos .juntos-resultado:is(.gana, .pierde)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+#vista-juegos .juntos-fila-botones {
+  align-items: center;
+}
+
+/* «Hoy, en este reto»: con más de cuatro amigos, «y n más» */
+#vista-juegos .amigos-hoy li.amigos-hoy-mas {
+  justify-content: center;
+  color: var(--t-gris-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---------- La ventana de un regalo, en «Parches» (js/comun/regalos.js) ----------
+   El título en la cabecera (verde), el texto, la cantidad en un parche verde con su costura y la firma */
+dialog.regalo-ventana.ventana-parche:not(#_) {
+  width: min(34rem, 92vw);
+}
+
+.regalo-ventana .ventana-texto p:first-child {
+  font-weight: normal;
+}
+
+.regalo-ventana.ventana-parche .regalo-cantidad {
+  position: relative;
+  margin: 0.9rem 0;
+  padding: 0.8rem;
+  border-radius: 0.8rem;
+  background: #2f8a45;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, #2f8a45 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.regalo-ventana.ventana-parche .regalo-cantidad::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+.regalo-ventana.ventana-parche .regalo-cantidad strong {
+  color: #fff;
+}
+
+.regalo-ventana.ventana-parche .regalo-despues {
+  margin-bottom: 0.2rem;
 }

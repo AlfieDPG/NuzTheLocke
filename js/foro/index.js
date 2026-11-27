@@ -14,14 +14,16 @@
 //
 // Aquí solo está la pantalla. Los datos y las escrituras están en js/comun/foro.js.
 
+import { huecoAbajo } from "../comun/hueco-abajo.js";
 import { icono } from "../comun/iconos.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { imagenConRespaldo } from "../comun/imagenes.js";
 import { escaparHTML, quitarAcentos } from "../comun/utilidades.js";
 import { marcoDe, claseMarco, apuntarMarco, fondoVisual, plantillaTituloDe } from "../comun/fichas.js";
 import { hayNube, usuarioActual, alCambiarSesion } from "../comun/nube.js";
 import { JUEGOS } from "../comun/juegos.js";
 import { plantillaCampoJuego, activarCamposJuego, leerCampoJuego, nombreJuego } from "../comun/campo-juego.js";
-import { amistades, perfilesDe, pedirAmistad, buscarAmigo, lockesJugados } from "../comun/perfiles.js";
+import { amistades, perfilesDe, pedirAmistad, buscarAmigo, lockesJugados, miPerfil } from "../comun/perfiles.js";
 import { estaBloqueado, bloquear, desbloquear } from "../comun/chat.js";
 import { marcarHiloVisto, dejarDeVerHilo, avisosDelForo, respondidoEn, solicitudesDe, hiloSilenciado, silenciarHilo, alCambiarAvisosForo } from "../comun/avisos-foro.js";
 import { estaConectado } from "../comun/presencia.js";
@@ -134,7 +136,10 @@ async function traerPerfiles(uids) {
   }
 }
 
+// El tuyo, siempre el de ahora (el guardado aquí puede ser de antes de cambiarte el fondo o el marco)
 function perfilDe(uid) {
+  const usuario = usuarioActual();
+  if (usuario && uid === usuario.uid && miPerfil()) return miPerfil();
   return perfiles.get(uid) || { uid, nombre: t("Jugador"), foto: "", ganados: [] };
 }
 
@@ -211,11 +216,19 @@ function pintarPestanas() {
             : id === "sugerencias"
               ? t("Sugerencias")
               : t("Moderadores");
-      return `<button data-pestana="${id}" class="${id === vista ? "activa" : ""}">${escaparHTML(nombre)}</button>`;
+      return `<button data-pestana="${id}" class="${id === vista ? "activa elegido" : ""}">${escaparHTML(nombre)}</button>`;
     })
     .join("");
+  deslizarElegidos(seccion, ".foro-categorias");
 
   const enForo = vista === "foro";
+  // Quien modera: recargar, al lado de sus pestañas (las ve en todas); los demás, en la barra
+  const actualizar = seccion.querySelector(".foro-actualizar");
+  actualizar.hidden = false;
+  if (esModerador && actualizar.previousElementSibling !== pestanas) pestanas.after(actualizar);
+  else if (!esModerador && !barra.contains(actualizar)) barra.querySelector(".foro-buscar-caja").after(actualizar);
+  // Fuera del foro, la barra no tiene nada (quien modera ya tiene recargar arriba)
+  barra.hidden = !enForo && esModerador;
   barra.querySelector(".foro-nuevo").hidden = !enForo;
   barra.querySelector(".foro-filtros").hidden = !enForo;
   barra.querySelector(".foro-buscar-caja").hidden = !enForo;
@@ -1719,7 +1732,7 @@ async function pintarModeradores() {
       <p class="moderadores-explicacion">${t("Un moderador puede borrar hilos y comentarios de otros, crear hilos principales, silenciar a gente y ver las denuncias. Solo tú, como administrador, puedes nombrar y quitar moderadores.")}</p>
       <div class="moderadores-nuevo">
         <input class="moderadores-campo" type="text" placeholder="${t("Mote de la persona...")}">
-        <button class="moderadores-nombrar">${icono("escudo")} ${t("Nombrar moderador")}</button>
+        <button class="moderadores-nombrar boton-seccion">${icono("escudo")} ${t("Nombrar moderador")}</button>
         <span class="moderadores-aviso foro-error"></span>
       </div>
       ${moderadores.map(plantillaModerador).join("")}`;
@@ -1759,8 +1772,7 @@ async function pintarSugerencias() {
   try {
     const sugerencias = await cargarSugerencias();
     lista.innerHTML = sugerencias.length
-      ? `<p class="moderadores-explicacion">${t("Lo que manda la gente desde «Enviar sugerencia», en Inicio. Solo las ves tú.")}</p>
-         ${sugerencias.map(plantillaSugerencia).join("")}`
+      ? sugerencias.map(plantillaSugerencia).join("")
       : `<p class="foro-vacio">${t("No hay sugerencias.")}</p>`;
   } catch (error) {
     console.error(error);
@@ -1834,25 +1846,36 @@ function ajustarAlto() {
     return;
   }
   const arriba = cuerpo.getBoundingClientRect().top + window.scrollY;
-  cuerpo.style.height = `${Math.max(26 * 16, innerHeight - arriba - 16)}px`;
+  cuerpo.style.height = `${Math.max(26 * 16, innerHeight - arriba - huecoAbajo())}px`;
 }
 
 // ---------- Arranque ----------
 
 function pintarSinSesion() {
   pestanas.hidden = barra.hidden = true;
+  seccion.querySelector(".foro-actualizar").hidden = true;
   botonMas.hidden = true;
   avisoSilencio.hidden = true;
   cuerpo.classList.add("sin-panel");
   ajustarAlto();
   lista.hidden = false;
-  lista.innerHTML = `<p class="foro-vacio">${hayNube() ? t("Inicia sesión para entrar al foro.") : t("El foro necesita la nube: no está disponible en esta versión de la web.")}</p>`;
+  // Un bloque con su insignia (css/layout.css) y el botón de entrar
+  lista.innerHTML = `
+    <div class="foro-sin-sesion">
+      ${icono("mensaje")}
+      <p>${hayNube() ? t("Inicia sesión para entrar al foro.") : t("El foro necesita la nube: no está disponible en esta versión de la web.")}</p>
+      ${hayNube() ? `<button type="button" class="foro-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
+    </div>`;
+  const entrar = lista.querySelector(".foro-entrar");
+  if (entrar) entrar.addEventListener("click", () => document.querySelector(".sesion-boton").click());
 }
 
 function pintarTipos() {
   selectTipo.innerHTML = ["", ...foro.CATEGORIAS]
-    .map((id) => `<button data-tipo="${id}" class="foro-tipo-boton ${id ? `cat-${id}` : ""} ${id === filtroTipo ? "activa" : ""}" aria-pressed="${id === filtroTipo}">${id ? escaparHTML(nombreCategoria(id)) : t("Todos")}</button>`)
+    .map((id) => `<button data-tipo="${id}" class="foro-tipo-boton ${id ? `cat-${id}` : ""} ${id === filtroTipo ? "activa elegido" : ""}" aria-pressed="${id === filtroTipo}">${id ? escaparHTML(nombreCategoria(id)) : t("Todos")}</button>`)
     .join("");
+  // El tipo elegido: su parche se desliza (js/comun/deslizadores.js)
+  deslizarElegidos(seccion, ".foro-tipos");
 }
 
 function construirFiltros() {
@@ -1867,6 +1890,8 @@ function construirFiltros() {
 
 export function iniciar() {
   seccion = document.querySelector("#vista-foro");
+  // El nombre de la sección, arriba a la izquierda (css/layout.css); a su lado, las pestañas de moderar
+  seccion.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("mensaje")} ${t("Foro")}</h2>`);
   pestanas = seccion.querySelector(".foro-categorias");
   barra = seccion.querySelector(".barra-foro");
   lista = seccion.querySelector(".foro-lista");
@@ -1886,6 +1911,10 @@ export function iniciar() {
   barra.querySelector(".foro-actualizar").innerHTML = icono("refrescar");
   barra.querySelector(".foro-buscar-caja").insertAdjacentHTML("afterbegin", icono("lupa"));
   construirFiltros();
+  // En cuanto se ven (o cambian de ancho), los parches de lo elegido, a su sitio
+  const deslizar = new ResizeObserver(() => deslizarElegidos(seccion, ".foro-tipos, .foro-categorias"));
+  deslizar.observe(selectTipo);
+  deslizar.observe(pestanas);
 
   // Pestañas de moderación y filtros
   pestanas.addEventListener("click", (e) => {
@@ -1916,7 +1945,7 @@ export function iniciar() {
     pintarLista();
   });
   barra.querySelector(".foro-nuevo").addEventListener("click", () => abrirNuevo());
-  barra.querySelector(".foro-actualizar").addEventListener("click", () => recargar());
+  seccion.querySelector(".foro-actualizar").addEventListener("click", () => recargar());
   botonMas.addEventListener("click", verMas);
 
   // La lista: la foto de alguien abre su ficha; una tarjeta abre el hilo; en «Denuncias» y

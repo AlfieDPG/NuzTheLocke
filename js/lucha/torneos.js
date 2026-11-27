@@ -14,6 +14,7 @@ import { usuarioActual } from "../comun/nube.js";
 import { amigosAceptados, perfilesDeAmigos } from "../comun/perfiles.js";
 import { misLuchas } from "../comun/luchas.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
+import { deslizarElegidos, olvidarDeslizadores } from "../comun/deslizadores.js";
 import {
   TAMANOS, misTorneos, torneoPorId, cuadroDe, rondasDe, alCambiarTorneos, fallanLosTorneos, invitacionesDeTorneo,
   crearTorneo, invitarAlTorneo, aceptarTorneo, salirDelTorneo, empezarTorneo, borrarTorneo
@@ -86,13 +87,11 @@ function pintarLista() {
     </article>`);
   const huecos = Array.from({ length: Math.max(0, MAX_TORNEOS_LISTA - filas.length) }, () => `<div class="tr-hueco"></div>`);
   return `
-    <div class="tr-barra">
-      <button type="button" class="boton-seccion tr-nuevo">${icono("mas")} ${t("Nuevo torneo")}</button>
-      ${fallanLosTorneos() ? `<span class="error">${fallanLosTorneos() === "permisos" ? t("Firebase no deja leer los torneos. Falta publicar las reglas de Firestore.") : t("No se han podido cargar los torneos.")}</span>` : ""}
-    </div>
+    ${fallanLosTorneos() ? `<div class="tr-barra"><span class="error">${fallanLosTorneos() === "permisos" ? t("Firebase no deja leer los torneos. Falta publicar las reglas de Firestore.") : t("No se han podido cargar los torneos.")}</span></div>` : ""}
     <div class="tr-lista">${[...filas, ...huecos].join("")}</div>
     ${!uid ? `<p class="lucha-aviso">${t("Entra con tu cuenta para jugar torneos.")}</p>` : ""}
     <div class="dialogo-botones">
+      <button type="button" class="boton-seccion boton-izquierda tr-nuevo">${icono("mas")} ${t("Nuevo torneo")}</button>
       <button type="button" class="boton-gris tr-cerrar">${t("Cancelar")}</button>
     </div>`;
 }
@@ -294,6 +293,7 @@ function pintar() {
   if (pantalla.cual === "crear" && creando) {
     titulo.innerHTML = `${icono("trofeo")} ${creando.id ? t("Invitar a más") : t("Nuevo torneo")}`;
     cuerpo.innerHTML = pintarCrear();
+    deslizarElegidos(dialogo, ".lucha-retar-nivel"); // lo elegido se desliza (js/comun/deslizadores.js)
     return;
   }
   if (pantalla.cual === "torneo") {
@@ -313,7 +313,10 @@ export function abrirTorneos(id = "") {
   if (!dialogo) return;
   pantalla = id ? { cual: "torneo", id } : { cual: "lista" };
   creando = null;
-  if (!dialogo.open) dialogo.showModal();
+  if (!dialogo.open) {
+    olvidarDeslizadores(dialogo);
+    dialogo.showModal();
+  }
   pintar();
 }
 

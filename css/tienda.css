@@ -106,7 +106,7 @@
   grid-template-columns: minmax(0, 1fr) 23rem;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 1rem;
-  height: calc(100dvh - 6.6rem);
+  height: calc(100dvh - 4.9rem - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
   min-height: 40rem;
 }
 
@@ -1208,4 +1208,799 @@
 
 .tp-estante-cabeza .tp-progreso {
   width: 11rem;
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Tienda ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección y, a su lado, Probador / Huevos en su surco
+   (el parche de la elegida se desliza, js/comun/deslizadores.js); a la derecha, el saldo (el botón de la
+   Tienda de «Juegos», macizo con su costura). Cómo te verían, el carrito y el estante, cada uno un bloque
+   (la costura, un outline hacia dentro). Lo de dentro: piezas neutras en relieve; los huecos, hundidos; lo
+   que hay en el carrito, del color de la sección; Comprar, macizo con su costura blanca. Huevos: igual
+   (cabecera, huevos que salen, generaciones en su surco y la rejilla: sin el tuyo, un hueco hundido). */
+#vista-tienda {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  --pieza: var(--t-panel);
+  --pieza-reborde: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black);
+  --canto: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  --hundido: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---- Arriba: el nombre, las pestañas y, a la derecha, el saldo ---- */
+#vista-tienda:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.1rem;
+}
+
+#vista-tienda > .seccion-titulo {
+  height: 2.7rem;
+}
+
+#vista-tienda > .tienda-cuerpo {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+#vista-tienda .tienda-cuerpo.es-probador,
+#vista-tienda .tienda-cuerpo {
+  margin-top: 0;
+}
+
+#vista-tienda .tienda-saldo {
+  position: static;
+  margin-left: auto;
+}
+
+#vista-tienda > .tienda-pestanas {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.3rem;
+  border: none;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-tienda > .tienda-pestanas::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-tienda > .tienda-pestanas.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-tienda > .tienda-pestanas.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-tienda > .tienda-pestanas button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2.1rem;
+  padding: 3px 0.95rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+#vista-tienda > .tienda-pestanas button::before,
+#vista-tienda > .tienda-pestanas button::after {
+  display: none;
+}
+
+#vista-tienda > .tienda-pestanas button:hover:not(.elegido) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#vista-tienda > .tienda-pestanas button.elegido {
+  padding-top: 3px;
+  background: transparent;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-tienda > .tienda-pestanas button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* La «i» del saldo: una pieza un tono más clara del botón */
+#vista-tienda .boton-ir .juegos-info {
+  position: relative;
+  z-index: 1;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: none;
+  background: color-mix(in srgb, rgb(var(--ir)) 72%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--ir)) 60%, black);
+}
+
+/* ---- Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar ---- */
+#vista-tienda .tienda-sin-sesion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  margin: 1.5rem auto 0.3rem;
+  padding: calc(var(--relleno-parche) + 1rem);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+  text-align: center;
+}
+
+#vista-tienda .tienda-sin-sesion p {
+  margin: 0;
+  color: var(--t-gris-2);
+}
+
+/* ---- Los bloques: cómo te verían, el carrito, el estante y lo de Huevos ---- */
+#vista-tienda .tp-probador {
+  box-sizing: border-box;
+  gap: 0.9rem;
+  padding-bottom: 4px; /* el canto de los bloques, entero */
+}
+
+#vista-tienda :is(.tp-caja, .coleccion-progreso, .coleccion-huevos, .coleccion-salidos) {
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+#vista-tienda .tp-caja {
+  gap: 0.55rem;
+}
+
+#vista-tienda .tp-asi {
+  padding: calc(var(--relleno-parche) + 0.1rem) calc(var(--relleno-parche) + 0.2rem);
+}
+
+/* La cabecera del carrito: un parche de color con su costura blanca; cuántos lleva, un tono más claro */
+#vista-tienda .tp-carrito h3 {
+  position: relative;
+  flex: none;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-tienda .tp-carrito h3::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-tienda .tp-carrito h3 .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-tienda .tp-carrito h3 small {
+  position: relative;
+  z-index: 1;
+  margin-left: auto;
+  padding: 0.2rem 0.5rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+/* ---- El carrito: lo que hay, piezas en relieve; los huecos, hundidos; «+n», del color de la sección ---- */
+#vista-tienda .tp-ranura {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-tienda .tp-ranura.cambia {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+#vista-tienda .tp-ranura-hueco {
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-tienda .tp-ranura-mas {
+  position: relative;
+  border: none;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-tienda .tp-ranura-mas::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-tienda .tp-ranura-mas:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-tienda .tp-quitar {
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-tienda .tp-quitar:hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+/* Comprar: macizo del color de la sección con su costura; Vaciar, neutro en relieve */
+#vista-tienda :is(.tp-comprar, .tp-vaciar),
+.dialogo-carrito .tp-comprar {
+  position: relative;
+  height: 2.6rem;
+  box-sizing: border-box;
+  padding: 3px 1.1rem 0;
+  border-radius: 0.7rem;
+}
+
+#vista-tienda .tp-comprar,
+.dialogo-carrito .tp-comprar {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-tienda .tp-comprar::after,
+.dialogo-carrito .tp-comprar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-tienda .tp-vaciar {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-tienda .tp-vaciar:hover:not(:disabled) {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+/* ---- Cómo te verían: «Probándotelo» y lo tuyo ---- */
+#vista-tienda .tp-probando {
+  padding: 0.2rem 0.6rem 0.1rem;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+#vista-tienda .tp-lo-tuyo {
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-tienda .tp-lo-tuyo b {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), white 10%);
+}
+
+#vista-tienda .tp-ir-personalizar {
+  position: relative;
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding: 3px 0.9rem 0;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-tienda .tp-ir-personalizar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-tienda .tp-ir-personalizar .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* ---- El estante: los estantes en su surco (el parche se desliza: .tp-indicador) ---- */
+#vista-tienda .tp-segmentos {
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-tienda .tp-indicador {
+  top: 0.3rem;
+  bottom: 0.3rem;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+}
+
+#vista-tienda .tp-segmentos button {
+  height: 2.1rem;
+  padding: 3px 0.85rem 0;
+  border-radius: 0.7rem;
+  color: var(--t-gris-2);
+}
+
+#vista-tienda .tp-segmentos button:hover:not(.activo) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#vista-tienda .tp-segmentos button.activo {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#vista-tienda .tp-oferta-chip,
+#vista-tienda .tp-descuento {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #e05a4a 55%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-tienda .tp-descuento {
+  padding: 0.1rem 0.45rem 0;
+  border-radius: 0.45rem;
+}
+
+/* Ordenar y las páginas: neutros en relieve; cuántos tienes, una barra hundida */
+#vista-tienda :is(.tp-orden-boton, .tp-paginas button) {
+  height: 2.1rem;
+  box-sizing: border-box;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-tienda .tp-orden-boton {
+  padding: 3px 0.5rem 0 0.8rem;
+}
+
+#vista-tienda .tp-orden-boton .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+#vista-tienda :is(.tp-orden-boton, .tp-paginas button):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-tienda .tp-paginas button {
+  width: 2.1rem;
+}
+
+#vista-tienda .tp-orden {
+  height: auto;
+  padding: 0;
+  background: none;
+}
+
+#vista-tienda .tp-barrita {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-tienda .tp-barrita i {
+  background: rgb(var(--color-vista));
+}
+
+/* Cada artículo: una pieza en relieve; en el carrito, del color de la sección (con su costura); los
+   huecos, hundidos */
+#vista-tienda .tp-rejilla {
+  padding-bottom: 2px;
+}
+
+#vista-tienda .tp-articulo {
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-tienda .tp-articulo:hover {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), var(--canto);
+}
+
+#vista-tienda .tp-articulo.elegido {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-tienda .tp-articulo.elegido :is(.tp-precio, .tp-tuyo, .tp-candado, .tp-pie b) {
+  color: #fff;
+}
+
+#vista-tienda .tp-articulo .tienda-muestra {
+  border-radius: 0.55rem;
+}
+
+#vista-tienda .tp-hueco {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+/* «Sin fondo», «Sin marco»...: un hueco hundido con su icono */
+#vista-tienda .tienda-muestra-sin {
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+/* El candado de lo que no se puede comprar: una insignia neutra */
+#vista-tienda .tp-candado-sobre {
+  background: var(--t-control-2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-control-2) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+}
+
+/* La ventana del carrito entero: ventana Parches; la lista ya no se desplaza sola (baja la ventana) */
+.dialogo-carrito .tp-carrito-entero {
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 2px;
+}
+
+.dialogo-carrito .tp-ranura {
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---- Huevos ---- */
+#vista-tienda .coleccion-cabeza {
+  gap: 0.9rem;
+}
+
+#vista-tienda .coleccion-huevos {
+  padding-inline: calc(var(--relleno-parche) + 0.3rem);
+}
+
+#vista-tienda .coleccion-comprar button {
+  position: relative;
+  min-height: 2.6rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  padding-bottom: 0;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-tienda .coleccion-comprar button::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-tienda .coleccion-comprar button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+#vista-tienda .coleccion-salidos {
+  margin-top: 0.9rem;
+}
+
+#vista-tienda .coleccion-sale {
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-tienda .coleccion-sale.nuevo {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+#vista-tienda .coleccion-sale.shiny {
+  box-shadow: inset 0 0 0 3px #e6b422, var(--canto);
+}
+
+/* Las generaciones: en su surco; la elegida, un parche que se desliza */
+#vista-tienda .coleccion-gens {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-tienda .coleccion-gens::before,
+.dialogo-aspecto .aspecto-versiones::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+:is(#vista-tienda .coleccion-gens, .dialogo-aspecto .aspecto-versiones).desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#vista-tienda .coleccion-gens, .dialogo-aspecto .aspecto-versiones).desliza::before {
+    transition: none;
+  }
+}
+
+#vista-tienda .coleccion-gens button,
+.dialogo-aspecto .aspecto-versiones button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.1rem;
+  box-sizing: border-box;
+  padding: 3px 0.8rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+#vista-tienda .coleccion-gens button:hover:not(.elegido) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#vista-tienda .coleccion-gens button.elegido,
+.dialogo-aspecto .aspecto-versiones button.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#vista-tienda .coleccion-gens button.elegido small {
+  color: #fff;
+}
+
+#vista-tienda .coleccion-todas-shiny {
+  min-height: 2.4rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-tienda .coleccion-todas-shiny:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+/* La rejilla: los tuyos, piezas en relieve; los que faltan, huecos hundidos */
+#vista-tienda .coleccion-casilla {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-tienda .coleccion-casilla.tuya:hover {
+  background: var(--t-control);
+}
+
+#vista-tienda .coleccion-casilla.falta {
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-tienda .coleccion-casilla.shiny {
+  box-shadow: inset 0 0 0 3px #e6b422, var(--canto);
+}
+
+#vista-tienda .coleccion-foto.vacia {
+  border: none;
+}
+
+#vista-tienda .coleccion-rejilla {
+  padding-bottom: 4px;
+}
+
+/* La ventana de elegir su cara: ventana Parches; Normal / Shiny en su surco; las caras, piezas */
+.dialogo-aspecto .aspecto-versiones {
+  position: relative;
+  gap: 0.25rem;
+  width: fit-content;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-aspecto .aspecto-cara {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-aspecto .aspecto-cara:hover {
+  background: var(--t-control);
+}
+
+.dialogo-aspecto .aspecto-cara.elegida {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-aspecto .aspecto-cara img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Entrar (sin sesión): macizo del color de la sección con su costura */
+#vista-tienda .tienda-entrar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1.2rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-tienda .tienda-entrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-tienda .tienda-entrar:hover {
+  filter: brightness(1.12);
+}
+
+#vista-tienda .tienda-entrar .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* Las ranuras del carrito, un poco más bajas: así la cabecera de color no le quita sitio al estante */
+#vista-tienda .tp-carrito .tp-ranura {
+  height: 3.2rem;
+}
+
+/* Huevos: en vez del dibujo del huevo, un sello grande (insignia bordada del color de la sección con el
+   huevo en blanco) */
+#vista-tienda .coleccion-sello {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  box-sizing: border-box;
+  margin: 3px;
+  border-radius: 50%;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 4px 0 3px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -8px;
+  color: #fff;
+}
+
+#vista-tienda .coleccion-sello .icono {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }

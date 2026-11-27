@@ -2799,3 +2799,1204 @@ button.sugerencia-quien:hover {
   display: flex;
   gap: 0.4rem;
 }
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Foro ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección y, para quien modera, sus pestañas en un
+   surco (el parche de la elegida se desliza). A la izquierda, la barra (Nuevo hilo, buscar, actualizar, los
+   tipos en su surco deslizante, los filtros y el interruptor) en un bloque y, debajo, la lista en otro (se
+   desplaza por dentro: la costura, quieta); cada hilo, una pieza en relieve; el abierto, un parche del
+   color de la sección. A la derecha, el hilo abierto en un bloque: su título en la cabecera de color, el
+   mensaje del hilo en una pieza con el reborde del color de su tipo, las respuestas y, abajo, la caja de
+   escribir hundida con «Enviar» macizo y su costura. Sus ventanas, Parches. Sin rayas de color a la
+   izquierda ni tintes transparentes. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura
+   al contenido (en los bloques que se desplazan, la costura es un outline hacia dentro). */
+#vista-foro,
+.dialogo-foro {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  --pieza: var(--t-panel);
+  --pieza-reborde: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black);
+  --canto: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  --hundido: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  --neutro: var(--t-control);
+  --neutro-reborde: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+}
+
+/* ---- Arriba: el nombre y las pestañas de moderar ---- */
+#vista-foro:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.1rem;
+}
+
+#vista-foro > :not(.seccion-titulo, .foro-categorias) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+#vista-foro > .seccion-titulo {
+  height: 2.7rem;
+}
+
+#vista-foro > .foro-categorias {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.3rem;
+  border: none;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-foro > .foro-categorias[hidden] {
+  display: none;
+}
+
+#vista-foro :is(.foro-categorias, .foro-tipos)::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-foro :is(.foro-categorias, .foro-tipos).desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-foro :is(.foro-categorias, .foro-tipos).desliza::before {
+    transition: none;
+  }
+}
+
+#vista-foro > .foro-categorias button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2.1rem;
+  padding: 3px 0.9rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+#vista-foro > .foro-categorias button::before,
+#vista-foro > .foro-categorias button::after {
+  display: none;
+}
+
+#vista-foro > .foro-categorias button:hover:not(.elegido),
+#vista-foro .foro-tipos button:hover:not(.elegido) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#vista-foro :is(.foro-categorias, .foro-tipos) button.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-foro :is(.foro-categorias, .foro-tipos) button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+#vista-foro .foro-cuerpo,
+#vista-foro > .selector-regiones:first-child[hidden] ~ .foro-cuerpo {
+  margin-top: 0;
+}
+
+#vista-foro .foro-silencio {
+  margin: 0;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 3px var(--t-rojo-oscuro), var(--canto);
+}
+
+/* ---- Los bloques: la barra, la lista y el hilo abierto ---- */
+#vista-foro :is(.barra-foro, .foro-lista-bloque, .foro-panel-hilo, .foro-sin-sesion) {
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+#vista-foro .foro-cuerpo {
+  gap: 0.9rem;
+  padding-bottom: 4px; /* el canto de los bloques, entero */
+  box-sizing: border-box;
+}
+
+#vista-foro .foro-columna-lista {
+  gap: 0.85rem;
+}
+
+#vista-foro .barra-foro {
+  gap: 0.55rem;
+}
+
+#vista-foro .barra-foro[hidden] {
+  display: none;
+}
+
+/* La lista: el bloque y, dentro, lo que se desplaza (.ventana-desliza de css/layout.css) */
+#vista-foro .foro-lista-bloque {
+  --hueco-ventana: var(--hueco-parche);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#vista-foro .foro-lista-caja {
+  margin-top: -4px;
+  margin-left: -4px;
+  padding-top: 4px;
+  padding-left: 4px;
+  padding-bottom: 4px;
+  scrollbar-width: auto;
+}
+
+#vista-foro .foro-cuerpo.sin-panel .foro-lista-bloque {
+  flex: none;
+}
+
+/* ---- La barra ---- */
+#vista-foro .foro-nuevo {
+  position: relative;
+  height: 2.4rem;
+  padding: 3px 1.2rem 0;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-foro .foro-nuevo::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-foro .foro-nuevo:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-foro .foro-nuevo .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* Buscar y los desplegables: casillas hundidas */
+#vista-foro :is(.foro-buscar, .foro-juego, .foro-etiqueta-filtro) {
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding-top: 2px;
+  border: none;
+  border-radius: 0.65rem;
+  background-color: var(--t-hundido);
+  box-shadow: var(--hundido);
+  color: var(--t-texto);
+}
+
+#vista-foro :is(.foro-buscar, .foro-juego, .foro-etiqueta-filtro):focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-foro .foro-actualizar {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.65rem;
+  background: var(--neutro);
+  box-shadow: var(--neutro-reborde), var(--canto);
+}
+
+#vista-foro .foro-actualizar:hover {
+  background: var(--t-control-2);
+}
+
+/* Los tipos: en su surco, del ancho de sus opciones; el elegido, un parche que se desliza */
+#vista-foro .foro-tipos {
+  position: relative;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.9rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-foro .foro-tipo-boton {
+  position: relative;
+  z-index: 1;
+  gap: 0.35rem;
+  height: 1.95rem;
+  padding: 3px 0.7rem 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+}
+
+#vista-foro .foro-tipo-boton.activa {
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-foro .foro-tipo-boton[class*="cat-"]::before {
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.3);
+}
+
+#vista-foro .foro-abiertos {
+  gap: 0.5rem;
+  color: var(--t-gris-2);
+  font-weight: 700;
+}
+
+/* ---- La lista: cada hilo, una pieza en relieve; el abierto, del color de la sección ---- */
+#vista-foro .foro-lista {
+  gap: 0.45rem;
+}
+
+#vista-foro .hilo {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-foro .hilo:hover,
+#vista-foro .hilo:focus-visible {
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+}
+
+#vista-foro .hilo.seleccionado {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-foro .hilo.seleccionado :is(.hilo-meta, .hilo-cat, .hilo-respuestas, .hilo-likes, .hilo-aviso, .hilo-grupo, .hilo-fijado, .hilo-silenciado) {
+  color: #fff;
+}
+
+#vista-foro .hilo.seleccionado .hilo-cat::before {
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+#vista-foro .hilo-titulo {
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+}
+
+#vista-foro .hilo-nuevas {
+  padding: 0.1rem 0.45rem 0;
+  border-radius: 0.45rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 60%, black);
+  color: #fff;
+}
+
+#vista-foro .hilo.seleccionado .hilo-nuevas {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 75%, white);
+}
+
+/* Los huecos del grupo: hundidos */
+#vista-foro .foro-hueco {
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+/* «Ver más hilos» (y «Ver comentarios anteriores»): neutros en relieve */
+#vista-foro .foro-mas {
+  width: 100%;
+  min-height: 2.4rem;
+  box-sizing: border-box;
+  padding: 3px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--neutro);
+  box-shadow: var(--neutro-reborde), var(--canto);
+  font-weight: 800;
+}
+
+#vista-foro .foro-mas:hover {
+  border: none;
+  background: var(--t-control-2);
+}
+
+#vista-foro .foro-vacio {
+  margin: 0.8rem 0.3rem;
+  color: var(--t-gris);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* ---- Sin sesión: el bloque con su insignia y Entrar ---- */
+#vista-foro .foro-sin-sesion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(34rem, 100%);
+  margin: 0.5rem auto 0.3rem;
+  padding: calc(var(--relleno-parche) + 1rem);
+  text-align: center;
+}
+
+#vista-foro .foro-sin-sesion p {
+  margin: 0;
+  color: var(--t-gris-2);
+}
+
+#vista-foro .foro-entrar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1.2rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-foro .foro-entrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-foro .foro-entrar .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---- A la derecha: sin hilo abierto, un hueco hundido ---- */
+#vista-foro .foro-panel-vacio {
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+  color: var(--t-gris);
+  font-weight: 700;
+}
+
+/* ---- El hilo abierto ---- */
+#vista-foro .foro-panel-hilo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+#vista-foro .foro-panel-hilo[hidden] {
+  display: none;
+}
+
+/* La cabecera: el título en el parche de color (con su costura), y debajo los chips */
+#vista-foro .foro-hilo-cabecera {
+  gap: 0.55rem;
+  padding: 0 0 0.6rem;
+  border-bottom: none;
+}
+
+#vista-foro .foro-hilo-titulo-fila {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.6rem 3.3rem 0.6rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-foro .foro-hilo-titulo-fila::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-foro .foro-hilo-titulo-fila h2 {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Avisos, «⋯» y cerrar, dentro de la cabecera: un tono más claro del color, sencillos */
+#vista-foro .foro-hilo-acciones {
+  position: relative;
+  z-index: 1;
+}
+
+#vista-foro :is(.foro-hilo-acciones button, .foro-panel-cerrar) {
+  height: 2rem;
+  border: none;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--banda) 78%, white);
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+#vista-foro :is(.foro-hilo-acciones button, .foro-panel-cerrar):hover {
+  background: color-mix(in srgb, var(--banda) 68%, white);
+}
+
+#vista-foro .foro-hilo-acciones .foro-avisos {
+  padding: 2px 0.65rem 0;
+}
+
+#vista-foro .foro-hilo-acciones .foro-avisos.silenciado {
+  background: color-mix(in srgb, var(--banda) 88%, white);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+#vista-foro .foro-panel-cerrar {
+  top: calc(var(--relleno-parche) + 0.55rem);
+  right: calc(var(--relleno-parche) + 0.6rem);
+  z-index: 3;
+  width: 2rem;
+}
+
+#vista-foro .foro-hilo-silenciado {
+  border-radius: 0.6rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+/* Los chips: piezas macizas pequeñas (el tipo, de su color) */
+#vista-foro .hilo-chip {
+  padding: 0.18rem 0.55rem 0.1rem;
+  border-radius: 0.5rem;
+  background: var(--neutro);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+}
+
+#vista-foro .hilo-chip.cat {
+  background: color-mix(in srgb, rgb(var(--cc)) 80%, black);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--cc)) 50%, black);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+#vista-foro .hilo-chip.busca {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 60%, black);
+  color: #fff;
+}
+
+#vista-foro .hilo-chip.etiqueta {
+  background: var(--neutro);
+}
+
+/* Lo que se desplaza: con sitio para los cantos (la costura del bloque, quieta) */
+#vista-foro .foro-hilo-desliza {
+  margin: 0 -0.3rem;
+  padding: 0.3rem 0.5rem 0.5rem;
+}
+
+/* El mensaje del hilo: una pieza con el reborde del color de su tipo */
+#vista-foro .foro-original {
+  border-radius: 0.9rem;
+  background: var(--pieza);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px rgb(var(--cc)), var(--canto);
+}
+
+#vista-foro .foro-original-etiqueta {
+  padding: 0.18rem 0.55rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, rgb(var(--cc)) 80%, black);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--cc)) 50%, black);
+  color: #fff;
+}
+
+/* La ficha de quien escribe: con su fondo, reborde y canto (quien modera, con el reborde de la sección) */
+#vista-foro .foro-ficha {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), var(--canto);
+}
+
+#vista-foro .foro-ficha.moderador {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+#vista-foro .comentario-op {
+  padding: 0.1rem 0.45rem 0;
+  border-radius: 0.45rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 60%, black);
+  color: #fff;
+}
+
+/* Las respuestas: la que te responde a ti, una pieza con el reborde de la sección (sin raya ni tinte) */
+#vista-foro .comentario {
+  border-radius: 0.8rem;
+}
+
+#vista-foro .comentario.para-ti {
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista)), var(--canto);
+}
+
+/* Me gusta, Responder, «⋯» y «Ver más respuestas»: neutros en relieve, pequeños */
+#vista-foro :is(.comentario-acciones button, .foro-like, .foro-rama-mas) {
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--neutro);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-foro :is(.comentario-acciones button, .foro-like, .foro-rama-mas):hover {
+  background: var(--t-control-2);
+}
+
+#vista-foro .comentario-acciones .comentario-responder .icono {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+#vista-foro .foro-like.dado {
+  background: #c8424f;
+  box-shadow: inset 0 0 0 1.5px #7e2731, 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+#vista-foro .foro-like.dado .icono {
+  color: #fff;
+}
+
+/* El grupo de «Busco compañeros»: los que piden, piezas; los botones, neutros o de la sección */
+#vista-foro :is(.foro-candidato, .foro-mi-solicitud) {
+  border-radius: 0.8rem;
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+}
+
+#vista-foro :is(.foro-candidato-botones button, .foro-mi-solicitud button) {
+  min-height: 2.1rem;
+  box-sizing: border-box;
+  padding: 3px 0.8rem 0;
+  border-radius: 0.6rem;
+  background: var(--t-control-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control-2) 70%, black), var(--canto);
+}
+
+#vista-foro :is(.foro-candidato-botones .principal, .foro-pedir) {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-foro .foro-pedir {
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1rem 0;
+  border-radius: 0.7rem;
+}
+
+#vista-foro :is(.foro-candidato-botones .principal, .foro-pedir)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+#vista-foro .foro-grupo-quitar {
+  background: var(--t-rojo-oscuro);
+  box-shadow: 0 0 0 2px var(--t-fondo-2);
+  color: #fff;
+}
+
+/* La encuesta: cada opción, una pieza; lo votado, macizo (un tono del color de la sección) */
+#vista-foro .foro-encuesta-fila {
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+}
+
+#vista-foro .foro-encuesta-fila i {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 45%, var(--t-control));
+}
+
+#vista-foro .foro-encuesta-fila.votada {
+  border: none;
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), var(--canto);
+}
+
+/* ---- Abajo: la caja de escribir ---- */
+#vista-foro .foro-hilo-pie {
+  padding: 0.6rem 0 0;
+  border-top: none;
+  background: none;
+}
+
+#vista-foro .foro-hilo-respondiendo {
+  border-radius: 0.7rem;
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista)), var(--canto);
+}
+
+#vista-foro .foro-hilo-respondiendo button {
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black);
+}
+
+#vista-foro .foro-hilo-responder {
+  gap: 0.55rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#vista-foro .foro-hilo-responder textarea {
+  border-radius: 0.75rem;
+  background-color: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-foro .foro-hilo-responder textarea:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-foro .foro-hilo-enviar {
+  position: relative;
+  align-self: flex-end;
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1.1rem 0;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-foro .foro-hilo-enviar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-foro .foro-hilo-enviar:hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+/* ---- Moderar: denuncias, moderadores y sugerencias, en piezas ---- */
+#vista-foro :is(.sugerencia, .denuncia, .moderador-fila) {
+  border-radius: 0.9rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+/* ---- Pantallas estrechas: el hilo, a pantalla completa (sin bordes de bloque) ---- */
+@media (max-width: 1000px) {
+  #vista-foro .foro-panel.abierto .foro-panel-hilo {
+    border-top: none;
+    border-radius: 0;
+    outline: none;
+    box-shadow: none;
+  }
+
+  #vista-foro .foro-panel-cerrar {
+    top: calc(var(--relleno-parche) + 0.55rem);
+    right: auto;
+    left: calc(var(--relleno-parche) + 0.6rem);
+  }
+
+  #vista-foro .foro-hilo-titulo-fila {
+    padding-left: 3.3rem;
+    padding-right: 0.6rem;
+  }
+
+  #vista-foro .foro-hilo-cabecera {
+    padding: 0 0 0.6rem;
+  }
+
+  #vista-foro .foro-lista-caja {
+    overflow: visible;
+  }
+
+  #vista-foro .foro-lista-bloque {
+    flex: none;
+  }
+}
+
+/* ---- Las ventanas: nuevo hilo, denunciar y la ficha de una persona (ventanas Parches) ---- */
+.dialogo-foro.ventana-parche:not(#_) {
+  width: min(38rem, 94vw);
+}
+
+.dialogo-foro .foro-campo > span:first-child {
+  font-weight: 800;
+}
+
+.dialogo-foro .foro-etiqueta {
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-foro .foro-etiqueta.elegida {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+.dialogo-foro :is(.foro-encuesta-anadir, .foro-encuesta-botones button, .foro-encuesta-opcion button) {
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-foro .foro-casilla {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+/* La ficha de una persona: la ✕, neutra en relieve, dentro de la costura */
+.dialogo-foro-usuario .foro-usuario-cerrar {
+  top: calc(var(--relleno-parche, 1.1rem) + 0.3rem);
+  right: calc(var(--relleno-parche, 1.1rem) + 0.3rem);
+  z-index: 3;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-foro-usuario .foro-usuario-cabecera {
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-foro-usuario :is(.foro-usuario-principales, .foro-usuario-discretas, .foro-usuario-moderacion) button {
+  min-height: 2.4rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-foro-usuario .foro-usuario-principales button.principal {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.dialogo-foro-usuario .foro-usuario-principales button.principal::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+.dialogo-foro-usuario .foro-usuario-chip {
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black);
+}
+
+.dialogo-foro-usuario .foro-usuario-sobre {
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---------- Foro, 2.ª vuelta (2026-11-27) ---------- */
+
+/* Sin los rebordes morados: ni en la ficha de quien modera ni en las respuestas que son para ti */
+#vista-foro .foro-ficha.moderador {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), var(--canto);
+}
+
+#vista-foro .comentario.para-ti {
+  background: none;
+  box-shadow: none;
+}
+
+/* La cabecera del hilo (el título), más alta */
+#vista-foro .foro-hilo-titulo-fila {
+  min-height: 3.7rem;
+  padding-block: 0.8rem;
+}
+
+#vista-foro .foro-panel-cerrar {
+  top: calc(var(--relleno-parche) + 0.85rem);
+}
+
+/* Me gusta: una insignia bordada con el corazón (gris; dado, roja) y, al lado, cuántos */
+#vista-foro .foro-like,
+#vista-foro .comentario-acciones .foro-like {
+  --color-insignia: var(--t-control-2);
+  gap: 0.35rem;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  filter: none;
+}
+
+#vista-foro .foro-like.dado {
+  --color-insignia: #c8424f;
+  background: none;
+  box-shadow: none;
+  color: var(--t-texto);
+}
+
+#vista-foro .foro-like .icono {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  color: #fff;
+}
+
+#vista-foro .foro-like.dado .icono {
+  fill: #fff;
+}
+
+#vista-foro .foro-like:hover .icono {
+  filter: brightness(1.12);
+}
+
+#vista-foro .foro-like:hover {
+  background: none;
+}
+
+#vista-foro .foro-like b {
+  padding-right: 0.3rem;
+  font-size: 0.85rem;
+}
+
+/* Los filtros: los dos desplegables, uno al lado del otro y del mismo ancho; debajo, a lo ancho,
+   «Solo los que buscan gente» con su interruptor (antes se montaban unos encima de otros) */
+#vista-foro .foro-filtros {
+  gap: 0.55rem;
+}
+
+#vista-foro .foro-filtros-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+#vista-foro .foro-filtros-fila > :is(.foro-juego, .foro-etiqueta-filtro) {
+  flex: 1 1 9rem;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+#vista-foro .foro-filtros-fila > [hidden] {
+  display: none;
+}
+
+#vista-foro .foro-filtros-fila > .foro-abiertos {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-height: 2.4rem;
+  padding: 2px 0.6rem 0 0.8rem;
+  border-radius: 0.65rem;
+  background: var(--t-panel);
+  box-shadow: var(--pieza-reborde), var(--canto);
+  white-space: nowrap;
+}
+
+#vista-foro .foro-filtros-fila > .foro-abiertos[hidden] {
+  display: none;
+}
+
+/* «Solo los que buscan gente»: el texto a la izquierda y el interruptor a la derecha */
+#vista-foro .foro-abiertos input.interruptor {
+  order: 2;
+}
+
+/* Recargar, al lado de las pestañas de moderar (en el foro, en la barra) */
+#vista-foro > .foro-actualizar {
+  flex: none;
+}
+
+#vista-foro .foro-actualizar[hidden] {
+  display: none;
+}
+
+/* Moderadores: el campo hundido y «Nombrar moderador», del color de la sección con su costura */
+#vista-foro .moderadores-campo {
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding: 2px 0.75rem 0;
+  border: none;
+  border-radius: 0.65rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+  color: var(--t-texto);
+}
+
+#vista-foro .moderadores-nombrar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding: 3px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-foro .moderadores-nombrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-foro .moderadores-nombrar:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-foro .moderadores-nombrar .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+#vista-foro .moderador {
+  border-radius: 0.9rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+#vista-foro :is(.moderador-quitar, .sugerencia-borrar) {
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-foro :is(.moderador-quitar, .sugerencia-borrar):hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+/* ---------- La ficha de una persona, 2.ª vuelta (2026-11-27) ---------- */
+
+/* Sin la raya de color de la izquierda */
+.dialogo-foro-usuario .foro-usuario-cabecera,
+.dialogo-foro-usuario .foro-usuario-cabecera:is(.mia, .conectado) {
+  border-left: none;
+}
+
+.dialogo-foro-usuario .foro-usuario-sobre {
+  padding: 0.6rem 0.8rem;
+  border-left: none;
+}
+
+/* Las etiquetas: macizas y legibles («Busca compañeros», verde con letra blanca) */
+.dialogo-foro-usuario .foro-usuario-chip {
+  padding: 0.18rem 0.55rem 0.1rem;
+  color: var(--t-texto);
+}
+
+.dialogo-foro-usuario .foro-usuario-chip.busca {
+  background: #1f8a4c;
+  box-shadow: inset 0 0 0 1.5px #0f4d2a;
+  color: #fff;
+}
+
+/* Todos los botones: el texto centrado a lo alto (la letra queda alta: 3px arriba y nada abajo) */
+.dialogo-foro-usuario :is(.foro-usuario-principales, .foro-usuario-discretas, .foro-usuario-moderacion) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 3px 0.7rem 0;
+  border: none;
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  opacity: 1;
+}
+
+.dialogo-foro-usuario :is(.foro-usuario-principales, .foro-usuario-discretas, .foro-usuario-moderacion) button .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+.dialogo-foro-usuario .foro-usuario-principales button.principal {
+  color: #fff;
+}
+
+/* Denunciar y bloquear: dos botones iguales, uno al lado del otro (rojos al pasar) */
+.dialogo-foro-usuario .foro-usuario-discretas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding-top: 0;
+  border-top: none;
+}
+
+.dialogo-foro-usuario :is(.foro-usuario-discretas, .foro-usuario-moderacion) button:hover {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+/* Moderar: su nombre arriba y los botones, a partes iguales, en un hueco hundido */
+.dialogo-foro-usuario .foro-usuario-moderacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  padding: 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-foro-usuario .foro-usuario-moderacion > span {
+  flex: 1 0 100%;
+  padding-left: 0.2rem;
+  color: var(--t-gris-2);
+  opacity: 1;
+}
+
+.dialogo-foro-usuario .foro-usuario-moderacion button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.dialogo-foro-usuario .foro-usuario-moderacion button[hidden] {
+  display: none;
+}
+
+.dialogo-foro-usuario .foro-usuario-moderacion button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

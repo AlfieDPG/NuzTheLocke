@@ -1,0 +1,54 @@
+// ---------- Selectores de opciones que se deslizan (estilo «Parches») ----------
+//
+// REGLA DE LA WEB: en todo selector de este tipo (unos botones en un surco, uno de ellos .elegido), el
+// parche de lo elegido se desliza suave de una opción a otra. El parche es el ::before de la fila (cada
+// sección lo dibuja en su CSS con --x, --y, --ancho y --alto, y le pone la transición con .desliza).
+//
+// Muchas ventanas vuelven a pintar sus filas enteras al cambiar algo, así que no basta con una
+// transición: se apunta dónde estaba lo elegido de cada fila y, en la fila nueva, el parche se pone ahí
+// (sin transición) y luego se mueve al sitio nuevo (con ella). La fila se reconoce por el dato de sus
+// botones (data-nivel, data-tiempo...) o, si no lleva, por su orden.
+//
+//   deslizarElegidos(dialogo, ".lucha-retar-nivel");   // después de pintar (y al abrir la ventana)
+//   olvidarDeslizadores(dialogo);                       // al abrirla de nuevo: sin deslizarse la primera vez
+
+const recuerdos = new WeakMap(); // raíz -> Map(clave de la fila -> { x, y, ancho, alto })
+
+export function olvidarDeslizadores(raiz) {
+  recuerdos.delete(raiz);
+}
+
+function poner(fila, sitio) {
+  fila.style.setProperty("--x", `${sitio.x}px`);
+  fila.style.setProperty("--y", `${sitio.y}px`);
+  fila.style.setProperty("--ancho", `${sitio.ancho}px`);
+  fila.style.setProperty("--alto", `${sitio.alto}px`);
+}
+
+export function deslizarElegidos(raiz, selector) {
+  if (!raiz) return;
+  let antes = recuerdos.get(raiz);
+  if (!antes) recuerdos.set(raiz, (antes = new Map()));
+  raiz.querySelectorAll(selector).forEach((fila, i) => {
+    const primero = fila.querySelector("button");
+    // (si hay varias filas con el mismo dato en sus botones, cada una lleva su data-fila)
+    const clave = fila.dataset.fila || (primero && Object.keys(primero.dataset)[0]) || String(i);
+    const elegido = fila.querySelector("button.elegido");
+    // Nada elegido (o sin verse todavía): sin parche
+    if (!elegido || !elegido.offsetWidth) {
+      fila.style.setProperty("--ancho", "0px");
+      if (!elegido) antes.delete(clave);
+      return;
+    }
+    const ahora = { x: elegido.offsetLeft, y: elegido.offsetTop, ancho: elegido.offsetWidth, alto: elegido.offsetHeight };
+    const previo = antes.get(clave);
+    if (previo) {
+      fila.classList.remove("desliza");
+      poner(fila, previo);
+      void fila.offsetWidth; // que se pinte donde estaba antes de moverse
+      fila.classList.add("desliza");
+    }
+    poner(fila, ahora);
+    antes.set(clave, ahora);
+  });
+}

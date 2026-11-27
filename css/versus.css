@@ -526,7 +526,7 @@ button.locke-anadir .icono {
 /* Lo que no se puede cambiar (no eres quien lo creó, o ya ha empezado). Sin relleno y con el borde
    discontinuo: el fondo de los bloques es el mismo --t-fondo-2, así que con relleno no se veían. Se
    leen bien, pero se nota que no se pueden tocar */
-#dialogo-nuevo-locke input:disabled,
+#dialogo-nuevo-locke input:disabled:not(.interruptor),
 #dialogo-nuevo-locke select:disabled,
 #dialogo-nuevo-locke textarea:disabled {
   background: transparent;
@@ -5271,7 +5271,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
 .lockes-volver:hover { color: var(--t-texto); }
 .lockes-volver .icono { width: 1.1rem; height: 1.1rem; }
 #vista-lockes.con-locke .versus-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1rem; align-items: start; }
-.locke-panel { position: sticky; top: 0.85rem; display: flex; flex-direction: column; height: calc(100dvh - 1.7rem); max-height: 48rem; overflow: hidden; border-radius: 0.9rem; background: var(--t-panel); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.locke-panel { position: sticky; top: 0.85rem; display: flex; flex-direction: column; height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta)); max-height: 48rem; overflow: hidden; border-radius: 0.9rem; background: var(--t-panel); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 .locke-panel[hidden] { display: none; }
 .panel-cabeza { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.8rem 0.9rem 0.7rem; border-bottom: 1px dashed rgba(var(--t-tinte), 0.14); }
 .panel-cabeza h3 { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 1.1rem; }
@@ -5359,7 +5359,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
 .locke-aparte .locke-combates { margin: 0; padding: 0; border: none; }
 
 /* El panel, de arriba abajo de la pantalla */
-.locke-panel { max-height: none; height: calc(100dvh - 1.7rem); }
+.locke-panel { max-height: none; height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta)); }
 
 @media (max-width: 1100px) {
   #vista-lockes.con-locke .versus-columnas { grid-template-columns: minmax(0, 1fr); }
@@ -5394,7 +5394,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
    a la izquierda el locke y debajo Combates. Fichas de hasta cuatro por fila. */
 #vista-lockes.con-locke .versus-columnas { grid-template-columns: minmax(0, 1fr) 27rem; }
 /* El panel empieza a la altura de la tarjeta del locke (debajo del botón «Lockes») */
-#vista-lockes.con-locke .locke-panel { max-height: none; margin-top: calc(2.2rem + 0.85rem); height: calc(100dvh - 1.7rem - 2.2rem - 0.85rem); }
+#vista-lockes.con-locke .locke-panel { max-height: none; margin-top: calc(2.2rem + 0.85rem); height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - 2.2rem - 0.85rem); }
 #vista-lockes.con-locke .locke-jugadores { grid-template-columns: repeat(auto-fill, minmax(max(13.5rem, calc((100% - 3 * 0.85rem) / 4)), 1fr)); column-gap: 0.85rem; }
 #vista-lockes.con-locke .locke-jugador { padding-left: 0.85rem; padding-right: 0.85rem; }
 #vista-lockes.con-locke .locke-jugador-rom { margin: 0 -0.85rem; padding-left: 0.85rem; padding-right: 0.85rem; }
@@ -5503,7 +5503,7 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
    y con la misma letra; el ancho, el suyo */
 #nuevo-locke, #vista-lockes .lockes-volver { font-size: 0.88rem; }
 #vista-lockes .lockes-volver { min-width: 0; margin-top: 0.05rem; }
-#vista-lockes.con-locke .locke-panel { margin-top: calc(2.3rem + 0.85rem); height: calc(100dvh - 1.7rem - 2.3rem - 0.85rem); }
+#vista-lockes.con-locke .locke-panel { margin-top: calc(2.3rem + 0.85rem); height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - 2.3rem - 0.85rem); }
 /* El reborde rojo de las bajas, bien marcado */
 .locke-jugador .locke-fila .locke-tarjeta-poke.caido:not(.cuenta) { box-shadow: inset 0 0 0 2.5px rgb(var(--t-rojo-rgb)), 0 0 6px rgba(var(--t-rojo-rgb), 0.45); }
 .locke-jugador .locke-fila .locke-tarjeta-poke.caido:not(.cuenta) img { padding: 3px; }
@@ -5528,3 +5528,2114 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
 .locke-jugador .locke-fila-lado { transition: background 0.15s, transform 0.15s; }
 .locke-jugador .locke-fila-lado:is(.locke-partida-ayuda, .locke-actividad-de):hover { background: var(--t-control-2); color: inherit; transform: scale(1.06); }
 .locke-jugador .locke-fila-lado:is(.locke-partida-ayuda, .locke-actividad-de):active { transform: scale(0.96); }
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Lockes, la lista y sus ventanas ----------
+   Con las normas del rediseño (Inicio es la sección modelo: css/inicio.css). Cada tarjeta, un bloque
+   neutro con reborde, canto y costura neutra; dentro, la cabecera de su color con relieve (sin líneas
+   de puntos), las cifras separadas por rayas finas y las casillas neutras y macizas. Sin la capa de
+   color de la izquierda. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al
+   contenido (--hueco-parche). El locke abierto, aparte (más abajo, cuando se rehaga). */
+#vista-lockes {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.08);
+  --boton-accion: rgb(var(--color-vista));
+}
+
+#vista-lockes .barra-versus {
+  gap: 0.85rem;
+}
+
+/* «Nuevo locke» y «Lockes» (volver, con un locke abierto), más grandes: del alto del nombre de la
+   sección, centrados con él */
+#vista-lockes :is(#nuevo-locke, .lockes-volver) {
+  align-self: center;
+  height: var(--marca-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0 1.35rem;
+  font-size: 1.05rem;
+}
+
+#vista-lockes :is(#nuevo-locke, .lockes-volver) .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* Los botones de acción (Nuevo locke, volver, entrar, unirme...): macizos de su color, reborde, canto
+   y costura blanca, como los de Inicio */
+#vista-lockes :is(#nuevo-locke, .lockes-volver, .versus-entrar, .lockes-nada-boton, .locke-invitacion-si) {
+  position: relative;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--boton-accion);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  filter: none;
+}
+
+#vista-lockes :is(#nuevo-locke, .lockes-volver, .versus-entrar, .lockes-nada-boton, .locke-invitacion-si)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-lockes :is(#nuevo-locke, .lockes-volver, .versus-entrar, .lockes-nada-boton, .locke-invitacion-si):hover {
+  background: var(--boton-accion);
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+#vista-lockes .locke-invitacion .locke-invitacion-si {
+  --boton-accion: rgb(186, 62, 102);
+}
+
+#vista-lockes .locke-invitacion .locke-invitacion-si:disabled {
+  opacity: 0.5;
+  filter: none;
+}
+
+/* Iconos al pasar el ratón: el «+» gira en su sitio; la flecha de volver, 2px hacia atrás */
+#vista-lockes :is(#nuevo-locke, .lockes-nada-boton, .lockes-volver) .icono {
+  transition: transform 0.15s;
+}
+
+#vista-lockes :is(#nuevo-locke, .lockes-nada-boton):hover .icono {
+  transform: rotate(90deg);
+}
+
+#vista-lockes .lockes-volver:hover .icono {
+  transform: translateX(-2px);
+}
+
+/* «En marcha / Terminados»: en un surco hundido; la elegida, un parche de su color con reborde y
+   costura (en marcha, el de la sección; terminados, el oro de los trofeos). Mismo tamaño las dos. */
+#vista-lockes .lockes-pestanas {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes .lockes-pestanas button {
+  position: relative;
+  height: 2rem;
+  padding: 0 0.9rem;
+  border-radius: 0.7rem;
+}
+
+#vista-lockes .lockes-pestanas::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: 0;
+  width: var(--ancho, 0);
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translateX(var(--x, 0));
+  pointer-events: none;
+}
+
+#vista-lockes .lockes-pestanas.en-terminados::before {
+  --pestana: color-mix(in srgb, #f1c40f 80%, black);
+}
+
+#vista-lockes .lockes-pestanas.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, background-color 0.25s, box-shadow 0.25s;
+}
+
+#vista-lockes .lockes-pestanas button.elegido {
+  background: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-lockes .lockes-pestanas.desliza::before {
+    transition: none;
+  }
+}
+
+:root[data-tema="claro"] #vista-lockes .lockes-pestanas button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* Tarjetas o filas: el mismo surco; lo elegido, un parche neutro (la sombra que se desliza, con su
+   costura por dentro: el contorno metido hacia dentro) */
+#vista-lockes .lockes-vista {
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes .lockes-vista::before {
+  top: 0.3rem;
+  left: 0.3rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-control) 62%, black);
+  outline: 1.5px dashed rgba(var(--t-tinte), 0.22);
+  outline-offset: -5px;
+}
+
+#vista-lockes .lockes-vista button {
+  height: 2rem;
+  border-radius: 0.7rem;
+}
+
+/* ---------- Los bloques: tarjetas, filas, invitaciones y lo que sale sin lockes ---------- */
+#vista-lockes :is(.locke-tarjeta, .lockes-filas .locke, .locke-invitacion, .versus-sin-sesion, .lockes-nada) {
+  --banda: color-mix(in srgb, var(--color-locke, #3498db) 85%, black);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  overflow: visible;
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes :is(.locke-tarjeta, .lockes-filas .locke, .locke-invitacion, .versus-sin-sesion, .lockes-nada)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* Filas (resumidos): la propia fila es del color del locke (sin una tarjeta de color dentro: sería
+   relieve sobre relieve), con reborde más oscuro, canto y costura blanca */
+#vista-lockes .lockes-filas .locke {
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 4px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+#vista-lockes .lockes-filas .locke::after {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+#vista-lockes .lockes-filas .locke-titular {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* La cabecera de las tarjetas: un parche de su color con relieve, dentro de la costura */
+#vista-lockes .locke-tarjeta-cabeza {
+  border-bottom: none;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lockes .locke-tarjeta-cabeza {
+  padding: 0.6rem 3.9rem 0.65rem 0.85rem;
+}
+
+/* La cabecera de color de las tarjetas, con su costura blanca por dentro (como los botones; pedido
+   el 2026-11-27) */
+#vista-lockes .locke-tarjeta-cabeza::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-lockes .lockes-filas .locke-cabecera {
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0;
+  border-bottom: none;
+  background: none;
+}
+
+#vista-lockes .lockes-filas .locke-titular {
+  flex: 0 1 auto;
+  padding: 0;
+}
+
+#vista-lockes .lockes-filas .locke-resumen {
+  margin-left: auto;
+}
+
+#vista-lockes :is(.locke-tarjeta-cabeza, .lockes-filas .locke-titular) .locke-tipo {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+#vista-lockes :is(.locke-tarjeta-cabeza, .lockes-filas .locke-titular) .locke-tipo::before {
+  display: none;
+}
+
+#vista-lockes :is(.locke-tarjeta-cabeza, .lockes-filas .locke-titular) :is(.locke-juego-nombre, .locke-publico, .locke-bote) {
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 1;
+}
+
+#vista-lockes :is(.locke-tarjeta-cabeza, .lockes-filas .locke-titular) .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-lockes .lockes-filas .locke-resultado {
+  color: #ffe58a;
+}
+
+/* El galardón, en la esquina de la cabecera (dentro de la costura) */
+/* Centrado en el alto de la cabecera (un poco hacia abajo: la cinta asoma por encima de la medalla) */
+#vista-lockes .locke-tarjeta-puesto {
+  top: 50%;
+  right: 0.95rem;
+  transform: translateY(calc(-50% + 0.15rem));
+}
+
+#vista-lockes .locke-tarjeta-puesto small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* El cuerpo: lo de dentro empieza donde la cabecera, y el pie se queda abajo */
+#vista-lockes .locke-tarjeta-cuerpo {
+  flex: 1 1 auto;
+  gap: 0.75rem;
+  padding: 0.75rem 0 0;
+}
+
+#vista-lockes .locke-tarjeta-cara,
+#vista-lockes .locke-tarjeta-mas {
+  box-shadow: 0 0 0 2px var(--t-fondo-2);
+}
+
+#vista-lockes .locke-tarjeta-caras {
+  padding-left: 1rem;
+}
+
+#vista-lockes .locke-tarjeta-cifras > span {
+  border-left: var(--raya-suave);
+}
+
+#vista-lockes .locke-tarjeta-cifras > span:first-child {
+  border-left: none;
+}
+
+/* El equipo: casillas neutras y macizas con su canto; los huecos, de puntos */
+#vista-lockes .locke-tarjeta .locke-tarjeta-poke {
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes .locke-tarjeta .locke-tarjeta-poke.hueco {
+  background: none;
+  box-shadow: none;
+}
+
+/* El pie (la próxima medalla o quién ganó): una tarjeta neutra más */
+#vista-lockes .locke-tarjeta-pie {
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.7rem;
+  border-top: none;
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Filas (resumidos): lo de cada jugador y los botones, en piezas en relieve de la fila: su color un
+   tono más claro, macizo, con reborde y canto (como «Ver todos» en Inicio; nada de tonos oscuros que
+   parecen transparentes) */
+#vista-lockes .lockes-filas :is(.locke-resumen-uno, .locke-acciones) {
+  --pieza: color-mix(in srgb, var(--banda) 80%, white);
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--banda) 70%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lockes .lockes-filas .locke-resumen-uno {
+  padding-right: 0.75rem;
+}
+
+#vista-lockes .lockes-filas .locke-resumen-cara {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+#vista-lockes .lockes-filas .locke-resumen-dato .icono {
+  opacity: 0.85;
+}
+
+#vista-lockes .lockes-filas .locke-acciones {
+  margin-left: 0;
+  padding: 0.2rem;
+  border: none;
+  border-radius: 0.7rem;
+}
+
+#vista-lockes .lockes-filas .locke-acciones button {
+  border-radius: 0.5rem;
+  color: #fff;
+}
+
+#vista-lockes .lockes-filas .locke-acciones button:hover {
+  background: color-mix(in srgb, var(--banda) 65%, white);
+  color: #fff;
+}
+
+#vista-lockes .lockes-filas .locke-acciones .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-lockes .lockes-filas .locke-acciones .locke-borrar:hover {
+  background: var(--t-rojo-oscuro);
+}
+
+/* Invitaciones: la cara, el texto y los dos botones con el mismo alto (Rechazar, neutro) */
+#vista-lockes .locke-invitacion {
+  gap: 0.75rem;
+}
+
+#vista-lockes .locke-invitacion .locke-tarjeta-cara {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black);
+}
+
+#vista-lockes .locke-invitacion button {
+  height: 2.2rem;
+  padding: 0 0.95rem;
+  border-radius: 0.7rem;
+}
+
+#vista-lockes .locke-invitacion .locke-invitacion-no {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes .locke-invitacion .locke-invitacion-no:hover {
+  background: var(--t-control-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-lockes :is(#nuevo-locke, .lockes-nada-boton, .lockes-volver) .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ---------- Ventanas de la lista: Nuevo / Editar locke, Añadir al locke y Siguiente etapa ----------
+   .ventana-parche (css/layout.css): costura, cabecera de color con relieve, lo que se desplaza en
+   .ventana-desliza (el título también) y el pie sin raya. Por dentro, cada bloque una tarjeta neutra
+   y maciza (sin borde de puntos), las casillas hundidas y los botones como los de la sección. */
+#dialogo-nuevo-locke .locke-dialogo-cuerpo.ventana-desliza {
+  gap: 0.8rem;
+  padding: 0;
+}
+
+#dialogo-nuevo-locke:not(#_) .locke-dialogo-titulo {
+  margin-bottom: 0;
+}
+
+#dialogo-nuevo-locke .locke-dialogo-nota {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
+
+#dialogo-nuevo-locke .locke-bloque {
+  padding: 0.9rem 1rem 1rem;
+  border: none;
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Las casillas de marcar: un parche neutro con reborde (las que no se pueden tocar, con lo suyo) */
+#dialogo-nuevo-locke .campos-locke .campo-casilla:not(:has(input:disabled)) {
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-nuevo-locke .campos-locke .campo-casilla:not(:has(input:disabled)):hover {
+  background: var(--t-control-2);
+}
+
+/* Integrantes: tarjetas neutras y macizas, sin la raya de color de la izquierda */
+#dialogo-nuevo-locke .locke-dentro-uno:not(.pendiente) {
+  background: var(--t-fondo-2);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-nuevo-locke button.locke-anadir .icono {
+  transition: transform 0.15s;
+}
+
+#dialogo-nuevo-locke button.locke-anadir:hover .icono {
+  transform: rotate(90deg);
+}
+
+/* El pie: sin franja ni raya; los botones, a la vista siempre */
+#dialogo-nuevo-locke.ventana-parche .dialogo-botones {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  border-top: none;
+  background: none;
+}
+
+#dialogo-nuevo-locke .dialogo-botones button {
+  padding: 0.6rem 1.4rem;
+}
+
+/* Crear / Guardar, Borrar, Añadir y Crear etapa: macizos con costura blanca; Cancelar, neutro */
+:is(#dialogo-nuevo-locke, #dialogo-elegir-amigos, #dialogo-etapa):not(#_) :is(#locke-crear, #locke-borrar, .elegir-ok, .etapa-ok) {
+  position: relative;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+:is(#dialogo-nuevo-locke, #dialogo-elegir-amigos, #dialogo-etapa):not(#_) :is(#locke-crear, #locke-borrar, .elegir-ok, .etapa-ok)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+:is(#dialogo-nuevo-locke, #dialogo-elegir-amigos):not(#_) :is(#locke-cancelar, .elegir-cancelar) {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+:is(#dialogo-nuevo-locke, #dialogo-elegir-amigos):not(#_) :is(#locke-cancelar, .elegir-cancelar):hover {
+  background: var(--t-control-2);
+}
+
+/* Añadir al locke: la lista no se desplaza sola (baja todo, título incluido); cada amigo, una tarjeta */
+#dialogo-elegir-amigos:not(#_) .locke-amigos {
+  gap: 0.45rem;
+  max-height: none;
+  overflow: visible;
+}
+
+#dialogo-elegir-amigos .locke-amigo {
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-elegir-amigos .locke-amigo:hover {
+  background: var(--inicio-tarjeta-encima);
+}
+
+/* Siguiente etapa: cada jugador, una tarjeta neutra */
+#dialogo-etapa .etapa-jugadores li {
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogo-nuevo-locke button.locke-anadir .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ---------- «Reglas y extras» de la ventana de crear / editar, reordenado (2026-11-27) ----------
+   Arriba, los cuatro desplegables en dos columnas (normas y rutas; level caps y randomizer, con su
+   «Preparar normas» al lado). Debajo, árbitro, seguidores y cadena: cada uno una tarjeta con su
+   nombre y su interruptor arriba a la derecha (la explicación, al pasar el ratón por él) y, encendido,
+   lo suyo debajo. La cadena, a todo el ancho (lleva cuatro campos). */
+#dialogo-nuevo-locke .locke-elecciones {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1rem;
+}
+
+#dialogo-nuevo-locke .locke-randomizer-editar {
+  align-self: stretch;
+  padding: 0 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-nuevo-locke .locke-randomizer-editar:hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-nuevo-locke .locke-randomizer-resumen {
+  font-size: 0.82rem;
+  opacity: 0.7;
+}
+
+.locke-extras-lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.8rem 1rem;
+  margin-top: 1rem;
+}
+
+.locke-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  min-height: 2.6rem;
+  box-sizing: border-box;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--t-fondo-2);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.locke-extra-ancho {
+  grid-column: 1 / -1;
+}
+
+#dialogo-nuevo-locke .locke-extra > .etiqueta-campo {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  color: var(--t-texto);
+  font-family: var(--letra-titulos);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 1;
+}
+
+/* Lo de dentro de cada extra se coloca en la rejilla de su tarjeta */
+#dialogo-nuevo-locke .locke-extra > :is(.locke-arbitro, .locke-seguidores, .locke-cadena) {
+  display: contents;
+}
+
+#dialogo-nuevo-locke .locke-extra-interruptor {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.locke-extra-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#dialogo-nuevo-locke .locke-extra :is(.locke-arbitro-reglas, .locke-enlace, .locke-cadena-campos) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Árbitro: las normas que vigila, en casillas como las de «Vidas ilimitadas», dos por fila */
+#dialogo-nuevo-locke .locke-arbitro-reglas:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding: 0;
+}
+
+#dialogo-nuevo-locke .locke-arbitro-regla {
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+#dialogo-nuevo-locke .locke-arbitro-regla:hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-nuevo-locke .locke-arbitro-regla input {
+  margin: 0;
+}
+
+/* Seguidores: el enlace, hundido, con «Copiar» neutro al lado */
+#dialogo-nuevo-locke .locke-enlace-copiar {
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#dialogo-nuevo-locke .locke-enlace-copiar:hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-nuevo-locke .locke-enlace input {
+  padding: 0.5rem 0.65rem;
+}
+
+/* Cadena: el nombre y los tres números en una fila, con las casillas a la misma altura */
+#dialogo-nuevo-locke .locke-cadena-campos:not([hidden]) {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: end;
+  gap: 0.6rem 0.9rem;
+}
+
+#dialogo-nuevo-locke .locke-cadena-nombre {
+  grid-column: auto;
+}
+
+#dialogo-nuevo-locke .locke-cadena-campo {
+  color: var(--t-gris-2);
+  font-size: 0.85rem;
+}
+
+#dialogo-nuevo-locke .locke-cadena-campo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+}
+
+#dialogo-nuevo-locke .locke-cadena-campo .numero {
+  display: flex;
+}
+
+@media (max-width: 600px) {
+  #dialogo-nuevo-locke .locke-elecciones,
+  .locke-extras-lista,
+  #dialogo-nuevo-locke .locke-arbitro-reglas:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Resumidos: la medallita del puesto, a la derecha de las medallas ----------
+   (antes, colgada de la esquina de la foto) y más aire a la izquierda de la cara */
+#vista-lockes .lockes-filas .locke-resumen-uno {
+  padding: 0.45rem 0.75rem 0.45rem 0.75rem;
+}
+
+#vista-lockes .lockes-filas .locke-resumen-galardon {
+  position: relative;
+  top: auto;
+  left: auto;
+  order: 1;
+  flex: none;
+}
+
+/* ---------- Estilo «Parches» (2026-11-27): el locke abierto ----------
+   El locke, Combates, la cadena y el panel de actividad y chat: bloques neutros con reborde, canto y
+   costura neutra (mismo hueco del borde a la costura que de la costura al contenido). La cabecera del
+   locke y los títulos de Combates y del panel, parches de color con relieve y costura blanca (como las
+   tarjetas de la lista). Las fichas de los jugadores, tarjetas neutras y macizas, sin rayas de color
+   arriba; sus botones, neutros con reborde. Nada medio transparente. */
+#vista-lockes.con-locke :is(.locke, .cadena, .locke-panel) {
+  --banda: color-mix(in srgb, var(--color-locke, rgb(var(--color-vista))) 85%, black);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  overflow: visible;
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke :is(.locke, .cadena, .locke-panel)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .locke.cerrado {
+  opacity: 1;
+}
+
+/* El panel ya no va pegajoso (es relative, por su costura): sin el «top» de cuando lo era, que lo bajaba */
+#vista-lockes.con-locke .locke-panel {
+  top: 0;
+}
+
+/* Las cabeceras de color: la del locke, «Combates» y «Actividad y chat» */
+#vista-lockes.con-locke :is(.locke > .locke-cabecera, .locke-aparte > h3, .panel-cabeza > h3, .cadena-cabecera) {
+  position: relative;
+  border-bottom: none;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lockes.con-locke :is(.locke > .locke-cabecera, .locke-aparte > h3, .panel-cabeza > h3, .cadena-cabecera)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera {
+  padding: 0.8rem 0.85rem 0.85rem 1.05rem;
+}
+
+#vista-lockes.con-locke :is(.locke-aparte > h3, .panel-cabeza > h3) {
+  padding: 0.55rem 0.85rem;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+#vista-lockes.con-locke .panel-cabeza > h3 {
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+#vista-lockes.con-locke .cadena-cabecera {
+  align-items: center;
+  padding: 0.8rem 1rem 0.85rem 1.05rem;
+}
+
+#vista-lockes.con-locke :is(.locke-aparte > h3, .panel-cabeza > h3) .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-lockes.con-locke :is(.locke > .locke-cabecera, .cadena-cabecera) .locke-tipo {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+#vista-lockes.con-locke :is(.locke > .locke-cabecera, .cadena-cabecera) .locke-tipo::before {
+  display: none;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera :is(.locke-juego-nombre, .locke-publico, .locke-bote) {
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 1;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-resultado {
+  color: #ffe58a;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* Lo que va sobre el color (atajos, botones de editar, terminar...): piezas en relieve de su color un
+   tono más claro, macizas, con reborde y canto (como «Ver todos» de Inicio) */
+#vista-lockes.con-locke .locke > .locke-cabecera :is(.locke-acciones, .locke-ir) {
+  --pieza: color-mix(in srgb, var(--banda) 80%, white);
+  border: none;
+  background: var(--pieza);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--banda) 70%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-acciones {
+  border-radius: 0.7rem;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-ir {
+  border-radius: 0.6rem;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-ir:hover {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+  color: #fff;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-ir .icono {
+  color: #fff;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-acciones button {
+  color: #fff;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-acciones button:hover {
+  background: color-mix(in srgb, var(--banda) 65%, white);
+  color: #fff;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-acciones .locke-borrar:hover {
+  background: var(--t-rojo-oscuro);
+}
+
+/* El cuerpo: la descripción y las fichas, dentro de la costura sin más relleno */
+#vista-lockes.con-locke .locke-descripcion {
+  padding: 0.75rem 0.2rem 0;
+}
+
+#vista-lockes.con-locke .locke-jugadores {
+  padding: 1.1rem 0 0;
+}
+
+/* Las fichas: tarjetas neutras y macizas con canto (sin la raya de color de arriba); la del ganador,
+   con un reborde de oro */
+#vista-lockes.con-locke .locke-jugador,
+#vista-lockes.con-locke .locke-jugador.mio {
+  background-color: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .locke-jugador.ganador {
+  box-shadow: inset 0 0 0 2px #d4a72c, 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .locke-jugador.eliminado {
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Sus botones (vincular, seguir, ayuda, lápiz, actividad...): neutros con reborde y canto, quietos */
+#vista-lockes.con-locke .locke-jugador :is(.locke-partida-vincular, .locke-partida-reanudar, .locke-partida-abrir, .locke-salon-poner, .locke-partida-ayuda, .locke-actividad-de, .locke-fila-lado) {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  transform: none;
+}
+
+#vista-lockes.con-locke .locke-jugador :is(.locke-partida-vincular, .locke-partida-reanudar, .locke-partida-abrir, .locke-salon-poner, .locke-partida-ayuda, .locke-actividad-de, .locke-fila-lado):hover {
+  background: var(--t-control-2);
+  transform: none;
+}
+
+/* Muertos sin apuntar: la pastillita, roja maciza */
+#vista-lockes.con-locke .locke-jugador .locke-partida-muertos {
+  background: var(--t-rojo-oscuro);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+/* ROM: sin pasar, neutra con reborde; pasada, oro macizo con costura blanca. «Jugar», macizo del color
+   de su sección, también con costura */
+#vista-lockes.con-locke .locke-jugador-rom button.locke-rom {
+  border: none;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-lockes.con-locke .locke-jugador-rom button.locke-rom:hover {
+  background: var(--t-control-2);
+}
+
+#vista-lockes.con-locke .locke-jugador-rom .locke-rom.pasada,
+#vista-lockes.con-locke .locke-jugador-rom button.locke-rom.pasada:hover {
+  position: relative;
+  border: none;
+  background: #b8901f;
+  box-shadow: inset 0 0 0 2px #8a6a12, 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-lockes.con-locke .locke-jugador-rom .locke-partida-jugar {
+  position: relative;
+  background: rgb(186, 62, 102);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-lockes.con-locke .locke-jugador-rom :is(.locke-rom.pasada, .locke-partida-jugar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.3rem;
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .locke-jugador-rom .locke-partida-jugar:hover {
+  background: rgb(186, 62, 102);
+  filter: brightness(1.12);
+}
+
+#vista-lockes.con-locke .locke-jugador-rom .locke-rom,
+#vista-lockes.con-locke .locke-jugador-rom .locke-partida-jugar {
+  border-radius: 0.6rem;
+}
+
+/* Combates: debajo del título, los combates en tarjetas neutras (los que faltan, huecos de puntos) */
+#vista-lockes.con-locke .locke-aparte {
+  gap: 0.75rem;
+}
+
+#vista-lockes.con-locke .locke-combate {
+  border-radius: 0.7rem;
+  transform: none;
+}
+
+#vista-lockes.con-locke .locke-combate.jugado {
+  border: 1px solid transparent;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .locke-combate:hover:not(:disabled) {
+  transform: none;
+  background: var(--inicio-tarjeta-encima);
+}
+
+#vista-lockes.con-locke .locke-aparte-vacio {
+  margin: 0;
+  padding: 0 0.2rem;
+}
+
+/* El panel de actividad y chat: el título de color, los filtros en un surco y lo de abajo hundido */
+#vista-lockes.con-locke .panel-cabeza {
+  gap: 0.6rem;
+  padding: 0;
+  border-bottom: none;
+}
+
+#vista-lockes.con-locke .panel-filtros {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .panel-filtros button {
+  position: relative;
+  height: 1.9rem;
+  border-radius: 0.7rem;
+}
+
+/* Lo elegido: un solo parche que se desliza de uno a otro (los tres miden lo mismo; --i, el que está
+   elegido, lo pone js/versus/panel.js) */
+#vista-lockes.con-locke .panel-filtros::before {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  width: calc((100% - 0.6rem - 0.5rem) / 3);
+  height: 1.9rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-control) 62%, black);
+  outline: 1.5px dashed rgba(var(--t-tinte), 0.22);
+  outline-offset: -5px;
+  transform: translateX(calc(var(--i, 0) * (100% + 0.25rem)));
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .panel-filtros button.activo {
+  background: none;
+  color: var(--t-texto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-lockes.con-locke .panel-filtros::before {
+    transition: none;
+  }
+}
+
+#vista-lockes.con-locke .panel-solo {
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Nunca de lado: lo que sobresale (los marcos de algunas caras) se queda dentro, con un poco de aire */
+/* El hilo llega por los lados hasta la costura (por debajo de ella): lo que sobresale de las caras y sus
+   marcos ya no se corta en el hueco de dentro, sino debajo de la costura. Lo de dentro sigue donde
+   estaba (el relleno devuelve lo que se ha ensanchado) */
+#vista-lockes.con-locke .panel-hilo {
+  margin-inline: calc(-1 * var(--hueco-parche) - 1px);
+  padding: 0.75rem 0.15rem 0.75rem calc(var(--hueco-parche) + 1px + 0.4rem);
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+#vista-lockes.con-locke .panel-cara {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+#vista-lockes.con-locke .panel-mensaje {
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .panel-mensaje.mio {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  color: #fff;
+}
+
+#vista-lockes.con-locke .panel-cara {
+  background: var(--inicio-tarjeta);
+}
+
+#vista-lockes.con-locke .panel-escribir {
+  margin: 0;
+  padding: 0.25rem;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .panel-escribir button {
+  position: relative;
+  border-radius: 0.6rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-lockes.con-locke .panel-escribir button::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .panel-escribir button:hover {
+  filter: brightness(1.12);
+}
+
+#vista-lockes.con-locke .panel-error {
+  margin: 0.4rem 0 0;
+}
+
+/* La cadena: sin la raya de color de la izquierda; el botón de la siguiente etapa, como los de acción,
+   y las etapas anteriores, tarjetas neutras */
+#vista-lockes.con-locke .cadena-titulo {
+  color: #fff;
+}
+
+#vista-lockes.con-locke .cadena-etapa-n {
+  opacity: 1;
+}
+
+#vista-lockes.con-locke .cadena-pasos {
+  margin: 0.9rem 0 0.6rem;
+}
+
+#vista-lockes.con-locke .cadena-siguiente {
+  position: relative;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-lockes.con-locke .cadena-siguiente::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .cadena-siguiente:hover {
+  filter: brightness(1.12);
+}
+
+#vista-lockes.con-locke .cadena-siguiente:hover .icono {
+  transform: rotate(90deg);
+}
+
+#vista-lockes.con-locke .cadena-siguiente .icono {
+  transition: transform 0.15s;
+}
+
+#vista-lockes.con-locke .cadena-etapa > summary {
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-lockes.con-locke .cadena-siguiente .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ---------- Las ventanas del locke abierto (2026-11-27) ----------
+   Combate, Terminar, Equipo final, Cementerio, Perder una vida, Meter equipo, la ayuda de la partida,
+   Copias, ¿Han muerto?, Actividad y Crónica: .ventana-parche (css/layout.css). Las listas ya no se
+   desplazan solas (baja toda la ventana, título incluido). Dentro, tarjetas neutras y macizas, sin la
+   capa de color de la izquierda; los iconos de la actividad, en insignias bordadas. */
+dialog.ventana-parche :is(.cementerio-columnas, .actividad-lista, .cronica-cuerpo, .ayuda-partida, .copias-lista, .partida-muertos-lista) {
+  max-height: none;
+  overflow: visible;
+}
+
+dialog.ventana-parche .cronica-cuerpo {
+  margin: 0;
+  padding: 0;
+}
+
+:is(#dialogo-cementerio, #dialogo-actividad, #dialogo-cronica):not(#_) :is(.cementerio-cerrar, .actividad-cerrar, .cronica-cerrar) {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+:is(#dialogo-cementerio, #dialogo-actividad, #dialogo-cronica):not(#_) :is(.cementerio-cerrar, .actividad-cerrar, .cronica-cerrar):hover {
+  background: var(--t-control-2);
+}
+
+/* Las tarjetas de dentro */
+#dialogo-combate .combate-jugador,
+#dialogo-combate .combate-jugador.gana,
+#dialogo-terminar .terminar-opcion,
+#dialogo-terminar .terminar-propuesta,
+.ventana-parche .cementerio-jugador,
+.ventana-parche .cementerio-jugador.mio,
+#dialogo-copias .copias-fila,
+#dialogo-actividad .suceso {
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Quien gana el combate y el elegido al terminar: un reborde de oro (macizo, sin tinte) */
+#dialogo-combate .combate-jugador.gana,
+#dialogo-terminar .terminar-opcion.elegido {
+  box-shadow: inset 0 0 0 2px #d4a72c, 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-terminar .terminar-opcion:hover {
+  background: var(--inicio-tarjeta-encima);
+}
+
+/* Actividad: el icono de cada suceso, en una insignia bordada de su color */
+#dialogo-actividad .suceso-icono:has(.icono) {
+  position: relative;
+  background: var(--color-suceso);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-suceso) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#dialogo-actividad .suceso-icono:has(.icono)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#dialogo-actividad .suceso-icono .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#dialogo-actividad .suceso-retirar {
+  border: none;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black);
+  opacity: 1;
+}
+
+/* Los campos de «Perder una vida» y del combate, hundidos (css/layout.css); el número del combate, en grande */
+#dialogo-combate .combate-puntos {
+  border-radius: 0.6rem;
+}
+
+/* Con un locke abierto, la barra de arriba sigue (el nombre y «Lockes»), así que el panel de actividad
+   y chat empieza a la misma altura que el locke y acaba al mismo hueco de la costura que todo: el alto
+   de la ventana menos los márgenes de la tarjeta, la barra (--marca-2) y su hueco */
+@media (min-width: 1101px) {
+  /* Del alto de la columna del locke (empieza y acaba con ella: arriba, a la altura del locke; abajo, al
+     hueco de la costura de la tarjeta) y, como poco, lo que queda de ventana. Lo de dentro no lo estira
+     (contain: size): el hilo se desplaza por dentro. */
+  #vista-lockes.con-locke .locke-panel {
+    /* Ya no va pegajoso: sin el «top» de cuando lo era (con position: relative lo bajaba 0.85rem) */
+    top: 0;
+    align-self: stretch;
+    height: auto;
+    min-height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - var(--marca-2) - 0.85rem);
+    margin-top: 0;
+    contain: size;
+  }
+}
+
+/* Con un locke abierto, en la barra solo «Lockes» para volver (sin el nombre grande de la sección).
+   La barra mide lo mismo: el botón es del alto del nombre (--marca-2) */
+#vista-lockes.con-locke .barra-versus .seccion-titulo {
+  display: none;
+}
+
+/* ---------- Insignias bordadas en el locke abierto (2026-11-27, como las de Inicio) ----------
+   Círculo macizo de su color, aro más oscuro, costura blanca por dentro e icono blanco: la calavera de
+   las bajas de los demás (roja; gris si aún no ha muerto nadie), el botón redondo de la derecha de cada
+   ficha (el lápiz de tu partida, la «?» y la actividad de los demás, del color de la sección) y los
+   iconos de la actividad del panel (del color de cada suceso). */
+#vista-lockes.con-locke .locke-jugador .locke-fila :is(.locke-fila-lado, .locke-tarjeta-poke.cuenta),
+#vista-lockes.con-locke .panel-suceso .suceso-icono:has(.icono) {
+  position: relative;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-insignia) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#vista-lockes.con-locke .locke-jugador .locke-fila :is(.locke-fila-lado, .locke-tarjeta-poke.cuenta)::after,
+#vista-lockes.con-locke .panel-suceso .suceso-icono:has(.icono)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-lockes.con-locke .locke-jugador .locke-fila :is(.locke-fila-lado, .locke-tarjeta-poke.cuenta) .icono,
+#vista-lockes.con-locke .panel-suceso .suceso-icono .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-fila-lado {
+  --color-insignia: rgb(var(--color-vista));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-fila-lado:hover {
+  background: var(--color-insignia) !important;
+  filter: brightness(1.12);
+}
+
+/* La calavera: en su casilla, redonda y algo más pequeña, como el botón de la derecha */
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-tarjeta-poke.cuenta {
+  --color-insignia: var(--t-rojo-oscuro);
+  align-self: center;
+  justify-self: center;
+  width: 88%;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  aspect-ratio: 1 / 1;
+}
+
+/* El icono, de tamaño fijo: en % no tenía de qué sacar el alto y estiraba la casilla (salía un óvalo) */
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-tarjeta-poke.cuenta .icono {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+#vista-lockes.con-locke .locke-jugador .locke-caidos.vacio .locke-tarjeta-poke.cuenta {
+  --color-insignia: #77737a;
+}
+
+/* Los iconos de la actividad del panel, algo más grandes para que quepa la costura */
+#vista-lockes.con-locke .panel-suceso {
+  grid-template-columns: 1.65rem minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+#vista-lockes.con-locke .panel-suceso .suceso-icono {
+  --color-insignia: var(--color-suceso, #7f8bb0);
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+#vista-lockes.con-locke .panel-suceso .suceso-icono .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+#vista-lockes.con-locke .panel-suceso .suceso-icono img {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+#vista-lockes.con-locke .panel-suceso.suceso-eliminado .suceso-icono {
+  --color-insignia: var(--t-rojo-oscuro);
+}
+
+/* ---------- El cementerio en estilo «Parches» (2026-11-27) ----------
+   Cada jugador, una tarjeta neutra y maciza con su cabecera de color en relieve y costura blanca (la
+   tuya, del color de la sección; la de los demás, azulada), con la foto, el nombre y sus muertos. Las
+   lápidas, parches de piedra: macizas, con reborde más oscuro, canto y una costura que sigue su forma.
+   La «+» para apuntar uno, una lápida de puntos vacía. Las reacciones, piezas macizas (nada
+   transparente). */
+#dialogo-cementerio .cementerio-columnas {
+  gap: 0.9rem;
+}
+
+#dialogo-cementerio .cementerio-jugador,
+#dialogo-cementerio .cementerio-jugador.mio {
+  padding: 0.55rem 0.55rem 0.75rem;
+  border: none;
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-cementerio .cementerio-jugador header {
+  --banda: color-mix(in srgb, var(--t-azulado) 85%, black);
+  position: relative;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.55rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-cementerio .cementerio-jugador.mio header {
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+#dialogo-cementerio .cementerio-jugador header::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#dialogo-cementerio .cementerio-cara {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--banda) 55%, black);
+}
+
+#dialogo-cementerio .cementerio-cuenta {
+  color: #fff;
+}
+
+#dialogo-cementerio .cementerio-cuenta .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* Las lápidas: piedra maciza (del tema), con reborde, canto y costura con su forma */
+#dialogo-cementerio .tumba:not(.tumba-nueva) {
+  --piedra: var(--t-control);
+  background: var(--piedra);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--piedra) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#dialogo-cementerio .tumba:not(.tumba-nueva)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(var(--t-tinte), 0.2);
+  border-radius: calc(2.7rem - 4px) calc(2.7rem - 4px) calc(0.45rem - 2px) calc(0.45rem - 2px);
+  pointer-events: none;
+}
+
+#dialogo-cementerio .tumba-cara {
+  background: var(--inicio-tarjeta);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* «+»: una lápida vacía de puntos; el «+» gira al pasar el ratón */
+#dialogo-cementerio .tumba-nueva {
+  border: 2px dashed rgba(var(--t-tinte), 0.22);
+  background: none;
+}
+
+#dialogo-cementerio .tumba-nueva:hover {
+  border-color: rgba(var(--t-tinte), 0.4);
+  background: none;
+}
+
+#dialogo-cementerio .tumba-nueva .icono {
+  transition: transform 0.15s;
+}
+
+#dialogo-cementerio .tumba-nueva:hover .icono {
+  transform: rotate(90deg);
+}
+
+/* Quitar: una insignia roja pequeña en la esquina */
+#dialogo-cementerio .tumba-quitar {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  z-index: 2;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--t-rojo-oscuro);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--t-rojo-oscuro) 55%, black);
+  color: #fff;
+}
+
+#dialogo-cementerio .tumba:hover .tumba-quitar {
+  display: grid;
+}
+
+#dialogo-cementerio .tumba-quitar:hover {
+  filter: brightness(1.15);
+}
+
+/* Las reacciones: piezas macizas, más oscuras que la piedra; la tuya, del color de la sección */
+#dialogo-cementerio :is(.reaccion, .reaccion-abrir) {
+  border: none;
+  background: var(--t-fondo-2);
+  box-shadow: 0 1px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#dialogo-cementerio .reaccion.mia {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  color: #fff;
+}
+
+#dialogo-cementerio :is(.reaccion, .reaccion-abrir):hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-cementerio .reaccion.mia:hover {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  filter: brightness(1.12);
+}
+
+#dialogo-cementerio .reaccion-opciones {
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogo-cementerio .tumba-nueva .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* «Perder una vida»: las sugerencias del buscador de Pokémon salen fuera de la ventana si hace falta
+   (la ventana Parches recorta lo que sobresale; esta es corta y no se desplaza) */
+#dialogo-muerte.ventana-parche:not(#_):not(#_),
+#dialogo-muerte.ventana-parche .ventana-desliza {
+  overflow: visible;
+}
+
+/* ---------- Los «−» y «+» de las vidas y victorias: botones neutros en relieve (reborde y canto) ---------- */
+#vista-lockes .locke-numero button {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes .locke-numero button:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-lockes .locke-numero button:disabled {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+}
+
+/* ---------- La ventana de la partida (cajas, bolsa y eventos) en estilo «Parches» (2026-11-27) ----------
+   .ventana-parche (css/layout.css): costura, sin la raya ni el tinte de color de arriba. Las pestañas,
+   en un surco; la elegida, un parche de su color (cajas azul, bolsa verde, eventos ámbar) con costura
+   que se desliza de una a otra (js/versus/partida.js). Cada caja, una tarjeta neutra; los Pokémon,
+   fichas macizas; los huecos, de puntos. Los botones, neutros con reborde; desvincular, rojo macizo;
+   guardar, verde macizo con costura. Nada medio transparente. */
+#dialogo-partida.ventana-parche {
+  background-image: none;
+}
+
+#dialogo-partida .partida-cabecera {
+  margin-bottom: 0.75rem;
+}
+
+#dialogo-partida .partida-titulo {
+  gap: 0.6rem;
+}
+
+/* Pestañas */
+#dialogo-partida .partida-pestanas {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .partida-pestanas::before {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0;
+  width: var(--ancho, 0);
+  border-radius: 0.7rem;
+  background: rgb(var(--color-pestana));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-pestana)) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translateX(var(--x, 0));
+  transition: transform 0.25s ease, width 0.25s ease;
+  pointer-events: none;
+}
+
+#dialogo-partida .partida-pestana {
+  position: relative;
+  border-radius: 0.7rem;
+  font-size: 0.95rem;
+}
+
+#dialogo-partida .partida-pestana.activa {
+  background: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#dialogo-partida .partida-pestana.activa .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogo-partida .partida-pestanas::before {
+    transition: none;
+  }
+}
+
+/* Sin pestañas (solo ver): el icono de las cajas, en su color */
+#dialogo-partida .partida-titulo > .icono {
+  color: rgb(var(--color-pestana));
+}
+
+/* El «?»: una insignia bordada del color de la pestaña */
+#dialogo-partida .partida-ayuda {
+  position: relative;
+  width: 1.7rem;
+  height: 1.7rem;
+  background: rgb(var(--color-pestana));
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--color-pestana)) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-partida .partida-ayuda::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#dialogo-partida .partida-ayuda:hover {
+  background: rgb(var(--color-pestana));
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+/* Los botones de arriba a la derecha */
+#dialogo-partida .partida-acciones button {
+  position: relative;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .partida-acciones button:hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-partida .partida-acciones .partida-desvincular,
+#dialogo-partida .partida-acciones .partida-desvincular:hover {
+  background: var(--t-rojo-oscuro) !important;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff !important;
+}
+
+#dialogo-partida .partida-acciones .partida-desvincular:hover {
+  filter: brightness(1.12);
+}
+
+#dialogo-partida.con-cambios .partida-acciones .partida-cerrar,
+#dialogo-partida.con-cambios .partida-acciones .partida-cerrar:hover {
+  background: var(--t-bien-oscuro);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#dialogo-partida.con-cambios .partida-acciones .partida-cerrar:hover {
+  filter: brightness(1.12);
+}
+
+#dialogo-partida.con-cambios .partida-acciones .partida-cerrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+/* «Solo se puede ver»: el aviso, una tarjeta con el candado en insignia y el botón para arreglarlo */
+.partida-solo-ver {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: none;
+  padding: 0.55rem 0.6rem 0.55rem 0.55rem;
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: inset 0 0 0 2px #d4a72c, 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  font-size: 0.88rem;
+  font-weight: bold;
+  line-height: 1.35;
+}
+
+.partida-solo-ver > .icono {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.45rem;
+  border-radius: 50%;
+  background: #c9971f;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #c9971f 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -4.5px;
+}
+
+.partida-solo-ver > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.partida-solo-ver-boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: none;
+  height: 2.1rem;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.partida-solo-ver-boton::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+.partida-solo-ver-boton:hover {
+  filter: brightness(1.12);
+}
+
+.partida-solo-ver-boton .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* Las cajas: cada una, una tarjeta neutra */
+#dialogo-partida .partida-caja {
+  flex: none;
+  padding: 0.55rem 0.6rem 0.65rem;
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .partida-caja h3 {
+  margin-bottom: 0.5rem;
+  padding-left: 0.2rem;
+  font-size: 0.9rem;
+}
+
+/* Sus botones (meter, copiar, exportar, muertos), neutros con reborde; «Muertos» marcada, roja maciza */
+#dialogo-partida :is(.partida-meter, .partida-copiar, .partida-exportar, .partida-marcar-muertos) {
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#dialogo-partida :is(.partida-meter, .partida-copiar, .partida-exportar, .partida-marcar-muertos):hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-partida .partida-marcar-muertos.activa,
+#dialogo-partida .partida-marcar-muertos.activa:hover {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+/* Los Pokémon: fichas macizas, más oscuras que la caja; en las de muertos, rojo apagado (macizo) */
+#dialogo-partida .partida-ficha {
+  border-radius: 0.6rem;
+  background: var(--t-fondo-2);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .partida-caja.de-muertos .partida-ficha:not(.partida-hueco) {
+  background: color-mix(in srgb, var(--t-rojo-oscuro) 28%, var(--t-fondo-2));
+}
+
+#dialogo-partida .partida-cara {
+  background: none;
+}
+
+#dialogo-partida button.partida-ficha:not(.partida-hueco):hover {
+  background: var(--t-control);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El que se edita a la derecha: un reborde macizo del color de la pestaña */
+#dialogo-partida button.partida-ficha.editando,
+#dialogo-partida button.partida-ficha.editando:hover {
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px rgb(var(--color-pestana)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Hueco libre: de puntos, vacío */
+#dialogo-partida button.partida-hueco,
+#dialogo-partida button.partida-hueco:hover {
+  border: 2px dashed rgba(var(--t-tinte), 0.18);
+  background: none;
+  box-shadow: none;
+}
+
+#dialogo-partida button.partida-hueco:hover {
+  border-color: rgba(var(--t-tinte), 0.35);
+  color: var(--t-texto);
+}
+
+/* El editor a la derecha: una tarjeta neutra, con su pie del mismo color (sin raya) */
+#dialogo-partida.con-editor .partida-lado {
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .partida-lado .editor-panel .dialogo-botones {
+  border-top: none;
+  background: var(--inicio-tarjeta);
+}
+
+#dialogo-partida .editor-reposo {
+  border: 2px dashed rgba(var(--t-tinte), 0.18);
+}
+
+/* Bolsa y eventos: los bolsillos, neutros con reborde (el elegido, de su color con costura); cada
+   objeto y cada evento, una ficha maciza */
+#dialogo-partida .bolsa-bolsillo {
+  position: relative;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .bolsa-bolsillo.activo {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-pestana)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-partida .bolsa-bolsillo.activo::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#dialogo-partida .bolsa-caramelos,
+#dialogo-partida .bolsa-caramelos:hover {
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .bolsa-caramelos:hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-partida :is(.bolsa-fila, .eventos-fila) {
+  border-radius: 0.6rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-partida .eventos-completar {
+  position: relative;
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-partida .eventos-completar:disabled {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+  text-shadow: none;
+}
+
+/* El editor de un Pokémon en su propia ventana (pantallas estrechas): ventana Parches; se desplaza solo
+   el contenido y los botones quedan abajo */
+#dialogo-editor.ventana-parche .editor-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#dialogo-editor.ventana-parche .editor-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------- La partida: arreglos (2026-11-27) ---------- */
+
+/* Las pestañas: el parche solo se desliza cuando ya está puesto (.desliza, js/versus/partida.js), y
+   cambia de color a la vez; la letra, también poco a poco */
+#dialogo-partida .partida-pestanas::before {
+  transition: none;
+}
+
+#dialogo-partida .partida-pestanas.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, background-color 0.25s, box-shadow 0.25s;
+}
+
+#dialogo-partida .partida-pestana {
+  transition: color 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogo-partida .partida-pestanas.desliza::before,
+  #dialogo-partida .partida-pestana {
+    transition: none;
+  }
+}
+
+/* Al pasar el ratón por un Pokémon: un reborde del color de la pestaña (antes, un gris casi igual
+   que la ficha) */
+#dialogo-partida button.partida-ficha:not(.partida-hueco):not(.editando):hover {
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-pestana)) 70%, var(--t-fondo-2)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El que se edita: el reborde entero y algo más grueso */
+#dialogo-partida button.partida-ficha.editando,
+#dialogo-partida button.partida-ficha.editando:hover {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-pestana)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Shiny y género, junto al retrato grande: insignias bordadas (como la «?»). Shiny: dorada si lo es,
+   gris si no; género: azul o rosa (gris si no tiene) */
+.editor-panel :is(.editor-shiny, .editor-genero) {
+  --color-insignia: #77737a;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.editor-panel :is(.editor-shiny, .editor-genero)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.editor-panel .editor-shiny.activo {
+  --color-insignia: #d4a72c;
+  color: #fff;
+}
+
+.editor-panel .editor-genero.genero-M {
+  --color-insignia: #4a8fd9;
+  color: #fff;
+}
+
+.editor-panel .editor-genero.genero-F {
+  --color-insignia: #dd5799;
+  color: #fff;
+}
+
+.editor-panel .editor-genero .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+.editor-panel :is(.editor-shiny, .editor-genero):not(:disabled):hover {
+  filter: brightness(1.12);
+}
+
+.editor-panel .editor-genero:disabled {
+  opacity: 1;
+}
+
+/* «Convertir en huevo»: un botón neutro en relieve; encendido («Es un huevo»), dorado macizo con costura */
+.editor-panel .editor-huevo {
+  position: relative;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+.editor-panel .editor-huevo:hover {
+  background: var(--t-control-2);
+}
+
+.editor-panel .editor-huevo.activo,
+.editor-panel .editor-huevo.activo:hover {
+  background: #c9971f;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.editor-panel .editor-huevo.activo:hover {
+  filter: brightness(1.12);
+}
+
+.editor-panel .editor-huevo.activo::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+/* ---------- Nada se corta en el borde de lo que se desplaza (2026-11-27) ----------
+   Lo que se desplaza recorta lo que se sale de su caja: las insignias de shiny y género (asoman por
+   encima del retrato), el canto del botón del huevo y el de la última caja. Lo que se desplaza llega
+   hasta donde se puede (margen negativo) y devuelve ese sitio por dentro (relleno): lo de dentro se
+   queda donde estaba y lo que sobresale ya cabe. */
+.partida-lado .editor-panel .editor-cuerpo {
+  margin: -0.6rem -0.5rem 0;
+  padding: 0.6rem 1rem 0.5rem 0.5rem;
+}
+
+#dialogo-editor.ventana-parche .editor-cuerpo {
+  margin: -0.6rem -0.6rem 0;
+  padding: 0.6rem 0.6rem 0.5rem;
+}
+
+#dialogo-partida .partida-cuerpo {
+  padding-bottom: 0.4rem;
+}
+
+/* ---------- Las insignias de la fila de cada ficha: mismo aire a los dos lados (2026-11-27) ----------
+   El botón de la derecha (lápiz, «?», actividad) queda centrado entre la última casilla y el BORDE DE LA
+   FICHA, y la calavera, entre el borde de la ficha y la primera casilla. Centradas en su columna
+   quedaban a 0.25rem de la casilla (el hueco entre casillas) y a 0.85rem del borde (el relleno de la
+   ficha): se corren la mitad de la diferencia, (0.85rem − 0.25rem) / 2, hacia el borde. */
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-fila-lado {
+  justify-self: center;
+  margin: 0;
+  transform: translateX(calc((0.85rem - 0.25rem) / 2));
+}
+
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-tarjeta-poke.cuenta {
+  justify-self: center;
+  margin: 0;
+  transform: translateX(calc((0.85rem - 0.25rem) / -2));
+}
+
+/* Sin bajas, el mismo hueco entre casillas que con bajas (si no, la calavera se movía de sitio) */
+#vista-lockes.con-locke .locke-jugador .locke-caidos.vacio {
+  gap: 0.25rem;
+}
+
+/* La calavera, en el centro exacto de su insignia (con bajas es un botón y sin ellas no, y cada uno
+   la colocaba a su manera) */
+#vista-lockes.con-locke .locke-jugador .locke-fila .locke-tarjeta-poke.cuenta .icono {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+}
+
+/* La letra de «Nuevo locke», «Lockes» (volver) y «En marcha / Terminados» quedaba 1,5px por encima del
+   centro (medido en una captura, 2026-11-27): se baja con el relleno de arriba; los iconos, que ya
+   estaban bien, se quedan donde estaban */
+#vista-lockes :is(#nuevo-locke, .lockes-volver),
+#vista-lockes .lockes-pestanas button {
+  padding-top: 3px;
+}
+
+#vista-lockes :is(#nuevo-locke, .lockes-volver, .lockes-pestanas button) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* ---------- Los Pokémon de las tarjetas (equipo y caídos), 2026-11-27 ----------
+   Con el aro blanco, como los retratos del resto de la web (sin costura por dentro: quitada) (sin colores
+   por tipo: serían demasiados juntos). Los huecos, hundidos; los caídos, con su aro rojo. */
+#vista-lockes .locke-tarjeta-poke:not(.hueco, .cuenta, .caido) {
+  position: relative;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#vista-lockes .locke-tarjeta-poke.hueco {
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El locke abierto: con el aro blanco, los Pokémon de cada fila (la de la partida, los caídos) más
+   separados (pegados, los aros se tocaban) */
+#vista-lockes .locke-jugador :is(.locke-fila, .locke-fila-casillas) {
+  gap: 0.55rem;
+}
+
+#vista-lockes .locke-fila-casillas {
+  gap: 0.5rem;
+}

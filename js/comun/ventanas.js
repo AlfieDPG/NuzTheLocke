@@ -44,13 +44,19 @@ function verboDe(texto) {
   return /r$/i.test(verbo) ? verbo[0].toUpperCase() + verbo.slice(1).toLowerCase() : null;
 }
 
+// Estilo «Parches» (css/layout.css, .ventana-parche): el primer párrafo (la pregunta o el aviso) va en la
+// cabecera de color; el resto, debajo. Se desplaza todo junto, cabecera incluida.
 function abrir({ texto, botones, campo }) {
   return new Promise((resolver) => {
     const dialogo = document.createElement("dialog");
-    dialogo.className = "ventana-web";
+    dialogo.className = "ventana-web ventana-pregunta ventana-parche";
+    const [primero, ...resto] = String(texto).split(/\n\s*\n/);
     dialogo.innerHTML = `
-      <div class="ventana-texto">${parrafos(texto)}</div>
-      ${campo ? `<input class="ventana-campo" type="text" value="${escaparHTML(campo.valor || "")}" autocomplete="off">` : ""}
+      <div class="ventana-desliza">
+        <h2>${escaparHTML(primero).replace(/\n/g, "<br>")}</h2>
+        ${resto.length ? `<div class="ventana-texto">${parrafos(resto.join("\n\n"))}</div>` : ""}
+        ${campo ? `<input class="ventana-campo" type="text" value="${escaparHTML(campo.valor || "")}" autocomplete="off">` : ""}
+      </div>
       <div class="dialogo-botones">
         ${botones.map((boton, i) => `<button type="button" class="${boton.clase}" data-i="${i}">${escaparHTML(boton.texto)}</button>`).join("")}
       </div>`;

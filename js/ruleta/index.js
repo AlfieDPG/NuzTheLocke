@@ -28,7 +28,9 @@ import { imagenConRespaldo, urlsIconoObjeto } from "../comun/imagenes.js";
 import { quitarAcentos } from "../comun/utilidades.js";
 import { nombre as nombreEn } from "../comun/idioma.js";
 import { girarCruz } from "../comun/logo.js";
-import { efectoPuesto, lanzarEfecto, disenoPuesto, datosDeDiseno } from "../comun/efectos-ruleta.js";
+import { efectoPuesto, lanzarEfecto, disenoPuesto, datosDeDiseno, ponerDiseno as guardarDiseno, ponerEfecto as guardarEfecto,
+  DISENOS_RULETA, EFECTOS_RULETA, miniaturaRuleta, probarEfecto } from "../comun/efectos-ruleta.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { aroSVG, lucesSVG, centroDe } from "../comun/formas-ruleta.js";
 import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
 import { loTiene } from "../comun/fichas.js";
@@ -911,6 +913,7 @@ async function cambiarModo(modo) {
   for (const boton of vista.querySelectorAll(".ruleta-anadir-tipos button")) {
     boton.classList.toggle("elegido", boton.dataset.tipo === modo);
   }
+  deslizarElegidos(vista, ".ruleta-anadir-tipos");
   cajaNueva.hidden = modo !== "texto";
   for (const caja of vista.querySelectorAll(".ruleta-buscar")) caja.hidden = caja.dataset.buscar !== modo;
   if (modo === "texto") {
@@ -927,30 +930,83 @@ async function cambiarModo(modo) {
   vista.querySelector(`.ruleta-buscar[data-buscar="${modo}"] input`).focus();
 }
 
-// ---------- Arranque ----------
+// ---------- El estilo: el diseño y el efecto de la ruleta ----------
+//
+// Al lado del nombre, un desplegable con lo que tienes comprado en la Tienda (y la ruleta clásica y sin
+// efecto): se cambia aquí mismo, sin ir al perfil. Se queda abierto para poder elegir los dos; el efecto
+// se prueba al elegirlo.
 
-const botonAspecto = vista.querySelector(".ruleta-aspecto");
+const cajaEstilo = vista.querySelector(".ruleta-estilo");
+const listaEstilos = vista.querySelector(".ruleta-estilos");
+
+function pintarEstilos() {
+  // Siempre a la vista: lo que no tienes sale con su candado (se compra en la Tienda)
+  const perfil = miPerfil();
+  const diseno = miDiseno();
+  const idDiseno = (diseno && diseno.id) || "";
+  const efecto = miEfecto();
+  const opcion = (dato, id, dibujo, texto, puesta, tuya = true) => `
+    <button data-sigue-abierto data-${dato}="${id}" class="${puesta ? "elegida" : ""} ${tuya ? "" : "sin-comprar"}" aria-pressed="${puesta}" ${tuya ? "" : `disabled title="${escaparHTML(t("En la Tienda"))}"`}>
+      <span class="ruleta-estilo-muestra">${dibujo}</span>
+      <span class="ruleta-lista-nombre">${escaparHTML(texto)}</span>
+      ${puesta ? icono("visto") : tuya ? "" : icono("candado")}
+    </button>`;
+  listaEstilos.innerHTML = `
+    <span class="ruleta-estilos-titulo">${t("Diseño")}</span>
+    ${opcion("diseno", "", miniaturaRuleta(""), t("Ruleta clásica"), !idDiseno)}
+    ${DISENOS_RULETA.map((cada) => opcion("diseno", cada.id, miniaturaRuleta(cada.id), nombreEn(cada), cada.id === idDiseno, loTiene(perfil, cada.id))).join("")}
+    <span class="ruleta-estilos-titulo">${t("Efecto")}</span>
+    ${opcion("efecto", "", miniaturaRuleta(idDiseno), t("Sin efecto"), !efecto)}
+    ${EFECTOS_RULETA.map((cada) => opcion("efecto", cada.id, miniaturaRuleta(idDiseno, cada.id), nombreEn(cada), cada.id === efecto, loTiene(perfil, cada.id))).join("")}
+    <button class="ruleta-a-tienda">${icono("tienda")} ${t("Más en la Tienda")}</button>`;
+}
+
+function activarEstilos() {
+  const boton = cajaEstilo.querySelector(".ruleta-aspecto");
+  boton.title = t("Estilo de la ruleta");
+  boton.setAttribute("aria-label", boton.title);
+  activarMenuMas(cajaEstilo, "lapiz"); // un lápiz: se entiende mejor que es para cambiarla
+  boton.addEventListener("click", pintarEstilos);
+  listaEstilos.addEventListener("click", (e) => {
+    const opcion = e.target.closest("button");
+    if (!opcion || girando) return;
+    if (opcion.classList.contains("ruleta-a-tienda")) {
+      import("../navegacion.js").then(({ irA }) => irA("tienda")).catch((error) => console.error(error));
+      return;
+    }
+    if ("diseno" in opcion.dataset) {
+      guardarDiseno(opcion.dataset.diseno);
+      ponerDiseno();
+      pintarOpciones();
+      pintarRueda();
+    } else if ("efecto" in opcion.dataset) {
+      guardarEfecto(opcion.dataset.efecto);
+      if (opcion.dataset.efecto) probarEfecto(opcion.dataset.efecto, vista.querySelector(".ruleta-zona"), marco);
+    } else return;
+    // Después de este clic: si se repinta ya, el «pulsar fuera» del desplegable (js/comun/menu-mas.js) ve el
+    // botón ya quitado y lo cierra
+    requestAnimationFrame(pintarEstilos);
+  });
+}
+
+// ---------- Arranque ----------
 
 export function iniciar() {
   estado = guardado();
   // El perfil (lo comprado) puede llegar después: entonces se pone el diseño
   alCambiarMiPerfil(() => {
-    botonAspecto.hidden = !miPerfil();
+    pintarEstilos();
     if (vista.hidden || girando) return;
     ponerDiseno();
     pintarTodo();
   });
+  // El nombre de la sección, arriba a la izquierda (css/layout.css)
+  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("ruleta")} ${t("Ruleta")}</h2>`);
   vista.querySelector(".ruleta-borrar").innerHTML = icono("papelera");
-  // Al diseño y el efecto de la ruleta: «Editar perfil» → «Personalización»
-  botonAspecto.innerHTML = icono("estrella");
-  botonAspecto.title = t("Diseño y efecto de la ruleta");
-  botonAspecto.setAttribute("aria-label", botonAspecto.title);
-  botonAspecto.hidden = !miPerfil();
-  botonAspecto.addEventListener("click", () => {
-    import("../perfil.js")
-      .then(({ abrirPersonalizacion }) => abrirPersonalizacion("diseno"))
-      .catch((error) => console.error(error));
-  });
+  vista.querySelector(".ruleta-borrar").setAttribute("aria-label", t("Borrar esta ruleta"));
+  cajaHistorial.querySelector("h3").insertAdjacentHTML("afterbegin", `${icono("lista")} `);
+  activarEstilos();
+  pintarEstilos();
   vista.querySelector(".ruleta-mezclar").innerHTML = `${icono("mezclar")} ${t("Mezclar")}`;
   vista.querySelector(".ruleta-vaciar").innerHTML = `${icono("papelera")} ${t("Vaciar")}`;
   vista.querySelector(".ruleta-anadir-boton").insertAdjacentHTML("afterbegin", `${icono("mas")} `);
@@ -1073,6 +1129,8 @@ export function iniciar() {
   botonesTipo[1].textContent = t("Pokémon");
   botonesTipo[2].textContent = t("Objeto");
   for (const boton of botonesTipo) boton.addEventListener("click", () => cambiarModo(boton.dataset.tipo));
+  // El parche de lo elegido (se desliza): en cuanto se vea la sección, ya con su ancho
+  new ResizeObserver(() => deslizarElegidos(vista, ".ruleta-anadir-tipos")).observe(vista.querySelector(".ruleta-anadir-tipos"));
 
   campoNueva.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;

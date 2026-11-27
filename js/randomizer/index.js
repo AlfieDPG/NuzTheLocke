@@ -16,6 +16,7 @@
 
 import { escaparHTML } from "../comun/utilidades.js";
 import { icono } from "../comun/iconos.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { sumarContador } from "../comun/contadores.js";
 import { lockePorId, misLockes } from "../comun/lockes.js";
@@ -524,9 +525,8 @@ function plantillaLado(reglas) {
   const cambios = cambiosDe(reglas);
   return `
     <aside class="random-lado">
-      <span class="random-lado-nota">${t("Antes de descargar")}</span>
-      <h2>${t("Lo que va a cambiar")}</h2>
-      <div class="random-resumen">
+      <h2>${icono("lista")} ${t("Lo que va a cambiar")}</h2>
+      <div class="random-resumen ventana-desliza">
         ${cambios.length
           ? cambios.map(({ pestana: p, lineas }) => `
               <div class="random-grupo">
@@ -619,14 +619,15 @@ function plantillaControl(a, c, reglas, bloqueado) {
   if (c.tipo === "opciones" && c.varias) {
     const marcadas = valor || [];
     const alPulsar = (v) => c.opciones.map(([x]) => x).filter((x) => (x === v) !== marcadas.includes(x));
-    return `<div class="random-segmentado" title="${escaparHTML(c.ayuda || "")}">${c.opciones
+    return `<div class="random-segmentado varias" title="${escaparHTML(c.ayuda || "")}">${c.opciones
       .map(([v, t]) => `<button class="${marcadas.includes(v) ? "activa" : ""}" aria-pressed="${marcadas.includes(v)}" ${dato} data-valor="${escaparHTML(JSON.stringify(alPulsar(v)))}" ${dis}>${escaparHTML(t)}</button>`)
       .join("")}</div>`;
   }
   // Varias opciones: botones pegados, siempre en una fila (en pantallas estrechas, en columna)
   if (c.tipo === "opciones") {
-    return `<div class="random-segmentado" title="${escaparHTML(c.ayuda || "")}">${c.opciones
-      .map(([v, t]) => `<button class="${v === valor ? "activa" : ""}" ${dato} data-valor="${escaparHTML(JSON.stringify(v))}" ${dis}>${escaparHTML(t)}</button>`)
+    // (el parche de la elegida se desliza: js/comun/deslizadores.js, con data-fila para reconocer la fila)
+    return `<div class="random-segmentado unico" data-fila="${a.id}.${c.k}" title="${escaparHTML(c.ayuda || "")}">${c.opciones
+      .map(([v, t]) => `<button class="${v === valor ? "activa elegido" : ""}" ${dato} data-valor="${escaparHTML(JSON.stringify(v))}" ${dis}>${escaparHTML(t)}</button>`)
       .join("")}</div>`;
   }
   const opciones = typeof c.opciones === "function" ? c.opciones(rom && rom.juego) : c.opciones;
@@ -653,7 +654,7 @@ function plantillaApartado(a, reglas, bloqueado) {
   return `
     <section class="random-tarjeta ${tarjetaCambiada(a, reglas) ? "encendida" : ""}">
       <header>
-        <h3>${icono(a.icono)} ${escaparHTML(a.titulo)}${botonInfo(ayuda)}</h3>
+        <h3><span class="random-insignia">${icono(a.icono)}</span> ${escaparHTML(a.titulo)}${botonInfo(ayuda)}</h3>
         ${principal ? plantillaControl(a, principal, reglas, bloqueado) : ""}
       </header>
       ${principal ? plantillaHijos(a, principal, reglas, bloqueado) : ""}
@@ -680,6 +681,7 @@ function pintar() {
   vista.innerHTML = `
     <div class="random-cabecera">
       <div class="random-barra">
+        <h2 class="seccion-titulo">${icono("mezclar")} ${t("Randomizer")}</h2>
         <button class="random-elegir">${icono("subir")} ${rom ? t("Otra ROM") : t("Elegir ROM")}</button>
         <button class="random-elegir-carpeta" title="${t("Los de Switch: la carpeta «romfs» sacada desde el emulador")}">${icono("carpeta")} ${t("Elegir carpeta")}</button>
         <button class="random-ayuda" title="${t("Qué elegir en cada consola y qué hacer con lo que sale")}" aria-label="${t("Ayuda")}">?</button>
@@ -692,11 +694,11 @@ function pintar() {
       <div class="random-izq">
         <div class="random-rapidos">
           <span>${t("EMPEZAR CON")}</span>
-          ${AJUSTES_RAPIDOS.map(rapido).join("")}
+          <div class="random-rapidos-opciones">${AJUSTES_RAPIDOS.map(rapido).join("")}</div>
         </div>
         <section class="random-opciones">
           <nav class="random-subpestanas" aria-label="${t("Apartados del Randomizer")}">
-            ${visibles.map((p) => `<button data-pestana="${p.id}" class="${p.id === actual.id ? "activa" : ""}">${escaparHTML(p.titulo)}${cuentas.get(p.id) ? `<b>${cuentas.get(p.id)}</b>` : ""}</button>`).join("")}
+            ${visibles.map((p) => `<button data-pestana="${p.id}" class="${p.id === actual.id ? "activa elegido" : ""}">${escaparHTML(p.titulo)}${cuentas.get(p.id) ? `<b>${cuentas.get(p.id)}</b>` : ""}</button>`).join("")}
           </nav>
           <div class="random-tarjetas">${actual.apartados.filter(apartadoVisible).map((a) => plantillaApartado(a, reglas, bloqueado)).join("")}</div>
         </section>
@@ -712,7 +714,18 @@ function pintar() {
 // (en vez de filas con huecos cuando una es más baja que la de al lado). Se mide con las tarjetas ya
 // en su ancho de columna.
 const ANCHO_TARJETA = 25; // rem
+
+// Los selectores (pestañas, «Empezar con» y las opciones de una sola): su parche de lo elegido se desliza
+function deslizar() {
+  deslizarElegidos(vista, ".random-subpestanas, .random-rapidos-opciones, .random-segmentado.unico");
+}
+
 function empaquetar() {
+  encajar();
+  deslizar();
+}
+
+function encajar() {
   const contenedor = vista && vista.querySelector(".random-tarjetas");
   if (!contenedor || !contenedor.offsetWidth) return;
   const tarjetas = [...contenedor.querySelectorAll(".random-tarjeta")];

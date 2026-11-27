@@ -1527,7 +1527,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21rem;
   gap: 1rem;
-  height: calc(100dvh - 5rem);
+  height: calc(100dvh - 3.3rem - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
   min-height: 38rem;
 }
 
@@ -2364,7 +2364,7 @@
 }
 
 #vista-jugar:has(.jugar-barra:empty) .jj-tablero {
-  height: calc(100dvh - 1.7rem);
+  height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
 }
 
 .jj-juegos {
@@ -2405,4 +2405,621 @@
 
 @media (prefers-reduced-motion: reduce) {
   .jj-seguir.entra { animation: none; }
+}
+
+/* ---------- Estilo «Parches» (2026-11-27): Jugar ----------
+   Con las normas del rediseño (Inicio, Lockes y Combates ya hechos). Sin jugar: arriba el nombre de la
+   sección en grande y, a su lado, «Nueva partida»; la última partida, un bloque con la cabecera del color
+   de su juego (portada, nombre y medallas) y, al lado, bloques con cabeceras de color. Jugando: las cajas
+   del panel, bloques con su cabecera de color (avisos, en rojo). Dentro, tarjetas neutras y macizas, sin
+   capas ni rayas de color a la izquierda y nada medio transparente. REGLA FIJA: del borde a la costura,
+   el mismo hueco que de la costura al contenido. */
+#vista-jugar {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.08);
+}
+
+/* ---- Arriba (sin jugar): el nombre y «Nueva partida», del mismo alto ---- */
+#vista-jugar .jugar-barra.en-lista {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+#vista-jugar .jugar-barra.en-lista + .jugar-cuerpo {
+  margin-top: 0.85rem;
+}
+
+#vista-jugar .jugar-barra > .jugar-nueva-boton:not(#_),
+#vista-jugar .jugar-vacio .jugar-nueva-boton {
+  position: relative;
+  height: var(--marca-2);
+  padding: 0 1.35rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 1.05rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-jugar .jugar-vacio .jugar-nueva-boton {
+  height: 2.6rem;
+}
+
+#vista-jugar :is(.jugar-barra > .jugar-nueva-boton, .jugar-vacio .jugar-nueva-boton)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-jugar .jugar-barra > .jugar-nueva-boton:not(#_):hover,
+#vista-jugar .jugar-vacio .jugar-nueva-boton:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-jugar :is(.jugar-barra > .jugar-nueva-boton, .jugar-vacio .jugar-nueva-boton) .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+  transition: transform 0.15s;
+}
+
+#vista-jugar :is(.jugar-barra > .jugar-nueva-boton, .jugar-vacio .jugar-nueva-boton):hover .icono {
+  transform: rotate(90deg);
+}
+
+/* El tablero, del alto de la ventana menos la barra */
+@media (min-width: 1101px) {
+  #vista-jugar .jj-tablero {
+    height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - var(--marca-2) - 0.85rem);
+  }
+}
+
+/* El lado recorta lo que no cabe (diseño fijo): con aire abajo para el canto de sus bloques */
+#vista-jugar .jj-lado {
+  padding-bottom: 0.3rem;
+}
+
+/* ---- Los bloques: la partida grande, los del lado, sin partidas y las cajas del panel ---- */
+#vista-jugar :is(.jj-seguir, .jj-caja, .jugar-vacio, .jugar-caja) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-jugar :is(.jj-seguir, .jj-caja, .jugar-vacio, .jugar-caja)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* ---- Las cabeceras de color con relieve y costura blanca ---- */
+#vista-jugar :is(.jj-caja > h4, .jugar-caja > h3, .jugar-caja-teclas > summary, .jj-cabeza) {
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  position: relative;
+  margin: 0;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-jugar :is(.jj-caja > h4, .jugar-caja > h3, .jugar-caja-teclas > summary, .jj-cabeza)::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-jugar :is(.jj-caja > h4, .jugar-caja > h3, .jugar-caja-teclas > summary) {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+}
+
+#vista-jugar :is(.jj-caja > h4, .jugar-caja > h3, .jugar-caja-teclas > summary) .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-jugar :is(.jj-caja > h4, .jugar-caja > h3) small {
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--letra);
+}
+
+/* Avisos, en rojo */
+#vista-jugar .jugar-caja-avisos > h3 {
+  --banda: color-mix(in srgb, var(--t-rojo) 85%, black);
+}
+
+/* Las teclas: la cabecera es lo que se pulsa para abrirlas (su flechita, en blanco) */
+#vista-jugar .jugar-caja-teclas > summary {
+  color: #fff;
+}
+
+#vista-jugar .jugar-caja-teclas > summary::after {
+  margin-right: 0.35rem;
+}
+
+#vista-jugar .jugar-caja-teclas[open] > summary {
+  margin-bottom: 0.7rem;
+}
+
+#vista-jugar .jugar-caja > h3 {
+  margin-bottom: 0.7rem;
+}
+
+/* «Ver todas»: un tono más claro de la cabecera, sencillo; su flechita avanza */
+#vista-jugar .jj-caja > h4 .jj-ver {
+  position: relative;
+  z-index: 1;
+  height: auto;
+  padding: 0.15rem 0.35rem 0.15rem 0.65rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  box-shadow: none;
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.76rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-jugar .jj-caja > h4 .jj-ver:hover {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+}
+
+#vista-jugar .jj-caja > h4 .jj-ver .icono {
+  transition: transform 0.15s;
+}
+
+#vista-jugar .jj-caja > h4 .jj-ver:hover .icono {
+  transform: translateX(2px);
+}
+
+/* ---- La partida grande: su cabecera, del color de su juego ---- */
+/* (Con .jj-seguir > delante: la regla común de las cabeceras, con su :is(), pesaba más y la dejaba roja) */
+#vista-jugar .jj-seguir > .jj-cabeza {
+  --banda: color-mix(in srgb, var(--juego) 85%, black);
+  padding: 0.85rem 1rem 0.85rem 0.85rem;
+}
+
+#vista-jugar .jj-cabeza > * {
+  position: relative;
+  z-index: 1;
+}
+
+#vista-jugar .jj-cabeza .jj-portada {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-jugar .jj-cabeza :is(.jugar-ceja, .jugar-detalle) {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+#vista-jugar .jj-cabeza .jugar-tipo {
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+}
+
+#vista-jugar .jj-cabeza .jugar-tipo .icono {
+  color: #fff;
+}
+
+#vista-jugar .jj-cabeza .jj-pista {
+  background: color-mix(in srgb, var(--banda) 62%, black);
+}
+
+#vista-jugar .jj-cabeza .jj-pista i {
+  background: #fff;
+}
+
+/* El equipo, la caja, los caídos y tu locke: tarjetas neutras y macizas con canto */
+#vista-jugar :is(.jj-poke:not(.jj-poke-hueco), .jj-trozo, .jj-tu-locke:not(.jj-sin-locke)) {
+  border: none;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-jugar .jj-ps {
+  background: var(--t-hundido);
+}
+
+#vista-jugar .jj-ataques span:not(.vacio) {
+  background: var(--t-fondo-2);
+}
+
+#vista-jugar :is(.jj-cifras > span, .jj-proximo) {
+  border-left: var(--raya-suave);
+}
+
+#vista-jugar .jj-cifras > span:first-child {
+  border-left: none;
+}
+
+/* «Seguir jugando» y los «Jugar» pequeños: macizos de la sección con costura blanca (el play, quieto);
+   «Más», «Mirar» y demás, neutros con reborde */
+#vista-jugar .jugar-partidas .jugar-jugar,
+#dialogo-jugar-todas .jugar-jugar {
+  position: relative;
+  border-radius: 0.65rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-jugar .jugar-partidas .jj-seguir-boton {
+  border-radius: 0.8rem;
+}
+
+#vista-jugar .jugar-partidas .jugar-jugar::after,
+#dialogo-jugar-todas .jugar-jugar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+#vista-jugar .jugar-partidas .jj-seguir-boton::after {
+  border-radius: 0.55rem;
+}
+
+#vista-jugar .jugar-partidas .jugar-jugar:hover,
+#dialogo-jugar-todas .jugar-jugar:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-jugar .jugar-partidas :is(.jugar-mas, .jj-mirar),
+#vista-jugar :is(.jugar-aviso-botones button:not(.jugar-apuntar), .jugar-cambiar-teclas, .jugar-acciones .jugar-sav-boton) {
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-jugar .jugar-partidas :is(.jugar-mas, .jj-mirar):hover,
+#vista-jugar :is(.jugar-aviso-botones button:not(.jugar-apuntar), .jugar-cambiar-teclas, .jugar-acciones .jugar-sav-boton):hover {
+  background: var(--t-control-2);
+}
+
+/* «Apuntar» (al cementerio) y «Parar»: rojos macizos con costura */
+#vista-jugar :is(.jugar-aviso-botones .jugar-apuntar, .jugar-acciones .jugar-parar) {
+  position: relative;
+  border-radius: 0.6rem;
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-jugar :is(.jugar-aviso-botones .jugar-apuntar, .jugar-acciones .jugar-parar):hover {
+  background: var(--t-rojo-oscuro);
+  filter: brightness(1.12);
+}
+
+#vista-jugar :is(.jugar-aviso-botones .jugar-apuntar, .jugar-acciones .jugar-parar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+/* ---- Al lado: las otras partidas, los amigos en directo y los juegos: tarjetas neutras ---- */
+#vista-jugar :is(.jj-otra, .jj-amigo, .jj-lista-juegos li) {
+  background: var(--inicio-tarjeta);
+  background-image: none;
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-jugar .jj-otra:hover {
+  background: var(--inicio-tarjeta-encima);
+  filter: none;
+}
+
+/* El color de cada juego: en un círculo bordado (antes, una raya a la izquierda) */
+/* En píxeles enteros: con rem salían medidas con decimales y cada costura quedaba redondeada a un lado
+   distinto (unas más arriba, otras más abajo) */
+#vista-jugar .jj-raya {
+  position: relative;
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 2px 0 1px rgba(0, 0, 0, 0.2);
+}
+
+#vista-jugar .jj-raya::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+}
+
+/* ---- Jugando: las cajas del panel ---- */
+#vista-jugar .jugar-cara {
+  background: var(--t-fondo);
+}
+
+#vista-jugar .jugar-teclas dt {
+  background: var(--t-control);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Los botones de debajo de la pantalla: cada grupo, una pieza en relieve con reborde y canto */
+#vista-jugar :is(.jugar-grupo, .jugar-volumen) {
+  border-radius: 0.65rem;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 3px 0 2px rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-jugar .jugar-grupo button:first-child {
+  border-radius: 0.6rem 0 0 0.6rem;
+}
+
+#vista-jugar .jugar-grupo button:last-child {
+  border-radius: 0 0.6rem 0.6rem 0;
+}
+
+#vista-jugar .jugar-grupo button:only-child {
+  border-radius: 0.6rem;
+}
+
+#vista-jugar .jugar-controles .jugar-grupo > button:not(:only-child) {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-jugar :is(.jugar-barra > .jugar-nueva-boton, .jugar-vacio .jugar-nueva-boton, .jj-caja > h4 .jj-ver) .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ---------- Las ventanas de Jugar: Nueva partida, Otras partidas, Teclas y Cambiar teclas ----------
+   .ventana-parche (css/layout.css): costura, cabecera de color y lo que se desplaza en .ventana-desliza.
+   Las listas ya no se desplazan solas. */
+:is(.jugar-nueva, .jugar-teclas-ventana).ventana-parche:not(#_) {
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+#dialogo-jugar-todas .jj-todas-cuerpo {
+  max-height: none;
+  margin-top: 0;
+  overflow: visible;
+}
+
+#dialogo-jugar-todas .jj-otra {
+  background: var(--inicio-tarjeta);
+  background-image: none;
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.jugar-teclas-ventana .ventana-desliza > .jugar-nota {
+  margin: 0 0 0.8rem;
+}
+
+/* Las teclas (casillas que se pulsan): neutras con reborde; la que espera, del color de la sección */
+.jugar-teclas-ventana .jugar-tecla:not(.vacia) {
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.jugar-teclas-ventana .jugar-tecla.esperando {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+.jugar-teclas-ventana .jugar-teclas dt {
+  background: var(--t-control);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Con el círculo del color, un poco de aire a su izquierda */
+#vista-jugar .jj-lista-juegos li {
+  padding-left: 0.4rem;
+}
+
+/* La ventana de quien mira un directo: ventana Parches; arriba, el nombre en una cabecera roja (en
+   directo) con su costura, y los botones neutros con reborde */
+.directo-ventana.ventana-parche .directo-cabeza {
+  flex: none;
+}
+
+.directo-ventana.ventana-parche .directo-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.directo-ventana.ventana-parche .directo-cabeza h2 {
+  --banda: color-mix(in srgb, var(--t-rojo) 85%, black);
+  position: relative;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.directo-ventana.ventana-parche .directo-cabeza h2::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+.directo-ventana.ventana-parche .directo-cabeza h2 small {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.directo-ventana.ventana-parche .directo-cabeza button {
+  padding: 0.5rem;
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El punto de «en directo», blanco sobre la cabecera roja */
+.directo-ventana.ventana-parche .directo-cabeza .directo-punto {
+  background: #fff;
+}
+
+@media (max-width: 760px) {
+  #vista-jugar .jugar-barra.en-lista {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+}
+
+/* ---- Los Pokémon de la partida grande, al estilo Parches (2026-11-27) ----
+   El retrato, en una insignia bordada del color de su primer tipo (círculo macizo, aro más oscuro y
+   costura blanca); los tipos, parches macizos de su color con reborde (sin mezclar con negro); la vida,
+   en un surco hundido; los ataques, piezas macizas con el color de su tipo en un circulito bordado. */
+#vista-jugar .jj-poke .jugar-cara {
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 50%;
+  background: var(--color-poke);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--color-poke) 55%, black), 0 3px 0 2px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -5px;
+}
+
+#vista-jugar .jj-poke.debilitado .jugar-cara {
+  filter: grayscale(1) brightness(0.75);
+}
+
+#vista-jugar .jj-ps {
+  background: var(--t-hundido);
+  box-shadow: inset 0 1px 0 rgba(var(--t-oscurecer), 0.4);
+}
+
+#vista-jugar .jj-tipo {
+  border-radius: 0.45rem;
+  background: var(--color-tipo);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-tipo) 60%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#vista-jugar .jj-ataques span:not(.vacio) {
+  background: var(--t-fondo-2);
+  box-shadow: 0 1px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-jugar .jj-ataques span.vacio {
+  border: 1.5px dashed rgba(var(--t-tinte), 0.16);
+}
+
+#vista-jugar .jj-ataques i {
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35);
+}
+
+/* La portada de la partida grande: con su fondo de siempre (el degradado del color de su juego) y, para
+   que no se pierda sobre la cabecera del mismo color, un aro blanco con su costura, como una insignia
+   (2026-11-27: probado sin borde y sin el degradado; el usuario prefiere este) */
+#vista-jugar .jj-seguir > .jj-cabeza .jj-portada {
+  position: relative;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 4px 0 2px rgba(0, 0, 0, 0.3);
+}
+
+#vista-jugar .jj-seguir > .jj-cabeza .jj-portada::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: calc(1.3rem - 5px);
+  pointer-events: none;
+}
+
+/* Cuántas medallas lleva, en blanco como el resto de la cabecera */
+#vista-jugar .jj-seguir > .jj-cabeza .jj-avance b {
+  color: #fff;
+}
+
+/* Nueva partida: las casillas, dentro de su columna (con width: 100% y el relleno por fuera se salían y
+   salía una barra de lado); «Elegir ROM», neutro con reborde */
+.jugar-nueva .jugar-nueva-fila :is(input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jugar-nueva.ventana-parche .jugar-nueva-elegir {
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* «Se puede jugar»: la lista llena el alto que tiene el bloque (antes sobraba un hueco abajo): cada juego
+   crece igual, hasta un tope */
+#vista-jugar .jj-juegos .jj-lista-juegos {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#vista-jugar .jj-juegos .jj-lista-juegos li {
+  flex: 1 1 0;
+  min-height: 1.7rem;
+  max-height: 2.6rem;
+  height: auto;
+}
+
+/* La letra de «Nueva partida» y «Seguir jugando» quedaba 1,5px por encima del centro (medido en una
+   captura, 2026-11-27): se baja la letra con el relleno de arriba y el icono, que ya estaba bien, se queda */
+#vista-jugar .jugar-barra > .jugar-nueva-boton:not(#_),
+#vista-jugar .jugar-vacio .jugar-nueva-boton,
+#vista-jugar .jugar-partidas .jj-seguir-boton {
+  padding-top: 3px;
+}
+
+#vista-jugar :is(.jugar-barra > .jugar-nueva-boton, .jugar-vacio .jugar-nueva-boton, .jugar-partidas .jj-seguir-boton) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* «En la caja» y «Caídos»: los retratos, con el aro blanco de toda la web (2026-11-27) */
+#vista-jugar .jj-caras .jugar-cara {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Con el aro blanco se veían pegados: más aire entre ellos (y sitio para el aro en los bordes) */
+#vista-jugar .jj-caras {
+  gap: 0.55rem;
+  padding: 2px;
 }

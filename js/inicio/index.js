@@ -105,6 +105,55 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 
 const NOVEDADES = [
   {
+    fecha: "2026-11-27", vista: "inicio", icono: "casa", color: "231, 76, 60",
+    es: `La web estrena <b>estilo</b>: todo hecho de parches cosidos, como los de una mochila, con sus
+      costuras y su relieve.`,
+    en: `The site has a new <b>look</b>: everything made of sewn-on patches, like the ones on a backpack,
+      with their stitching and relief.`
+  },
+  {
+    fecha: "2026-11-27", vista: "inicio", icono: "ayuda", color: "231, 76, 60",
+    es: `<b>Tutoriales</b> en cada sección: la primera vez que entras en una, te enseña cómo funciona.`,
+    en: `<b>Tutorials</b> in every section: the first time you open one, it shows you how it works.`
+  },
+  {
+    fecha: "2026-11-27", vista: "overlays", icono: "capas", color: "230, 90, 175",
+    es: `Nueva sección <b>Overlays</b> (en desarrollo): crea overlays para OBS con los datos de tu locke
+      en directo.`,
+    en: `New <b>Overlays</b> section (in development): make OBS overlays with your locke's live data.`
+  },
+  {
+    fecha: "2026-11-27", vista: "ruleta", icono: "ruleta", color: "240, 150, 60",
+    es: `<b>Ruleta</b>: cambia su diseño y su efecto desde la propia ruleta, con el lápiz.`,
+    en: `<b>Wheel</b>: change its design and effect right from the wheel, with the pencil.`
+  },
+  {
+    fecha: "2026-11-27", vista: "levelcaps", icono: "escudo", color: "0, 184, 169",
+    es: `<b>Level caps</b> renovado: el próximo combate resaltado y tu progreso, tus medallas y el
+      multiplicador siempre a la vista.`,
+    en: `Revamped <b>Level caps</b>: the next battle highlighted, and your progress, badges and multiplier
+      always in sight.`
+  },
+  {
+    fecha: "2026-11-27", vista: "amigos", icono: "amigos", color: "80, 190, 215",
+    es: `La ficha de cada amigo en <b>Amigos</b>, más amplia: equipos más grandes, su colección entera y
+      sus logros con el total.`,
+    en: `Each friend's card in <b>Friends</b>, roomier: bigger teams, their whole collection and their
+      achievements with the total.`
+  },
+  {
+    fecha: "2026-11-27", vista: "juegos", icono: "mando", color: "76, 182, 92",
+    es: `<b>Juegos con amigos</b>: arriba, los amigos con los que más juegas, y el resultado de cada
+      partida a la vista.`,
+    en: `<b>Games with friends</b>: the friends you play with most at the top, and each game's result in
+      sight.`
+  },
+  {
+    fecha: "2026-11-27", vista: "pokedex", icono: "pokedex", color: "232, 82, 110",
+    es: `<b>Inicio</b> y la <b>Pokédex</b> se abren mucho más rápido.`,
+    en: `<b>Home</b> and the <b>Pokédex</b> open much faster.`
+  },
+  {
     fecha: "2026-11-26", vista: "juegos", icono: "mando", color: "76, 182, 92",
     es: `<b>¿En qué evoluciona?</b> ahora es contrarreloj: 30 segundos para las 6 preguntas.`,
     en: `<b>What does it evolve into?</b> is now against the clock: 30 seconds for all 6 questions.`
@@ -339,13 +388,14 @@ function fechaNovedad(fecha) {
   return new Date(anio, mes - 1, dia).toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
 }
 
-function plantillaNovedad(novedad) {
+// En Inicio, sin la fecha (dos líneas como mucho); en «Ver todas», con ella
+function plantillaNovedad(novedad, conFecha = false) {
   return `
     <li>
       <button class="inicio-novedad" data-vista="${novedad.vista}" style="--color-aviso: ${novedad.color}">
         <span class="inicio-aviso-icono">${icono(novedad.icono)}</span>
         <span class="inicio-novedad-texto">
-          <span class="inicio-novedad-fecha">${fechaNovedad(novedad.fecha)}</span>
+          ${conFecha ? `<span class="inicio-novedad-fecha">${fechaNovedad(novedad.fecha)}</span>` : ""}
           ${segunIdioma(novedad.es, novedad.en)}
         </span>
       </button>
@@ -377,7 +427,7 @@ function plantillaNovedades() {
         ${NOVEDADES.length ? `<button class="inicio-ver-todo inicio-novedades-todas">${t("Ver todas ({n})", { n: NOVEDADES.length })}${icono("derecha")}</button>` : ""}
       </h2>
       ${fijados}
-      <ul class="inicio-novedades-lista" data-max-movil="3">${NOVEDADES.map(plantillaNovedad).join("")}</ul>
+      <ul class="inicio-novedades-lista" data-max-movil="3">${NOVEDADES.map((novedad) => plantillaNovedad(novedad)).join("")}</ul>
     </section>`;
 }
 
@@ -387,7 +437,7 @@ function abrirNovedades() {
   if (!dialogo) {
     dialogo = document.createElement("dialog");
     dialogo.id = "dialogo-novedades";
-    dialogo.className = "dialogo-sesion";
+    dialogo.className = "dialogo-sesion ventana-parche";
     document.body.append(dialogo);
     dialogo.addEventListener("click", (e) => {
       if (e.target.closest(".novedades-cerrar")) return dialogo.close();
@@ -398,9 +448,12 @@ function abrirNovedades() {
       }
     });
   }
+  // El título baja con la lista (no se queda fijo arriba); los botones, siempre a la vista
   dialogo.innerHTML = `
-    <h2>${t("Novedades")}</h2>
-    <ul class="inicio-novedades-lista">${NOVEDADES.map(plantillaNovedad).join("")}</ul>
+    <div class="ventana-desliza">
+      <h2>${icono("estrella")} ${t("Novedades")}</h2>
+      <ul class="inicio-novedades-lista">${NOVEDADES.map((novedad) => plantillaNovedad(novedad, true)).join("")}</ul>
+    </div>
     <div class="dialogo-botones"><button class="boton-gris novedades-cerrar">${t("Cerrar")}</button></div>`;
   dialogo.showModal();
 }
@@ -599,6 +652,7 @@ function plantillaLocke(locke) {
 
   return `
     <button class="inicio-locke" data-id="${escaparHTML(locke.id)}" style="--color-locke: ${colorDeTipo(tipo)}">
+      <span class="inicio-insignia" aria-hidden="true">${icono("espadas")}</span>
       <span class="inicio-locke-datos">
         <span class="inicio-locke-tipo">${escaparHTML(tipo.nombre)}</span>
         <strong class="inicio-locke-nombre">${escaparHTML(locke.nombre)}</strong>
@@ -863,8 +917,21 @@ function esconderLosQueNoCaben(lista) {
     }
     return visibles;
   }
-  while (visibles > 0 && lista.scrollHeight > lista.clientHeight + 1) {
-    elementos[--visibles].hidden = true;
+  // Cuántas caben, por mitades (antes se quitaban de una en una: con muchas novedades y lockes eran
+  // cientos de recálculos de la página y la sección tardaba en salir)
+  const cabe = () => lista.scrollHeight <= lista.clientHeight + 1;
+  const ensenar = (n) => elementos.forEach((elemento, i) => { elemento.hidden = i >= n; });
+  if (!cabe()) {
+    let bien = 0;
+    let mal = elementos.length;
+    while (mal - bien > 1) {
+      const medio = (bien + mal) >> 1;
+      ensenar(medio);
+      if (cabe()) bien = medio;
+      else mal = medio;
+    }
+    ensenar(bien);
+    visibles = bien;
   }
   // En rejilla, filas enteras (que no quede una fila a medias)
   const columnas = getComputedStyle(lista).gridTemplateColumns.split(" ").length;
@@ -906,12 +973,22 @@ function ajustarListas() {
     return;
   }
   const columnas = novedades ? getComputedStyle(novedades).gridTemplateColumns.split(" ").length : 1;
-  let visibles = hijos.length;
-  for (; visibles > 1; visibles--) {
-    hijos.forEach((hijo, i) => { hijo.hidden = i >= visibles; });
-    if (!novedades) break;
+  // Los más lockes con los que las novedades conservan sus filas (o caben todas), por mitades
+  const vale = (n) => {
+    hijos.forEach((hijo, i) => { hijo.hidden = i >= n; });
     const filas = Math.floor(esconderLosQueNoCaben(novedades) / columnas);
-    if (filas >= NOVEDADES_MIN_FILAS || filas * columnas >= novedades.children.length) break;
+    return filas >= NOVEDADES_MIN_FILAS || filas * columnas >= novedades.children.length;
+  };
+  let visibles = hijos.length;
+  if (novedades && visibles > 1 && !vale(visibles)) {
+    let bien = 1;
+    let mal = visibles;
+    while (mal - bien > 1) {
+      const medio = (bien + mal) >> 1;
+      if (vale(medio)) bien = medio;
+      else mal = medio;
+    }
+    visibles = bien;
   }
   hijos.forEach((hijo, i) => { hijo.hidden = i >= visibles; });
   if (novedades) esconderLosQueNoCaben(novedades);

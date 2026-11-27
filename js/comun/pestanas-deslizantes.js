@@ -1,4 +1,4 @@
-// Las pestañas que cuelgan de la línea de color (regiones de Rutas y Level caps, Normas,
+// Las pestañas que cuelgan de la línea de color (regiones de Level caps; Rutas ya va con js/comun/deslizadores.js, Normas,
 // Ruleta, Randomizer, Foro, Juegos) y las de Logros, que están de pie sobre ella: al cambiar de
 // pestaña, el relleno se desliza de la vieja a la nueva en vez de saltar.
 //
@@ -7,7 +7,7 @@
 // sus curvas, viaja de ese sitio al nuevo (css/nuzlocke.css, .pestana-viajera). Mientras
 // viaja, la nueva elegida no pinta el suyo.
 
-const PESTANAS = ":is(.selector-juego, #vista-normas, #vista-ruleta, #vista-randomizer, #vista-foro, #vista-tienda) > .selector-regiones:first-child, .logros-filtro";
+const PESTANAS = ":is(#vista-normas, #vista-ruleta, #vista-randomizer) > .selector-regiones:first-child, .logros-filtro";
 const DURACION = 250;
 const sinAnimaciones = matchMedia("(prefers-reduced-motion: reduce)");
 

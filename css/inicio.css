@@ -883,8 +883,8 @@
 
 @media (min-width: 761px) {
   #vista-inicio.inicio-fijo {
-    height: calc(100vh - 1.7rem);
-    height: calc(100dvh - 1.7rem);
+    height: calc(100vh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
+    height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
     /* Lo justo para que no se corten las sombras de los recuadros */
     padding: 0 0.4rem 0.5rem;
     box-sizing: border-box;
@@ -1342,4 +1342,386 @@
 @media (min-width: 761px) {
   .inicio-fijo .inicio-lado > .inicio-bloque.inicio-sugerencias { flex: 1 1 0; min-height: 11.5rem; }
   .inicio-fijo .inicio-sugerencias .sugerencias-texto { flex: 1 1 0; min-height: 3rem; }
+}
+
+/* ---------- Estilo «Parches», propuesta A «Sin color» (2026-11-27) ----------
+   Bloques y tarjetas neutros: el color va solo en los iconos (los de los títulos, sueltos; los de
+   las tarjetas, en insignias redondas bordadas) y en el nombre del tipo de locke. Nada de colores
+   medio transparentes ni capas de color a la izquierda.
+   REGLA FIJA (como la tarjeta del contenido, css/layout.css): en cada bloque, el hueco del borde a
+   la costura (--hueco-parche) se repite de la costura al contenido, por los cuatro lados. La raya
+   bajo cada título va de costura a costura. */
+#vista-inicio {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.08);
+}
+
+/* Los bloques (y la franja «Hoy»): un parche neutro con reborde, canto y costura neutra. Propuesta B
+   «Cabecera de color»: el título de cada bloque va en una franja maciza de su color, apagado (mezclado
+   con negro: nada transparente), cosida al resto con una raya de puntos de costura a costura. La
+   costura del bloque pasa por encima de la franja. Todas las costuras, neutras (también la de «Hoy»). */
+.inicio-hoy { --color-bloque: 76, 182, 92; }
+.inicio-bienvenida { --color-bloque: var(--color-vista); }
+
+#vista-inicio :is(.inicio-bloque, .inicio-hoy) {
+  --banda: color-mix(in srgb, rgb(var(--color-bloque, 128, 128, 128)) 85%, black);
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-inicio .inicio-bloque {
+  padding: var(--relleno-parche);
+}
+
+#vista-inicio :is(.inicio-bloque, .inicio-hoy)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* La bienvenida (sin sesión): su dibujo de fondo, detrás de todo */
+#vista-inicio .inicio-bienvenida::before {
+  z-index: -1;
+}
+
+/* La cabecera: un parche de su color con relieve, como el botón elegido del menú (color liso, reborde
+   más oscuro del mismo color y canto abajo), metido DENTRO de la costura como una tarjeta más: la
+   costura del bloque da la vuelta entera sin cortarse y la cabecera no lleva líneas de puntos. */
+#vista-inicio .inicio-bloque > h2 {
+  position: relative;
+  margin: 0 0 0.35rem;
+  padding: 0.65rem 0.85rem; /* con aire arriba y abajo: la costura blanca no aprieta (como en Combates) */
+  border-bottom: none;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Su costura blanca por dentro, como los botones y las cabeceras de Lockes (pedido el 2026-11-27).
+   Con ::before: el ::after de los bloques que llevan a su sección es su flechita */
+#vista-inicio .inicio-bloque > h2::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-inicio .inicio-bloque > h2 .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* La flechita de los bloques que llevan a su sección, en blanco sobre la franja */
+#vista-inicio .inicio-enlace > h2::after {
+  color: #fff;
+}
+
+/* «Ver todos» / «Ver todas»: del color de su cabecera, un tono más claro y macizo, pero sencillo (sin
+   reborde ni canto) y más bajo, para que no se pegue a la costura blanca de la cabecera */
+.inicio-bloque h2 .inicio-ver-todo {
+  --boton: color-mix(in srgb, var(--banda) 80%, white);
+  padding-block: 0.15rem;
+  border-radius: 0.5rem;
+  background: var(--boton);
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.inicio-bloque h2 .inicio-ver-todo:hover {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+  color: #fff;
+}
+
+/* «Hoy»: las partes, dentro del hueco de la costura, separadas por una raya fina que llega a ella */
+#vista-inicio .inicio-hoy {
+  padding: var(--relleno-parche) max(0px, calc(var(--relleno-parche) - 1rem));
+}
+
+@media (min-width: 761px) {
+  #vista-inicio .inicio-hoy-parte {
+    position: relative;
+    padding-block: 0;
+    border-left: none;
+  }
+
+  #vista-inicio .inicio-hoy-parte + .inicio-hoy-parte::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(-1 * var(--hueco-parche));
+    bottom: calc(-1 * var(--hueco-parche));
+    border-left: var(--raya-suave);
+  }
+}
+
+/* Las tarjetas de dentro: neutras y macizas, con un canto abajo. Sin capa de color. */
+:is(.inicio-locke, .inicio-equipo, .inicio-novedad, .inicio-seccion, .inicio-avisos-lista li, .inicio-fijado) {
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+:is(.inicio-equipo, .inicio-novedad, .inicio-seccion):hover {
+  background: var(--inicio-tarjeta-encima);
+}
+
+.inicio-seccion:hover {
+  box-shadow: inset 0 0 0 2px rgba(var(--color-seccion), 0.7), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.inicio-fijado {
+  border: none;
+}
+
+/* El tipo del locke, en su color pero sin la rayita delante (ya va la insignia) */
+.inicio-locke-tipo::before {
+  display: none;
+}
+
+/* Las cifras de cada locke, separadas por una raya fina (sin puntos) */
+.inicio-cifra + .inicio-cifra {
+  border-left: var(--raya-suave);
+}
+
+/* ---------- Insignias bordadas ----------
+   El icono de cada tarjeta, en un círculo macizo de su color con aro más oscuro y costura blanca:
+   el del locke (su tipo), los de las novedades y los de los avisos. */
+:is(.inicio-insignia, #vista-inicio .inicio-aviso-icono, #dialogo-novedades .inicio-aviso-icono) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+:is(#vista-inicio, #dialogo-novedades) .inicio-aviso-icono {
+  --color-insignia: rgb(var(--color-aviso));
+}
+
+#vista-inicio .inicio-insignia {
+  --color-insignia: var(--color-locke, #3498db);
+  width: 2.8rem;
+  height: 2.8rem;
+}
+
+:is(.inicio-insignia, #vista-inicio .inicio-aviso-icono, #dialogo-novedades .inicio-aviso-icono)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+:is(#vista-inicio, #dialogo-novedades) :is(.inicio-insignia, .inicio-aviso-icono) .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-inicio .inicio-insignia .icono {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+/* Las de los avisos fijados, más pequeñas (van en líneas de texto) */
+#vista-inicio .inicio-fijado-lista .inicio-aviso-icono {
+  width: 1.45rem;
+  height: 1.45rem;
+  margin-top: 0;
+}
+
+#vista-inicio .inicio-fijado-lista .inicio-aviso-icono::after {
+  inset: 2px;
+}
+
+#vista-inicio .inicio-fijado-lista .inicio-aviso-icono .icono {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+/* ---------- Botones ----------
+   Los normales, parches neutros con reborde y canto; los de color (crear, enviar, entrar, los de
+   «Hoy»), macizos con costura blanca. La campana y «Apoyar la web», con su color macizo y oscuro
+   (no transparente) y el reborde más vivo. */
+:is(.inicio-pie button, .inicio-leido) {
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.inicio-avisos,
+.inicio-avisos:hover {
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, #f1c40f 14%, var(--t-fondo));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #f1c40f 55%, var(--t-fondo)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.inicio-donar,
+.inicio-donar:hover {
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, #e74c6e 14%, var(--t-fondo));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #e74c6e 55%, var(--t-fondo)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+:is(.inicio-avisos, .inicio-donar):hover {
+  filter: brightness(1.12);
+}
+
+.inicio-pie .inicio-principal,
+.inicio-entrar,
+.inicio-hoy-boton {
+  position: relative;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.inicio-pie .inicio-principal::after,
+.inicio-entrar::after,
+.inicio-hoy-boton::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+/* El de la Tienda, en «Hoy»: como Seguir, Continuar y Enviar (macizo de su color, reborde, canto y
+   costura blanca), en el color de la Tienda */
+.inicio-hoy-ir,
+.inicio-hoy-ir:hover {
+  position: relative;
+  height: 2rem;
+  padding: 0 0.6rem 0 0.7rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, rgb(200, 118, 74) 78%, black);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff !important;
+}
+
+.inicio-hoy-ir:hover {
+  filter: brightness(1.12);
+}
+
+.inicio-hoy-ir::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+/* La casilla de sugerencias, hundida en el parche */
+#vista-inicio .sugerencias-texto,
+#vista-inicio .sugerencias-texto:focus {
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---------- Novedades en Inicio (2026-11-27) ----------
+   Sin fecha (va en «Ver todas»), dos líneas de texto como mucho (con «…» si sigue) y la tarjeta
+   del alto de la insignia: las dos líneas caben en lo que mide el icono (2 × 1.3 × 0.82rem ≈ 2.13rem,
+   la insignia 2.2rem). El icono, centrado con el texto (antes iba pegado arriba). */
+#vista-inicio .inicio-novedades .inicio-novedad {
+  align-items: center;
+  height: auto;
+  padding: 0.5rem 0.7rem;
+}
+
+#vista-inicio .inicio-novedades .inicio-novedad-texto {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+/* Los avisos fijados: cada insignia, centrada con su línea de texto */
+#vista-inicio .inicio-fijado-lista li {
+  align-items: center;
+}
+
+/* ---------- «Ver todas» de Novedades (ventana .ventana-parche, css/layout.css) ----------
+   Con el color del bloque que la abre y las novedades como en Inicio (neutras, con su insignia),
+   pero enteras y con su fecha. */
+#dialogo-novedades {
+  --color-ventana: 114, 182, 200;
+}
+
+/* Sin desplazarse ella sola: baja todo (.ventana-desliza), título incluido */
+#dialogo-novedades .inicio-novedades-lista {
+  gap: 0.5rem;
+  max-height: none;
+  overflow: visible;
+}
+
+#dialogo-novedades .inicio-novedad {
+  align-items: center;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+#dialogo-novedades .inicio-novedad-fecha {
+  font-size: 0.72rem;
+}
+
+/* ---------- Iconos que se mueven al pasar el ratón (2026-11-27) ----------
+   Como la flechita de «Ver todas»: cada botón con icono le da un pequeño gesto, según lo que hace.
+   Solo cuando el gesto tiene sentido: las flechitas avanzan 2px (no los iconos que no son flechas:
+   ni el play de «Continuar» ni el avión de «Enviar»); el «+» de crear gira en su sitio; la campana
+   se mueve. («Apoyar la web» ya late.) */
+#vista-inicio :is(.inicio-hoy-boton, .inicio-hoy-ir, .inicio-pie button, .inicio-entrar, .inicio-avisos) .icono {
+  transition: transform 0.15s;
+}
+
+/* Solo las flechitas (lo último de «Seguir» y del botón de la Tienda) */
+#vista-inicio :is(.inicio-hoy-boton.seguir, .inicio-hoy-ir):hover .icono:last-child {
+  transform: translateX(2px);
+}
+
+#vista-inicio .inicio-nuevo:hover .icono {
+  transform: rotate(90deg);
+}
+
+#vista-inicio .inicio-avisos:hover .icono {
+  animation: inicio-campanea 0.5s ease-in-out;
+}
+
+@keyframes inicio-campanea {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(14deg); }
+  50% { transform: rotate(-10deg); }
+  75% { transform: rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-inicio :is(.inicio-hoy-boton, .inicio-hoy-ir, .inicio-pie button, .inicio-entrar, .inicio-avisos) .icono {
+    transition: none;
+    animation: none !important;
+    transform: none !important;
+  }
 }

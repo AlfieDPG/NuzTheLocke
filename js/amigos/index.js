@@ -6,11 +6,13 @@
 // Nadie puede editar la ficha de otro. Tú editas la tuya: los tipos de locke que usas y
 // tu palmarés. Lo que ganes en «Lockes» se apunta solo.
 
+import { huecoAbajo } from "../comun/hueco-abajo.js";
 import { imagenConRespaldo } from "../comun/imagenes.js";
 import { elegirEquipo, caraDePokemon, carasDeEquipo } from "../comun/elegir-equipo.js";
 import { fondoDe } from "../comun/fondos.js";
 import { marcoDe, claseMarco, claseMarcoDe, fondoVisual, plantillaTituloDe, rgbDePerfil } from "../comun/fichas.js";
 import { icono } from "../comun/iconos.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { campoNumero } from "../comun/numero.js";
 import { escaparHTML, fechaLarga } from "../comun/utilidades.js";
 import {
@@ -496,7 +498,7 @@ const HUECOS_LOCKES_MIO = 8;  // en tu perfil, los lockes ocupan la columna ente
 const HUECOS_LOCKES = 7;      // los lockes del amigo, finitos, debajo del cara a cara
 const HUECOS_EN_MARCHA = 2;   // en tu perfil, tus lockes en marcha (con sitio para el tipo y el juego)
 const HUECOS_TIPOS = 6;   // en la portada, dos columnas de tres; con más, cinco y «+n»
-const HUECOS_COLECCION = 21; // 3 filas de 7
+const HUECOS_COLECCION = 24; // 3 filas de 8
 const HUECOS_AMIGOS = 5;     // el quinto, si tiene más, es «+n»
 
 function cabezaCaja(titulo, cuenta = "", boton = "") {
@@ -736,27 +738,35 @@ function plantillaRejilla(ficha, perfil, piezas, esMio) {
           <div class="amigo-coleccion">${huecosConMas(piezas.coleccion.caras, HUECOS_COLECCION, "amigo-coleccion-hueco", "coleccion")}</div>
         </section>
 
-        <section class="amigo-tarjeta a-logros">
-          ${cabezaCaja(t("Logros"), t("{n} de {total}", { n: piezas.logros.hechos, total: piezas.logros.total }), esMio ? `<button class="perfil-mini perfil-ver-logros">${t("Ver todos")}</button>` : "")}
-          <div class="perfil-logros-barra"><span style="width: ${Math.round((piezas.logros.hechos / Math.max(1, piezas.logros.total)) * 100)}%"></span></div>
-          <div class="amigo-logros-cats">
-            ${piezas.logros.categorias
-              .map(
-                (categoria) => `
-                  <span class="amigo-logros-cat ${categoria.hechos === categoria.total ? "lleno" : ""}">
-                    <span class="amigo-logros-cat-texto"><span>${escaparHTML(categoria.nombre)}</span><b>${categoria.hechos}/${categoria.total}</b></span>
-                    <span class="logro-barra"><span style="width: ${Math.round((categoria.hechos / Math.max(1, categoria.total)) * 100)}%"></span></span>
-                  </span>`
-              )
-              .join("")}
-          </div>
-        </section>
-
         <section class="amigo-tarjeta a-amigos">
           ${cabezaCaja(t("Amigos"), String(piezas.amigos.total))}
           <div class="amigo-amigos">${huecosConMas(susAmigos, HUECOS_AMIGOS, "amigo-amigo-hueco", "amigos")}</div>
         </section>
       </div>
+
+      <!-- Logros, en su propio hueco (abajo a la derecha): en la columna de la colección no cabía -->
+      <section class="amigo-tarjeta a-logros">
+        <!-- El total, dentro de su cabecera: la barra y cuántos lleva -->
+        <header class="amigo-tarjeta-cabeza">
+          <h3>${t("Logros")}</h3>
+          <span class="amigo-logros-total">
+            <span class="perfil-logros-barra"><span style="width: ${Math.round((piezas.logros.hechos / Math.max(1, piezas.logros.total)) * 100)}%"></span></span>
+            <small>${piezas.logros.hechos}/${piezas.logros.total}</small>
+          </span>
+          ${esMio ? `<button class="perfil-mini perfil-ver-logros">${t("Ver todos")}</button>` : ""}
+        </header>
+        <div class="amigo-logros-cats">
+          ${piezas.logros.categorias
+            .map(
+              (categoria) => `
+                <span class="amigo-logros-cat ${categoria.hechos === categoria.total ? "lleno" : ""}">
+                  <span class="amigo-logros-cat-texto"><span>${escaparHTML(categoria.nombre)}</span><b>${categoria.hechos}/${categoria.total}</b></span>
+                  <span class="logro-barra"><span style="width: ${Math.round((categoria.hechos / Math.max(1, categoria.total)) * 100)}%"></span></span>
+                </span>`
+            )
+            .join("")}
+        </div>
+      </section>
     </div>`;
 
   const editar = esMio ? `<button class="perfil-boton perfil-editar amigo-editar-abajo">${icono("lapiz")} ${t("Editar perfil")}</button>` : "";
@@ -921,7 +931,7 @@ function ajustarAlto() {
   }
   const arriba = lista.getBoundingClientRect().top + window.scrollY;
   // Con menos alto, la página baja en vez de aplastar las tarjetas
-  lista.style.height = `${Math.max(46 * 16, innerHeight - arriba - 16)}px`;
+  lista.style.height = `${Math.max(46 * 16, innerHeight - arriba - huecoAbajo())}px`;
 }
 
 function elegirAmigo(uid) {
@@ -938,7 +948,17 @@ async function recargar() {
   // Firestore no deja leerlo, eso sí se dice.
   if (!mio) {
     columna.innerHTML = "";
-    panel.innerHTML = "";
+    // Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar
+    panel.innerHTML = hayNube() && !usuarioActual()
+      ? `
+        <div class="amigos-sin-sesion">
+          ${icono("amigos")}
+          <p>${t("Entra con tu cuenta para ver a tus amigos.")}</p>
+          <button type="button" class="amigos-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>
+        </div>`
+      : "";
+    const entrar = panel.querySelector(".amigos-entrar");
+    if (entrar) entrar.addEventListener("click", () => document.querySelector(".sesion-boton").click());
     ultimaLista = ultimoPanel = null;
     botonSolicitudes.hidden = true;
     aviso.textContent = hayNube() && usuarioActual() ? fallaElPerfil() : "";
@@ -994,8 +1014,8 @@ function pintarSolicitudes() {
     <div class="amigos-pop-cabeza">
       <strong>${t("Solicitudes")}</strong>
       <div class="amigos-pop-pestanas">
-        <button data-pestana="recibidas" class="${pestanaSolicitudes === "recibidas" ? "elegida" : ""}">${t("Recibidas")} <small>${recibidas.length}</small></button>
-        <button data-pestana="enviadas" class="${pestanaSolicitudes === "enviadas" ? "elegida" : ""}">${t("Enviadas")} <small>${enviadas.length}</small></button>
+        <button data-pestana="recibidas" class="${pestanaSolicitudes === "recibidas" ? "elegida elegido" : ""}">${t("Recibidas")} <small>${recibidas.length}</small></button>
+        <button data-pestana="enviadas" class="${pestanaSolicitudes === "enviadas" ? "elegida elegido" : ""}">${t("Enviadas")} <small>${enviadas.length}</small></button>
       </div>
     </div>
     <div class="amigos-pop-lista">
@@ -1008,6 +1028,7 @@ function pintarSolicitudes() {
            <button data-todas="aceptar" class="principal">${t("Aceptar todas")}</button>
          </div>`
       : ""}`;
+  deslizarElegidos(ventanaSolicitudes, ".amigos-pop-pestanas");
 }
 
 function cerrarSolicitudes() {
@@ -1696,6 +1717,9 @@ export async function abrirElLocke(id) {
 
 export function iniciar() {
   seccion = document.querySelector("#vista-amigos");
+  // El nombre de la sección, arriba a la izquierda (css/layout.css), encima de la lista: el amigo
+  // elegido sube hasta arriba del todo y gana ese alto
+  seccion.querySelector(".amigos-cuerpo").insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("amigos")} ${t("Amigos")}</h2>`);
   dialogoPalmares = document.querySelector("#dialogo-palmares");
   iniciarEstadisticas(alternarVerTodos);
   activarVentanaTodo();
@@ -1705,6 +1729,8 @@ export function iniciar() {
   activarArrastre();
   botonSolicitudes = seccion.querySelector(".amigos-solicitudes-boton");
   ventanaSolicitudes = seccion.querySelector(".amigos-pop");
+  // Recibidas / Enviadas: al abrirse la ventana, su parche, a su sitio
+  new ResizeObserver(() => deslizarElegidos(ventanaSolicitudes, ".amigos-pop-pestanas")).observe(ventanaSolicitudes);
   aviso = seccion.querySelector(".amigos-aviso");
 
   seccion.querySelector(".amigos-agregar-caja").hidden = !hayNube();

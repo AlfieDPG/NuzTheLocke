@@ -27,7 +27,7 @@ import {
 } from "../comun/lockes.js";
 import { usuarioActual } from "../comun/nube.js";
 import { crearFilaLockes, pintarFilaLockes, firmaLockes } from "../comun/progreso-lockes.js";
-import { plantillaCaptura, abrirCaptura, iniciarCapturas, quitarCaptura, quitarCapturasDelJuego, capturaDe } from "./capturas.js";
+import { plantillaCaptura, marcarSinCaptura, abrirCaptura, iniciarCapturas, quitarCaptura, quitarCapturasDelJuego, capturaDe } from "./capturas.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t } from "../comun/idioma.js";
 
@@ -42,6 +42,9 @@ const APARTADOS = [
   { clave: "postgame", titulo: "Postgame" },
   { clave: "eventos", titulo: "Pokémon de evento" }
 ];
+
+// El icono de la cabecera de cada apartado (los propios de un juego, como las islas de Alola, el del mapa)
+const ICONOS_APARTADO = { rutas: "mapa", ciudades: "casa", postgame: "estrella", eventos: "pokeball" };
 
 const vista = document.getElementById("vista-rutas");
 const selector = vista.querySelector(".selector-juego");
@@ -63,6 +66,7 @@ let hierba = leer(CLAVE_HIERBA_RUTAS, {}) || {};
 let editando = false;       // la lista propia abierta, con casillas para cambiarla
 let abrirEditando = false;  // la próxima lista que se abra, ya en modo editar (al crearla)
 let callado = false;        // guardando desde el editor: no se vuelve a pintar (se perdería el foco)
+let sinRepintar = false;    // un toque que pasa un lugar a «sin captura»: solo se repinta ese botón
 
 function claveLugar(apartado, texto) {
   return `${apartado}:${texto}`;
@@ -87,13 +91,23 @@ function guardar() {
   escribir(CLAVE_MARCADAS, marcadas);
 }
 
-// «18 de 83» y una barrita que se va llenando
+// «18 de 83» y una barrita que se va llenando; y en la cabecera de cada apartado, los suyos («5 / 12»,
+// con un ✓ si ya están todos)
 function pintarProgreso() {
   const total = apartadosDelJuego().reduce((suma, a) => suma + lugares[a.clave].length, 0);
   const tanto = total ? Math.min(100, Math.round((usadas.size / total) * 100)) : 0;
   progreso.innerHTML = `
     <b>${usadas.size} <small>${t("de {n}", { n: total })}</small></b>
     <span class="rutas-pista" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${usadas.size}"><span style="width: ${tanto}%"></span></span>`;
+  for (const cuenta of lista.querySelectorAll(".rutas-grupo-cuenta")) {
+    const apartado = cuenta.dataset.apartado;
+    const delApartado = (lugares[apartado] || []).length;
+    let hechas = 0;
+    for (const clave of usadas) if (clave.startsWith(`${apartado}:`)) hechas++;
+    const completo = delApartado > 0 && hechas >= delApartado;
+    cuenta.classList.toggle("completo", completo);
+    cuenta.innerHTML = `${completo ? icono("visto") : ""}${hechas} / ${delApartado}`;
+  }
 }
 
 // ---------- Los compañeros del locke ----------
@@ -229,7 +243,7 @@ function pintarLista() {
     .map(
       (a) => `
         <section class="rutas-grupo ${a.clave}">
-          <h3>${escaparHTML(t(a.titulo))}</h3>
+          <h3>${icono(ICONOS_APARTADO[a.clave] || "mapa")}<span class="rutas-grupo-nombre">${escaparHTML(t(a.titulo))}</span><span class="rutas-grupo-cuenta" data-apartado="${escaparHTML(a.clave)}"></span></h3>
           <div class="rutas-botones ${a.clave}">${lugares[a.clave].map((texto) => botonLugar(a.clave, texto)).join("")}</div>
         </section>`
     )
@@ -446,6 +460,17 @@ function activarEditor() {
 // ---------- Arranque ----------
 
 export function iniciar() {
+  // Arriba, el nombre de la sección y, a su lado, las regiones (debajo, los juegos de la región)
+  const arriba = document.createElement("div");
+  arriba.className = "rutas-arriba";
+  arriba.innerHTML = `<h2 class="seccion-titulo">${icono("mapa")} ${escaparHTML(t("Rutas"))}</h2>`;
+  selector.before(arriba);
+  arriba.append(selector);
+  // Los juegos de la región, en la barra (debajo de las regiones dejaban un hueco a la izquierda)
+  const juegosEn = document.createElement("div");
+  juegosEn.className = "rutas-juegos";
+  barra.prepend(juegosEn);
+
   // Con varios lockes abiertos del mismo juego: de cuál es lo que se ve. Elegir otro lo vuelve a pintar,
   // y también si cambian tus lockes (uno nuevo, uno que se cierra...)
   filaLockes = crearFilaLockes(lista, () => juego && elegirJuego(juego, true));
@@ -469,19 +494,35 @@ export function iniciar() {
       return;
     }
 
-    if (usadas.has(clave)) {
+    // Cada toque, un paso: vacío -> capturado -> sin captura -> vacío
+    const antes = usadas.has(clave) ? capturaDe(claveGuardado(), clave) : null;
+    let paso;
+    if (!usadas.has(clave)) {
+      usadas.add(clave);
+      paso = "marcada";
+    } else if (!(antes && antes.fallada)) {
+      paso = "fallada";
+      sinRepintar = true; // (lo repinta este botón solo, sin mover los demás)
+      marcarSinCaptura(claveGuardado(), clave);
+      sinRepintar = false;
+    } else {
       usadas.delete(clave);
       quitarCaptura(claveGuardado(), clave);
-    } else usadas.add(clave);
+      paso = "vacia";
+    }
     const apartado = clave.slice(0, clave.indexOf(":"));
     const ancho = boton.style.flexBasis;
     boton.outerHTML = botonLugar(apartado, clave.slice(clave.indexOf(":") + 1));
-    lista.querySelector(`.ruta[data-clave="${CSS.escape(clave)}"]`).style.flexBasis = ancho;
+    const nuevo = lista.querySelector(`.ruta[data-clave="${CSS.escape(clave)}"]`);
+    nuevo.style.flexBasis = ancho;
+    // Cada paso, con un saltito (css/nuzlocke.css, .recien)
+    nuevo.classList.add("recien");
     guardar();
     pintarProgreso();
 
-    // A la actividad de tus lockes de este juego («ha capturado en la Ruta 3»)
-    apuntarEnLockesDelJuego("rutasPropias", juego.id, "ruta", lugarEntero(clave), usadas.has(clave))
+    // A la actividad de tus lockes de este juego («ha capturado en la Ruta 3»; el «sin captura» lo apunta
+    // iniciarCapturas, más abajo)
+    if (paso !== "fallada") apuntarEnLockesDelJuego("rutasPropias", juego.id, "ruta", lugarEntero(clave), usadas.has(clave))
       .catch((error) => console.error(error));
   });
 
@@ -489,7 +530,7 @@ export function iniciar() {
   // Al apuntar una captura: si es un «No la conseguí» (o se arregla uno), también a la actividad del locke,
   // para que los compañeros vean ahí tu cara en rojo (o ya normal)
   iniciarCapturas((clave, ahora, antes) => {
-    if (juego && !editando) pintarLista();
+    if (juego && !editando && !sinRepintar) pintarLista();
     if (!clave || !juego) return;
     const tipo = ahora === "fallada" ? "ruta-fallida" : ahora === "capturada" && antes === "fallada" ? "ruta" : null;
     if (tipo) apuntarEnLockesDelJuego("rutasPropias", juego.id, tipo, lugarEntero(clave), true).catch((error) => console.error(error));
@@ -515,6 +556,7 @@ export function iniciar() {
 
   selectorJuego = crearSelectorJuego(selector, CLAVE_JUEGO, elegirJuego, {
     almacen: rutasPropias,
+    juegosEn,
     alNuevo() {
       const nueva = rutasPropias.crear(t("Nuevo juego"));
       if (!nueva) {
@@ -550,7 +592,8 @@ function elegirJuego(nuevo, seguir = false) {
   if (!mismo) editando = abrirEditando;
   abrirEditando = false;
 
-  barra.hidden = !juego;
+  // Sin juego («Personalizado» sin listas): de la barra, solo los juegos (con «+ Nuevo»)
+  barra.classList.toggle("sin-juego", !juego);
   pintarBotonEditar();
   if (!juego) {
     if (filaLockes) pintarFilaLockes(filaLockes, null);

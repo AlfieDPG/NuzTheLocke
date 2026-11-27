@@ -181,6 +181,152 @@
       font-size: 0.85rem;
       opacity: 0.6;
     }
+    /* ---------- Estilo «Parches» (2026-11-27), como en la web ----------
+       Todo en un bloque con su reborde, canto y costura; el título y cada apartado, una cabecera roja
+       con relieve y costura blanca (en Blrrpix); los enlaces de arriba y cada fuente, piezas en relieve. */
+    @font-face {
+      font-family: "Blrrpix";
+      font-display: swap;
+      src: url("fuentes/blrrpix.woff2") format("woff2");
+    }
+
+    :root {
+      --bloque: #2a2827;
+      --hundido: #1c1a19;
+      --costura: rgba(255, 255, 255, 0.1);
+      --sombra: rgba(0, 0, 0, 0.3);
+      --rojo: #c0392b;
+      --banda: color-mix(in srgb, var(--rojo) 85%, black);
+    }
+
+    :root[data-tema="oscuro"] {
+      --bloque: #252735;
+      --hundido: #171822;
+    }
+
+    :root[data-tema="claro"] {
+      --bloque: #f6f7fa;
+      --hundido: #dde0ea;
+      --costura: rgba(0, 0, 0, 0.12);
+      --sombra: rgba(70, 80, 120, 0.3);
+    }
+
+    header {
+      position: relative;
+      background: var(--rojo);
+      box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--rojo) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.3);
+    }
+
+    header::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.45);
+      border-radius: 0.4rem;
+      pointer-events: none;
+    }
+
+    main {
+      width: calc(100% - 2rem);
+      max-width: 46rem;
+      box-sizing: border-box;
+      margin: 1.4rem auto 2.4rem;
+      padding: calc(0.9rem + 2px);
+      border-radius: 1.1rem;
+      background: var(--bloque);
+      box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--bloque) 70%, black), 0 4px 0 var(--sombra);
+      outline: 2px dashed var(--costura);
+      outline-offset: calc(-0.45rem - 2px);
+    }
+
+    h1,
+    h2 {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 3.1rem;
+      box-sizing: border-box;
+      padding: 0.65rem 0.95rem 0.55rem;
+      border: none;
+      border-radius: 0.8rem;
+      background: var(--banda);
+      box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-family: "Blrrpix", "Baloo 2", "Nunito", Arial, sans-serif;
+      font-weight: normal;
+      line-height: 1.15;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      scroll-margin-top: 1rem;
+    }
+
+    h1::after,
+    h2::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.45);
+      border-radius: calc(0.8rem - 5px);
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0 0 0.7rem;
+      font-size: 20.48px;
+    }
+
+    h2 {
+      margin: 2.2rem 0 0.9rem;
+      padding-bottom: 0.55rem;
+      font-size: 20.48px;
+    }
+
+    .fecha {
+      margin: 0 0 0.2rem;
+    }
+
+    /* Los enlaces de arriba: piezas neutras en relieve */
+    nav a {
+      padding: 0.45rem 0.95rem 0.35rem;
+      border-radius: 0.65rem;
+      background: var(--control);
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--control) 70%, black), 0 2px 0 var(--sombra);
+    }
+
+    nav a:hover {
+      filter: brightness(1.1);
+    }
+
+    /* Cada fuente y el aviso: piezas en relieve (el aviso, con el reborde amarillo) */
+    .fuente {
+      margin: 0.75rem 0;
+      padding: 0.75rem 1rem;
+      border-radius: 0.8rem;
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--panel) 70%, black), 0 2px 0 var(--sombra);
+    }
+
+    .fuente h3 {
+      margin-top: 0.1rem;
+    }
+
+    .aviso {
+      padding: 0.85rem 1.05rem;
+      border-left: none;
+      border-radius: 0.8rem;
+      box-shadow: inset 0 0 0 2px #c99a10, 0 2px 0 var(--sombra);
+    }
+
+    code {
+      padding: 0.05rem 0.35rem;
+      border-radius: 0.35rem;
+      background: var(--hundido);
+      font-size: 0.9em;
+    }
+
+    @media (max-width: 520px) {
+      main {
+        width: calc(100% - 1rem);
+      }
+    }
   </style>
 </head>
 <body>

@@ -584,7 +584,7 @@ td.col-numero {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
-  height: calc(100vh - var(--pdx-arriba, 0.85rem) - 0.85rem);
+  height: calc(100vh - var(--pdx-arriba, 0.85rem) - var(--hueco-contenido) - var(--margen-tarjeta));
   overflow: auto;
   box-sizing: border-box;
   padding: 1rem 1.1rem 1.1rem;
@@ -1011,4 +1011,656 @@ td.col-numero {
   #vista-pokedex.con-ficha .pokedex-ficha {
     animation: none;
   }
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Pokédex ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección; debajo, la barra en un bloque (buscador
+   hundido, tipo y filtros neutros en relieve). Los filtros, otro bloque; cada opción en su surco, la marcada
+   un parche del color de la sección. La tabla, en un bloque con la cabecera de color (que se queda arriba
+   al bajar); filas macizas, sin tintes; la elegida, en relieve con su reborde de color. La ficha, un bloque
+   con la cabecera del color del primer tipo del Pokémon (relieve y costura blanca) y su retrato en una
+   insignia con aro blanco. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al
+   contenido. Botones de alto fijo con 3px arriba (la letra quedaba 1,5px alta). */
+#vista-pokedex {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+/* Los bloques: barra, filtros, tabla y ficha */
+#vista-pokedex :is(.barra-pokedex, .pokedex-filtros, .pokedex-tabla-caja, .pokedex-ficha) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-pokedex :is(.barra-pokedex, .pokedex-filtros, .pokedex-tabla-caja)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 3;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* La ficha se desplaza por dentro: su costura, con el contorno (no se mueve con lo de dentro) */
+#vista-pokedex .pokedex-ficha {
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+/* ---- La barra ---- */
+#vista-pokedex .barra-pokedex {
+  gap: 0.7rem;
+  margin-top: 0.85rem;
+}
+
+#vista-pokedex .pokedex-buscar {
+  box-sizing: border-box;
+  height: 2.4rem;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.7rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-pokedex .pokedex-buscar:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* Tipo y Filtros: neutros con reborde y canto, del alto del buscador */
+#vista-pokedex :is(.pokedex-tipo .menu-mas-boton, .pokedex-filtros-boton) {
+  position: relative;
+  box-sizing: border-box;
+  height: 2.4rem;
+  min-height: 0;
+  padding-top: 3px;
+  padding-bottom: 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-pokedex :is(.pokedex-tipo .menu-mas-boton, .pokedex-filtros-boton) > :is(.icono, .chip-tipo, .pokedex-filtros-cuantos) {
+  position: relative;
+  top: -1.5px;
+}
+
+#vista-pokedex :is(.pokedex-tipo .menu-mas-boton, .pokedex-filtros-boton):hover,
+#vista-pokedex .pokedex-tipo .menu-mas-boton[aria-expanded="true"],
+#vista-pokedex .pokedex-filtros-boton.abierto {
+  background: var(--t-control-2);
+}
+
+/* Con filtros puestos: el reborde, del color de la sección; cuántos, en una insignia */
+#vista-pokedex .pokedex-filtros-boton.con-filtros {
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-pokedex .pokedex-filtros-cuantos {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 55%, black);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+/* Los cuadraditos de tipo, macizos con su reborde */
+#vista-pokedex .chip-tipo {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.25);
+}
+
+#vista-pokedex .chip-todos {
+  background: var(--t-hundido);
+}
+
+/* El desplegable de tipos: un parche con reborde, canto y costura; el elegido, del color de la sección */
+#vista-pokedex .pokedex-tipo-lista {
+  padding: calc(2 * 5px + 2px);
+  border: none;
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+#vista-pokedex .pokedex-tipo-lista::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed var(--costura-color);
+  border-radius: calc(1rem - 5px);
+  pointer-events: none;
+}
+
+#vista-pokedex .pokedex-tipo-lista button {
+  border-radius: 0.6rem;
+}
+
+#vista-pokedex .pokedex-tipo-lista button.elegido {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-pokedex .pokedex-cuenta {
+  color: var(--t-gris-2);
+  font-weight: 800;
+  opacity: 1;
+}
+
+/* ---- Los filtros: cada grupo de opciones en su surco; las marcadas, parches del color de la sección ---- */
+#vista-pokedex .pokedex-filtros {
+  gap: 0.8rem 1.4rem;
+  margin-top: 0.85rem;
+}
+
+#vista-pokedex .pokedex-filtro-opciones {
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-pokedex .pokedex-filtro-opciones button {
+  position: relative;
+  height: 2rem;
+  padding: 2px 0.8rem 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--t-gris-2);
+}
+
+#vista-pokedex .pokedex-filtro-opciones button:hover:not(.activa) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#vista-pokedex .pokedex-filtro-opciones button.activa {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+}
+
+:root[data-tema="claro"] #vista-pokedex .pokedex-filtro-opciones button.activa {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+#vista-pokedex .pokedex-filtro-titulo {
+  color: var(--t-gris-2);
+  opacity: 1;
+}
+
+#vista-pokedex .pokedex-filtros-quitar {
+  height: 2.4rem;
+  padding: 3px 1rem 0;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-pokedex .pokedex-filtros-quitar:hover {
+  background: var(--t-control-2);
+}
+
+/* ---- La tabla: en su bloque; la cabecera, una banda de color con relieve que se queda arriba ---- */
+#vista-pokedex .pokedex-tabla-caja:has(> .tabla-pokedex[hidden]) {
+  display: none;
+}
+
+#vista-pokedex .tabla-pokedex {
+  border-radius: 0.8rem;
+  box-shadow: none;
+}
+
+#vista-pokedex .tabla-pokedex thead th {
+  background: var(--banda);
+  border-bottom: none;
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--banda) 62%, black), inset 0 -3px 0 color-mix(in srgb, var(--banda) 62%, black);
+}
+
+#vista-pokedex .tabla-pokedex thead th:first-child {
+  box-shadow: inset 3px 3px 0 color-mix(in srgb, var(--banda) 62%, black), inset 0 -3px 0 color-mix(in srgb, var(--banda) 62%, black);
+}
+
+#vista-pokedex .tabla-pokedex thead th:last-child {
+  box-shadow: inset -3px 3px 0 color-mix(in srgb, var(--banda) 62%, black), inset 0 -3px 0 color-mix(in srgb, var(--banda) 62%, black);
+}
+
+#vista-pokedex .tabla-pokedex thead tr:first-child th:first-child {
+  border-radius: 0.8rem 0 0 0.8rem;
+}
+
+#vista-pokedex .tabla-pokedex thead tr:first-child th:last-child {
+  border-radius: 0 0.8rem 0.8rem 0;
+}
+
+#vista-pokedex .tabla-pokedex thead button {
+  padding-top: calc(0.6rem + 2px);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-pokedex .tabla-pokedex thead button:hover {
+  background: color-mix(in srgb, var(--banda) 88%, white);
+}
+
+/* La columna por la que se ordena: un tono más claro de la banda */
+#vista-pokedex .tabla-pokedex th.ordenada {
+  background: color-mix(in srgb, var(--banda) 80%, white);
+}
+
+#vista-pokedex .tabla-pokedex th.ordenada button {
+  color: #fff;
+}
+
+/* Las filas: macizas (una sí y otra no, un tono más clara), con su raya fina */
+#vista-pokedex .tabla-pokedex td {
+  border-bottom: var(--raya-suave);
+}
+
+#vista-pokedex .tabla-pokedex tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--t-fondo-2) 93%, white);
+}
+
+:root[data-tema="claro"] #vista-pokedex .tabla-pokedex tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--t-fondo-2) 94%, black);
+}
+
+#vista-pokedex .tabla-pokedex tbody tr:hover {
+  background: var(--inicio-tarjeta);
+}
+
+/* La elegida (la de la ficha): en relieve, con el reborde del color de la sección */
+#vista-pokedex .tabla-pokedex tbody tr.elegida {
+  background: var(--t-control);
+}
+
+#vista-pokedex .tabla-pokedex tbody tr.elegida td {
+  box-shadow: inset 0 2px 0 rgb(var(--color-vista)), inset 0 -2px 0 rgb(var(--color-vista));
+}
+
+#vista-pokedex .tabla-pokedex tbody tr.elegida td:first-child {
+  border-radius: 0.6rem 0 0 0.6rem;
+  box-shadow: inset 2px 2px 0 rgb(var(--color-vista)), inset 0 -2px 0 rgb(var(--color-vista));
+}
+
+#vista-pokedex .tabla-pokedex tbody tr.elegida td:last-child {
+  border-radius: 0 0.6rem 0.6rem 0;
+  box-shadow: inset -2px 2px 0 rgb(var(--color-vista)), inset 0 -2px 0 rgb(var(--color-vista));
+}
+
+#vista-pokedex .tabla-pokedex tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Los retratos, en su hueco hundido */
+#vista-pokedex .tabla-pokedex .pokedex-foto {
+  border-radius: 0.55rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---- La ficha ---- */
+#vista-pokedex .pokedex-ficha {
+  gap: 0.8rem;
+}
+
+/* La cabeza: un parche del color del primer tipo con relieve y costura blanca (antes, un velo) */
+#vista-pokedex .pdx-cabeza {
+  --cabeza: color-mix(in srgb, var(--color-tipo) 80%, black);
+  position: relative;
+  margin: 0;
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.9rem;
+  background: var(--cabeza);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--cabeza) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#vista-pokedex .pdx-cabeza::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.9rem - 5px);
+  pointer-events: none;
+}
+
+#vista-pokedex .pdx-cabeza > * {
+  position: relative;
+  z-index: 1;
+}
+
+#vista-pokedex .pokedex-ficha h2 small {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* El retrato, en una insignia con aro blanco y su costura (como la portada de Jugar) */
+#vista-pokedex .pdx-grande {
+  position: relative;
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--color-tipo) 70%, white);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 4px 0 2px rgba(0, 0, 0, 0.3);
+}
+
+#vista-pokedex .pdx-grande::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.65);
+  border-radius: calc(1.1rem - 4px);
+  pointer-events: none;
+}
+
+/* Los tipos: macizos de su color con reborde */
+#vista-pokedex .pdx-tipo {
+  background: var(--color-tipo);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-tipo) 60%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* «Añadir a equipo» y «En la calculadora»: macizos del color de esa sección, reborde, canto y costura */
+#vista-pokedex .pdx-boton {
+  position: relative;
+  height: 2.1rem;
+  padding: 2px 0.8rem 0;
+  border-radius: 0.6rem;
+  background: rgb(var(--color-boton));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-pokedex .pdx-boton::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+#vista-pokedex .pdx-boton:hover {
+  background: rgb(var(--color-boton));
+  filter: brightness(1.12);
+}
+
+#vista-pokedex .pdx-boton .icono {
+  position: relative;
+  top: -1px;
+}
+
+/* El juego de los ataques: hundido */
+#vista-pokedex .pdx-juego {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Los ataques: piezas macizas, un tono más claras que la ficha */
+#vista-pokedex .pdx-ataque {
+  background: var(--inicio-tarjeta);
+}
+
+/* La línea evolutiva: el que se ve, en relieve con el reborde de la sección; al pasar, igual (sin tintes) */
+#vista-pokedex .evo-pokemon.actual {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista));
+  color: var(--t-texto);
+}
+
+#vista-pokedex .evo-pokemon:hover {
+  background: var(--inicio-tarjeta-encima);
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista)), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  transform: none;
+}
+
+#vista-pokedex .evo-cara {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Cerrar la ficha (pantallas estrechas): neutro en relieve */
+#vista-pokedex .pdx-cerrar {
+  z-index: 2;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+@media (max-width: 1100px) {
+  /* La ficha a pantalla completa: sin el contorno de costura (no hay tarjeta) */
+  #vista-pokedex.con-ficha .pokedex-ficha:not([hidden]) {
+    outline: none;
+  }
+
+  #vista-pokedex.con-ficha .pdx-cabeza {
+    margin-top: 0;
+    padding-top: 0.85rem;
+    border-radius: 0.9rem;
+  }
+}
+
+/* ---------- Pokédex, 2.ª vuelta (2026-11-27) ---------- */
+
+/* La ficha, quieta donde empieza la tabla (pegajosa): la regla de los bloques le había puesto
+   «position: relative» y su «top» la bajaba */
+#vista-pokedex .pokedex-ficha {
+  position: sticky;
+}
+
+/* La barra, por encima de la tabla y los filtros: si no, el desplegable de tipos salía por debajo */
+#vista-pokedex .barra-pokedex {
+  z-index: 6;
+}
+
+/* La banda de la cabecera: el mismo tono entera (también la columna por la que se ordena: eso lo dice
+   la flecha), el reborde con bordes de verdad (iguales en las esquinas) y su costura blanca */
+#vista-pokedex .tabla-pokedex thead th,
+#vista-pokedex .tabla-pokedex thead th:first-child,
+#vista-pokedex .tabla-pokedex thead th:last-child,
+#vista-pokedex .tabla-pokedex th.ordenada {
+  --reborde-banda: color-mix(in srgb, var(--banda) 62%, black);
+  background: var(--banda);
+  box-shadow: none;
+  border-top: 3px solid var(--reborde-banda);
+  border-bottom: 3px solid var(--reborde-banda);
+}
+
+#vista-pokedex .tabla-pokedex thead th:first-child {
+  border-left: 3px solid var(--reborde-banda);
+}
+
+#vista-pokedex .tabla-pokedex thead th:last-child {
+  border-right: 3px solid var(--reborde-banda);
+}
+
+#vista-pokedex .tabla-pokedex thead th::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+#vista-pokedex .tabla-pokedex thead th:first-child::after {
+  left: 2px;
+  border-left: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px) 0 0 calc(0.8rem - 5px);
+}
+
+#vista-pokedex .tabla-pokedex thead th:last-child::after {
+  right: 2px;
+  border-right: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 0 calc(0.8rem - 5px) calc(0.8rem - 5px) 0;
+}
+
+/* Al pasar por un título: sin recuadro; se enciende su flecha */
+#vista-pokedex .tabla-pokedex thead button {
+  padding-top: 0.6rem;
+  padding-bottom: 0.45rem;
+}
+
+#vista-pokedex .tabla-pokedex thead button:hover {
+  background: transparent;
+}
+
+#vista-pokedex .tabla-pokedex thead button:hover .flecha {
+  opacity: 1;
+}
+
+/* Las filas al pasar y la elegida: el fondo, en las celdas, con las puntas redondeadas (antes salía un
+   rectángulo con otro redondeado encima); el número, sin transparencia (apagaba el reborde) */
+#vista-pokedex .tabla-pokedex tbody tr:hover,
+#vista-pokedex .tabla-pokedex tbody tr.elegida {
+  background: transparent;
+}
+
+#vista-pokedex .tabla-pokedex tbody tr:hover td {
+  background: var(--inicio-tarjeta);
+}
+
+#vista-pokedex .tabla-pokedex tbody tr.elegida td {
+  background: var(--t-control);
+}
+
+#vista-pokedex .tabla-pokedex tbody tr:is(:hover, .elegida) td:first-child {
+  border-radius: 0.6rem 0 0 0.6rem;
+}
+
+#vista-pokedex .tabla-pokedex tbody tr:is(:hover, .elegida) td:last-child {
+  border-radius: 0 0.6rem 0.6rem 0;
+}
+
+#vista-pokedex .tabla-pokedex td.col-numero {
+  color: var(--t-gris);
+  opacity: 1;
+}
+
+/* Los tipos, en insignias bordadas: círculo de su color, aro y costura blanca (en px enteros) */
+#vista-pokedex .chip-tipo {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-pokedex .chip-tipo::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-pokedex .chip-tipo .icono-tipo {
+  width: 11px;
+  height: 11px;
+}
+
+#vista-pokedex .chip-todos::after {
+  display: none;
+}
+
+/* Debilidades: el ×4 y el ×2, insignias bordadas (rojo y salmón) */
+#vista-pokedex .pdx-efectos {
+  grid-template-columns: 30px minmax(0, 1fr);
+}
+
+#vista-pokedex .pdx-efectos b {
+  --color-insignia: #d1453a;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+#vista-pokedex .pdx-efectos b.mal2 {
+  --color-insignia: #d9785e;
+}
+
+#vista-pokedex .pdx-efectos b::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* «Añadir a equipo» y «En la calculadora», en la misma línea (algo más pequeños) */
+#vista-pokedex .pdx-botones {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+#vista-pokedex .pdx-boton {
+  flex: none;
+  gap: 0.25rem;
+  height: 1.9rem;
+  padding: 2px 0.5rem 0;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+#vista-pokedex .pdx-boton .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* La ficha, al bajar: sube con la tabla hasta quedarse pegada arriba y crece con el sitio libre
+   (--pdx-visible lo pone js/pokedex/index.js al desplazarse; 10px = PEGADA) */
+@media (min-width: 1101px) {
+  #vista-pokedex .pokedex-ficha {
+    top: 10px;
+    height: calc(100vh - var(--pdx-visible, var(--pdx-arriba, 0.85rem)) - var(--hueco-contenido) - var(--margen-tarjeta));
+  }
+}
+
+/* Las filas al pasar y la elegida: rectangulares, como las demás filas (redondeadas quedaban raras) */
+#vista-pokedex .tabla-pokedex tbody tr:is(:hover, .elegida) td:first-child,
+#vista-pokedex .tabla-pokedex tbody tr:is(:hover, .elegida) td:last-child {
+  border-radius: 0;
 }

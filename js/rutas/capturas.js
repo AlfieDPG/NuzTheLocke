@@ -83,7 +83,7 @@ export function abrirCaptura(idJuego, clave, lugar) {
       }
     : null;
 
-  dialogo.querySelector(".captura-titulo").textContent = lugar;
+  dialogo.querySelector(".captura-titulo").innerHTML = `${icono("pokeball")}<span>${escaparHTML(lugar)}</span>`;
   dialogo.querySelector(".captura-pokemon").value = captura ? especieDe(captura) : "";
   dialogo.querySelector(".captura-mote").value = captura ? captura.mote || "" : "";
   dialogo.querySelector(".captura-error").textContent = "";
@@ -147,6 +147,11 @@ export function quitarCaptura(idJuego, clave) {
   delete delJuego[lugarDe(clave)];
   guardadas[idJuego] = delJuego;
   escribir(CLAVE, guardadas);
+}
+
+// Segundo toque en un lugar marcado: «sin captura» (como «No la conseguí»; lo apuntado ahí, fuera)
+export function marcarSinCaptura(idJuego, clave) {
+  guardarEn(idJuego, clave, { fallada: true });
 }
 
 // «Desmarcar todo»: las de un juego entero

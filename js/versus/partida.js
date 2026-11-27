@@ -261,6 +261,40 @@ function textoSitio(sitio) {
   return sitio.equipo !== undefined ? `e${sitio.equipo}` : `c${sitio.caja}-${sitio.hueco}`;
 }
 
+// Las pestañas (Cajas, Bolsa, Eventos): el parche de la elegida es uno solo (el ::before de la fila,
+// css/versus.css) y se desliza de una a otra, como en «En marcha / Terminados». La fila no se vuelve a
+// pintar al cambiar de pestaña (pintarPartida): se le dice dónde está la elegida y cuánto mide. La
+// primera vez se pone sin deslizarse (.desliza llega después).
+function deslizarPestanas() {
+  const fila = dialogo.querySelector(".partida-pestanas");
+  const elegida = fila && fila.querySelector(".partida-pestana.activa");
+  if (!elegida || !elegida.offsetWidth) return;
+  fila.style.setProperty("--x", `${elegida.offsetLeft}px`);
+  fila.style.setProperty("--ancho", `${elegida.offsetWidth}px`);
+  if (!fila.classList.contains("desliza")) requestAnimationFrame(() => fila.classList.add("desliza"));
+}
+
+// Sin poder editar (y no es la suelta de «Jugar»): por qué, arriba de las cajas y, si se puede, el
+// botón para arreglarlo (reanudar o volver a vincular)
+function plantillaSoloVer(locke) {
+  const aviso = (texto, boton = "") =>
+    `<div class="partida-solo-ver" role="status">${icono("candado")}<span>${texto}</span>${boton}</div>`;
+  if (locke.estado === "cerrado") return aviso(t("El locke está terminado: la partida solo se puede ver."));
+  if (!EDITABLES.includes(locke.juego)) return aviso(t("Este juego aún no se puede editar desde la web: la partida solo se puede ver."));
+  const estado = estadoVinculo(locke.id);
+  if (estado === "leyendo") return aviso(t("Leyendo la partida…"));
+  if (estado === "pausado") {
+    return aviso(
+      t("Partida en pausa: el navegador pide permiso para volver a leer el archivo. Mientras, solo se puede ver."),
+      `<button class="partida-solo-ver-boton" data-hacer="reanudar">${icono("reanudar")} ${t("Reanudar")}</button>`
+    );
+  }
+  return aviso(
+    t("Partida desvinculada: solo se puede ver. Vincúlala otra vez para editarla."),
+    `<button class="partida-solo-ver-boton" data-hacer="vincular">${icono(soloLeer() ? "subir" : "enlace")} ${soloLeer() ? t("Leer partida") : t("Vincular partida")}</button>`
+  );
+}
+
 function pintarPartida() {
   const guardada = partidaGuardada(idAbierto);
   const locke = lockePorId(idAbierto);
@@ -292,9 +326,22 @@ function pintarPartida() {
         .map(([id, texto, dibujo]) => `<button class="partida-pestana ${pestana === id ? "activa" : ""}" data-pestana="${id}">${icono(dibujo)} ${texto}</button>`)
         .join("")}</span>`
     : `${icono("caja")} ${t("Cajas")}`;
-  dialogo.querySelector(".partida-titulo").innerHTML =
-    `${titulo} <small>${[partida.entrenador, partida.version, cuando].filter(Boolean).map(escaparHTML).join(" · ")}</small>
+  // Si ya están las mismas pestañas, solo cambia la elegida (así su parche se desliza, como en los
+  // demás selectores); si no, se pinta el título entero
+  const cabecera = dialogo.querySelector(".partida-titulo");
+  const detalle = [partida.entrenador, partida.version, cuando].filter(Boolean).join(" · ");
+  const ids = pestanas.map(([id]) => id).join();
+  const fila = cabecera.querySelector(".partida-pestanas");
+  if (conSitio && fila && fila.dataset.ids === ids) {
+    for (const boton of fila.querySelectorAll(".partida-pestana")) boton.classList.toggle("activa", boton.dataset.pestana === pestana);
+    cabecera.querySelector("small").textContent = detalle;
+  } else {
+    cabecera.innerHTML = `${titulo} <small>${escaparHTML(detalle)}</small>
      <button class="partida-ayuda" title="${t("Cómo funciona")}">?</button>`;
+    const nueva = cabecera.querySelector(".partida-pestanas");
+    if (nueva) nueva.dataset.ids = ids;
+  }
+  deslizarPestanas();
   const botonVincular = dialogo.querySelector(".partida-vincular");
   const vincula = !soloLeer(idAbierto);
   botonVincular.innerHTML = icono(vincula ? "enlace" : "subir");
@@ -363,6 +410,7 @@ function pintarPartida() {
     .join("");
 
   dialogo.querySelector(".partida-cuerpo").innerHTML = `
+    ${!conSitio && !suelta && locke ? plantillaSoloVer(locke) : ""}
     <section class="partida-caja partida-equipo">
       <h3>
         ${t("Equipo")}
@@ -455,7 +503,10 @@ export function abrirPartida(id) {
   idAbierto = id;
   usarMTDeLaRom(null);
   pintarPartida();
-  if (partidaGuardada(id) && !dialogo.open) dialogo.showModal();
+  if (partidaGuardada(id) && !dialogo.open) {
+    dialogo.showModal();
+    deslizarPestanas(); // antes de abrirse no se podía medir
+  }
   // Lo que necesita el editor, ya mientras se miran las cajas: así el primero abre al momento
   prepararDatos().catch((error) => console.error(error));
   // Si la ROM es randomizada desde este locke, las MT son las suyas (la bolsa lo enseña así)
@@ -779,6 +830,20 @@ export function iniciarPartida(alRepintar, alAvisar) {
     });
   });
   dialogo.querySelector(".partida-cuerpo").addEventListener("click", (e) => {
+    // El aviso de «solo se puede ver»: reanudar o volver a vincular desde aquí
+    const arreglar = e.target.closest(".partida-solo-ver-boton");
+    if (arreglar) {
+      const id = idAbierto;
+      const fallo = (error) => {
+        if (error && error.name === "AbortError") return;
+        console.error(error);
+        avisar(t("No se ha podido abrir la partida."));
+      };
+      if (arreglar.dataset.hacer === "reanudar") reanudar(id).then(() => dialogo.open && pintarPartida()).catch(fallo);
+      else if (soloLeer(id)) leerUnaVez(id);
+      else vincular(id).catch(fallo);
+      return;
+    }
     const pokemon = e.target.closest(".partida-ficha[data-sitio]");
     // El que ya está abierto a la derecha: pulsarlo otra vez lo cierra
     const abiertoAlLado = sitioEditando();
@@ -828,5 +893,11 @@ export function iniciarPartida(alRepintar, alAvisar) {
     repintar();
   });
 
-  cargarVinculos(alLeer, repintar).catch((error) => console.error(error));
+  // Al cambiar el vínculo (vinculada otra vez, reanudada, leyendo...), también la ventana abierta: así
+  // se puede editar al momento, sin cerrarla y volverla a abrir
+  const alCambiarVinculo = () => {
+    repintar();
+    if (dialogo.open && idAbierto) pintarPartida();
+  };
+  cargarVinculos(alLeer, alCambiarVinculo).catch((error) => console.error(error));
 }

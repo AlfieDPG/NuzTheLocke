@@ -37,6 +37,8 @@ export async function iniciar() {
   // «Crear equipo»: el primero de la barra de «Mis equipos» (en el menú solo está «Equipos»)
   const crear = document.getElementById("crear-equipo-nuevo");
   crear.insertAdjacentHTML("afterbegin", `${icono("mas")} `);
+  // El nombre de la sección, arriba a la izquierda (estilo «Parches»: «Crear equipo» a su lado, del mismo alto)
+  crear.insertAdjacentHTML("beforebegin", `<h2 class="seccion-titulo">${icono("pokeball")} ${t("Equipos")}</h2>`);
   crear.addEventListener("click", () => irA("crear"));
 }
 

@@ -104,7 +104,7 @@ export function listaTeclas(consola) {
 // alCambiar(): cuando cambia algo (para ponerlo en el emulador y en el panel)
 export function abrirCambiarTeclas(consola, alCambiar) {
   const dialogo = document.createElement("dialog");
-  dialogo.className = "ventana-web jugar-teclas-ventana";
+  dialogo.className = "ventana-web ventana-parche jugar-teclas-ventana";
   let esperando = null; // { tipo: «tecla» | «mando», accion, boton }
   let sondeo = null;
 
@@ -184,10 +184,12 @@ export function abrirCambiarTeclas(consola, alCambiar) {
   };
 
   dialogo.innerHTML = `
-    <h2>${icono("mando")} ${t("Cambiar teclas")} <small>${consola === "nds" ? "DS" : "GBA"}</small></h2>
-    <p class="jugar-nota">${t("Pulsa en una casilla y luego la tecla (o el botón del mando) que quieras. Se guarda en este navegador.")}</p>
-    <div class="jugar-teclas-cabeza"><span></span><span>${t("Teclado")}</span><span>${t("Mando")}</span></div>
-    <div class="jugar-teclas-filas"></div>
+    <div class="ventana-desliza">
+      <h2>${icono("mando")} ${t("Cambiar teclas")} <small>${consola === "nds" ? "DS" : "GBA"}</small></h2>
+      <p class="jugar-nota">${t("Pulsa en una casilla y luego la tecla (o el botón del mando) que quieras. Se guarda en este navegador.")}</p>
+      <div class="jugar-teclas-cabeza"><span></span><span>${t("Teclado")}</span><span>${t("Mando")}</span></div>
+      <div class="jugar-teclas-filas"></div>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="ventana-cancelar jugar-teclas-restablecer">${icono("deshacer")} ${t("Las de siempre")}</button>
       <button type="button" class="ventana-aceptar jugar-teclas-hecho">${t("Hecho")}</button>

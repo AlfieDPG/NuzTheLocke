@@ -4,6 +4,8 @@
 export default {
   // Menú y sección
   "Juegos": "Games",
+  "Ver más": "See more",
+  "Ver menos": "See less",
   "Reto del día": "Daily challenge",
   "Tienda": "Shop",
   "Pokédólares": "Pokédollars",
@@ -15,6 +17,12 @@ export default {
   "Ya los tenéis en vuestro saldo: gastadlos en la Tienda o en huevos de la Colección, dentro de «Juegos».\n\nY una cosa más: si os gusta la web, pasádsela a vuestros amigos, a vuestro grupo de lockes o a quien sepáis que está jugando uno. Cuantos más seamos, más cosas podré ir añadiendo. ¡A por los 200!":
     "They're already in your balance: spend them in the Shop or on Collection eggs, under “Games”.\n\nAnd one more thing: if you like the site, share it with your friends, your locke group or anyone you know who's playing one. The more of us there are, the more I'll be able to add. On to 200!",
   "¡Gracias!": "Thanks!",
+  "¡Canjear!": "Claim!",
+  "¡NuzTheLocke estrena estilo!": "NuzTheLocke has a new look!",
+  "¡Hola! La web estrena estilo: ahora todo está hecho de parches cosidos, como los de una mochila, con sus costuras y su relieve. Junto con el logo nuevo, creo que le da a NuzTheLocke mucha personalidad. Espero que os guste tanto como a mí.\n\nTambién he metido tutoriales en cada sección: la primera vez que entréis en una, os explica cómo funciona, por si había algo que no terminaba de quedar claro.\n\nY sobre todo quería daros las gracias. No estoy haciendo ningún tipo de promoción y, aun así, cada día somos más. Es todo gracias al boca a boca y a que invitáis a vuestros amigos, y os estoy muy agradecido. Por eso, entre otras cosas, he hecho esta gran actualización, y voy a seguir currando para que la web mejore cada día.\n\nPara celebrarlo, os dejo un regalo a todos:":
+    "Hi! The site has a new look: everything is now made of sewn-on patches, like the ones on a backpack, with their stitching and their relief. Together with the new logo, I think it gives NuzTheLocke a lot of personality. I hope you like it as much as I do.\n\nI've also added tutorials to every section: the first time you open one, it shows you how it works, in case something wasn't quite clear.\n\nAnd above all I wanted to thank you. I'm not doing any kind of promotion and, even so, there are more of us every day. It's all thanks to word of mouth and to you inviting your friends, and I'm really grateful. That's why, among other things, I've made this big update, and I'll keep working to make the site better every day.\n\nTo celebrate, here's a gift for everyone:",
+  "Pulsad «¡Canjear!» y se suman a vuestro saldo: gastadlos en la Tienda o en huevos de la Colección, dentro de «Juegos».\n\nSiento los fallos que dan algunas cosas, como el randomizer: tiene tantísimas combinaciones que no puedo probarlas todas, así que, de alguna forma, vosotros también sois mis beta testers. Si veis cualquier error o se os ocurre alguna mejora, contádmelo en el Foro o en el buzón de sugerencias de Inicio.\n\n¡Mil gracias por estar ahí!":
+    "Press “Claim!” and they're added to your balance: spend them in the Shop or on Collection eggs, under “Games”.\n\nSorry for the bugs some things have, like the randomizer: it has so many combinations that I can't test them all, so, in a way, you're my beta testers too. If you spot any bug or think of any improvement, tell me in the Forum or in the suggestions box on Home.\n\nThanks a million for being here!",
   "¡La web vuelve a funcionar!": "The site is back!",
   "¡Hola! Durante las últimas 24 horas NuzTheLocke ha tenido problemas y no se podía entrar. Ya está todo arreglado y la web funciona como siempre: no os preocupéis, no se ha perdido nada.\n\nPor las molestias, os dejo un regalo a todos:":
     "Hi! For the last 24 hours NuzTheLocke had problems and you couldn't get in. Everything's fixed now and the site works as usual: don't worry, nothing was lost.\n\nTo make up for the trouble, here's a gift for everyone:",

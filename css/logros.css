@@ -689,3 +689,416 @@ button.perfil-titulo:hover:not(:disabled) {
 .logros-pagina-cabeza + .logros-grupo h2 {
   margin-top: 0;
 }
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Logros ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección; debajo, lo que llevas en un bloque (el
+   trofeo en una insignia grande, el total y los cuatro niveles en piezas). A la izquierda, el índice de
+   categorías en un bloque pegajoso (la elegida, un parche del color de la sección que se desliza); a la
+   derecha, la página en otro bloque con su cabecera de color y, debajo, Todos / Conseguidos / Por conseguir
+   en su surco (también se desliza). Cada logro: SIN conseguir, un hueco hundido con su candado; conseguido,
+   una tarjeta en relieve con su insignia bordada del color de su nivel (sin la raya de color de la
+   izquierda ni bordes de puntos). Las barras, surcos hundidos. REGLA FIJA: del borde a la costura, el mismo
+   hueco que de la costura al contenido. */
+#vista-logros {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  padding-bottom: 0.3rem; /* el canto de los bloques, entero */
+}
+
+#vista-logros > .seccion-titulo {
+  margin-bottom: 0.85rem;
+}
+
+/* ---- Los bloques: lo que llevas, el índice y la página ---- */
+#vista-logros :is(.logros-cabecera, .logros-indice, .logros-pagina) {
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* (el índice sigue pegajoso: no se le pone position: relative) */
+#vista-logros :is(.logros-cabecera, .logros-pagina) {
+  position: relative;
+}
+
+#vista-logros :is(.logros-cabecera, .logros-indice, .logros-pagina)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* ---- Las insignias: bordadas, del color de su nivel (un tono más oscuro, para que el icono blanco se
+   lea también en la plata y el platino); sin conseguir, grises con su candado ---- */
+#vista-logros .logro-insignia {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  margin: 0 2px;
+  background: color-mix(in srgb, var(--color-nivel) 78%, black);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-nivel) 45%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#vista-logros .logro-insignia::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-logros .logro-insignia .icono {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-logros .logro-insignia.bloqueado {
+  --color-nivel: var(--t-control-2);
+  background: var(--t-control);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-control) 60%, black), 0 2px 0 2px rgba(0, 0, 0, 0.2);
+  color: var(--t-gris);
+}
+
+#vista-logros .logro-insignia.bloqueado::after {
+  border-color: rgba(var(--t-tinte), 0.18);
+}
+
+#vista-logros .logro-insignia.bloqueado .icono {
+  filter: none;
+}
+
+/* ---- Lo que llevas ---- */
+#vista-logros .logros-cabecera {
+  gap: 1rem 1.4rem;
+  margin-bottom: 0.85rem;
+  padding: calc(var(--relleno-parche) + 0.3rem) calc(var(--relleno-parche) + 0.5rem);
+}
+
+#vista-logros .logros-cabecera > .logro-insignia {
+  width: 64px;
+  height: 64px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-nivel) 45%, black), 0 4px 0 3px rgba(0, 0, 0, 0.25);
+}
+
+#vista-logros .logros-cabecera > .logro-insignia::after {
+  top: 5px;
+  left: 5px;
+  width: 54px;
+  height: 54px;
+}
+
+#vista-logros .logros-cabecera > .logro-insignia .icono {
+  width: 28px;
+  height: 28px;
+}
+
+/* Las barras: un surco hundido con lo hecho en relieve */
+#vista-logros .logro-barra {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-logros .logro-barra span {
+  background: #e3a320;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+}
+
+#vista-logros .logro-barra.grande {
+  height: 0.75rem;
+}
+
+/* Los cuatro niveles: piezas neutras en relieve, con la cuenta del color de su nivel (sin puntos) */
+#vista-logros .logros-niveles {
+  gap: 0.45rem;
+  padding: 0 0 2px;
+  border: none;
+  background: none;
+}
+
+#vista-logros .logros-nivel {
+  min-width: 4.6rem;
+  box-sizing: border-box;
+  padding: 0.5rem 0.8rem 0.45rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-logros .logros-nivel + .logros-nivel {
+  border-left: none;
+}
+
+/* ---- El índice: pegajoso; se desplaza la lista por dentro (la costura, quieta) ---- */
+#vista-logros .logros-indice {
+  --hueco-ventana: var(--hueco-parche);
+  top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+
+#vista-logros .logros-indice-lista {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+/* La elegida: un parche del color de la sección que se desliza (js/comun/deslizadores.js) */
+#vista-logros :is(.logros-indice-lista, .logros-filtros)::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-logros :is(.logros-indice-lista, .logros-filtros).desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-logros :is(.logros-indice-lista, .logros-filtros).desliza::before {
+    transition: none;
+  }
+}
+
+#vista-logros .logros-cat {
+  position: relative;
+  z-index: 1;
+  padding: 0.55rem 0.8rem 0.65rem 0.9rem;
+  border-radius: 0.7rem;
+}
+
+#vista-logros .logros-cat:hover:not(.elegido) {
+  background: var(--t-control);
+}
+
+#vista-logros .logros-cat.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#vista-logros .logros-cat.elegido .logros-cat-cuenta {
+  color: #fff;
+}
+
+#vista-logros .logros-cat .logro-barra {
+  height: 0.35rem;
+}
+
+/* ---- La página ---- */
+#vista-logros .logros-pagina {
+  padding: var(--relleno-parche);
+}
+
+/* Su cabecera de color: relieve, costura blanca, icono y nombre en blanco; lo que llevas, un tono más claro */
+#vista-logros .logros-pagina-cabeza {
+  position: relative;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0 0 0.75rem;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-logros .logros-pagina-cabeza::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-logros .logros-pagina-cabeza h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-logros .logros-pagina-cabeza h2 .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-logros .logros-chip {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-left: auto;
+  padding: 0.2rem 0.55rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-size: 0.8rem;
+  text-shadow: none;
+}
+
+/* Todos / Conseguidos / Por conseguir: en su surco, del ancho de sus opciones */
+#vista-logros .logros-filtros {
+  position: relative;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.9rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-logros .logros-filtros button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 3px 0.85rem 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  font-weight: 800;
+}
+
+#vista-logros .logros-filtros button.elegido {
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-logros :is(.logros-filtros button, .logros-cat).elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* El nombre de cada categoría (en «Todos los logros»): con una raya fina lisa hasta el final */
+#vista-logros .logros-grupo h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.2rem 0.2rem 0.6rem;
+  font-family: var(--letra-titulos);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+#vista-logros .logros-grupo:first-of-type h3 {
+  margin-top: 0;
+}
+
+#vista-logros .logros-grupo h3 small {
+  color: var(--t-gris-2);
+  font-size: 0.95rem;
+}
+
+#vista-logros .logros-grupo h3::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid rgba(var(--t-tinte), 0.12);
+}
+
+/* ---- Cada logro: sin conseguir, hueco hundido; conseguido, tarjeta en relieve ---- */
+#vista-logros .logros-rejilla {
+  gap: 0.6rem;
+  padding-bottom: 2px;
+}
+
+#vista-logros .logro,
+#vista-logros .logro.conseguido {
+  padding: 0.65rem 0.85rem 0.65rem 0.7rem;
+  border: none;
+  border-radius: 0.85rem;
+  opacity: 1;
+}
+
+#vista-logros .logro {
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-logros .logro.conseguido {
+  background: var(--t-panel);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-logros .logro:not(.conseguido) :is(.logro-texto strong, .logro-descripcion) {
+  color: var(--t-gris-2);
+}
+
+/* Lo que da: piezas macizas pequeñas (el fondo o el marco que dan, con su muestra) */
+#vista-logros .logro-premio {
+  border-radius: 0.4rem;
+}
+
+#vista-logros .logros-vacio {
+  margin: 0.5rem 0.3rem 0.2rem;
+  color: var(--t-gris);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* ---- Pantallas estrechas ---- */
+@media (max-width: 900px) {
+  #vista-logros .logros-indice {
+    position: relative;
+  }
+
+  #vista-logros .logros-indice-lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+
+/* Conseguido: un tono más claro (con --t-panel casi no se distinguía del fondo del bloque) */
+#vista-logros .logro.conseguido {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}

@@ -2169,7 +2169,7 @@
   display: grid;
   grid-template-columns: 19rem minmax(0, 1fr) 19rem;
   gap: 0.9rem;
-  height: calc(100dvh - 1.7rem);
+  height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
   min-height: 36rem;
 }
 
@@ -3559,4 +3559,1010 @@
   .tr-reglas {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- Estilo «Parches» (2026-11-27): Combates, el tablero y sus ventanas ----------
+   Con las normas del rediseño (Inicio es la sección modelo, Lockes la siguiente). Arriba, el nombre de
+   la sección en grande y, a su lado, «Luchar» y «Torneos» (antes, dentro de «Tu marcador»). Cada bloque
+   (marcador, rivales, el centro, pendientes, para mirar), un parche neutro con reborde, canto y costura;
+   sus títulos, cabeceras de color con relieve y costura blanca. Dentro, tarjetas neutras y macizas, sin
+   capas de color a la izquierda ni tintes medio transparentes. REGLA FIJA: del borde a la costura, el
+   mismo hueco que de la costura al contenido. */
+#vista-lucha {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.08);
+}
+
+/* La barra de arriba: el nombre y, del mismo alto, «Luchar» (de acción) y «Torneos» (neutro) */
+.lt-barra {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+#vista-lucha .lt-barra :is(.lt-luchar, .lt-torneos) {
+  position: relative;
+  flex: none;
+  height: var(--marca-2);
+  margin: 0;
+  padding: 0 1.35rem;
+  border-radius: 0.7rem;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: bold;
+}
+
+#vista-lucha .lt-barra .lt-luchar {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* «Torneos», dorado (el de los trofeos), macizo y con su costura blanca */
+#vista-lucha .lt-barra .lt-torneos,
+#vista-lucha .lt-barra .lt-torneos:hover {
+  background: #c9971f;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-lucha .lt-barra .lt-torneos:hover {
+  filter: brightness(1.12);
+}
+
+#vista-lucha .lt-barra .lt-torneos .icono {
+  color: #fff;
+}
+
+#vista-lucha .lt-barra .lt-torneos::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+/* El tablero, del alto de la ventana menos la barra */
+#vista-lucha .lt-tablero {
+  height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - var(--marca-2) - 0.85rem);
+}
+
+/* Las columnas recortan lo que no cabe (diseño fijo): con aire abajo para el canto de sus bloques */
+#vista-lucha .lt-col:not(.lt-centro) {
+  padding-bottom: 0.3rem;
+}
+
+/* ---- Los bloques ---- */
+#vista-lucha :is(.lt-caja, .lt-centro) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha :is(.lt-caja, .lt-centro)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* ---- Las cabeceras: parches de color con relieve y costura blanca; «Ver todos», un tono más claro y
+   sencillo ---- */
+#vista-lucha .lt-tablero h3 {
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  position: relative;
+  flex: none;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem; /* con aire arriba y abajo: la costura blanca no aprieta */
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lucha .lt-tablero h3::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-lucha .lt-tablero h3 .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-lucha .lt-tablero h3 small {
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--letra);
+}
+
+#vista-lucha .lt-tablero h3 .lt-ver {
+  position: relative;
+  z-index: 1;
+  padding: 0.15rem 0.35rem 0.15rem 0.65rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lucha .lt-tablero h3 .lt-ver:hover {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+}
+
+#vista-lucha .lt-tablero h3 .lt-ver .icono {
+  transition: transform 0.15s;
+}
+
+#vista-lucha .lt-tablero h3 .lt-ver:hover .icono {
+  transform: translateX(2px);
+}
+
+/* ---- Tu marcador: las cifras con rayas finas; la racha, en casillas macizas ---- */
+#vista-lucha .lt-cifras > span {
+  border-left: var(--raya-suave);
+}
+
+#vista-lucha .lt-cifras > span:first-child {
+  border-left: none;
+}
+
+#vista-lucha .lt-forma > span:not(.lt-forma-hueco) {
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha .lt-forma .g {
+  background: var(--t-bien-oscuro);
+  color: #fff;
+}
+
+#vista-lucha .lt-forma .p {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+#vista-lucha .lt-forma .e {
+  background: var(--t-control);
+}
+
+/* ---- Las tarjetas de dentro: neutras y macizas, con canto ---- */
+#vista-lucha :is(.lucha-fila, .lucha-fila.destacada, .lucha-fila.gana, .lucha-fila.pierde, .lt-mini, .lt-duelo.lucha-grande) {
+  background: var(--inicio-tarjeta);
+  background-image: none;
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El combate en marcha en el que te toca: un reborde del color de la sección (por fuera: por dentro lo
+   taparían los fondos de los dos lados) */
+#vista-lucha .lt-duelo.lucha-grande.toca {
+  box-shadow: 0 0 0 2.5px rgb(var(--color-vista)), 0 2px 0 2.5px rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Los rivales: su fondo (o su color), con canto; el tanteo y el «cuánto hace», chapitas macizas */
+#vista-lucha .lt-rival {
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha :is(.lt-tanteo, .lt-turno) {
+  background: #1d1b1a;
+}
+
+/* Retar a un rival: una insignia bordada del color de la sección */
+#vista-lucha .lt-retar {
+  position: relative;
+  border-radius: 50%;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  filter: none;
+}
+
+#vista-lucha .lt-retar::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-lucha .lt-retar .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-lucha .lt-retar:hover {
+  filter: brightness(1.12);
+}
+
+/* ---- Botones: los de acción (Aceptar, Luchar, Ver), macizos con costura; los neutros, con reborde ---- */
+:is(#vista-lucha, #dialogo-lucha-todo) .lucha-boton {
+  position: relative;
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lucha-boton:hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) :is(.lucha-boton, .lt-luchar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) :is(.boton-gris, .lt-icono, .lt-retar-suave) {
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) :is(.boton-gris, .lt-icono, .lt-retar-suave):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+/* Las chapitas de estado, macizas: «Te reta», «Ganaste», «Perdiste»... (las neutras, gris de control) */
+:is(#vista-lucha, #dialogo-lucha-todo) .lucha-estado {
+  background: var(--t-control);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lucha-estado.gana {
+  background: var(--t-bien-oscuro);
+  color: #fff;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lucha-estado.pierde {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) :is(.lucha-estado.reto, .lucha-estado.toca) {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+/* Al pasar el ratón: el «+»... no hay; las flechitas avanzan (volver, hacia atrás) */
+#vista-lucha .lucha-cabeza > .lucha-volver .icono {
+  transition: transform 0.15s;
+}
+
+#vista-lucha .lucha-cabeza > .lucha-volver:hover .icono {
+  transform: translateX(-2px);
+}
+
+/* «Combates» (volver, en un combate): de acción, como «Lockes» al abrir un locke */
+#vista-lucha .lucha-cabeza > .lucha-volver {
+  position: relative;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-lucha .lucha-cabeza > .lucha-volver::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-lucha .lucha-cabeza > .lucha-volver:hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-lucha :is(.lt-tablero h3 .lt-ver, .lucha-cabeza > .lucha-volver) .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ---------- Las ventanas: «Ver todos», Retar / Aceptar y Torneos ----------
+   .ventana-parche (css/layout.css). Por dentro, las mismas tarjetas que en el tablero; las listas ya no se
+   desplazan solas (baja toda la ventana, título incluido). */
+#dialogo-lucha-todo .lt-todo-cuerpo {
+  max-height: none;
+  margin-top: 0;
+  overflow: visible;
+}
+
+.dialogo-lucha .ventana-desliza > .lucha-retar-cuerpo > select {
+  width: 100%;
+}
+
+#dialogo-lucha-retar.ventana-parche:not(#_) h2 {
+  color: #fff;
+}
+
+/* Nivel y demás opciones de dos o más: en un surco, del ancho de sus opciones; la elegida, un parche
+   neutro con costura que SE DESLIZA de una a otra (el ::before de la fila: dónde y cuánto mide lo pone
+   js/comun/deslizadores.js; la transición, con .desliza) */
+.dialogo-lucha .lucha-retar-nivel {
+  position: relative;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-lucha .lucha-retar-nivel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-control) 62%, black);
+  outline: 1.5px dashed rgba(var(--t-tinte), 0.22);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+.dialogo-lucha .lucha-retar-nivel.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+.dialogo-lucha .lucha-retar-nivel > :not(input) {
+  position: relative;
+}
+
+.dialogo-lucha .lucha-retar-nivel button {
+  border-radius: 0.7rem;
+}
+
+.dialogo-lucha .lucha-retar-nivel button.elegido {
+  background: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogo-lucha .lucha-retar-nivel.desliza::before {
+    transition: none;
+  }
+}
+
+/* En Torneos (nuevo torneo), las filas de opciones no se estiran a todo el ancho */
+.dialogo-torneos .tr-campo > .lucha-retar-nivel {
+  align-self: flex-start;
+}
+
+.dialogo-lucha .lucha-retar-equipo {
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Torneos: cada uno, una tarjeta neutra con su trofeo en insignia (dorada; gris si ya acabó) */
+.dialogo-torneos .tr-fila,
+.dialogo-torneos .tr-fila.fin {
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-torneos .tr-fila:hover {
+  background: var(--inicio-tarjeta-encima);
+}
+
+.dialogo-torneos .tr-fila > .icono {
+  --color-insignia: #c9971f;
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  /* La costura: el icono es un <svg> (sin ::after), así que va con el contorno metido hacia dentro */
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -4.5px;
+}
+
+.dialogo-torneos .tr-fila.fin > .icono {
+  --color-insignia: #77737a;
+}
+
+.dialogo-torneos .tr-hueco {
+  border-color: rgba(var(--t-tinte), 0.18);
+}
+
+/* En pantallas más estrechas el tablero no es del alto de la ventana (como antes) y la barra puede bajar */
+@media (max-width: 1100px) {
+  #vista-lucha .lt-tablero {
+    height: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .lt-barra {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+}
+
+/* La casilla de «Personalizado» de la apuesta va dentro del surco (ya hundido): hundida otra vez no se
+   distinguía del fondo. Ahí, una casilla clara con reborde, como un control */
+#dialogo-lucha-retar.ventana-parche:not(#_) .lucha-retar-nivel input:not(:disabled) {
+  background-color: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), inset 0 3px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+/* Torneos: todos sus botones con el diseño nuevo (los de color, macizos con costura blanca; los neutros,
+   con reborde y canto), también los de las filas y el cuadro. «Nuevo torneo», a la izquierda de
+   «Cancelar», con su «+» que gira */
+.dialogo-torneos.ventana-parche:not(#_) :is(.boton-seccion, .boton-gris) {
+  position: relative;
+  border: none;
+  border-radius: 0.7rem;
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .boton-seccion {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .boton-seccion:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .boton-seccion::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .boton-gris {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .boton-gris:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+.dialogo-torneos.ventana-parche:not(#_) :is(.boton-seccion, .boton-gris):disabled {
+  opacity: 0.5;
+  filter: none;
+}
+
+.dialogo-torneos .tr-nuevo .icono {
+  transition: transform 0.15s;
+}
+
+.dialogo-torneos .tr-nuevo:hover .icono {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogo-torneos .tr-nuevo .icono {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* ---------- Sin sesión: un bloque Parches con su insignia (css/layout.css) y el botón de entrar ---------- */
+#vista-lucha .lucha-sin-sesion {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  margin: 1.5rem auto 0;
+  padding: calc(var(--relleno-parche) + 1rem) calc(var(--relleno-parche) + 1rem);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  text-align: center;
+}
+
+#vista-lucha .lucha-sin-sesion::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+#vista-lucha .lucha-sin-sesion p {
+  margin: 0;
+  color: var(--t-gris-2);
+  line-height: 1.45;
+}
+
+#vista-lucha .lucha-entrar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  padding: 0 1.2rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-lucha .lucha-entrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-lucha .lucha-entrar:hover {
+  filter: brightness(1.12);
+}
+
+#vista-lucha .lucha-entrar .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---------- Combates, 2.ª vuelta (2026-11-27) ---------- */
+
+/* Los Pokémon de los equipos, con el aro blanco de los retratos de toda la web (y aire entre ellos) */
+:is(#vista-lucha, #dialogo-lucha-todo) .cara-equipo img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .cara-equipo.mvp img {
+  box-shadow: 0 0 0 2px #f1c40f;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .caras-equipo {
+  gap: 0.35rem;
+  padding: 3px;
+}
+
+/* Últimos combates: tu equipo contra el suyo, centrado en su hueco */
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lucha-fila-equipos {
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Ver la repetición: una insignia bordada del color de la sección; quitar, una insignia neutra (roja al
+   pasar) */
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono {
+  --color-insignia: var(--t-control);
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: var(--t-texto);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono.lucha-abrir {
+  --color-insignia: rgb(var(--color-vista));
+  color: #fff;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono.lucha-quitar::after {
+  border-color: rgba(var(--t-tinte), 0.25);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono:hover:not(:disabled) {
+  background: var(--color-insignia);
+  color: inherit;
+  filter: brightness(1.12);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono.lucha-abrir:hover {
+  color: #fff;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono.lucha-quitar:hover {
+  --color-insignia: var(--t-rojo-oscuro);
+  color: #fff;
+  filter: none;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lt-icono .icono {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+}
+
+/* «Ganaste», «Perdiste», «Empate»: parches macizos de su color con reborde, canto y costura blanca */
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lucha-estado {
+  --color-estado: var(--t-control);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 1.75rem;
+  box-sizing: border-box;
+  padding: 2px 0.75rem 0;
+  border-radius: 0.55rem;
+  background: var(--color-estado);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-estado) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lucha-estado.gana {
+  --color-estado: var(--t-bien-oscuro);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lucha-estado.pierde {
+  --color-estado: var(--t-rojo-oscuro);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lucha-estado:is(.gana, .pierde) {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:is(#vista-lucha, #dialogo-lucha-todo) .lt-fila .lucha-estado:is(.gana, .pierde)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): el combate y la repetición ----------
+   La cabecera: «Combates» (volver, de acción), los dos jugadores con su aro blanco y los botones neutros,
+   todos del mismo alto. El campo, enmarcado como un parche (reborde, canto y costura blanca por encima del
+   escenario); el turno y el clima, pastillas macizas. Las fichas de los Pokémon, piezas macizas con
+   reborde y canto (no medio transparentes); la vida, en un surco hundido. El panel de elegir, el registro y
+   los cambios, bloques con costura; los ataques, macizos de su tipo con reborde y canto. La repetición:
+   botones neutros y «Reproducir» de acción con costura. */
+
+/* ---- La cabecera ---- */
+#vista-lucha .lucha-cabeza {
+  margin-top: 0;
+}
+
+#vista-lucha .lucha-cabeza > :is(.lucha-volver, .lucha-sonido, .lucha-abandono, .lucha-rendirse) {
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  padding-bottom: 0;
+}
+
+#vista-lucha .lucha-cabeza > :is(.lucha-sonido, .lucha-abandono, .lucha-rendirse) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+#vista-lucha .lucha-cabeza-jugadores .lucha-foto {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#vista-lucha .lucha-cabeza-jugadores strong {
+  font-family: var(--letra-titulos);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+#vista-lucha .lucha-cabeza-datos {
+  color: var(--t-gris-2);
+  opacity: 1;
+}
+
+/* ---- Los dos equipos, encima del campo: cada Pokémon, una pieza maciza; el que está en el campo, con
+   el reborde de la sección; los que no se conocen aún, huecos hundidos ---- */
+#vista-lucha .lucha-hueco {
+  border-radius: 0.6rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha .lucha-hueco.en-campo {
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha .lucha-hueco.desconocido {
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha .lucha-retrato {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#vista-lucha .lucha-huecos {
+  gap: 0.45rem;
+}
+
+/* ---- El campo, enmarcado ---- */
+#vista-lucha .lucha-arena {
+  border-radius: 1.1rem;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 5px 0 2px rgba(var(--t-oscurecer), 0.35);
+}
+
+#vista-lucha .lucha-arena::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  z-index: 8;
+  border: 2px dashed rgba(255, 255, 255, 0.4);
+  border-radius: calc(1.1rem - 6px);
+  pointer-events: none;
+}
+
+/* El turno y el clima: pastillas macizas (no medio transparentes), dentro de la costura */
+#vista-lucha :is(.lucha-turno, .lucha-clima) {
+  top: 0.9rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 0.55rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 2px 0 rgba(0, 0, 0, 0.35);
+  color: var(--t-texto);
+}
+
+#vista-lucha .lucha-turno {
+  right: 0.9rem;
+}
+
+#vista-lucha .lucha-lado.suyo .lucha-ficha-columna {
+  top: 0.9rem;
+  left: 0.9rem;
+}
+
+#vista-lucha .lucha-lado.mio .lucha-ficha-columna {
+  right: 0.9rem;
+  bottom: 0.9rem;
+}
+
+/* ---- Las fichas de los Pokémon (sobre el campo): macizas, con reborde y canto ---- */
+#vista-lucha .lucha-ficha {
+  border-radius: 0.8rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-lucha .lucha-ps {
+  height: 0.55rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 1px 0 rgba(var(--t-oscurecer), 0.4);
+}
+
+/* Subidas y bajadas de estadísticas: macizas de su color */
+#vista-lucha .lucha-chip-cambio.sube {
+  background: var(--t-bien-oscuro);
+  color: #fff;
+}
+
+#vista-lucha .lucha-chip-cambio.baja {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+/* ---- Los bloques de abajo y del lado: elegir, el registro y los cambios ---- */
+#vista-lucha :is(.lucha-acciones, .lucha-registro, .lucha-cambios) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha :is(.lucha-acciones, .lucha-registro, .lucha-cambios)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* Al elegir a quien sacar: el bloque de los cambios, con el reborde de la sección */
+#vista-lucha .lucha-cambios.destacado {
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Las cabeceras del registro y de los cambios: parches de color con relieve y costura blanca */
+#vista-lucha :is(.lucha-registro, .lucha-cambios) > h3 {
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0 0 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-lucha :is(.lucha-registro, .lucha-cambios) > h3::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-lucha :is(.lucha-registro, .lucha-cambios) > h3 .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* El registro: la lista se desplaza con aire a los lados (sin cortar nada en su borde) */
+#vista-lucha .lucha-registro-lista {
+  margin: 0 -0.3rem;
+  padding: 0 0.3rem;
+}
+
+/* ---- Elegir: ataques macizos de su tipo con reborde y canto; tera, mega... neutros y, elegidos, del
+   color de la sección con su costura; los cambios, piezas macizas ---- */
+#vista-lucha .lucha-ataque {
+  position: relative;
+  border: none;
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.22), 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-lucha .lucha-ataque:hover:not(:disabled) {
+  transform: none;
+  border: none;
+  filter: brightness(1.1);
+}
+
+#vista-lucha .lucha-especial {
+  position: relative;
+  border: none;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-lucha .lucha-especial:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-lucha .lucha-especial.elegido {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -4px;
+}
+
+#vista-lucha .lucha-especial.apagado {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha :is(.lucha-cambio, .lucha-cambio-mini) {
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha :is(.lucha-cambio, .lucha-cambio-mini):hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--inicio-tarjeta-encima);
+}
+
+#vista-lucha :is(.lucha-cambio, .lucha-cambio-mini).en-campo {
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista)), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---- La repetición: los botones del mismo alto; «Reproducir», de acción con su costura ---- */
+#vista-lucha .lucha-repeticion {
+  border-top: var(--raya-suave);
+}
+
+#vista-lucha .lucha-rep-boton {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+}
+
+#vista-lucha .lucha-rep-boton[data-rep="auto"] {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-lucha .lucha-rep-boton[data-rep="auto"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+#vista-lucha .lucha-rep-boton[data-rep="auto"]:hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-lucha .lucha-rep-turno {
+  color: var(--t-gris-2);
 }

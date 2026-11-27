@@ -71,6 +71,28 @@ document.querySelector(".boton-ayuda").addEventListener("click", async () => {
   sumarContador("ayuda"); // para los logros
 });
 
+// REGLA DE LA WEB: toda ventana emergente se cierra al pulsar fuera (en lo oscuro de alrededor).
+// Tiene que empezar y acabar fuera (si no, se cerraría al seleccionar texto y soltar el ratón
+// fuera). Es lo mismo que Escape: primero un «cancel» que la ventana puede parar (la del nombre
+// de usuario obligatorio, la de una partida con cambios, esperando una tecla...) y, si no lo para,
+// se cierra. Las que ya se cierran solas al pulsar fuera lo hacen antes (y ya no están abiertas
+// cuando llega aquí); la que lo hace a su manera lleva data-cierre-fuera="propio".
+const pulsoFuera = (e) => {
+  const ventana = e.target;
+  if (!(ventana instanceof HTMLDialogElement) || !ventana.open || !ventana.matches(":modal")) return false;
+  const caja = ventana.getBoundingClientRect();
+  return e.clientX < caja.left || e.clientX > caja.right || e.clientY < caja.top || e.clientY > caja.bottom;
+};
+let empezoFuera = null;
+document.addEventListener("pointerdown", (e) => (empezoFuera = pulsoFuera(e) ? e.target : null), true);
+document.addEventListener("click", (e) => {
+  const ventana = empezoFuera;
+  empezoFuera = null;
+  if (!ventana || ventana !== e.target || !pulsoFuera(e) || ventana.dataset.cierreFuera === "propio") return;
+  const cancelar = new Event("cancel", { cancelable: true });
+  if (ventana.dispatchEvent(cancelar)) ventana.close();
+});
+
 // Pulsar la foto de alguien (data-perfil="uid": Versus, cementerio, Amigos...) abre su perfil.
 // En captura, para ganar a lo que haga la tarjeta en la que está (desplegarse, por ejemplo).
 // Solo el tuyo o el de un amigo: el de otra persona no se puede leer.

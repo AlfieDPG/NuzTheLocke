@@ -315,7 +315,7 @@
 #vista-crear {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 1.7rem);
+  height: calc(100vh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
 }
 
 #resultado {
@@ -3165,4 +3165,1158 @@
   right: 0.3rem;
   bottom: 0.3rem;
   margin: 0;
+}
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Equipos (la lista, el creador y sus ventanas) ----------
+   Con las normas del rediseño (Inicio, Lockes, Combates, Jugar, Rutas y Normas ya hechos). En la lista:
+   arriba el nombre de la sección y, del mismo alto, «Crear equipo» (de acción), el grupo nuevo y el «⋯»
+   (neutros) y, a la derecha, tarjetas o lista en su surco. Cada grupo, un bloque con su cabecera de color;
+   cada equipo, una pieza neutra y maciza. En el creador, la barra es un bloque y cada Pokémon, otro (sus
+   huecos, hundidos). Ataques, habilidad y objeto, piezas macizas con reborde y canto. Sin degradados ni
+   tintes. Los botones de alto fijo llevan 3px arriba (la letra quedaba 1,5px alta) y sus iconos se quedan
+   donde estaban. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al contenido. */
+:is(#vista-equipos, #vista-crear) {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --raya-suave: 1px solid rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+/* Lo común: bloques, botones neutros y de acción */
+:is(#vista-equipos, #vista-crear) :is(.grupo-equipos, .equipos-vacio, .barra-superior, #resultado > .tarjeta:not(.tarjeta-vacia)) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: none;
+}
+
+:is(#vista-equipos, #vista-crear) :is(.grupo-equipos, .equipos-vacio, .barra-superior, #resultado > .tarjeta:not(.tarjeta-vacia))::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 3;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* Neutros: --t-control con reborde y canto */
+#vista-equipos :is(#nuevo-grupo, .menu-mas-boton, .equipo-botones button, .grupo-botones button, .equipos-vacio-importar),
+#vista-crear :is(#analizar-equipo, #buscar-equipo, #vaciar, .menu-mas-boton, .buscador button, .abrir-entreno) {
+  position: relative;
+  border: none;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-equipos :is(#nuevo-grupo, .menu-mas-boton, .equipo-botones button, .grupo-botones button, .equipos-vacio-importar):hover:not(:disabled),
+#vista-equipos .menu-mas-boton[aria-expanded="true"],
+#vista-crear :is(#analizar-equipo, #buscar-equipo, .menu-mas-boton, .buscador button, .abrir-entreno):hover,
+#vista-crear .menu-mas-boton[aria-expanded="true"] {
+  background: var(--t-control-2);
+}
+
+/* Borrar y vaciar: rojos al pasar el ratón */
+#vista-equipos :is(.equipo-botones .borrar, .grupo-botones .grupo-borrar):hover:not(:disabled),
+#vista-crear #vaciar:hover {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-rojo-oscuro) 62%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+/* De acción: macizos del color de la sección (o rojos), reborde, canto y costura blanca */
+#vista-equipos :is(#crear-equipo-nuevo, .equipos-vacio-crear),
+#vista-crear :is(#guardar, .quitar-pokemon) {
+  --boton-accion: rgb(var(--color-vista));
+  position: relative;
+  border: none;
+  background: var(--boton-accion);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-crear .quitar-pokemon {
+  --boton-accion: var(--t-rojo-oscuro);
+}
+
+#vista-equipos :is(#crear-equipo-nuevo, .equipos-vacio-crear)::after,
+#vista-crear :is(#guardar, .quitar-pokemon)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-equipos :is(#crear-equipo-nuevo, .equipos-vacio-crear):hover,
+#vista-crear :is(#guardar, .quitar-pokemon):hover {
+  background: var(--boton-accion);
+  filter: brightness(1.12);
+}
+
+/* Los iconos de «+», girando en su sitio */
+#vista-equipos :is(#crear-equipo-nuevo, .equipos-vacio-crear) .icono {
+  transition: transform 0.15s;
+}
+
+#vista-equipos :is(#crear-equipo-nuevo, .equipos-vacio-crear):hover .icono {
+  transform: rotate(90deg);
+}
+
+/* Los «⋯» de las dos barras: un parche con reborde, canto y costura */
+:is(#vista-equipos, #vista-crear) .menu-mas-lista {
+  padding: calc(2 * 5px + 2px);
+  border: none;
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+:is(#vista-equipos, #vista-crear) .menu-mas-lista::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed var(--costura-color);
+  border-radius: calc(1rem - 5px);
+  pointer-events: none;
+}
+
+:is(#vista-equipos, #vista-crear) .menu-mas-lista button {
+  border-radius: 0.6rem;
+}
+
+/* ---- La lista: arriba el nombre y, del mismo alto, crear, grupo nuevo y «⋯» ---- */
+#vista-equipos .barra-equipos {
+  gap: 0.7rem;
+  margin-bottom: 0.85rem;
+}
+
+#vista-equipos #crear-equipo-nuevo {
+  height: var(--marca-2);
+  padding: 3px 1.35rem 0;
+  border-radius: 0.7rem;
+  font-size: 1.05rem;
+}
+
+#vista-equipos #crear-equipo-nuevo .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+#vista-equipos :is(#nuevo-grupo, .barra-equipos .menu-mas-boton) {
+  width: var(--marca-2);
+  height: var(--marca-2);
+  border-radius: 0.7rem;
+}
+
+/* Tarjetas o lista: el surco, con el parche neutro (y su costura) que se desliza */
+#vista-equipos .vista-equipos {
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-equipos .vista-equipos::before {
+  top: 0.3rem;
+  left: 0.3rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-control) 62%, black);
+  outline: 1.5px dashed rgba(var(--t-tinte), 0.22);
+  outline-offset: -5px;
+}
+
+#vista-equipos .vista-equipos button {
+  height: 2rem;
+  border-radius: 0.7rem;
+}
+
+/* ---- Los grupos (y los sueltos): un bloque cada uno; sin equipos ni cabecera, no se ve ---- */
+#vista-equipos #lista-equipos {
+  gap: 0.85rem;
+  padding-bottom: 0.3rem;
+}
+
+#vista-equipos .grupo-equipos {
+  gap: 0.7rem;
+}
+
+#vista-equipos .grupo-equipos.sueltos:not(:has(> .grupo-cabecera)):has(> .equipos-zona:empty) {
+  display: none;
+}
+
+/* La cabecera: un parche del color de la sección con relieve y costura blanca (se pulsa para plegar) */
+#vista-equipos .grupo-cabecera {
+  position: relative;
+  min-height: 0;
+  padding: 0.55rem 0.6rem 0.55rem 0.75rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  opacity: 1;
+}
+
+#vista-equipos .grupo-cabecera::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-equipos .grupo-cabecera:not(.sin-grupo):hover {
+  background: var(--banda);
+  filter: brightness(1.08);
+}
+
+#vista-equipos .grupo-cabecera > * {
+  position: relative;
+  z-index: 1;
+}
+
+#vista-equipos :is(.grupo-flecha, .grupo-icono) {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-equipos .grupo-nombre {
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+/* El nombre al cambiarlo: una casilla de un tono más claro del color, maciza */
+#vista-equipos .grupo-nombre-campo {
+  border: none;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+/* Cuántos lleva y los botones: un tono más claro, sencillos */
+#vista-equipos .grupo-cuenta {
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+#vista-equipos .grupo-caras img {
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.8);
+}
+
+#vista-equipos .grupo-botones button {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  box-shadow: none;
+  color: #fff;
+}
+
+#vista-equipos .grupo-botones button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+  box-shadow: none;
+}
+
+#vista-equipos .grupo-botones .grupo-borrar:hover:not(:disabled) {
+  background: var(--t-rojo-oscuro);
+  box-shadow: none;
+}
+
+/* Un grupo vacío: un hueco hundido donde soltar equipos */
+#vista-equipos .equipos-zona:empty {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Cada equipo: una pieza neutra y maciza con su canto; al pasar el ratón, un tono más clara */
+#vista-equipos .equipo-guardado {
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: none;
+}
+
+#vista-equipos .equipo-guardado:hover {
+  background: var(--inicio-tarjeta-encima);
+  outline: none;
+}
+
+#vista-equipos .equipo-cabecera h3 {
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+}
+
+#vista-equipos .equipo-botones button {
+  border-radius: 0.55rem;
+}
+
+/* Los Pokémon, en su hueco hundido; los que faltan, huecos vacíos con su «+» */
+#vista-equipos .equipo-miniaturas img {
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-equipos .equipo-miniaturas img:hover {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3), inset 0 0 0 2px rgb(var(--color-vista));
+  transform: none;
+}
+
+#vista-equipos .miniatura-vacia {
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: rgba(var(--t-tinte), 0.25);
+}
+
+#vista-equipos .equipo-guardado:hover .miniatura-vacia {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+/* El menú de mover a un grupo: el mismo parche que los «⋯» */
+.menu-grupos {
+  padding: calc(2 * 5px + 2px);
+  border: none;
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3), 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+.menu-grupos button {
+  border-radius: 0.6rem;
+}
+
+.menu-grupos button.actual {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* ---- Sin equipos: el bloque con sus 6 huecos hundidos, el título y los dos botones ---- */
+#vista-equipos .equipos-vacio {
+  width: min(36rem, 100%);
+  gap: 1rem;
+  padding: calc(var(--relleno-parche) + 0.6rem);
+}
+
+#vista-equipos .equipos-vacio h3 {
+  color: var(--t-texto-fuerte);
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+}
+
+#vista-equipos .equipos-vacio-hueco {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: rgba(var(--t-tinte), 0.25);
+}
+
+#vista-equipos .equipos-vacio-hueco:hover {
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3), inset 0 0 0 2px rgb(var(--color-vista));
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+#vista-equipos .equipos-vacio-botones button {
+  height: 2.5rem;
+  padding: 3px 1.1rem 0;
+  border-radius: 0.7rem;
+}
+
+#vista-equipos .equipos-vacio-botones .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* ---- El creador: la barra, un bloque; casillas hundidas; botones del mismo alto ---- */
+#vista-crear .barra-superior {
+  gap: 0.6rem 0.85rem;
+}
+
+#vista-crear :is(#nombre-equipo, .buscador input) {
+  box-sizing: border-box;
+  height: 2.4rem;
+  padding: 0 0.8rem;
+  border: none;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-crear #nombre-equipo {
+  border-radius: 0.7rem;
+  font-family: var(--letra-titulos);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+#vista-crear #nombre-equipo:focus,
+#vista-crear .buscador input:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* El buscador: la casilla hundida y «Añadir» en relieve, juntos (sin la sombra de antes) */
+#vista-crear .buscador {
+  gap: 0.45rem;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#vista-crear .buscador input {
+  border-radius: 0.7rem;
+}
+
+#vista-crear .buscador button {
+  height: 2.4rem;
+  padding: 3px 1rem 0;
+  border-left: none;
+  border-radius: 0.7rem;
+}
+
+#vista-crear .buscador button .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* Cuántos lleva: una pieza neutra pequeña */
+#vista-crear #contador {
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+}
+
+/* Los botones, cada uno suelto (ya no pegados en una tarjetita) */
+#vista-crear .botones-juntos {
+  gap: 0.45rem;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#vista-crear .botones-juntos button,
+#vista-crear .botones-juntos button:first-child,
+#vista-crear .botones-juntos button:last-child {
+  border-radius: 0.7rem;
+}
+
+#vista-crear .botones-juntos button + button {
+  border-left: none;
+}
+
+#vista-crear :is(#analizar-equipo, #buscar-equipo, #guardar, #vaciar, .menu-mas-boton) {
+  height: 2.4rem;
+  border-radius: 0.7rem;
+}
+
+#vista-crear :is(#analizar-equipo, #buscar-equipo, #guardar) {
+  padding-top: 3px;
+}
+
+#vista-crear :is(#analizar-equipo, #buscar-equipo, #guardar) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+#vista-crear :is(#vaciar, .menu-mas-boton) {
+  width: 2.4rem;
+}
+
+/* El aviso («Equipo guardado ✔»), una pieza en relieve con su canto */
+#vista-crear #aviso {
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+/* ---- Cada Pokémon, un bloque (su hueco vacío, hundido). Shiny y género, insignias bordadas dentro de
+   la costura ---- */
+#vista-crear #resultado {
+  padding-bottom: 0.3rem; /* el canto de la última fila, entero */
+}
+
+#vista-crear #resultado > .tarjeta:not(.tarjeta-vacia):hover {
+  outline: none;
+}
+
+#vista-crear .tarjeta-vacia {
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: rgba(var(--t-tinte), 0.25);
+}
+
+#vista-crear .tarjeta-vacia:hover {
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3), inset 0 0 0 2px rgb(var(--color-vista));
+}
+
+#vista-crear .tarjeta.arrastrando {
+  opacity: 0.4;
+  outline: none;
+}
+
+#vista-crear :is(.btn-shiny, .btn-genero) {
+  --color-insignia: #77737a;
+  top: calc(var(--relleno-parche) + 2px);
+  left: calc(var(--relleno-parche) + 2px);
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-crear .btn-genero {
+  top: calc(var(--relleno-parche) + 2px + 30px + 0.55rem);
+}
+
+#vista-crear :is(.btn-shiny, .btn-genero)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-crear .btn-shiny.activo {
+  --color-insignia: #d4a72c;
+  color: #fff;
+}
+
+#vista-crear .btn-genero.genero-M {
+  --color-insignia: #4a8fd9;
+  color: #fff;
+}
+
+#vista-crear .btn-genero.genero-F {
+  --color-insignia: #dd5799;
+  color: #fff;
+}
+
+#vista-crear :is(.btn-shiny, .btn-genero):hover:not(.fijo) {
+  background: var(--color-insignia);
+  filter: brightness(1.12);
+}
+
+#vista-crear .btn-genero.fijo {
+  opacity: 1;
+}
+
+/* El nombre, en la letra de los títulos; los tipos, parches macizos de su color con reborde */
+#vista-crear .tarjeta-izq h2 {
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+}
+
+#vista-crear .chip {
+  border-radius: 0.45rem;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-crear .selector-forma {
+  border: none;
+  border-radius: 0.45rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Entrenar y Quitar: del mismo alto, con la letra centrada */
+#vista-crear .tarjeta-botones :is(.abrir-entreno, .quitar-pokemon) {
+  height: 2.1rem;
+  padding-block: 2px 0;
+  border-radius: 0.65rem;
+}
+
+#vista-crear .tarjeta-botones .quitar-pokemon::after {
+  inset: 3px;
+  border-radius: 0.45rem;
+}
+
+/* Ataques, habilidad y objeto: piezas macizas (de su tipo, o claras) con reborde y canto */
+#vista-crear .tarjeta .ataque {
+  border-radius: 0.65rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.2), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-crear .pp button:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* Lo que falta por elegir (habilidad, objeto, ataques): casillas hundidas */
+#vista-crear :is(.campo, .hueco) input {
+  height: 2.4rem;
+  border-radius: 0.65rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-crear :is(.campo, .hueco) input:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* ---- Las ventanas de Equipos (importar, análisis, buscar equipo, entrenar y elegir forma): ventanas
+   Parches (css/layout.css, .ventana-parche) ---- */
+:is(#dialogo-importar, #dialogo-analisis, #dialogo-buscar-equipo, #dialogo-forma).ventana-parche:not(#_) {
+  border-top: none;
+}
+
+#dialogo-importar.ventana-parche:not(#_) {
+  width: min(40rem, 94vw);
+}
+
+#dialogo-importar #importar-aceptar {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+#dialogo-importar #importar-aceptar:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#dialogo-importar textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.8rem;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88rem;
+}
+
+#dialogo-importar .ventana-desliza > p {
+  margin: 0;
+  color: var(--t-gris-2);
+}
+
+/* Análisis: se desplaza todo junto (título incluido) */
+#dialogo-analisis.ventana-parche .analisis-cuerpo {
+  flex: none;
+  overflow: visible;
+}
+
+/* Elegir forma: cada forma, una pieza neutra en relieve; la marcada con las flechas, del color de la
+   sección con su costura */
+#dialogo-forma.ventana-parche:not(#_) {
+  width: min(34rem, 94vw);
+}
+
+#dialogo-forma .forma-opciones button {
+  position: relative;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#dialogo-forma .forma-opciones button:hover,
+#dialogo-forma .forma-opciones button:focus {
+  outline: none;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#dialogo-forma .forma-opciones button:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+/* Entrenar: la ventana Parches (sin el reborde de color de antes); Deshacer y la ✕, en la esquina de su
+   cabecera (dentro de lo que se desplaza, no entre la costura y el borde) */
+#dialogo-entreno.ventana-parche:not(#_) {
+  width: min(58rem, 94vw);
+}
+
+#dialogo-entreno .entreno-cabecera {
+  position: relative;
+}
+
+#dialogo-entreno .entreno-botones {
+  top: 0;
+  right: 0;
+}
+
+#dialogo-entreno :is(.entreno-deshacer, .entreno-cerrar) {
+  border-radius: 0.55rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-entreno .entreno-cara {
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+:is(#dialogo-entreno, #vista-crear) :is(.entreno-campo input, .entreno-campo select, .entreno-fila input[type="number"]) {
+  border: none;
+  border-radius: 0.55rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---- Pantallas estrechas ---- */
+@media (max-width: 760px) {
+  #vista-equipos #crear-equipo-nuevo,
+  #vista-equipos :is(#nuevo-grupo, .barra-equipos .menu-mas-boton) {
+    height: 2.6rem;
+  }
+
+  #vista-equipos :is(#nuevo-grupo, .barra-equipos .menu-mas-boton) {
+    width: 2.6rem;
+  }
+
+  #vista-equipos .barra-equipos > .seccion-titulo {
+    flex-basis: 100%;
+  }
+}
+
+/* Dentro de las ventanas Parches (fondo --t-fondo-2) las piezas de --t-fondo-2 no se veían: macizas, un
+   tono más claras que la ventana y con su canto */
+:is(#dialogo-analisis, #dialogo-buscar-equipo) :is(.mejora, .analisis-miembro, .analisis-fila, .buscar-ficha, .buscar-propuesta) {
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+/* ---------- Equipos, 2.ª vuelta (2026-11-27) ---------- */
+
+/* Un grupo plegado es solo su cabecera: el bloque entero, del color (sin una cabecera de color sobre un
+   bloque gris: relieve sobre relieve), con su reborde, canto y costura blanca */
+#vista-equipos .grupo-equipos.plegado {
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-equipos .grupo-equipos.plegado::after {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+#vista-equipos .grupo-equipos.plegado > .grupo-cabecera {
+  padding: 0 0.15rem;
+  background: none;
+  box-shadow: none;
+}
+
+#vista-equipos .grupo-equipos.plegado > .grupo-cabecera::after {
+  display: none;
+}
+
+#vista-equipos .grupo-equipos.plegado > .grupo-cabecera:hover {
+  filter: none;
+}
+
+#vista-equipos .grupo-equipos.plegado:hover {
+  filter: brightness(1.06);
+}
+
+/* Los Pokémon de cada equipo, con el aro blanco de los retratos de toda la web */
+#vista-equipos .equipo-miniaturas img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#vista-equipos .equipo-miniaturas img:hover {
+  box-shadow: 0 0 0 2px rgb(var(--color-vista));
+}
+
+/* Los «⋯» de la barra del creador, por encima de las tarjetas (cada bloque va en su capa) */
+#vista-crear .barra-superior {
+  z-index: 6;
+}
+
+/* El creador: todo cabe en cada tarjeta. La columna de la derecha reparte su alto entre habilidad y
+   objeto y los cuatro ataques (antes se salían por arriba y por abajo) */
+#vista-crear .tarjeta-der {
+  justify-content: flex-start;
+  gap: 0.4rem;
+  min-height: 0;
+}
+
+#vista-crear .fila-superior {
+  flex: 1.2 1 0;
+  min-height: 0;
+  gap: 0.4rem;
+}
+
+#vista-crear .fila-superior > .campo,
+#vista-crear .ataques > .hueco {
+  display: flex;
+  min-height: 0;
+}
+
+#vista-crear .ataques {
+  flex: 4 1 0;
+  min-height: 0;
+  gap: 0.4rem;
+}
+
+#vista-crear .ataques > .hueco {
+  flex: 1 1 0;
+}
+
+#vista-crear :is(.fila-superior > .campo, .ataques > .hueco) > :is(.ataque, input) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+}
+
+#vista-crear .tarjeta .ataque {
+  padding-block: 0.15rem;
+}
+
+#vista-crear .tarjeta .ataque:is(.habilidad, .objeto) {
+  align-content: center;
+}
+
+/* Los «−», «+» y la ✕ de cada pieza: macizos, un tono más claro de su color, con reborde y canto; la ✕,
+   roja al pasar */
+#vista-crear .ataque.habilidad {
+  --color-ataque: #c3d0e0;
+}
+
+#vista-crear .ataque.objeto {
+  --color-ataque: #d9dae0;
+}
+
+#vista-crear .ataque :is(.pp button, .quitar) {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--color-ataque, #888) 72%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ataque, #888) 60%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  opacity: 1;
+}
+
+#vista-crear .ataque .pp {
+  gap: 0.25rem;
+}
+
+#vista-crear .ataque :is(.pp button, .quitar):hover {
+  background: color-mix(in srgb, var(--color-ataque, #888) 60%, white);
+  opacity: 1;
+}
+
+#vista-crear .ataque .quitar:hover {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: none;
+}
+
+/* ---------- Equipos, 3.ª vuelta (2026-11-27) ---------- */
+
+/* Los Pokémon de cada equipo: solo el aro blanco (sin el fondo oscuro alrededor, que hacía de reborde
+   negro) */
+#vista-equipos .equipo-miniaturas img {
+  padding: 0;
+  background: transparent;
+}
+
+/* Las cabeceras de los grupos (y la de «Equipos»), más altas: finitas, con la costura, quedaban
+   apretadas */
+#vista-equipos .grupo-cabecera {
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  padding-block: 0.6rem;
+}
+
+/* Plegado: más alto, y las caras con sitio para su aro (antes se cortaban) */
+#vista-equipos .grupo-equipos.plegado > .grupo-cabecera {
+  min-height: 2.9rem;
+  padding-block: 0.15rem;
+}
+
+#vista-equipos .grupo-caras {
+  gap: 0.3rem;
+  padding: 4px;
+}
+
+#vista-equipos .grupo-caras img {
+  width: 1.9rem;
+  height: 1.9rem;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* La ✕ de cada pieza: el icono, centrado en su recuadro; al pasar, se aclara como el «−» y el «+» (sin
+   ponerse roja) */
+#vista-crear .ataque .quitar .icono {
+  width: 0.7rem;
+  height: 0.7rem;
+  stroke-width: 3;
+}
+
+#vista-crear .ataque .quitar:hover {
+  background: color-mix(in srgb, var(--color-ataque, #888) 60%, white);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-ataque, #888) 60%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+  color: inherit;
+}
+
+/* Shiny y género: los iconos, más pequeños y centrados, dentro de la costura de su insignia */
+#vista-crear :is(.btn-shiny, .btn-genero) {
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+}
+
+#vista-crear :is(.btn-shiny, .btn-genero) .icono {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* Más aire entre los Pokémon de cada equipo (2026-11-27) */
+#vista-equipos #lista-equipos:not(.modo-lista) .equipo-guardado {
+  column-gap: 0.6rem;
+}
+
+#vista-equipos .equipo-miniaturas {
+  gap: 0.55rem;
+}
+
+
+/* ---------- Equipos, 4.ª vuelta (2026-11-27): el dibujo del Pokémon, más grande ----------
+   Estadísticas y Quitar ya no van en una fila debajo: Estadísticas es una insignia bajo el género (en la
+   columna de insignias de arriba a la izquierda) y Quitar, otra arriba a la derecha del dibujo. Lo que
+   dejan libre se lo queda el dibujo. */
+#vista-crear .tarjeta-insignias {
+  position: absolute;
+  top: calc(var(--relleno-parche) + 2px);
+  left: calc(var(--relleno-parche) + 2px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+#vista-crear .tarjeta-insignias > :is(.btn-shiny, .btn-genero) {
+  position: relative;
+  top: auto;
+  left: auto;
+}
+
+/* Estadísticas y Quitar: insignias como las de shiny y género (del color de la sección; roja). :not(#_):
+   por encima de las reglas de antes, que llevaban un id en su :is() */
+#vista-crear :is(.tarjeta-insignias .abrir-entreno, .tarjeta-izq .quitar-pokemon):not(#_) {
+  --color-insignia: rgb(var(--color-vista));
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  overflow: visible;
+}
+
+#vista-crear .tarjeta-izq .quitar-pokemon:not(#_) {
+  --color-insignia: var(--t-rojo-oscuro);
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+}
+
+#vista-crear :is(.tarjeta-insignias .abrir-entreno, .tarjeta-izq .quitar-pokemon):not(#_)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-crear :is(.tarjeta-insignias .abrir-entreno, .tarjeta-izq .quitar-pokemon):not(#_):hover {
+  background: var(--color-insignia);
+  filter: brightness(1.12);
+}
+
+#vista-crear :is(.tarjeta-insignias .abrir-entreno, .tarjeta-izq .quitar-pokemon):not(#_) .icono {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* La columna del dibujo: con sitio arriba para la insignia de Quitar; el dibujo, más grande */
+#vista-crear .tarjeta-izq {
+  position: relative;
+}
+
+#vista-crear .tarjeta-izq img {
+  max-height: 10.5rem;
+}
+
+/* Las caras de las sugerencias de los buscadores (Pokémon), con el aro blanco de toda la web */
+.sugerencias .opcion-icono img:not(.objeto) {
+  background: transparent;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.sugerencias .opcion.marcada .opcion-icono img:not(.objeto) {
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.sugerencias .opcion-icono {
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+/* El orden de la Tienda, también con el estilo común de los desplegables (css/layout.css) */
+.tp-orden-lista:not(#_):not(#_) {
+  padding: calc(2 * 5px + 2px);
+  border: none;
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+    0 4px 0 rgba(var(--t-oscurecer), 0.3),
+    0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+.tp-orden-lista button:not(#_) {
+  border-radius: 0.6rem;
+}
+
+.tp-orden-lista button:not(#_):hover:not(.elegido) {
+  background: var(--t-control);
+}
+
+.tp-orden-lista button.elegido:not(#_) {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+
+/* ---------- Equipos, 5.ª vuelta (2026-11-27): las insignias en su columna ----------
+   Shiny, género y estadísticas arriba y Quitar abajo del todo, en una columna propia a la izquierda; el
+   dibujo y el nombre se centran en lo que queda (antes las insignias iban encima de la columna del dibujo
+   y el Pokémon se veía pegado a ellas). */
+#vista-crear .tarjeta-insignias {
+  bottom: calc(var(--relleno-parche) + 2px);
+}
+
+#vista-crear .tarjeta-insignias > .quitar-pokemon:not(#_) {
+  position: relative;
+  top: auto;
+  right: auto;
+  margin-top: auto;
+}
+
+#vista-crear #resultado > .tarjeta:not(.tarjeta-vacia) > .tarjeta-izq {
+  flex-basis: calc(11rem + 30px + 0.45rem);
+  box-sizing: border-box;
+  padding-left: calc(30px + 0.45rem);
+}
+
+@media (max-width: 520px) {
+  #vista-crear #resultado > .tarjeta:not(.tarjeta-vacia) > .tarjeta-izq {
+    flex-basis: auto;
+  }
+}
+
+
+/* Quitar, ya en la columna de insignias: su insignia roja con la papelera */
+#vista-crear .tarjeta-insignias > .quitar-pokemon:not(#_) {
+  --color-insignia: var(--t-rojo-oscuro);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#vista-crear .tarjeta-insignias > .quitar-pokemon:not(#_)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-crear .tarjeta-insignias > .quitar-pokemon:not(#_):hover {
+  background: var(--color-insignia);
+  filter: brightness(1.12);
+}
+
+#vista-crear .tarjeta-insignias > .quitar-pokemon .icono {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }

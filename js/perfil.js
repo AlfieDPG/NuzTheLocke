@@ -1699,7 +1699,9 @@ dialogo.addEventListener("close", () => {
 });
 
 // Pulsando fuera de la ventana (en lo oscuro de alrededor) se cierra. Tiene que empezar y
-// acabar fuera: así no se cierra al seleccionar texto y soltar el ratón fuera.
+// acabar fuera: así no se cierra al seleccionar texto y soltar el ratón fuera. Lo hace ella (para
+// preguntar si hay cambios sin guardar): el cierre común de js/main.js la deja en paz.
+dialogo.dataset.cierreFuera = "propio";
 const fueraDe = (e) => {
   const caja = dialogo.getBoundingClientRect();
   return e.target === dialogo &&

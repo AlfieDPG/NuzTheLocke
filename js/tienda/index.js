@@ -35,6 +35,7 @@ import { fichasDeRegalos } from "../comun/regalos.js";
 import { NIVELES, LOGROS } from "../comun/logros.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, LOCALE, segunIdioma } from "../comun/idioma.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { probarEfecto, miniaturaRuleta } from "../comun/efectos-ruleta.js";
 import {
   SIN, TIPOS, articuloDe, tipoDe, esTuyo, conCandado, loQuePide, puestoDe, fotoDeMuestra, muestraDe
@@ -84,7 +85,7 @@ function desglose(perfil) {
     [t("logros"), fichasDeLogros(perfil)],
     [t("retos"), fichasDeJuegos(perfil)],
     [t("lockes"), fichasDeLockes(perfil)],
-    [t("regalos"), fichasDeRegalos()],
+    [t("regalos"), fichasDeRegalos(perfil)],
     [t("apuestas"), fichasDeApuestas(perfil)]
   ].filter(([, cuanto]) => cuanto > 0);
 }
@@ -284,7 +285,7 @@ function abrirCarrito() {
   if (!perfil) return;
   if (!dialogoCarrito) {
     dialogoCarrito = document.createElement("dialog");
-    dialogoCarrito.className = "dialogo-sesion dialogo-carrito";
+    dialogoCarrito.className = "dialogo-sesion dialogo-carrito ventana-parche";
     document.body.appendChild(dialogoCarrito);
     dialogoCarrito.addEventListener("click", (e) => {
       const caja = dialogoCarrito.getBoundingClientRect();
@@ -315,8 +316,10 @@ function pintarVentanaCarrito() {
   const total = comprar.reduce((suma, articulo) => suma + precioDeHoy(articulo), 0);
   dialogoCarrito.style.setProperty("--color-vista", "200, 118, 74");
   dialogoCarrito.innerHTML = `
-    <h2>${icono("tienda")} ${t("Carrito")}</h2>
-    <div class="tp-carrito-entero">${enCarrito().map((articulo) => plantillaRanura(perfil, articulo, ofertas)).join("")}</div>
+    <div class="ventana-desliza">
+      <h2>${icono("tienda")} ${t("Carrito")}</h2>
+      <div class="tp-carrito-entero">${enCarrito().map((articulo) => plantillaRanura(perfil, articulo, ofertas)).join("")}</div>
+    </div>
     <div class="dialogo-botones">
       <span class="tp-cuenta"><b>${moneda(total)}</b></span>
       <button class="boton-gris" data-accion="cerrar">${t("Cerrar")}</button>
@@ -329,8 +332,10 @@ function pintarVentanaCarrito() {
 
 function pintarPestanas() {
   pestanas.innerHTML = PESTANAS.map(
-    (cada) => `<button data-pestana="${cada.id}" class="${cada.id === pestana ? "activa" : ""}">${cada.nombre}</button>`
+    (cada) => `<button data-pestana="${cada.id}" class="${cada.id === pestana ? "activa elegido" : ""}">${cada.nombre}</button>`
   ).join("");
+  // El parche de la elegida se desliza (js/comun/deslizadores.js)
+  deslizarElegidos(vista, ".tienda-pestanas");
 }
 
 function plantillaContenidoEstante(perfil, ofertas) {
@@ -439,7 +444,13 @@ function pintarCuerpo() {
     return;
   }
   if (!perfil) {
-    cuerpo.innerHTML = `<p class="juegos-nota">${hayNube() ? t("Inicia sesión para comprar.") : ""}</p>`;
+    // Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar
+    cuerpo.innerHTML = `
+      <div class="tienda-sin-sesion">
+        ${icono("tienda")}
+        <p>${t("Inicia sesión para comprar.")}</p>
+        ${hayNube() ? `<button type="button" class="tienda-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
+      </div>`;
     return;
   }
   const ofertas = ofertasDeHoy();
@@ -540,6 +551,10 @@ function alPulsar(e) {
   }
   const boton = e.target.closest("button");
   if (!boton) return;
+  if (boton.classList.contains("tienda-entrar")) {
+    document.querySelector(".sesion-boton").click();
+    return;
+  }
   if (boton.hasAttribute("data-abrir-orden")) {
     abrirOrden(cuerpo.querySelector(".tp-orden-lista").hidden);
     return;
@@ -570,6 +585,9 @@ function alPulsar(e) {
 }
 
 export function iniciar() {
+  // El nombre de la sección, arriba a la izquierda (css/layout.css); a su lado, las pestañas
+  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("tienda")} ${t("Tienda")}</h2>`);
+  new ResizeObserver(() => deslizarElegidos(vista, ".tienda-pestanas")).observe(pestanas);
   saldoCaja.addEventListener("click", (e) => {
     if (e.target.closest(".juegos-info")) avisar(comoSeGanan());
   });

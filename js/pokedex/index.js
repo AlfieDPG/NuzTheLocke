@@ -104,7 +104,36 @@ function pintarFilas() {
   const fragmento = document.createDocumentFragment();
   for (const p of pokemon) fragmento.append(filas.get(p.clave));
   cuerpo.append(fragmento);
+  aplicarFiltros(); // las que se enseñan son las primeras del orden nuevo
 }
+
+// ---------- Por tandas ----------
+//
+// Con las más de mil filas a la vista, abrir la sección tardaba (el navegador las colocaba todas cada
+// vez que volvía a verse). Se enseñan las primeras POR_TANDA que pasan los filtros y, al acercarse al
+// final, otra tanda; al volver a la sección (empieza arriba), otra vez solo la primera.
+const POR_TANDA = 120;
+let tope = POR_TANDA;
+let hayMas = false;
+const marcaFinal = document.createElement("div");
+marcaFinal.className = "pokedex-final";
+marcaFinal.setAttribute("aria-hidden", "true");
+tabla.after(marcaFinal);
+
+function cercaDelFinal() {
+  return marcaFinal.getBoundingClientRect().top < window.innerHeight + 900;
+}
+
+function otraTanda() {
+  while (hayMas && !vista.hidden && cercaDelFinal()) {
+    tope += POR_TANDA;
+    aplicarFiltros();
+  }
+}
+
+new IntersectionObserver((entradas) => {
+  if (entradas.some((entrada) => entrada.isIntersecting)) otraTanda();
+}, { rootMargin: "0px 0px 900px 0px" }).observe(marcaFinal);
 
 function comparar(columna) {
   return (a, b) => {
@@ -276,9 +305,10 @@ function aplicarFiltros() {
 
   for (const p of pokemon) {
     const pasa = pasaFiltros(p);
-    filas.get(p.clave).hidden = !pasa;
     if (pasa) visibles++;
+    filas.get(p.clave).hidden = !pasa || visibles > tope;
   }
+  hayMas = visibles > tope;
 
   const cuenta = visibles === pokemon.length ? `${visibles} Pokémon` : t("{n} de {total}", { n: visibles, total: pokemon.length });
   cuentaEl.innerHTML = `${cuenta}${visibles ? `<span class="pokedex-pista"> · ${t("pulsa una fila para verlo a la derecha")}</span>` : ""}`;
@@ -331,6 +361,8 @@ function prepararFiltros() {
 }
 
 export async function iniciar() {
+  // El nombre de la sección, arriba a la izquierda (estilo «Parches»)
+  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("pokedex")} ${t("Pokédex")}</h2>`);
   mostrarAviso(t("Cargando la Pokédex (solo tarda la primera vez)..."));
 
   try {
@@ -419,11 +451,34 @@ export async function iniciar() {
 
 // Dónde empieza la ficha con la página arriba del todo: ahí se queda al bajar y mide hasta el
 // final de la pantalla (css/pokedex.css). Cambia con la ventana y al abrir o cerrar los filtros.
+let arribaFicha = 0;
+
 function medirFicha() {
   if (vista.hidden || estrecha.matches) return;
-  const arriba = cuerpoVista.getBoundingClientRect().top + window.scrollY;
-  vista.style.setProperty("--pdx-arriba", `${Math.round(arriba)}px`);
+  arribaFicha = cuerpoVista.getBoundingClientRect().top + window.scrollY;
+  vista.style.setProperty("--pdx-arriba", `${Math.round(arribaFicha)}px`);
+  ajustarAltoFicha();
 }
+
+// Al bajar, la ficha sube con la tabla hasta quedarse pegada arriba (a PEGADA px) y crece con el sitio que
+// queda libre: --pdx-visible es dónde empieza ahora (css/pokedex.css calcula su alto con eso)
+const PEGADA = 10;
+let ajustando = false;
+
+function ajustarAltoFicha() {
+  if (vista.hidden || estrecha.matches) return;
+  const arriba = Math.max(PEGADA, arribaFicha - window.scrollY);
+  vista.style.setProperty("--pdx-visible", `${Math.round(arriba)}px`);
+}
+
+window.addEventListener("scroll", () => {
+  if (ajustando) return;
+  ajustando = true;
+  requestAnimationFrame(() => {
+    ajustando = false;
+    ajustarAltoFicha();
+  });
+}, { passive: true });
 
 // Por debajo de este ancho la ficha no cabe al lado: sale por encima de la tabla (css/pokedex.css)
 const estrecha = matchMedia("(max-width: 1100px)");
@@ -455,6 +510,12 @@ document.addEventListener("keydown", (e) => {
 });
 
 export function mostrar() {
-  // la tabla se mantiene como se dejó (con el orden que eligiera el usuario)
+  // la tabla se mantiene como se dejó (con el orden que eligiera el usuario), pero solo con la
+  // primera tanda a la vista (la sección empieza arriba)
+  if (pokemon.length && tope > POR_TANDA) {
+    tope = POR_TANDA;
+    aplicarFiltros();
+  }
   requestAnimationFrame(medirFicha);
+  requestAnimationFrame(otraTanda);
 }

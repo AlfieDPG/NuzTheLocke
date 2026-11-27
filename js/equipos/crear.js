@@ -150,9 +150,10 @@ function refrescarTarjeta(poke) {
   }
 }
 
-// El botón de estadísticas de la tarjeta dice el nivel y la naturaleza («Nv. 50 · Firme»)
+// El botón de estadísticas de la tarjeta (una insignia, bajo el género) dice en su título el nivel y la
+// naturaleza («Nv. 50 · Firme»)
 function textoBotonEntreno(poke) {
-  return `${icono("actividad")} ${escaparHTML(textoEntreno(poke) || t("Estadísticas"))}`;
+  return `${textoEntreno(poke) || t("Estadísticas")} · ${t("Nivel, naturaleza, EVs e IVs")}`;
 }
 
 // Línea de debajo del título: la especie (si hay mote) y la forma. Va todo en una sola
@@ -228,8 +229,12 @@ function crearTarjeta(poke) {
   const arte = imagenConRespaldo(urlsArte(poke), `class="arte" alt="${escaparHTML(nombre(poke))}" draggable="false"`);
 
   tarjeta.innerHTML = `
-    <button class="btn-shiny ${poke.shiny ? "activo" : ""}" title="Shiny">${poke.shiny ? "★" : "☆"}</button>
-    ${plantillaGenero(poke)}
+    <div class="tarjeta-insignias">
+      <button class="btn-shiny ${poke.shiny ? "activo" : ""}" title="Shiny" aria-pressed="${Boolean(poke.shiny)}">${icono("estrella")}</button>
+      ${plantillaGenero(poke)}
+      <button class="abrir-entreno" title="${escaparHTML(textoBotonEntreno(poke))}" aria-label="${escaparHTML(textoBotonEntreno(poke))}">${icono("actividad")}</button>
+      <button class="quitar-pokemon" title="${t("Quitar")}" aria-label="${t("Quitar")}">${icono("papelera")}</button>
+    </div>
     <div class="tarjeta-izq">
       ${arte}
       <h2 class="nombre-editable" title="${poke.mote ? t("Cambiar mote") : t("Poner mote")}">${escaparHTML(poke.mote || nombre(poke))}</h2>
@@ -238,10 +243,6 @@ function crearTarjeta(poke) {
         <select class="selector-forma" title="${t("Cambiar de forma")}" hidden></select>
       </div>
       <div class="chips">${chipsTipos}</div>
-      <div class="tarjeta-botones">
-        <button class="abrir-entreno" title="${t("Nivel, naturaleza, EVs e IVs")}">${textoBotonEntreno(poke)}</button>
-        <button class="quitar-pokemon">${t("Quitar")}</button>
-      </div>
     </div>
     <div class="tarjeta-der">
       <div class="fila-superior">
@@ -258,7 +259,7 @@ function crearTarjeta(poke) {
     poke.shiny = !poke.shiny;
     guardarEquipo();
     botonShiny.classList.toggle("activo", poke.shiny);
-    botonShiny.textContent = poke.shiny ? "★" : "☆";
+    botonShiny.setAttribute("aria-pressed", String(Boolean(poke.shiny)));
     cambiarImagen(tarjeta.querySelector(".arte"), urlsArte(poke));
   });
 
@@ -439,17 +440,18 @@ async function prepararSelectorForma(tarjeta, poke) {
 
 function pintarCasilla(casilla, valor, placeholder, etiqueta, lista, clase, alCambiar) {
   if (valor) {
-    const icono =
+    // (dibujoObjeto, no «icono»: con ese nombre tapaba la función icono() de la ✕ y el creador no arrancaba)
+    const dibujoObjeto =
       clase === "objeto"
         ? imagenConRespaldo(urlsIconoObjeto(valor.en), `class="icono-objeto" alt="" data-quitar-si-falla`)
         : "";
 
     casilla.innerHTML = `
       <div class="ataque ${clase}">
-        ${icono}
+        ${dibujoObjeto}
         <span class="ataque-nombre">${escaparHTML(nombre(valor))}</span>
         <span class="ataque-tipo">${etiqueta}</span>
-        <button class="quitar" title="${t("Cambiar")}">✕</button>
+        <button class="quitar" title="${t("Cambiar")}" aria-label="${t("Cambiar")}">${icono("aspa")}</button>
       </div>
     `;
     casilla.querySelector(".quitar").addEventListener("click", () => alCambiar(null));
@@ -507,7 +509,7 @@ function pintarAtaque(hueco, poke, i) {
 
   // data-indice: para encontrar el ataque al pasar el ratón (ficha con la descripción)
   hueco.innerHTML = `
-    <div class="ataque" style="background:${coloresTipo[ataque.tipo]}" data-indice="${i}">
+    <div class="ataque" style="--color-ataque:${coloresTipo[ataque.tipo]}; background: var(--color-ataque)" data-indice="${i}">
       ${iconoTipo(ataque.tipo)}
       <span class="ataque-nombre">${escaparHTML(nombre(ataque))}</span>
       <span class="pp">
@@ -515,7 +517,7 @@ function pintarAtaque(hueco, poke, i) {
         <span class="pp-valor">${ataque.pp}/${ataque.ppMax}</span>
         <button class="mas">+</button>
       </span>
-      <button class="quitar" title="${t("Cambiar ataque")}">✕</button>
+      <button class="quitar" title="${t("Cambiar ataque")}" aria-label="${t("Cambiar ataque")}">${icono("aspa")}</button>
     </div>
   `;
 
@@ -700,7 +702,10 @@ export function iniciarCrear() {
     guardarEquipo();
     const tarjeta = tarjetas.get(poke);
     const boton = tarjeta && tarjeta.querySelector(".abrir-entreno");
-    if (boton) boton.innerHTML = textoBotonEntreno(poke);
+    if (boton) {
+      boton.title = textoBotonEntreno(poke);
+      boton.setAttribute("aria-label", boton.title);
+    }
   });
 
   // Importar y exportar (en el menú «⋯») y Guardar llevan su nombre al lado del icono;

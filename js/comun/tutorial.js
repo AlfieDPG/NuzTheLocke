@@ -34,11 +34,11 @@ const TUTORIALES = {
     p(".lt-col.lt-centro", "Aquí salen tus combates en marcha y los retos que te mandan.", "Your ongoing battles and the challenges you get show up here.")
   ],
   rutas: [
-    p("#vista-rutas .selector-juego", "Elige el juego: cada uno tiene sus rutas.", "Pick the game: each one has its own routes."),
+    p("#vista-rutas .rutas-juegos", "Elige el juego: cada uno tiene sus rutas.", "Pick the game: each one has its own routes."),
     p(".rutas-lista", "Marca dónde ya has capturado. Con la partida vinculada, se marcan solas.", "Mark where you've already caught. With a linked save file, they're marked on their own.")
   ],
   levelcaps: [
-    p("#vista-levelcaps .selector-juego", "Elige el juego para ver los combates importantes y su nivel máximo.", "Pick the game to see the important battles and their level cap."),
+    p("#vista-levelcaps .rutas-juegos", "Elige el juego para ver los combates importantes y su nivel máximo.", "Pick the game to see the important battles and their level cap."),
     p(".multiplicador", "Si juegas con otra dificultad, ajusta aquí cuánto se multiplica el nivel.", "If you play with another difficulty, adjust how much the level is multiplied here."),
     p(".caps-lista", "Marca los que ya has superado: el siguiente es tu tope de nivel.", "Mark the ones you've beaten: the next one is your level cap.")
   ],
@@ -73,7 +73,8 @@ const TUTORIALES = {
   ],
   ruleta: [
     p(".ruleta-zona", "Pulsa el centro para girar.", "Click the center to spin."),
-    p(".ruleta-panel", "Escribe las opciones (premios, castigos...) y guarda varias ruletas.", "Write the options (rewards, punishments...) and keep several wheels.")
+    p(".ruleta-panel", "Escribe las opciones (premios, castigos...) y guarda varias ruletas.", "Write the options (rewards, punishments...) and keep several wheels."),
+    p(".ruleta-estilo", "Con el lápiz cambias el diseño y el efecto de la ruleta (los consigues en la Tienda).", "With the pencil you change the wheel's design and effect (you get them in the Shop).")
   ],
   foro: [
     p(".foro-categorias", "Los temas del foro.", "The forum's topics."),
@@ -86,6 +87,7 @@ const TUTORIALES = {
   ],
   juegos: [
     p(".retos-cartilla", "Los retos del día: cada uno da Pokédólares para la Tienda.", "Today's challenges: each one gives Pokédollars for the Shop."),
+    p(".cartilla-amigos", "Y los juegos con amigos: reta a un amigo y, si queréis, apostad Pokédólares.", "And the games with friends: challenge a friend and, if you like, bet Pokédollars."),
     p(".retos-lado", "Cómo vais tú y tus amigos hoy.", "How you and your friends are doing today.")
   ],
   tienda: [

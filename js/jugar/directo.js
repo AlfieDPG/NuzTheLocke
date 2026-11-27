@@ -248,7 +248,7 @@ export async function verDirecto(uid, nombre, juego = "") {
   const ref = fn.doc(bd, "directos", uid, "espectadores", usuario.uid);
 
   const dialogo = document.createElement("dialog");
-  dialogo.className = "ventana-web directo-ventana";
+  dialogo.className = "ventana-web ventana-parche directo-ventana";
   dialogo.innerHTML = `
     <header class="directo-cabeza">
       <h2><span class="directo-punto"></span> ${escaparHTML(nombre)} <small>${escaparHTML(juego)}</small></h2>

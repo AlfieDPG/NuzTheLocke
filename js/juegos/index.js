@@ -25,6 +25,7 @@ import { copiarAlPortapapeles } from "../equipos/exportar.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { coloresParaDaltonicos } from "../comun/ajustes.js";
 import { irA } from "../navegacion.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { estadoDe } from "./comun.js";
 import { montarSilueta } from "./silueta.js";
 import { montarPistas } from "./pistas.js";
@@ -36,7 +37,7 @@ import { montarEvolucion } from "./evolucion.js";
 import { montarTipos } from "./tipos.js";
 import { montarIntruso } from "./intruso.js";
 import { JUEGOS_AMIGOS, montarAmigos, activarAmigos, pendientesDe } from "./amigos.js";
-import { alCambiarJuntos, partidaJuntos, nombreJuegoJuntos, PREMIO_DIA } from "../comun/juntos.js";
+import { alCambiarJuntos, partidaJuntos, nombreJuegoJuntos } from "../comun/juntos.js";
 
 // Los juegos con amigos van en la cartilla como «amigos:quien»...
 const esDeAmigos = (id) => String(id || "").startsWith("amigos:");
@@ -103,7 +104,7 @@ function plantillaReto(juego) {
       : `<span class="ficha-moneda"></span>${t("hasta {n}", { n: juego.maximo })}`;
   }
   return `
-    <button class="reto-fila ${clase}" data-reto="${juego.id}" ${juego.id === reto ? 'aria-current="true"' : ""}>
+    <button class="reto-fila ${clase} ${juego.id === reto ? "elegido" : ""}" data-reto="${juego.id}" ${juego.id === reto ? 'aria-current="true"' : ""}>
       <span class="reto-marca">${marca}</span>
       <span class="reto-texto"><strong>${juego.nombre}</strong><small>${detalle}</small></span>
     </button>`;
@@ -114,7 +115,7 @@ function plantillaRetoAmigos(juego) {
   const id = `amigos:${juego.id}`;
   const pendientes = usuarioActual() ? pendientesDe(juego.id) : 0;
   return `
-    <button class="reto-fila ${id === reto ? "activo" : ""}" data-reto="${id}" ${id === reto ? 'aria-current="true"' : ""}>
+    <button class="reto-fila ${id === reto ? "activo elegido" : ""}" data-reto="${id}" ${id === reto ? 'aria-current="true"' : ""}>
       <span class="reto-marca">${icono(juego.icono)}</span>
       <span class="reto-texto"><strong>${escaparHTML(nombreJuegoJuntos(juego.id))}</strong><small>${pendientes
         ? t(pendientes === 1 ? "{n} te espera" : "{n} te esperan", { n: pendientes })
@@ -133,7 +134,7 @@ function pintarCartilla() {
   const fecha = new Date(`${hoy()}T12:00:00Z`).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" });
   caja.innerHTML = `
     <div class="cartilla-cabeza">
-      <h2>${hechos === JUEGOS.length ? t("¡Todos hechos!") : t("Hoy, {n} de {total}", { n: hechos, total: JUEGOS.length })}</h2>
+      <h2>${icono("calendario")} ${hechos === JUEGOS.length ? t("¡Todos hechos!") : t("Hoy, {n} de {total}", { n: hechos, total: JUEGOS.length })}</h2>
       <span class="juegos-nota">${escaparHTML(fecha)}</span>
     </div>
     ${perfil
@@ -142,13 +143,15 @@ function pintarCartilla() {
            ? `<b>${t(racha === 1 ? "{n} día seguido" : "{n} días seguidos", { n: racha })}</b> · ${t("+{n} en cada reto", { n: bono })}`
            : t("Juega hoy y mañana: la racha da Pokédólares extra")}</span></p>`
       : ""}
-    <div class="cartilla-retos">${JUEGOS.map(plantillaReto).join("")}</div>
+    <div class="cartilla-retos" data-fila="retos">${JUEGOS.map(plantillaReto).join("")}</div>
     <h3 class="cartilla-sub">${icono("dados")} ${t("Con amigos")}</h3>
-    <div class="cartilla-retos cartilla-amigos">${JUEGOS_AMIGOS.map(plantillaRetoAmigos).join("")}</div>
+    <div class="cartilla-retos cartilla-amigos" data-fila="amigos">${JUEGOS_AMIGOS.map(plantillaRetoAmigos).join("")}</div>
     <div class="cartilla-pie">
       <button class="juegos-compartir-enlace">${icono("copiar")} ${t("Copiar mis resultados de hoy")}</button>
       <span class="juegos-copiado" hidden>${t("¡Copiado! Pégalo donde quieras.")}</span>
     </div>`;
+  // El reto elegido: su parche se desliza de uno a otro (js/comun/deslizadores.js)
+  deslizarElegidos(cuerpo, ".cartilla-retos");
 }
 
 // ---------- El reto ----------
@@ -269,20 +272,32 @@ function plantillaFilaRanking({ perfil, fichas, puesto }) {
     </li>`;
 }
 
+// Lo de la derecha, con tope (así cabe sin desplazarse): los cinco primeros (tú siempre, en el
+// último hueco si vas más abajo) y, de hoy, cuatro amigos (con más, tres y «y n más»)
+const TOPE_CLASIFICACION = 5;
+const TOPE_HOY = 4;
+
+function recortarRanking(filas) {
+  if (filas.length <= TOPE_CLASIFICACION) return filas;
+  const arriba = filas.slice(0, TOPE_CLASIFICACION);
+  const mia = filas.find((fila) => fila.perfil.mio);
+  return !mia || arriba.includes(mia) ? arriba : [...arriba.slice(0, -1), mia];
+}
+
 function plantillaClasificacion() {
-  const filas = ranking();
+  const filas = recortarRanking(ranking());
   if (!filas.length) {
     return `
       <section class="retos-caja">
-        <h3>${t("Compite con tus amigos")}</h3>
+        <h3>${icono("trofeo")} ${t("Compite con tus amigos")}</h3>
         <p class="juegos-nota">${t("Con sesión, cada reto suma Pokédólares y entras en la clasificación semanal con tus amigos.")}</p>
       </section>`;
   }
   return `
     <section class="retos-caja">
-      <div class="retos-caja-cabeza"><h3>${t("Clasificación")}</h3></div>
+      <div class="retos-caja-cabeza"><h3>${icono("trofeo")} ${t("Clasificación")}</h3></div>
       <div class="segmentos-juegos" role="group" aria-label="${t("Qué Pokédólares contar")}">
-        ${MODOS.map((cada) => `<button data-modo="${cada.id}" class="${cada.id === modo ? "activo" : ""}">${cada.nombre}</button>`).join("")}
+        ${MODOS.map((cada) => `<button data-modo="${cada.id}" class="${cada.id === modo ? "activo elegido" : ""}">${cada.nombre}</button>`).join("")}
       </div>
       <ol class="clasificacion-lista">${filas.map(plantillaFilaRanking).join("")}</ol>
     </section>`;
@@ -331,18 +346,19 @@ function plantillaAmigosHoy(juego) {
     const filas = amigos
       .map((perfil) => ({ perfil, jugada: jugadasDeAmigos.get(`${perfil.uid}_${juego.id}_${dia}`) }))
       .sort((una, otra) => valor(otra.jugada) - valor(una.jugada) || una.perfil.nombre.localeCompare(otra.perfil.nombre, LOCALE));
-    dentro = `<ul class="amigos-hoy">${filas.map(({ perfil, jugada }) => `
+    const sobran = filas.length > TOPE_HOY ? filas.length - (TOPE_HOY - 1) : 0;
+    dentro = `<ul class="amigos-hoy">${filas.slice(0, sobran ? TOPE_HOY - 1 : TOPE_HOY).map(({ perfil, jugada }) => `
       <li>
         ${plantillaFoto(perfil)}
         <strong>${escaparHTML(perfil.nombre)}</strong>
         ${jugada && jugada.datos
           ? `<span class="amigos-hoy-puntos">+${numero(jugada.datos.puntos)}</span>`
           : `<span class="juegos-nota">${jugada ? t("aún no") : "…"}</span>`}
-      </li>`).join("")}</ul>`;
+      </li>`).join("")}${sobran ? `<li class="amigos-hoy-mas">${t("y {n} más", { n: sobran })}</li>` : ""}</ul>`;
   }
   return `
     <section class="retos-caja retos-caja-hoy">
-      <h3>${t("Hoy, en este reto")}</h3>
+      <h3>${icono("amigos")} ${t("Hoy, en este reto")}</h3>
       ${dentro}
     </section>`;
 }
@@ -354,6 +370,7 @@ function pintarLado() {
   caja.innerHTML = `<div class="juegos-arriba"></div>${plantillaClasificacion()}<div class="retos-hoy"></div>`;
   pintarArriba();
   pintarAmigosHoy();
+  deslizarElegidos(cuerpo, ".segmentos-juegos");
 }
 
 let lecturaHoy = 0;
@@ -365,13 +382,9 @@ async function pintarAmigosHoy() {
     return;
   }
   const esta = ++lecturaHoy;
-  // Con un juego con amigos: el premio del día, en vez de lo de los retos
+  // Con un juego con amigos: nada (lo de hoy es de los retos)
   if (esDeAmigos(reto)) {
-    caja.innerHTML = `
-      <section class="retos-caja retos-caja-hoy">
-        <h3>${t("Premio del día")}</h3>
-        <p class="juegos-nota">${t("La primera partida que ganes cada día con un amigo, en cualquiera de estos juegos: +{n} Pokédólares (más lo de la racha).", { n: PREMIO_DIA })}</p>
-      </section>`;
+    caja.innerHTML = "";
     return;
   }
   const juego = JUEGOS.find((cada) => cada.id === reto);
@@ -417,7 +430,11 @@ export function abrirPartidaJuntos(id) {
 }
 
 export function iniciar() {
+  // El nombre de la sección, arriba a la izquierda (css/layout.css)
+  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("mando")} ${t("Juegos")}</h2>`);
   activarAmigos(cuerpo);
+  // Al cambiar de ancho, los parches de lo elegido, a su sitio
+  new ResizeObserver(() => deslizarElegidos(cuerpo, ".cartilla-retos, .segmentos-juegos")).observe(cuerpo);
   // Las invitaciones y los «te toca», en la cartilla
   alCambiarJuntos(() => {
     if (!vista.hidden) pintarCartilla();

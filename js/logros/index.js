@@ -11,6 +11,7 @@ import { LOGROS, CATEGORIAS, NIVELES, progreso, insignia, LOGROS_PARA_PLATA, LOG
 import { FONDOS, claseFondo, estiloFondo } from "../comun/fondos.js";
 import { FICHAS_POR_NIVEL, MARCOS } from "../comun/fichas.js";
 import { t, LOCALE } from "../comun/idioma.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 
 const vista = document.getElementById("vista-logros");
 const cabecera = vista.querySelector(".logros-cabecera");
@@ -103,7 +104,7 @@ function pintar() {
   const filtros = `
     <div class="logros-filtros" role="group" aria-label="${t("Qué logros ver")}">
       ${FILTROS.map(
-        (cada) => `<button data-filtro="${cada.id}" class="${cada.id === filtroActual ? "activa" : ""}" aria-pressed="${cada.id === filtroActual}">${cada.nombre}</button>`
+        (cada) => `<button data-filtro="${cada.id}" class="${cada.id === filtroActual ? "activa elegido" : ""}" aria-pressed="${cada.id === filtroActual}">${cada.nombre}</button>`
       ).join("")}
     </div>`;
 
@@ -119,7 +120,7 @@ function pintar() {
       const suyas = categoria.id === "todas" ? filas : filas.filter((cada) => cada.logro.categoria === categoria.id);
       const hechos = hechosDe(suyas);
       return `
-        <button class="logros-cat ${categoria.id === categoriaActual ? "activa" : ""}" data-categoria="${escaparHTML(categoria.id)}">
+        <button class="logros-cat ${categoria.id === categoriaActual ? "activa elegido" : ""}" data-categoria="${escaparHTML(categoria.id)}">
           <b>${escaparHTML(categoria.nombre)}</b>
           <span class="logros-cat-cuenta ${hechos === suyas.length ? "lleno" : ""}">${hechos}/${suyas.length}</span>
           <span class="logro-barra"><span style="width:${porcentaje(hechos, suyas.length)}%"></span></span>
@@ -133,17 +134,17 @@ function pintar() {
     // Todas, una categoría debajo de otra
     pagina = `
       <div class="logros-pagina-cabeza">
-        <h2>${t("Todos los logros")}</h2>
+        <h2>${icono("trofeo")} ${t("Todos los logros")}</h2>
         <span class="logros-chip">${t("{hechos} de {total}", { hechos: conseguidos, total: filas.length })}</span>
-        ${filtros}
-      </div>` +
+      </div>
+      ${filtros}` +
       (CATEGORIAS.map((categoria) => {
         const suyas = filas.filter((cada) => cada.logro.categoria === categoria.id);
         const visibles = suyas.filter(pasa);
         if (!visibles.length) return "";
         return `
           <section class="logros-grupo">
-            <h2>${escaparHTML(categoria.nombre)} <small>${hechosDe(suyas)}/${suyas.length}</small></h2>
+            <h3>${escaparHTML(categoria.nombre)} <small>${hechosDe(suyas)}/${suyas.length}</small></h3>
             <div class="logros-rejilla">${visibles.map(plantillaLogro).join("")}</div>
           </section>`;
       }).join("") || vacio);
@@ -154,18 +155,20 @@ function pintar() {
     const visibles = suyas.filter(pasa);
     pagina = `
       <div class="logros-pagina-cabeza">
-        <h2>${escaparHTML(categoria.nombre)}</h2>
+        <h2>${icono("trofeo")} ${escaparHTML(categoria.nombre)}</h2>
         <span class="logros-chip">${t("{hechos} de {total}", { hechos: hechosDe(suyas), total: suyas.length })}</span>
-        ${filtros}
       </div>
+      ${filtros}
       ${visibles.length ? `<div class="logros-rejilla">${visibles.map(plantillaLogro).join("")}</div>` : vacio}`;
   }
 
   lista.innerHTML = `
     <div class="logros-cuerpo">
-      <nav class="logros-indice" aria-label="${t("Categorías de logros")}">${indice}</nav>
+      <nav class="logros-indice" aria-label="${t("Categorías de logros")}"><div class="logros-indice-lista ventana-desliza">${indice}</div></nav>
       <section class="logros-pagina">${pagina}</section>
     </div>`;
+  // El índice y Todos / Conseguidos / Por conseguir: el parche de lo elegido se desliza
+  deslizarElegidos(lista, ".logros-indice-lista, .logros-filtros");
 }
 
 async function calcular() {
@@ -182,6 +185,8 @@ function recalcular() {
 }
 
 export function iniciar() {
+  // El nombre de la sección, arriba a la izquierda (css/layout.css)
+  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("trofeo")} ${t("Logros")}</h2>`);
   // Una categoría del índice, o todos / conseguidos / por conseguir
   lista.addEventListener("click", (e) => {
     const boton = e.target.closest("[data-filtro]");

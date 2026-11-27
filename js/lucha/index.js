@@ -36,6 +36,7 @@ import { pedirVariedad, descripcionAtaque } from "../comun/pokemon.js";
 import { pedirJSON, URL_API } from "../comun/api.js";
 import { filaStat } from "../comun/fichas-pokemon.js";
 import { activarTooltips, actualizarTooltip, ocultarTooltip } from "../comun/tooltip.js";
+import { deslizarElegidos, olvidarDeslizadores } from "../comun/deslizadores.js";
 import {
   alCambiarLuchas, misLuchas, fallanLasLuchas, luchaPorId, ladoDe, rivalDe, meToca, retar, aceptarReto,
   borrarLucha, terminar, rendirse, escucharTurnos, apuntarEnTurno, sello, conSal, sinSal, pendienteDe, cancelarEleccion,
@@ -338,11 +339,18 @@ function marcador(terminadas) {
       </div>
       <small class="lt-nota">${racha > 1 ? t("Los últimos 10 · racha de {n}", { n: racha }) : t("Los últimos 10")}</small>
       <div class="lt-forma">${casillas}</div>
-      <div class="lt-botones">
-        <button type="button" class="lt-luchar lucha-retar">${icono("lucha")} ${t("Luchar")}</button>
-        <button type="button" class="lt-torneos" title="${t("Torneos")}">${icono("trofeo")} ${t("Torneos")}${torneosQueEsperan() ? `<b class="lt-torneos-cuenta">${torneosQueEsperan()}</b>` : ""}</button>
-      </div>
     </section>`;
+}
+
+// Arriba (estilo Parches): el nombre de la sección en grande y, a su lado, «Luchar» y «Torneos»
+function barraDeArriba(conBotones = true) {
+  return `
+    <div class="lt-barra">
+      <h2 class="seccion-titulo">${icono("lucha")}<span>${t("Combates")}</span></h2>
+      ${conBotones ? `
+        <button type="button" class="lt-luchar lucha-retar">${icono("lucha")} ${t("Luchar")}</button>
+        <button type="button" class="lt-torneos" title="${t("Torneos")}">${icono("trofeo")} ${t("Torneos")}${torneosQueEsperan() ? `<b class="lt-torneos-cuenta">${torneosQueEsperan()}</b>` : ""}</button>` : ""}
+    </div>`;
 }
 
 // Tus amigos, con cómo vais en los combates que siguen en la lista; primero con los que más has luchado
@@ -449,7 +457,15 @@ let listasEnteras = {};
 function pintarLista() {
   if (!vistaLista) return;
   if (!hayNube() || !usuarioActual()) {
-    vistaLista.innerHTML = `<p class="lucha-aviso">${t("Entra con tu cuenta para retar a tus amigos.")}</p>`;
+    // Sin sesión: un bloque con su insignia y el botón de entrar (la ventana de siempre, la del panel lateral)
+    vistaLista.innerHTML = `${barraDeArriba(false)}
+      <div class="lucha-sin-sesion">
+        ${icono("lucha")}
+        <p>${t("Entra con tu cuenta para retar a tus amigos.")}</p>
+        ${hayNube() ? `<button type="button" class="lucha-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
+      </div>`;
+    const entrar = vistaLista.querySelector(".lucha-entrar");
+    if (entrar) entrar.addEventListener("click", () => document.querySelector(".sesion-boton").click());
     return;
   }
   if (fallanLasLuchas()) {
@@ -478,7 +494,8 @@ function pintarLista() {
   // En medio, lo de cada bloque según lo que haya: un combate en marcha ocupa como cuatro filas
   const duelos = enMarcha.slice(0, MAX_DUELOS);
   const retosVistos = retos.slice(0, MAX_RETOS);
-  const filasUltimos = Math.min(MAX_TERMINADAS, Math.max(2, 9 - 4 * Math.max(1, duelos.length) - retosVistos.length));
+  // (8: las cabeceras de color de los bloques, más altas que los títulos de antes, se comen una fila)
+  const filasUltimos = Math.min(MAX_TERMINADAS, Math.max(2, 8 - 4 * Math.max(1, duelos.length) - retosVistos.length));
 
   listasEnteras = {
     marcha: { titulo: t("En marcha"), html: enMarcha.map(tarjetaEnMarcha).join("") },
@@ -496,6 +513,7 @@ function pintarLista() {
     ? ` <small>${sinContestar === 1 ? t("1 sin contestar") : t("{n} sin contestar", { n: sinContestar })}</small>` : "";
 
   vistaLista.innerHTML = `
+    ${barraDeArriba()}
     <div class="lt-tablero">
       <div class="lt-col">
         ${marcador(terminadas)}
@@ -725,6 +743,8 @@ async function pintarRetar() {
   ok.textContent = aceptando ? t("Aceptar y luchar") : t("Retar");
   const faltan = aceptando ? (lucha && lucha.apuesta) > miSaldo() : retando.apuesta > miSaldo();
   ok.disabled = !retando.rival || !revision || !revision.vale || faltan;
+  // Lo elegido de cada opción se desliza desde donde estaba (js/comun/deslizadores.js)
+  deslizarElegidos(dialogoRetar, ".lucha-retar-nivel");
 }
 
 // Los nombres de los escenarios (js/lucha/escenario.js)
@@ -735,6 +755,7 @@ const NOMBRES_ESCENA = () => ({
 async function abrirDialogoRetar(datos) {
   retando = { modo: "retar", id: "", rival: "", locke: null, gen: 9, nivel: "tal", vistaPrevia: true, tiempo: false, mirar: true, apuesta: 0, tera: true, escena: "", equipo: null, ...datos };
   dialogoRetar.querySelector(".lucha-retar-error").textContent = "";
+  if (!dialogoRetar.open) olvidarDeslizadores(dialogoRetar);
   try {
     await pintarRetar();
   } catch (error) {
@@ -742,7 +763,10 @@ async function abrirDialogoRetar(datos) {
     avisar(t("No se ha podido cargar el motor de combate. Prueba de nuevo."));
     return;
   }
-  if (!dialogoRetar.open) dialogoRetar.showModal();
+  if (!dialogoRetar.open) {
+    dialogoRetar.showModal();
+    deslizarElegidos(dialogoRetar, ".lucha-retar-nivel"); // cerrada no se podía medir
+  }
 }
 
 // Desde «Lockes» (js/versus/combates.js): retar a alguien en un combate del locke

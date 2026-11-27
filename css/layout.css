@@ -1550,7 +1550,7 @@ dialog textarea {
 
 /* El botón de arriba a la izquierda de cada sección (Crear equipo, Nuevo locke y «Lockes» al abrir uno,
    «Combates» al abrir uno, Nueva partida): mismo alto, misma letra y mismo sitio en todas; el ancho, el
-   de su texto. (La lista de Combates no lleva barra: su «Luchar» va dentro de «Tu marcador».) Con dos ids de especificidad para ganar a las reglas de cada sección
+   de su texto. (La lista de Combates lleva su barra propia, con el nombre, «Luchar» y «Torneos»: css/lucha.css, .lt-barra.) Con dos ids de especificidad para ganar a las reglas de cada sección
    (jugar.css y lucha.css se cargan después). */
 :is(#vista-equipos, #vista-lockes, #vista-lucha, #vista-jugar, #vista-overlays)
   :is(#crear-equipo-nuevo, #nuevo-locke, .lockes-volver, .lucha-cabeza > .lucha-volver, .jugar-barra > .jugar-nueva-boton, .ov-barra > .ov-nuevo, .ov-barra > .ov-volver) {
@@ -1665,4 +1665,899 @@ dialog textarea {
   font-size: 0.75rem;
   color: var(--t-gris);
   white-space: nowrap;
+}
+
+/* ---------- Estilo «Parches» (2026-11-26): lo general ----------
+   La página es una lona (el fondo tejido), el menú va suelto encima y el contenido, cosido en una
+   tarjeta con margen. Lo elegido del menú es un parche de su color con costura y la cruz del logo a
+   la derecha; Lockes, siempre un parche rojo. Las secciones, una a una, más adelante.
+   --margen-tarjeta: el margen de fuera de la tarjeta. Lo que mide «el alto de la ventana menos los márgenes»
+   (tableros, paneles pegajosos...) le resta 2 × --margen-tarjeta; en el móvil no hay tarjeta (0). */
+:root {
+  --margen-tarjeta: 0.75rem;
+  /* REGLA FIJA: el hueco del borde de la tarjeta a la costura se repite de la costura al contenido */
+  --hueco-costura: 0.55rem;
+  --grosor-costura: 2px;
+  --hueco-contenido: calc(2 * var(--hueco-costura) + var(--grosor-costura));
+}
+
+body {
+  background-color: var(--t-hundido);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(var(--t-tinte), 0.022) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(var(--t-oscurecer), 0.08) 0 2px, transparent 2px 5px);
+}
+
+.contenido {
+  background-color: var(--t-fondo);
+}
+
+/* Botones del menú: un parche al elegirlo (en el móvil también, en la hoja de «Más»). El reborde va
+   con sombra por dentro, no con border, para que el menú no crezca y siga cabiendo sin apretar. */
+.menu-lateral button {
+  position: relative;
+  border-radius: 0.8rem;
+}
+
+/* Letra e icono blancos (con una sombrita para que se lean también en los colores claros); en el
+   tema Claro, oscuros */
+.menu-lateral button.activa {
+  background: rgb(var(--color-boton));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-boton)) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.menu-lateral button.activa .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+:root[data-tema="claro"] .menu-lateral button.activa:not(.boton-destacado) {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+:root[data-tema="claro"] .menu-lateral button.activa:not(.boton-destacado) .icono {
+  color: var(--t-tinta);
+  filter: none;
+}
+
+/* La costura, por dentro del reborde */
+.menu-lateral button.activa::after,
+.menu-lateral .boton-destacado::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 0.55rem;
+  pointer-events: none;
+}
+
+/* La cruz del centro del logo, a la derecha del elegido */
+.menu-lateral button.activa::before {
+  content: "";
+  order: 1;
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-left: auto;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='82 82 140 140'%3E%3Cpath d='M87.77,197.5c-4.35-4.35-4.35-11.43,0-15.78l11.38-11.38c9.22-9.22,9.22-24.17,0-33.4l-11.38-11.38c-4.35-4.35-4.35-11.43,0-15.78l20.19-20.19c4.35-4.350,11.43-4.35,15.78,0l11.38,11.38c9.22,9.22,24.17,9.22,33.4,0l11.38-11.38c4.35-4.35,11.43-4.35,15.78,0l20.19,20.19c4.35,4.35,4.35,11.43,0,15.78l-11.38,11.38c-9.22,9.22-9.22,24.17,0,33.4l11.38,11.38c4.35,4.35,4.35,11.43,0,15.78l-20.19,20.19c-4.35,4.35-11.43,4.35-15.78,0l-11.38-11.38c-9.22-9.22-24.17-9.22-33.4,0l-11.38,11.38c-4.35,4.35-11.43,4.35-15.78,0l-20.19-20.19ZM168.52,134.36c-9.22-9.22-24.17-9.22-33.4,0l-2.57,2.57c-9.22,9.22-9.22,24.17,0,33.4l2.57,2.57c9.22,9.22,24.17,9.22,33.4,0l2.57-2.57c9.22-9.22,9.22-24.17,0-33.4l-2.57-2.57Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='82 82 140 140'%3E%3Cpath d='M87.77,197.5c-4.35-4.35-4.35-11.43,0-15.78l11.38-11.38c9.22-9.22,9.22-24.17,0-33.4l-11.38-11.38c-4.35-4.35-4.35-11.43,0-15.78l20.19-20.19c4.35-4.350,11.43-4.35,15.78,0l11.38,11.38c9.22,9.22,24.17,9.22,33.4,0l11.38-11.38c4.35-4.35,11.43-4.35,15.78,0l20.19,20.19c4.35,4.35,4.35,11.43,0,15.78l-11.38,11.38c-9.22,9.22-9.22,24.17,0,33.4l11.38,11.38c4.35,4.35,4.35,11.43,0,15.78l-20.19,20.19c-4.35,4.35-11.43,4.35-15.78,0l-11.38-11.38c-9.22-9.22-24.17-9.22-33.4,0l-11.38,11.38c-4.35,4.35-11.43,4.35-15.78,0l-20.19-20.19ZM168.52,134.36c-9.22-9.22-24.17-9.22-33.4,0l-2.57,2.57c-9.22,9.22-9.22,24.17,0,33.4l2.57,2.57c9.22,9.22,24.17,9.22,33.4,0l2.57-2.57c9.22-9.22,9.22-24.17,0-33.4l-2.57-2.57Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Lockes: siempre un parche rojo con reborde, canto y costura; elegido, además, la cruz */
+.menu-lateral .boton-destacado,
+.menu-lateral .boton-destacado.activa {
+  border: none;
+  background: rgb(var(--color-boton));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-boton)) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-titulos);
+  /* Un poco más grande que el resto, pero encoge con el alto de la ventana como todo el menú
+     (layout.css, «El menú cabe siempre») */
+  font-size: clamp(0.88rem, 1.7vh, 1.05rem);
+  line-height: 1.2;
+}
+
+.menu-lateral .boton-destacado .icono {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.menu-lateral .boton-destacado:hover {
+  background: color-mix(in srgb, rgb(var(--color-boton)) 90%, white);
+}
+
+.menu-lateral .boton-destacado .icono,
+.menu-lateral .boton-destacado.activa .icono {
+  color: #fff;
+}
+
+.menu-lateral .boton-destacado::after {
+  inset: 5px;
+  border-color: rgba(255, 228, 220, 0.7);
+  border-radius: 0.6rem;
+}
+
+/* Los títulos de grupo, sin rayita */
+.menu-titulo {
+  font-family: var(--letra-titulos);
+}
+
+.menu-titulo::after {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  /* El menú, suelto sobre la lona */
+  .barra-lateral,
+  .logo {
+    border: none;
+    background: transparent;
+  }
+
+  /* Lockes, un poco más alto que el resto para que la costura quepa con aire (si el menú se aprieta,
+     .apretado-* le quita lo mismo que a los demás) */
+  .menu-lateral .boton-destacado {
+    padding: calc(clamp(0.2rem, 0.8vh, 0.6rem) + 0.15rem) 0.95rem;
+  }
+
+  /* El contenido, cosido en su tarjeta: igual por todos lados (sin la raya ni el tinte de color de
+     arriba) y con la costura por dentro, detrás de todo. Las pestañas de arriba cuelgan del borde. */
+  .contenido {
+    isolation: isolate;
+    margin: var(--margen-tarjeta) var(--margen-tarjeta) var(--margen-tarjeta) 0;
+    border-radius: 1.5rem;
+    background-image: none;
+    box-shadow: 0 4px 0 rgba(var(--t-oscurecer), 0.35), inset 0 0 0 2px rgba(var(--t-tinte), 0.035);
+  }
+
+  .contenido::before {
+    display: none;
+  }
+
+  /* El contenido empieza al mismo hueco de la costura que la costura del borde (por los 4 lados) */
+  main {
+    margin: 0 auto;
+    padding: var(--hueco-contenido);
+  }
+
+  .contenido::after {
+    content: "";
+    position: absolute;
+    inset: var(--hueco-costura);
+    z-index: -1;
+    border: var(--grosor-costura) dashed rgba(var(--t-tinte), 0.09);
+    border-radius: calc(1.5rem - var(--hueco-costura));
+    pointer-events: none;
+  }
+
+  /* Tu sesión, recogida en un parche abajo: foto, nombre, chat y campana. OJO: lo que crezca lo de
+     abajo del menú (sesión, pie) se lo quita al menú, que entonces se aprieta solo (ajustarMenu en
+     js/main.js). Por eso lo que gana el parche por dentro (y Lockes, arriba: 0.36rem) sale del margen
+     de fuera de la sesión y del pie: la barra entera mide lo mismo que antes del estilo Parches. */
+  .sesion {
+    padding: 0.2rem 0.45rem 0.35rem;
+    border-top: none;
+  }
+
+  .pie-lateral {
+    padding-bottom: 0.45rem;
+  }
+
+  .sesion-usuario {
+    position: relative;
+    gap: 0.35rem;
+    padding: 0.4rem 0.45rem;
+    border-radius: 1rem;
+    background: var(--t-panel);
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-panel) 72%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  }
+
+  .sesion-usuario::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1.5px dashed rgba(var(--t-tinte), 0.16);
+    border-radius: 0.7rem;
+    pointer-events: none;
+  }
+
+  .sesion-usuario > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sesion-perfil {
+    margin: -0.1rem 0 -0.1rem -0.15rem;
+  }
+
+  .sesion-usuario .avisos-boton {
+    border-radius: 0.6rem;
+    background: var(--t-control);
+  }
+
+  .sesion-usuario .avisos-boton:hover {
+    background: var(--t-control-2);
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --margen-tarjeta: 0px;
+    /* Sin tarjeta: el margen de <main> de siempre (lo que restan los altos de ventana) */
+    --hueco-contenido: 0.85rem;
+  }
+}
+
+/* ---------- Ventanas emergentes en estilo «Parches» (2026-11-27): .ventana-parche ----------
+   REGLA FIJA: al rehacer una sección, sus ventanas también (se les pone esta clase y lo suyo).
+   Un parche como los bloques: reborde más oscuro, canto abajo y costura, con el mismo hueco del
+   borde a la costura que de la costura al contenido. SIN la raya de color de arriba (ya no se usa).
+   El título, una cabecera de color con relieve (como las de Inicio): --color-ventana es el color
+   (r, g, b) de lo que la abre; si no, el de la sección. Los botones de abajo, parches con reborde.
+   Lo que se desplaza va en un .ventana-desliza (título incluido: no se queda fijo arriba al bajar);
+   la ventana no se desplaza entera, así la costura no se mueve y lo que pasa se corta en el hueco
+   de dentro, no entre la costura y el borde.
+   :not(#_) le da el peso de un id: las «dialogo-sesion» comunes (más arriba) lo llevan por su :is(). */
+dialog.ventana-parche:not(#_) {
+  --hueco-ventana: 0.55rem;
+  --costura-ventana: 2px;
+  max-height: calc(100dvh - 2rem);
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: calc(2 * var(--hueco-ventana) + var(--costura-ventana));
+  border: none;
+  border-radius: 1.3rem;
+  background: var(--t-fondo-2);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+    0 5px 0 rgba(var(--t-oscurecer), 0.35),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+dialog.ventana-parche[open]:not(#_) {
+  display: flex;
+  flex-direction: column;
+}
+
+/* La barra de desplazamiento, centrada en el hueco entre el contenido y la costura: la caja se
+   mete en ese hueco lo justo para que el centro de la barra (--barra, la de toda la web: 0.7rem en
+   css/base.css) caiga en su mitad, y el contenido no se mueve (scrollbar-gutter: el sitio de la barra,
+   siempre guardado, haya o no). */
+.ventana-desliza {
+  --barra: 0.7rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  margin-right: calc(-1 * (var(--hueco-ventana, 0.55rem) + var(--barra)) / 2);
+  padding-right: max(0px, calc((var(--hueco-ventana, 0.55rem) - var(--barra)) / 2));
+}
+
+dialog.ventana-parche:not(#_)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-ventana);
+  border: var(--costura-ventana) dashed rgba(var(--t-tinte), 0.1);
+  border-radius: calc(1.3rem - var(--hueco-ventana));
+  pointer-events: none;
+}
+
+dialog.ventana-parche:not(#_) > h2:first-child,
+dialog.ventana-parche:not(#_) > .ventana-desliza > h2:first-child,
+dialog.ventana-parche:not(#_) > form > .ventana-desliza > h2:first-child {
+  --cabecera: color-mix(in srgb, rgb(var(--color-ventana, var(--color-vista))) 85%, black);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--cabecera);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--cabecera) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+dialog.ventana-parche:not(#_) > h2:first-child .icono,
+dialog.ventana-parche:not(#_) > .ventana-desliza > h2:first-child .icono,
+dialog.ventana-parche:not(#_) > form > .ventana-desliza > h2:first-child .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* El pie, sin raya: ya lo separan el hueco y la costura */
+dialog.ventana-parche:not(#_) .dialogo-botones {
+  flex: none;
+  margin-top: 0.8rem;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* Los botones, parches con reborde y canto; los neutros (Cerrar, Cancelar...), como los neutros de
+   Inicio («Ya lo he leído») */
+dialog.ventana-parche:not(#_) .dialogo-botones button {
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+dialog.ventana-parche:not(#_) .dialogo-botones .boton-gris {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+dialog.ventana-parche:not(#_) .dialogo-botones .boton-gris:hover {
+  background: var(--t-control-2);
+}
+
+
+/* ---------- Estilo «Parches»: el nombre de la sección (2026-11-27) ----------
+   Arriba a la izquierda y en grande, con su icono del color de la sección; a su lado, lo que se elige
+   (crear, pestañas...). Lo pone cada sección en su barra (.seccion-titulo). */
+.seccion-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: none;
+  margin: 0;
+  color: var(--t-texto-fuerte);
+  font-family: var(--letra-marca);
+  font-size: var(--marca-2);
+  font-weight: normal;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.seccion-titulo .icono {
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+@media (max-width: 760px) {
+  .seccion-titulo {
+    font-size: calc(var(--marca-1) * 1.5);
+  }
+
+  .seccion-titulo .icono {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+}
+
+/* Las casillas de texto de las ventanas Parches, hundidas en el parche (las que no se pueden tocar,
+   con lo suyo) */
+dialog.ventana-parche:not(#_) :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="date"], textarea, select):not(:disabled) {
+  border: none;
+  border-radius: 0.6rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* ---------- Avisos y preguntas de toda la web (js/comun/ventanas.js) en estilo «Parches» ----------
+   La pregunta, en la cabecera de color; lo demás, debajo. Cancelar, neutro; el botón que hace la cosa,
+   macizo de su color (el de la sección, o rojo si no tiene vuelta atrás) con costura blanca. */
+dialog.ventana-pregunta.ventana-parche:not(#_) {
+  width: min(28rem, 92vw);
+}
+
+/* (Solo las preguntas: las demás .ventana-web con su título, como todas) */
+dialog.ventana-pregunta.ventana-parche:not(#_) > .ventana-desliza > h2:first-child {
+  margin-bottom: 0;
+  font-family: var(--letra-titulos);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ventana-parche .ventana-texto {
+  margin-top: 0.8rem;
+}
+
+.ventana-parche .ventana-texto p:first-child {
+  font-weight: normal;
+}
+
+dialog.ventana-parche:not(#_) .ventana-campo {
+  margin-top: 0.8rem;
+  border: none;
+}
+
+dialog.ventana-web.ventana-parche:not(#_) .dialogo-botones .ventana-cancelar {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+dialog.ventana-web.ventana-parche:not(#_) .dialogo-botones .ventana-cancelar:hover {
+  background: var(--t-control-2);
+}
+
+dialog.ventana-web.ventana-parche:not(#_) .dialogo-botones :is(.ventana-aceptar, .ventana-peligro) {
+  position: relative;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+dialog.ventana-web.ventana-parche:not(#_) .dialogo-botones :is(.ventana-aceptar, .ventana-peligro)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+dialog.ventana-web.ventana-parche:not(#_) .dialogo-botones .ventana-aceptar:hover {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+dialog.ventana-web.ventana-parche:not(#_) .dialogo-botones .ventana-peligro:hover {
+  background: var(--t-rojo-oscuro);
+  filter: brightness(1.12);
+}
+
+/* Los interruptores de encender y apagar (como .norma-interruptor de Normas), hechos con la casilla:
+   en un surco hundido; encendido, del color de la sección y con la bolita a la derecha */
+input.interruptor {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 2.4rem;
+  height: 1.35rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 1rem;
+  outline: none;
+  /* Apagado: un surco claro con reborde y la bolita gris clara (hundido del todo casi no se veía en
+     Atardecer, 2026-11-27) */
+  background: radial-gradient(circle closest-side, #b9b3b0 92%, transparent) no-repeat 0.2rem 50% / 0.95rem 0.95rem, var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), inset 0 3px 0 rgba(var(--t-oscurecer), 0.25);
+  cursor: pointer;
+}
+
+input.interruptor:checked {
+  background: radial-gradient(circle closest-side, #fff 92%, transparent) no-repeat calc(100% - 0.2rem) 50% / 0.95rem 0.95rem, rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+input.interruptor:focus-visible {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 2px;
+}
+
+input.interruptor:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Las ventanas Parches con un formulario dentro (el título y lo que se desplaza van en él): el
+   formulario hace de ventana */
+dialog.ventana-parche:not(#_) > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+
+/* Los botones de color del pie (rojo, verde, el de la sección): con su costura blanca, como los de
+   las secciones */
+dialog.ventana-parche:not(#_) .dialogo-botones :is(.boton-rojo, .boton-verde, .boton-seccion) {
+  position: relative;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+dialog.ventana-parche:not(#_) .dialogo-botones :is(.boton-rojo, .boton-verde, .boton-seccion)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+/* Lo último de lo que se desplaza en una ventana, con su canto entero (si no, el borde de la zona
+   que se desplaza lo cortaba); y a la izquierda, sitio para el contorno de las casillas al escribir (se
+   cortaba: «el cuadro del nombre, cortado por la izquierda», 2026-11-27) */
+.ventana-desliza {
+  margin-left: -4px;
+  padding-bottom: 0.3rem;
+  padding-left: 4px;
+}
+
+/* ---------- Estilo «Parches»: los avisos de «aún no hay nada» (2026-11-27) ----------
+   (Lockes sin lockes o sin sesión, Jugar sin partidas, Combates sin sesión...: cada sección pone el bloque).
+   El icono, en una insignia bordada grande: círculo macizo del color de la sección, aro más oscuro, canto,
+   costura blanca por dentro e icono blanco. En px enteros (la costura, centrada). El título, en la letra
+   de la marca. */
+main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .lucha-sin-sesion, .normas-nada, .ov-sin-sesion, .tienda-sin-sesion, .foro-sin-sesion, .amigos-sin-sesion, .amigos-vacio) > svg.icono {
+  flex: none;
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  padding: 16px;
+  border-radius: 50%;
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 4px 0 3px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -7px;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+}
+
+main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .lucha-sin-sesion, .normas-nada, .ov-sin-sesion, .tienda-sin-sesion, .foro-sin-sesion, .amigos-sin-sesion, .amigos-vacio) > svg.icono:first-child {
+  margin: 0.4rem 0 0.5rem;
+}
+
+main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2, h3) {
+  color: var(--t-texto-fuerte);
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+
+/* ---------- Estilo «Parches»: TODOS los desplegables (2026-11-27) ----------
+   Elegido por el usuario: el del menú de mover un equipo a una carpeta. Un parche neutro macizo con
+   reborde, canto y sombra, SIN costura (más sencillo: queda bien también con las caras de los Pokémon de
+   las sugerencias). Cada opción, redondeada; al pasar, --t-control; la elegida o marcada, del color de la
+   sección con reborde y letra blanca. Vale para los «⋯», las sugerencias de los buscadores, elegir equipo,
+   los desplegables de Normas, Pokédex y Calculadora, el «⋯» del foro, tus cuentas y la lista de los
+   <select>. :not(#_) dos veces: por encima de lo que cada sección les puso antes. */
+:is(.menu-mas-lista, .menu-grupos, .sugerencias:not(:empty), .normas-desplegable, .normas-menu-lista, .pokedex-tipo-lista, .calc-equipos-panel, .elegir-equipo, .foro-opciones, .menu-cuentas):not(#_):not(#_) {
+  padding: calc(2 * 5px + 2px);
+  border: none;
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+    0 4px 0 rgba(var(--t-oscurecer), 0.3),
+    0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+/* Sin la costura que llevaban algunos */
+:is(.menu-mas-lista, .normas-desplegable, .normas-menu-lista, .pokedex-tipo-lista, .calc-equipos-panel):not(#_):not(#_)::after {
+  display: none;
+}
+
+/* Vacías (las sugerencias sin nada), sin nada que se vea */
+.sugerencias:empty:not(#_):not(#_) {
+  box-shadow: none;
+}
+
+/* Las opciones */
+:is(.menu-mas-lista, .menu-grupos, .normas-desplegable, .normas-menu-lista, .pokedex-tipo-lista, .elegir-equipo, .foro-opciones) > button:not(#_),
+.sugerencias .opcion:not(#_),
+.calc-equipos-panel :is(.calc-equipo-nombre, .calc-equipo-poke):not(#_) {
+  border-radius: 0.6rem;
+}
+
+:is(.menu-mas-lista, .menu-grupos, .normas-desplegable, .normas-menu-lista, .pokedex-tipo-lista, .elegir-equipo, .foro-opciones) > button:not(#_):hover:not(:disabled, .actual, .activa, .elegido),
+.calc-equipos-panel :is(.calc-equipo-nombre, .calc-equipo-poke):not(#_):hover {
+  background: var(--t-control);
+}
+
+/* La elegida o la marcada con las flechas: del color de la sección, con reborde y letra blanca */
+.sugerencias .opcion.marcada:not(#_),
+.menu-grupos button.actual:not(#_),
+.normas-desplegable button.activa:not(#_),
+.pokedex-tipo-lista button.elegido:not(#_) {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  outline: none;
+}
+
+:root[data-tema="claro"] .sugerencias .opcion.marcada:not(#_) {
+  color: #fff;
+}
+
+/* La lista de los <select> (donde el navegador deja darle estilo) */
+@supports (appearance: base-select) {
+  ::picker(select) {
+    padding: calc(2 * 5px + 2px);
+    border: none;
+    border-radius: 1rem;
+    background: var(--t-fondo-2);
+    box-shadow:
+      inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+      0 4px 0 rgba(var(--t-oscurecer), 0.3),
+      0 14px 34px rgba(0, 0, 0, 0.45);
+  }
+
+  select option {
+    border-radius: 0.6rem;
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: rgb(var(--color-vista));
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ---------- Tutoriales en estilo «Parches» (2026-11-27) ----------
+   El bocadillo, un parche con su reborde, canto y costura (la flecha, del mismo color); el hueco
+   iluminado, con el aro de la sección; los puntos, huecos hundidos (el de ahora, en relieve del color);
+   «Siguiente», del color de la sección con su costura blanca, y «Saltar», neutro en relieve. */
+.tutorial-foco {
+  border-radius: 0.9rem;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6), 0 0 0 3px rgb(var(--color-vista)), 0 0 0 6px rgba(0, 0, 0, 0.35);
+}
+
+.tutorial-bocadillo {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  padding: calc(var(--relleno-parche) + 0.35rem) calc(var(--relleno-parche) + 0.45rem) calc(var(--relleno-parche) + 0.2rem);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(0, 0, 0, 0.35), 0 12px 30px rgba(0, 0, 0, 0.5);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+.tutorial-bocadillo::before {
+  background: var(--t-fondo-2);
+}
+
+.tutorial-bocadillo[data-lado="abajo"]::before {
+  box-shadow: -3px -3px 0 0 color-mix(in srgb, var(--t-fondo-2) 70%, black);
+}
+
+.tutorial-bocadillo[data-lado="arriba"]::before {
+  box-shadow: 3px 3px 0 0 color-mix(in srgb, var(--t-fondo-2) 70%, black);
+}
+
+.tutorial-bocadillo[data-lado="abajo"]::before { top: -10px; }
+.tutorial-bocadillo[data-lado="arriba"]::before { bottom: -10px; }
+
+.tutorial-puntos i {
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+.tutorial-puntos i.activo {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 60%, black), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.tutorial-pie button {
+  position: relative;
+  height: 2.3rem;
+  box-sizing: border-box;
+  padding: 3px 0.95rem 0;
+  border-radius: 0.6rem;
+  font-weight: 800;
+}
+
+.tutorial-saltar {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+.tutorial-saltar:hover {
+  background: var(--t-control-2);
+}
+
+.tutorial-siguiente {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.tutorial-siguiente::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+.tutorial-siguiente:hover {
+  filter: brightness(1.12);
+}
+
+/* ---------- Ajustes y Preguntas frecuentes, en «Parches» (2026-11-27) ---------- */
+
+/* Ajustes: cada fila, una pieza en relieve; sus opciones, en un surco hundido con el parche de la
+   elegida (del color de la sección, con costura blanca) que se desliza (js/comun/ajustes.js) */
+#dialogo-ajustes.ventana-parche:not(#_) {
+  width: min(30rem, 92vw);
+}
+
+#dialogo-ajustes .ajustes-fila {
+  margin: 0 0 0.55rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.95rem;
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-ajustes .ajustes-fila:last-child {
+  margin-bottom: 2px;
+}
+
+#dialogo-ajustes .ajustes-nombre {
+  padding-top: 2px;
+  font-weight: 800;
+}
+
+#dialogo-ajustes .ajustes-opciones {
+  padding: 4px;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-ajustes .ajustes-opciones::before {
+  top: 4px;
+  bottom: 4px;
+  border-radius: 0.5rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: -5px;
+}
+
+#dialogo-ajustes .ajustes-opciones button {
+  height: 2.1rem;
+  box-sizing: border-box;
+  padding: 3px 0.8rem 0;
+  font-weight: 700;
+}
+
+#dialogo-ajustes .ajustes-opciones button .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+#dialogo-ajustes .ajustes-opciones button.elegido {
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 480px) {
+  #dialogo-ajustes .ajustes-fila {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+    padding: 0.6rem;
+  }
+
+  #dialogo-ajustes .ajustes-opciones button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* Preguntas frecuentes: el buscador, un hueco hundido; los temas, en su surco (el elegido, una pieza
+   del color con su costura); cada pregunta, una pieza en relieve. Se desplaza todo junto (ya no la
+   lista sola). */
+#dialogo-ayuda.ventana-parche:not(#_) {
+  width: min(44rem, 94vw);
+}
+
+#dialogo-ayuda .ayuda-buscar-caja {
+  height: 2.6rem;
+  box-sizing: border-box;
+  margin-bottom: 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+dialog#dialogo-ayuda.ventana-parche:not(#_) .ayuda-buscar-caja input {
+  height: 100%;
+  padding: 3px 0 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#dialogo-ayuda .ayuda-temas {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 0.8rem;
+  padding: 4px;
+  overflow: visible;
+  border-radius: 0.75rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-ayuda .ayuda-temas button {
+  position: relative;
+  height: 2.1rem;
+  box-sizing: border-box;
+  padding: 3px 0.75rem 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--t-gris-2);
+  font-weight: 700;
+}
+
+#dialogo-ayuda .ayuda-temas button:hover {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#dialogo-ayuda .ayuda-temas button .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+#dialogo-ayuda .ayuda-temas button.activa {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#dialogo-ayuda .ayuda-temas button.activa::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+#dialogo-ayuda .ayuda-lista {
+  gap: 0.5rem;
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 2px;
+}
+
+#dialogo-ayuda .ayuda-lista details {
+  border-radius: 0.75rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-ayuda .ayuda-lista summary {
+  padding: 0.75rem 0.95rem 0.65rem;
+}
+
+#dialogo-ayuda .ayuda-lista p {
+  padding: 0 0.95rem 0.8rem;
+}
+
+#dialogo-ayuda .ayuda-tema-titulo {
+  margin-top: 0.9rem;
+  font-family: var(--letra-titulos);
+}
+
+#dialogo-ayuda .ayuda-tema-titulo:first-child {
+  margin-top: 0;
+}
+
+#dialogo-ayuda .ayuda-tema-titulo .icono {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
 }

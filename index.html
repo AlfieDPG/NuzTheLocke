@@ -265,10 +265,12 @@
           <div class="pokedex-aviso" hidden></div>
           <!-- La tabla y, a la derecha, la ficha del Pokémon pulsado (js/pokedex/ficha.js) -->
           <div class="pokedex-cuerpo">
-            <table class="tabla-pokedex" hidden>
-              <thead></thead>
-              <tbody></tbody>
-            </table>
+            <div class="pokedex-tabla-caja">
+              <table class="tabla-pokedex" hidden>
+                <thead></thead>
+                <tbody></tbody>
+              </table>
+            </div>
             <aside class="pokedex-ficha" hidden></aside>
           </div>
         </section>
@@ -370,6 +372,7 @@
               </div>
               <div class="ruleta-resultado oculto"></div>
             </div>
+            <div class="ruleta-lado">
             <div class="ruleta-panel">
               <!-- El nombre se escribe ahí mismo; con la flecha pegada se abre la lista de tus
                    ruletas para cambiar a otra o crear una nueva (js/comun/menu-mas.js) -->
@@ -379,7 +382,11 @@
                   <button class="menu-mas-boton" title="Tus ruletas" aria-label="Tus ruletas"></button>
                   <div class="menu-mas-lista ruleta-lista" hidden></div>
                 </div>
-                <button class="ruleta-aspecto" hidden></button>
+                <!-- El diseño y el efecto de la ruleta (los comprados en la Tienda), aquí mismo -->
+                <div class="menu-mas ruleta-estilo">
+                  <button class="menu-mas-boton ruleta-aspecto"></button>
+                  <div class="menu-mas-lista ruleta-estilos" hidden></div>
+                </div>
                 <button class="ruleta-borrar" title="Borrar esta ruleta"></button>
               </div>
               <div class="ruleta-opciones"></div>
@@ -401,10 +408,11 @@
                 <button class="ruleta-mezclar"></button>
                 <button class="ruleta-vaciar"></button>
               </div>
-              <div class="ruleta-historial-caja" hidden>
-                <h3>Últimas tiradas</h3>
-                <ol class="ruleta-historial"></ol>
-              </div>
+            </div>
+            <div class="ruleta-historial-caja" hidden>
+              <h3>Últimas tiradas</h3>
+              <ol class="ruleta-historial"></ol>
+            </div>
             </div>
           </div>
         </section>
@@ -442,14 +450,16 @@
                   <div class="foro-filtros-fila">
                     <select class="foro-juego" aria-label="Juego"></select>
                     <select class="foro-etiqueta-filtro" aria-label="Etiqueta"></select>
-                    <label class="foro-abiertos"><input type="checkbox"> Solo los que buscan gente</label>
+                    <label class="foro-abiertos"><input type="checkbox" class="interruptor"> Solo los que buscan gente</label>
                   </div>
                 </div>
                 <span class="foro-aviso"></span>
               </div>
-              <div class="foro-lista-caja">
-                <div class="foro-lista"></div>
-                <button class="foro-mas" hidden>Ver más hilos</button>
+              <div class="foro-lista-bloque">
+                <div class="foro-lista-caja ventana-desliza">
+                  <div class="foro-lista"></div>
+                  <button class="foro-mas" hidden>Ver más hilos</button>
+                </div>
               </div>
             </div>
             <aside class="foro-panel">
@@ -512,27 +522,31 @@
     </div>
   </div>
 
-  <dialog id="dialogo-importar">
-    <h2>Importar equipo</h2>
-    <p data-t>Un equipo reemplaza al actual. Varios (copia de seguridad de Showdown, con «=== Nombre ===») se añaden a «Mis equipos».</p>
-    <textarea id="texto-paste" rows="12" placeholder="Pikachu @ Light Ball&#10;Ability: Static&#10;Level: 50&#10;EVs: 4 HP / 252 SpA / 252 Spe&#10;Timid Nature&#10;IVs: 0 Atk&#10;- Thunderbolt&#10;- Surf&#10;- Grass Knot&#10;- Volt Switch"></textarea>
+  <dialog id="dialogo-importar" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Importar equipo</h2>
+      <p data-t>Un equipo reemplaza al actual. Varios (copia de seguridad de Showdown, con «=== Nombre ===») se añaden a «Mis equipos».</p>
+      <textarea id="texto-paste" rows="12" placeholder="Pikachu @ Light Ball&#10;Ability: Static&#10;Level: 50&#10;EVs: 4 HP / 252 SpA / 252 Spe&#10;Timid Nature&#10;IVs: 0 Atk&#10;- Thunderbolt&#10;- Surf&#10;- Grass Knot&#10;- Volt Switch"></textarea>
+    </div>
     <div class="dialogo-botones">
-      <button id="importar-cancelar">Cancelar</button>
-      <button id="importar-aceptar">Importar</button>
+      <button id="importar-cancelar" class="boton-gris">Cancelar</button>
+      <button id="importar-aceptar" class="boton-seccion">Importar</button>
     </div>
   </dialog>
 
   <!-- Análisis y Buscar equipo (js/equipos/analizar.js y buscar.js): con las casillas,
        etiquetas y botones de las demás ventanas (dialogo-sesion) -->
-  <dialog id="dialogo-analisis" class="dialogo-sesion">
-    <h2>Análisis del equipo</h2>
-    <div class="analisis-cuerpo"></div>
+  <dialog id="dialogo-analisis" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Análisis del equipo</h2>
+      <div class="analisis-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
       <button id="analisis-cerrar" class="boton-gris">Cerrar</button>
     </div>
   </dialog>
 
-  <dialog id="dialogo-buscar-equipo" class="dialogo-sesion">
+  <dialog id="dialogo-buscar-equipo" class="dialogo-sesion ventana-parche">
     <h2>Buscar equipo</h2>
     <div class="buscar-cuerpo"></div>
     <div class="dialogo-botones">
@@ -542,7 +556,8 @@
 
 
   <!-- Foro (js/foro/index.js) -->
-  <dialog id="dialogo-foro-nuevo" class="dialogo-foro">
+  <dialog id="dialogo-foro-nuevo" class="dialogo-foro ventana-parche">
+    <div class="ventana-desliza">
     <h2 class="foro-nuevo-encabezado">Nuevo hilo</h2>
     <label class="foro-campo"><span>Categoría</span><select class="foro-nuevo-categoria"></select></label>
     <label class="foro-campo"><span>Título</span><input class="foro-nuevo-titulo" type="text" maxlength="100" placeholder="Ej.: Busco gente para un randomlocke de Platino"></label>
@@ -556,29 +571,32 @@
     <label class="foro-campo"><span>Mensaje</span><textarea class="foro-nuevo-texto" rows="7" maxlength="2000" placeholder="Cuenta cómo juegas, las normas, el idioma, cuándo os conectáis, si es en emulador o en consola..."></textarea></label>
     <div class="foro-campo"><span>Etiquetas <small class="foro-nuevo-cuantas"></small></span><div class="foro-nuevo-etiquetas"></div></div>
     <div class="foro-nuevo-encuesta"></div>
-    <label class="foro-casilla foro-nuevo-principal" hidden><input type="checkbox"> Hilo principal: se queda fijado y destacado arriba del todo</label>
+    <label class="foro-casilla foro-nuevo-principal" hidden><input type="checkbox" class="interruptor"> Hilo principal: se queda fijado y destacado arriba del todo</label>
     <p class="foro-nuevo-error foro-error"></p>
+    </div>
     <div class="dialogo-botones">
-      <button class="foro-nuevo-cancelar">Cancelar</button>
-      <button class="foro-nuevo-enviar">Publicar</button>
+      <button class="foro-nuevo-cancelar boton-gris">Cancelar</button>
+      <button class="foro-nuevo-enviar boton-seccion">Publicar</button>
     </div>
   </dialog>
 
-  <dialog id="dialogo-foro-denuncia" class="dialogo-foro">
+  <dialog id="dialogo-foro-denuncia" class="dialogo-foro ventana-parche">
+    <div class="ventana-desliza">
     <h2>Denunciar</h2>
     <p class="foro-denuncia-que"></p>
     <label class="foro-campo"><span>Motivo</span><select class="foro-denuncia-motivo"></select></label>
     <label class="foro-campo"><span>Quieres contar algo más (opcional)</span><textarea class="foro-denuncia-nota" rows="3" maxlength="300"></textarea></label>
     <p class="foro-denuncia-error foro-error"></p>
+    </div>
     <div class="dialogo-botones">
-      <button class="foro-denuncia-cancelar">Cancelar</button>
-      <button class="foro-denuncia-enviar">Enviar denuncia</button>
+      <button class="foro-denuncia-cancelar boton-gris">Cancelar</button>
+      <button class="foro-denuncia-enviar boton-rojo">Enviar denuncia</button>
     </div>
   </dialog>
 
-  <dialog id="dialogo-foro-usuario" class="dialogo-foro dialogo-foro-usuario">
+  <dialog id="dialogo-foro-usuario" class="dialogo-foro dialogo-foro-usuario ventana-parche">
     <button class="foro-usuario-cerrar" title="Cerrar" aria-label="Cerrar"></button>
-    <div class="foro-usuario-cuerpo"></div>
+    <div class="foro-usuario-cuerpo ventana-desliza"></div>
   </dialog>
 
   <!-- Ventanas de la sesión: las maneja js/sesion.js -->
@@ -742,24 +760,24 @@
     </div>
   </dialog>
 
-  <dialog id="dialogo-palmares">
+  <dialog id="dialogo-palmares" class="ventana-parche">
+    <div class="ventana-desliza">
     <h2>Mis lockes</h2>
     <p>Los lockes que terminas en «Lockes» se apuntan solos, ganes o no, y también los que un amigo apunta contigo dentro. Aquí puedes añadir a mano los de antes, marcar si los ganaste o corregir algo.</p>
     <div class="palmares-lista"></div>
     <button class="palmares-anadir">Añadir locke</button>
+    </div>
     <div class="dialogo-botones">
-      <button id="palmares-cancelar">Cancelar</button>
-      <button id="palmares-guardar">Guardar</button>
+      <button id="palmares-cancelar" class="boton-gris">Cancelar</button>
+      <button id="palmares-guardar" class="boton-seccion">Guardar</button>
     </div>
   </dialog>
 
   <!-- Sirve para crear un locke y para editarlo (js/versus/index.js cambia título y botones) -->
-  <dialog id="dialogo-nuevo-locke">
-    <div class="locke-dialogo-cuerpo">
-      <header class="locke-dialogo-cabeza">
-        <h2 class="locke-dialogo-titulo">Nuevo locke</h2>
-        <p data-t>Con el nombre y el juego ya puedes empezar. Lo demás es opcional.</p>
-      </header>
+  <dialog id="dialogo-nuevo-locke" class="ventana-parche">
+    <div class="locke-dialogo-cuerpo ventana-desliza">
+      <h2 class="locke-dialogo-titulo">Nuevo locke</h2>
+      <p class="locke-dialogo-nota" data-t>Con el nombre y el juego ya puedes empezar. Lo demás es opcional.</p>
 
       <section class="locke-bloque">
         <h3 class="locke-bloque-titulo">Lo básico</h3>
@@ -838,15 +856,20 @@
             <span class="etiqueta-campo">Randomizer</span>
             <div class="locke-randomizer"></div>
           </div>
-          <div class="locke-eleccion locke-eleccion-ancha">
+        </div>
+
+        <!-- Árbitro, seguidores y cadena: cada uno una tarjeta con su interruptor arriba a la derecha
+             y lo suyo debajo cuando está encendido (js/versus/index.js) -->
+        <div class="locke-extras-lista">
+          <div class="locke-extra">
             <span class="etiqueta-campo">Árbitro</span>
             <div class="locke-arbitro"></div>
           </div>
-          <div class="locke-eleccion locke-eleccion-ancha">
+          <div class="locke-extra">
             <span class="etiqueta-campo">Seguidores</span>
             <div class="locke-seguidores"></div>
           </div>
-          <div class="locke-eleccion locke-eleccion-ancha">
+          <div class="locke-extra locke-extra-ancho">
             <span class="etiqueta-campo">Cadena</span>
             <div class="locke-cadena"></div>
           </div>
@@ -869,41 +892,45 @@
   </dialog>
 
   <!-- Nivel, naturaleza, EVs e IVs de un Pokémon (js/equipos/entreno.js) -->
-  <dialog id="dialogo-entreno">
-    <div class="entreno-cuerpo"></div>
+  <dialog id="dialogo-entreno" class="ventana-parche">
+    <div class="entreno-cuerpo ventana-desliza"></div>
   </dialog>
 
   <!-- Qué capturaste en un lugar de «Rutas» (js/rutas/capturas.js) -->
-  <dialog id="dialogo-captura" class="dialogo-sesion">
-    <h2 class="captura-titulo"></h2>
+  <dialog id="dialogo-captura" class="dialogo-sesion ventana-parche">
     <form class="captura-formulario">
-      <label class="captura-campo-pokemon">
-        <span>Pokémon</span>
-        <input class="captura-pokemon" type="text" autocomplete="off">
-      </label>
-      <label>
-        <span>Mote</span>
-        <input class="captura-mote" type="text" maxlength="24" autocomplete="off">
-      </label>
-      <span class="sesion-error captura-error"></span>
+      <div class="ventana-desliza">
+        <h2 class="captura-titulo"></h2>
+        <label class="captura-campo-pokemon">
+          <span>Pokémon</span>
+          <input class="captura-pokemon" type="text" autocomplete="off">
+        </label>
+        <label>
+          <span>Mote</span>
+          <input class="captura-mote" type="text" maxlength="24" autocomplete="off">
+        </label>
+        <span class="sesion-error captura-error"></span>
+      </div>
       <div class="dialogo-botones">
-        <button type="button" class="boton-gris boton-izquierda captura-quitar">Quitar</button>
-        <button type="button" class="boton-gris captura-fallada" title="Pasaste por aquí pero no conseguiste capturar nada">No la conseguí</button>
-        <button type="button" class="boton-gris captura-cancelar">Cancelar</button>
-        <button type="submit" class="boton-rojo captura-ok">Guardar</button>
+        <button type="button" class="boton-gris boton-izquierda captura-cancelar">Cancelar</button>
+        <button type="button" class="boton-gris captura-quitar">Quitar</button>
+        <button type="button" class="boton-rojo captura-fallada" title="Pasaste por aquí pero no conseguiste capturar nada">Sin captura</button>
+        <button type="submit" class="boton-seccion captura-ok">Guardar</button>
       </div>
     </form>
   </dialog>
 
   <!-- Combates, terminar el locke y equipo final (js/versus/combates.js) -->
-  <dialog id="dialogo-combate" class="dialogo-sesion">
-    <h2 class="combate-titulo"></h2>
-    <span class="etiqueta-campo">Resultado: combates ganados por cada uno</span>
-    <div class="combate-jugadores"></div>
-    <p class="combate-estado" role="status"></p>
-    <span class="etiqueta-campo">Equipos</span>
-    <div class="combate-equipos"></div>
-    <p class="combate-showdown-ayuda" role="status" hidden></p>
+  <dialog id="dialogo-combate" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="combate-titulo"></h2>
+      <span class="etiqueta-campo">Resultado: combates ganados por cada uno</span>
+      <div class="combate-jugadores"></div>
+      <p class="combate-estado" role="status"></p>
+      <span class="etiqueta-campo">Equipos</span>
+      <div class="combate-equipos"></div>
+      <p class="combate-showdown-ayuda" role="status" hidden></p>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris boton-izquierda combate-borrar">Sin jugar</button>
       <button type="button" class="boton-gris combate-cancelar">Cancelar</button>
@@ -912,10 +939,12 @@
   </dialog>
 
   <!-- Combates: retar a un amigo o aceptar su reto (el contenido lo pinta js/lucha/index.js) -->
-  <dialog id="dialogo-lucha-retar" class="dialogo-sesion dialogo-lucha">
-    <h2></h2>
-    <div class="lucha-retar-cuerpo"></div>
-    <p class="sesion-error lucha-retar-error" role="status"></p>
+  <dialog id="dialogo-lucha-retar" class="dialogo-sesion dialogo-lucha ventana-parche">
+    <div class="ventana-desliza">
+      <h2></h2>
+      <div class="lucha-retar-cuerpo"></div>
+      <p class="sesion-error lucha-retar-error" role="status"></p>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris lucha-retar-cancelar">Cancelar</button>
       <button type="button" class="boton-seccion lucha-retar-ok">Retar</button>
@@ -923,20 +952,24 @@
   </dialog>
 
   <!-- Jugar: «Ver todas» las otras partidas (lo pinta js/jugar/index.js) -->
-  <dialog id="dialogo-jugar-todas" class="dialogo-jugar-todas">
-    <h2>Otras partidas</h2>
-    <div class="jj-todas-cuerpo"></div>
+  <dialog id="dialogo-jugar-todas" class="dialogo-jugar-todas ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Otras partidas</h2>
+      <div class="jj-todas-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris jj-todas-cerrar">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Overlays: uno nuevo y cómo ponerlo en OBS (js/overlays/index.js) -->
-  <dialog id="dialogo-overlay-nuevo" class="dialogo-sesion dialogo-overlay">
+  <dialog id="dialogo-overlay-nuevo" class="dialogo-sesion dialogo-overlay ventana-parche">
     <form method="dialog">
-      <h2>Nuevo overlay</h2>
-      <div class="ov-nuevo-cuerpo"></div>
-      <p class="ov-nuevo-error error"></p>
+      <div class="ventana-desliza">
+        <h2>Nuevo overlay</h2>
+        <div class="ov-nuevo-cuerpo"></div>
+        <p class="ov-nuevo-error error"></p>
+      </div>
       <div class="dialogo-botones">
         <button type="button" class="boton-gris ov-nuevo-cancelar">Cancelar</button>
         <button type="submit" class="boton-seccion ov-nuevo-ok">Crear</button>
@@ -944,49 +977,59 @@
     </form>
   </dialog>
 
-  <dialog id="dialogo-overlay-obs" class="dialogo-sesion dialogo-overlay">
-    <h2>Poner en OBS</h2>
-    <div class="ov-obs-cuerpo"></div>
+  <dialog id="dialogo-overlay-obs" class="dialogo-sesion dialogo-overlay ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Poner en OBS</h2>
+      <div class="ov-obs-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris ov-obs-cerrar">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Combates: los torneos (js/lucha/torneos.js) -->
-  <dialog id="dialogo-torneos" class="dialogo-sesion dialogo-lucha dialogo-torneos">
-    <h2>Torneos</h2>
-    <div class="tr-cuerpo"></div>
+  <dialog id="dialogo-torneos" class="dialogo-sesion dialogo-lucha dialogo-torneos ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Torneos</h2>
+      <div class="tr-cuerpo"></div>
+    </div>
   </dialog>
 
   <!-- Combates: «Ver todos» de cada bloque del tablero (lo pinta js/lucha/index.js) -->
-  <dialog id="dialogo-lucha-todo" class="dialogo-lucha-todo">
-    <h2 class="lt-todo-titulo"></h2>
-    <div class="lt-todo-cuerpo"></div>
+  <dialog id="dialogo-lucha-todo" class="dialogo-lucha-todo ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="lt-todo-titulo"></h2>
+      <div class="lt-todo-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris lt-todo-cerrar">Cerrar</button>
     </div>
   </dialog>
 
-  <dialog id="dialogo-terminar" class="dialogo-sesion">
-    <h2>Terminar locke</h2>
-    <p class="terminar-propuesta"></p>
-    <div class="terminar-lista"></div>
+  <dialog id="dialogo-terminar" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Terminar locke</h2>
+      <p class="terminar-propuesta"></p>
+      <div class="terminar-lista"></div>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris terminar-cancelar">Cancelar</button>
       <button type="button" class="boton-rojo terminar-ok">Cerrar locke</button>
     </div>
   </dialog>
 
-  <dialog id="dialogo-salon" class="dialogo-sesion">
-    <h2>Equipo final</h2>
-    <div class="escaparate-lista salon-equipos"></div>
-    <div class="salon-mvp-elegir" hidden>
-      <span class="etiqueta-campo">MVP</span>
-      <div class="salon-mvp-caras"></div>
-    </div>
-    <div class="salon-pasan-elegir" hidden>
-      <span class="etiqueta-campo">Pasan a la siguiente etapa</span>
-      <div class="salon-pasan-caras"></div>
+  <dialog id="dialogo-salon" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Equipo final</h2>
+      <div class="escaparate-lista salon-equipos"></div>
+      <div class="salon-mvp-elegir" hidden>
+        <span class="etiqueta-campo">MVP</span>
+        <div class="salon-mvp-caras"></div>
+      </div>
+      <div class="salon-pasan-elegir" hidden>
+        <span class="etiqueta-campo">Pasan a la siguiente etapa</span>
+        <div class="salon-pasan-caras"></div>
+      </div>
     </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris boton-izquierda salon-quitar">Quitar</button>
@@ -1012,31 +1055,35 @@
   </dialog>
 
   <!-- Cementerio de un locke: una columna por jugador (js/versus/cementerio.js) -->
-  <dialog id="dialogo-cementerio">
-    <h2 class="cementerio-titulo"></h2>
-    <div class="cementerio-cuerpo"></div>
+  <dialog id="dialogo-cementerio" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="cementerio-titulo"></h2>
+      <div class="cementerio-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
       <button class="cementerio-cerrar">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Al perder una vida o apuntar un muerto en el cementerio (js/versus/cementerio.js) -->
-  <dialog id="dialogo-muerte" class="dialogo-sesion">
-    <h2 class="muerte-titulo">Perder una vida</h2>
+  <dialog id="dialogo-muerte" class="dialogo-sesion ventana-parche">
     <form class="muerte-formulario">
-      <label class="muerte-campo-pokemon">
-        <span>Pokémon</span>
-        <input class="muerte-pokemon" type="text" autocomplete="off">
-      </label>
-      <label>
-        <span>Mote</span>
-        <input class="muerte-mote" type="text" maxlength="24" autocomplete="off">
-      </label>
-      <label class="casilla-sesion muerte-vida-campo">
-        <input class="muerte-vida" type="checkbox" checked>
-        <span class="muerte-vida-texto">Quitar también una vida</span>
-      </label>
-      <span class="sesion-error muerte-error"></span>
+      <div class="ventana-desliza">
+        <h2 class="muerte-titulo">Perder una vida</h2>
+        <label class="muerte-campo-pokemon">
+          <span>Pokémon</span>
+          <input class="muerte-pokemon" type="text" autocomplete="off">
+        </label>
+        <label>
+          <span>Mote</span>
+          <input class="muerte-mote" type="text" maxlength="24" autocomplete="off">
+        </label>
+        <label class="casilla-sesion muerte-vida-campo">
+          <input class="muerte-vida" type="checkbox" checked>
+          <span class="muerte-vida-texto">Quitar también una vida</span>
+        </label>
+        <span class="sesion-error muerte-error"></span>
+      </div>
       <div class="dialogo-botones">
         <button type="button" class="boton-gris boton-izquierda muerte-cancelar">Cancelar</button>
         <button type="submit" class="boton-rojo muerte-ok">Quitar vida</button>
@@ -1045,7 +1092,7 @@
   </dialog>
 
   <!-- La partida vinculada a un locke: equipo y cajas (js/versus/partida.js) -->
-  <dialog id="dialogo-partida" autofocus>
+  <dialog id="dialogo-partida" class="ventana-parche" autofocus>
     <!-- Arriba: las pestañas (o el título) y, a la derecha, lo demás; así las cajas llegan hasta abajo -->
     <div class="partida-cabecera">
       <h2 class="partida-titulo"></h2>
@@ -1067,7 +1114,7 @@
 
   <!-- Editar o crear un Pokémon de la partida (js/versus/editor.js) -->
   <!-- En pantallas anchas, el panel se pasa a la derecha de la ventana «Partida» -->
-  <dialog id="dialogo-editor">
+  <dialog id="dialogo-editor" class="ventana-parche">
     <div class="editor-panel">
       <div class="editor-cuerpo"></div>
       <span class="sesion-error editor-error"></span>
@@ -1081,15 +1128,17 @@
   </dialog>
 
   <!-- Meter un equipo de «Mis equipos» o de Showdown en la partida (js/versus/meter-equipo.js) -->
-  <dialog id="dialogo-meter" class="dialogo-sesion">
-    <h2>Meter equipo</h2>
-    <div class="meter-elegido"></div>
-    <textarea class="meter-paste" rows="9" placeholder="Pega un equipo de Showdown o elige uno de «Mis equipos»" spellcheck="false"></textarea>
-    <div class="meter-destino">
-      <label class="casilla-sesion"><input type="radio" name="meter-destino" value="cajas" checked><span>A las cajas</span></label>
-      <label class="casilla-sesion"><input type="radio" name="meter-destino" value="equipo"><span>Al equipo (el de ahora, a las cajas)</span></label>
+  <dialog id="dialogo-meter" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Meter equipo</h2>
+      <div class="meter-elegido"></div>
+      <textarea class="meter-paste" rows="9" placeholder="Pega un equipo de Showdown o elige uno de «Mis equipos»" spellcheck="false"></textarea>
+      <div class="meter-destino">
+        <label class="casilla-sesion"><input type="radio" name="meter-destino" value="cajas" checked><span>A las cajas</span></label>
+        <label class="casilla-sesion"><input type="radio" name="meter-destino" value="equipo"><span>Al equipo (el de ahora, a las cajas)</span></label>
+      </div>
+      <span class="sesion-error meter-error"></span>
     </div>
-    <span class="sesion-error meter-error"></span>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris boton-izquierda meter-mis-equipos">Mis equipos</button>
       <button type="button" class="boton-gris meter-cancelar">Cancelar</button>
@@ -1098,7 +1147,8 @@
   </dialog>
 
   <!-- Cómo funciona lo de la partida vinculada (botón «?» de js/versus/partida.js) -->
-  <dialog id="dialogo-ayuda-partida" class="dialogo-sesion">
+  <dialog id="dialogo-ayuda-partida" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
     <h2>Tu partida en el locke</h2>
     <div class="ayuda-partida">
       <h3>Vincular</h3>
@@ -1120,13 +1170,15 @@
       <h3>Qué ven los demás</h3>
       <p>Nada de tu partida: solo el cementerio, las vidas y, en la actividad, lo que has editado.</p>
     </div>
+    </div>
     <div class="dialogo-botones">
       <button class="boton-gris ayuda-partida-cerrar" autofocus>Cerrar</button>
     </div>
   </dialog>
 
   <!-- Qué ROM elegir en el randomizer y qué hacer con lo que sale (botón «?» de js/randomizer/index.js) -->
-  <dialog id="dialogo-ayuda-rom" class="dialogo-sesion">
+  <dialog id="dialogo-ayuda-rom" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
     <h2>Cómo randomizar tu juego</h2>
     <div class="ayuda-partida">
       <p>Tu juego no sale nunca de tu ordenador: la web lo lee, lo randomiza aquí mismo y te lo da para descargar. Necesitas tu propia copia del juego.</p>
@@ -1163,29 +1215,34 @@
       <h3>¿Y en un locke?</h3>
       <p>En un locke con randomizer, pulsa «Randomizar mi ROM» en el locke: las normas son las del locke y no se pueden cambiar. A cada jugador le sale un juego distinto que sigue las mismas normas, y si vuelves a randomizar en este navegador te sale el mismo que la primera vez.</p>
     </div>
+    </div>
     <div class="dialogo-botones">
       <button class="boton-gris ayuda-rom-cerrar" autofocus>Cerrar</button>
     </div>
   </dialog>
 
   <!-- La partida como estaba antes de cada edición (js/versus/partida.js) -->
-  <dialog id="dialogo-copias" class="dialogo-sesion">
-    <h2>Copias de la partida</h2>
-    <div class="copias-lista"></div>
+  <dialog id="dialogo-copias" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Copias de la partida</h2>
+      <div class="copias-lista"></div>
+    </div>
     <div class="dialogo-botones">
       <button class="boton-gris copias-cerrar">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Muertos nuevos en la caja de los muertos de la partida (js/versus/partida.js) -->
-  <dialog id="dialogo-partida-muertos" class="dialogo-sesion">
-    <h2>¿Han muerto?</h2>
+  <dialog id="dialogo-partida-muertos" class="dialogo-sesion ventana-parche">
     <form class="partida-muertos-formulario">
-      <div class="partida-muertos-lista"></div>
-      <label class="casilla-sesion partida-muertos-vida-campo">
-        <input class="partida-muertos-vida" type="checkbox">
-        <span class="partida-muertos-vida-texto">Quitar también una vida por cada uno</span>
-      </label>
+      <div class="ventana-desliza">
+        <h2>¿Han muerto?</h2>
+        <div class="partida-muertos-lista"></div>
+        <label class="casilla-sesion partida-muertos-vida-campo">
+          <input class="partida-muertos-vida" type="checkbox">
+          <span class="partida-muertos-vida-texto">Quitar también una vida por cada uno</span>
+        </label>
+      </div>
       <div class="dialogo-botones">
         <button type="button" class="boton-gris boton-izquierda partida-muertos-descartar">No</button>
         <button type="submit" class="boton-rojo">Apuntar</button>
@@ -1194,18 +1251,22 @@
   </dialog>
 
   <!-- Lo que va pasando en un locke (js/versus/actividad.js) -->
-  <dialog id="dialogo-actividad">
-    <h2 class="actividad-titulo"></h2>
-    <div class="actividad-lista"></div>
+  <dialog id="dialogo-actividad" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="actividad-titulo"></h2>
+      <div class="actividad-lista"></div>
+    </div>
     <div class="dialogo-botones">
       <button class="actividad-cerrar">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Resumen de un locke terminado, con imagen para compartir (js/versus/cronica.js) -->
-  <dialog id="dialogo-cronica">
-    <h2 class="cronica-titulo"></h2>
-    <div class="cronica-cuerpo"></div>
+  <dialog id="dialogo-cronica" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="cronica-titulo"></h2>
+      <div class="cronica-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
       <button class="cronica-imagen">Descargar imagen</button>
       <button class="cronica-compartir" hidden>Compartir</button>
@@ -1214,50 +1275,56 @@
   </dialog>
 
   <!-- Crear o renombrar un conjunto de normas (js/normas/index.js) -->
-  <dialog id="dialogo-conjunto" class="dialogo-sesion">
-    <h2 class="conjunto-titulo">Nuevo conjunto de normas</h2>
+  <dialog id="dialogo-conjunto" class="dialogo-sesion ventana-parche">
     <form class="conjunto-formulario">
-      <label>
-        <span>Nombre</span>
-        <input class="conjunto-nombre" type="text" maxlength="40" autocomplete="off" placeholder="Randomlocke del grupo">
-      </label>
-      <label class="casilla-sesion">
-        <input class="conjunto-generales" type="checkbox" checked>
-        <span>Empezar con las normas básicas</span>
-      </label>
-      <span class="sesion-error conjunto-error"></span>
+      <div class="ventana-desliza">
+        <h2 class="conjunto-titulo">Nuevo conjunto de normas</h2>
+        <label>
+          <span>Nombre</span>
+          <input class="conjunto-nombre" type="text" maxlength="40" autocomplete="off" placeholder="Randomlocke del grupo">
+        </label>
+        <label class="casilla-sesion">
+          <input class="conjunto-generales interruptor" type="checkbox" checked>
+          <span>Empezar con las normas básicas</span>
+        </label>
+        <span class="sesion-error conjunto-error"></span>
+      </div>
       <div class="dialogo-botones">
         <button type="button" class="boton-gris boton-izquierda conjunto-cancelar">Cancelar</button>
-        <button type="submit" class="boton-verde conjunto-ok">Crear</button>
+        <button type="submit" class="boton-seccion conjunto-ok">Crear</button>
       </div>
     </form>
   </dialog>
 
   <!-- Crear o cambiar una norma de un conjunto (js/normas/index.js) -->
-  <dialog id="dialogo-norma" class="dialogo-sesion">
-    <h2 class="norma-titulo">Nueva norma</h2>
+  <dialog id="dialogo-norma" class="dialogo-sesion ventana-parche">
     <form class="norma-formulario">
-      <label>
-        <span>Nombre</span>
-        <input class="norma-nombre" type="text" maxlength="80" autocomplete="off">
-      </label>
-      <label>
-        <span>Explicación</span>
-        <textarea class="norma-texto" rows="5" maxlength="800"></textarea>
-      </label>
-      <span class="sesion-error norma-error"></span>
+      <div class="ventana-desliza">
+        <h2 class="norma-titulo">Nueva norma</h2>
+        <label>
+          <span>Nombre</span>
+          <input class="norma-nombre" type="text" maxlength="80" autocomplete="off">
+        </label>
+        <label>
+          <span>Explicación</span>
+          <textarea class="norma-texto" rows="5" maxlength="800"></textarea>
+        </label>
+        <span class="sesion-error norma-error"></span>
+      </div>
       <div class="dialogo-botones">
         <button type="button" class="boton-gris boton-izquierda norma-cancelar">Cancelar</button>
-        <button type="submit" class="boton-verde norma-ok">Guardar</button>
+        <button type="submit" class="boton-seccion norma-ok">Guardar</button>
       </div>
     </form>
   </dialog>
 
   <!-- La siguiente etapa de una cadena de lockes (js/versus/index.js) -->
-  <dialog id="dialogo-etapa" class="dialogo-sesion">
-    <h2 class="etapa-titulo"></h2>
-    <div class="etapa-cuerpo"></div>
-    <p class="locke-error etapa-error"></p>
+  <dialog id="dialogo-etapa" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="etapa-titulo"></h2>
+      <div class="etapa-cuerpo"></div>
+      <p class="locke-error etapa-error"></p>
+    </div>
     <div class="dialogo-botones">
       <button type="button" class="boton-gris etapa-cancelar">Cancelar</button>
       <button type="button" class="boton-rojo etapa-ok">Crear etapa</button>
@@ -1265,38 +1332,46 @@
   </dialog>
 
   <!-- Números de una persona en sus lockes y, en un amigo, el cara a cara contra él (botón de estadísticas de su ficha en «Amigos») -->
-  <dialog id="dialogo-estadisticas">
-    <h2 class="estadisticas-titulo"></h2>
-    <div class="estadisticas-cuerpo"></div>
+  <dialog id="dialogo-estadisticas" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="estadisticas-titulo"></h2>
+      <div class="estadisticas-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
-      <button class="estadisticas-cerrar">Cerrar</button>
+      <button class="estadisticas-cerrar boton-gris">Cerrar</button>
     </div>
   </dialog>
 
   <!-- «Agregar amigos»: se busca por el nombre de usuario exacto (no salen listas de gente) -->
-  <dialog id="dialogo-agregar-amigo">
-    <h2 class="agregar-titulo"></h2>
-    <p class="agregar-nota"></p>
-    <input class="agregar-campo" type="search" autocomplete="off" maxlength="20">
-    <div class="agregar-resultado" aria-live="polite"></div>
+  <dialog id="dialogo-agregar-amigo" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="agregar-titulo"></h2>
+      <p class="agregar-nota"></p>
+      <input class="agregar-campo" type="search" autocomplete="off" maxlength="20">
+      <div class="agregar-resultado" aria-live="polite"></div>
+    </div>
     <div class="dialogo-botones">
-      <button class="agregar-cerrar"></button>
+      <button class="agregar-cerrar boton-gris"></button>
     </div>
   </dialog>
 
   <!-- «Ver todos» de las tarjetas del amigo elegido en «Amigos» (sus lockes, su colección...) -->
-  <dialog id="dialogo-amigo-todo">
-    <h2 class="amigo-todo-titulo"></h2>
-    <div class="amigo-todo-cuerpo"></div>
+  <dialog id="dialogo-amigo-todo" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="amigo-todo-titulo"></h2>
+      <div class="amigo-todo-cuerpo"></div>
+    </div>
     <div class="dialogo-botones">
-      <button class="amigo-todo-cerrar">Cerrar</button>
+      <button class="amigo-todo-cerrar boton-gris">Cerrar</button>
     </div>
   </dialog>
 
   <!-- Sale al pulsar el «+» de los integrantes de un locke -->
-  <dialog id="dialogo-elegir-amigos">
-    <h2>Añadir al locke</h2>
-    <div class="elegir-lista locke-amigos"></div>
+  <dialog id="dialogo-elegir-amigos" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2>Añadir al locke</h2>
+      <div class="elegir-lista locke-amigos"></div>
+    </div>
     <div class="dialogo-botones">
       <button class="elegir-cancelar">Cancelar</button>
       <button class="elegir-ok">Añadir</button>
@@ -1305,9 +1380,10 @@
 
   <!-- Preguntas frecuentes: el «?» de abajo del panel lateral (js/main.js) -->
   <!-- Preguntas frecuentes: las pinta js/ayuda.js (agrupadas por tema y con buscador) -->
-  <dialog id="dialogo-ayuda"></dialog>
+  <dialog id="dialogo-ayuda" class="ventana-parche"></dialog>
 
-  <dialog id="dialogo-ajustes" class="dialogo-sesion">
+  <dialog id="dialogo-ajustes" class="dialogo-sesion ventana-parche">
+    <div class="ventana-desliza">
     <h2>Ajustes</h2>
     <div class="ajustes-fila">
       <span class="ajustes-nombre">Tema</span>
@@ -1333,16 +1409,19 @@
         <button data-idioma="en" role="radio" lang="en">English</button>
       </div>
     </div>
+    </div>
     <div class="dialogo-botones">
-      <button class="ajustes-cerrar">Cerrar</button>
+      <button class="ajustes-cerrar boton-gris">Cerrar</button>
     </div>
   </dialog>
 
-  <dialog id="dialogo-forma">
-    <h2 id="forma-titulo">Elige la forma</h2>
-    <div id="forma-opciones" class="forma-opciones"></div>
+  <dialog id="dialogo-forma" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 id="forma-titulo">Elige la forma</h2>
+      <div id="forma-opciones" class="forma-opciones"></div>
+    </div>
     <div class="dialogo-botones">
-      <button id="forma-cancelar">Cancelar</button>
+      <button id="forma-cancelar" class="boton-gris">Cancelar</button>
     </div>
   </dialog>
 </body>

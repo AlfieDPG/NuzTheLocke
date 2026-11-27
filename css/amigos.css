@@ -4561,3 +4561,969 @@ button.cara-equipo.mvp:hover img {
 .agregar-botones .principal:hover:not(:disabled) {
   background: #27a35b;
 }
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Amigos ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección. A la izquierda, la columna en un bloque
+   (buscar hundido con «Agregar» del color de la sección; las solicitudes y «Conectados», piezas en relieve;
+   la lista se desplaza por dentro y la costura, un outline hacia dentro, se queda quieta). Cada amigo, su
+   tarjeta con su fondo, reborde y canto; el elegido, con el aro blanco. A la derecha, su portada (con su
+   fondo, reborde y canto) y cada tarjeta de la rejilla, un bloque con su cabecera de color (la de su color
+   de perfil) y costura blanca; lo de dentro, piezas en relieve; lo que falta, huecos hundidos. Vale
+   también para «Mi perfil» (js/perfil.js usa la misma rejilla: .amigo-p). Las ventanas, Parches.
+   :not(#_): por encima de css/perfil.css, que va después. REGLA FIJA: del borde a la costura, el mismo
+   hueco que de la costura al contenido. */
+#vista-amigos,
+.amigo-p,
+:is(#dialogo-agregar-amigo, #dialogo-amigo-todo, #dialogo-estadisticas, #dialogo-palmares) {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  --pieza: var(--t-panel);
+  --pieza-reborde: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black);
+  --canto: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  --hundido: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  --neutro-reborde: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+}
+
+#vista-amigos > .seccion-titulo {
+  margin-bottom: 0.85rem;
+}
+
+#vista-amigos .amigos-cuerpo {
+  gap: 0.9rem;
+  padding-bottom: 4px; /* el canto de los bloques, entero */
+  box-sizing: border-box;
+}
+
+/* ---- La columna: un bloque ---- */
+#vista-amigos .amigos-columna {
+  gap: 0.6rem;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+/* Buscar (hundido) y Agregar (del color de la sección, con su costura) */
+#vista-amigos .amigos-agregar-caja {
+  padding-top: 0;
+  border-top: none;
+}
+
+#vista-amigos .amigos-agregar-caja .amigos-buscador {
+  gap: 0.5rem;
+}
+
+#vista-amigos .amigos-filtrar {
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 2px 0.8rem 0;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-amigos .amigos-filtrar:focus-visible {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-amigos .amigos-agregar-caja .amigos-agregar {
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-amigos .amigos-agregar-caja .amigos-agregar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-amigos .amigos-agregar-caja .amigos-agregar:hover {
+  filter: brightness(1.12);
+}
+
+/* Las solicitudes y «Conectados»: piezas neutras en relieve; el interruptor, el de toda la web */
+#vista-amigos :is(.amigos-solicitudes-boton, .amigos-solo-conectados) {
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  padding-bottom: 0;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+  color: var(--t-texto);
+  font-weight: 800;
+}
+
+#vista-amigos :is(.amigos-solicitudes-boton, .amigos-solo-conectados):hover {
+  background: var(--t-control-2);
+}
+
+#vista-amigos .amigos-badge {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.3);
+}
+
+#vista-amigos .amigos-interruptor {
+  width: 2.4rem;
+  height: 1.35rem;
+  box-sizing: border-box;
+  background: var(--t-control-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control-2) 70%, black), inset 0 3px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+#vista-amigos .amigos-interruptor::after {
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: #b9b3b0;
+}
+
+#vista-amigos [aria-pressed="true"] > .amigos-interruptor {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+#vista-amigos [aria-pressed="true"] > .amigos-interruptor::after {
+  background: #fff;
+  transform: translateX(1.05rem);
+}
+
+/* La ventanita de las solicitudes: como los desplegables de la web; Recibidas / Enviadas, en su surco */
+#vista-amigos .amigos-pop:not(#_) {
+  padding: calc(2 * 5px + 2px);
+  border: none;
+  border-radius: 1rem;
+  background: var(--t-fondo-2);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+    0 4px 0 rgba(var(--t-oscurecer), 0.3),
+    0 14px 34px rgba(0, 0, 0, 0.45);
+}
+
+#vista-amigos .amigos-pop-pestanas {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.85rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#vista-amigos .amigos-pop-pestanas::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.6rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-amigos .amigos-pop-pestanas.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-amigos .amigos-pop-pestanas.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-amigos .amigos-pop-pestanas button {
+  position: relative;
+  z-index: 1;
+  min-height: 2rem;
+  padding-top: 3px;
+  border-radius: 0.6rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+}
+
+#vista-amigos .amigos-pop-pestanas button.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#vista-amigos .amigos-pop .solicitud {
+  border-radius: 0.8rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+/* Aceptar, rechazar y cancelar: insignias bordadas (verde; rojas) */
+#vista-amigos .amigos-pop .solicitud button {
+  --color-insignia: var(--t-rojo-oscuro);
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  margin: 0 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#vista-amigos .amigos-pop .solicitud .solicitud-aceptar {
+  --color-insignia: #2e9e5b;
+}
+
+#vista-amigos .amigos-pop .solicitud button::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-amigos .amigos-pop .solicitud button:hover {
+  background: var(--color-insignia);
+  filter: brightness(1.12);
+}
+
+#vista-amigos .amigos-pop .solicitud button .icono {
+  width: 14px;
+  height: 14px;
+}
+
+#vista-amigos .amigos-pop-pie button {
+  min-height: 2.3rem;
+  padding-top: 3px;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+}
+
+#vista-amigos .amigos-pop-pie button.principal {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-amigos .amigos-pop-pie button.principal::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+/* ---- La lista: cada amigo, su tarjeta (con su fondo) con reborde y canto; el elegido, aro blanco ---- */
+#vista-amigos .amigos-lista {
+  gap: 0.45rem;
+  margin: -3px -0.3rem 0 -3px;
+  padding: 3px 0.3rem 5px 3px;
+}
+
+#vista-amigos .amigo-fila {
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), var(--canto);
+}
+
+#vista-amigos .amigo-fila:not(.lleva-fondo) {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+#vista-amigos .amigo-fila:not(.lleva-fondo):hover {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 72%, black);
+}
+
+#vista-amigos .amigo-fila.elegida,
+#vista-amigos .amigo-fila.elegida:not(.lleva-fondo) {
+  box-shadow: inset 0 0 0 3px #fff, var(--canto);
+}
+
+#vista-amigos .amigo-fila.soltar-antes {
+  box-shadow: inset 0 3px 0 #fff, var(--canto);
+}
+
+#vista-amigos .amigo-fila.soltar-despues {
+  box-shadow: inset 0 -3px 0 #fff, var(--canto);
+}
+
+/* El nombre de cada grupo: con una raya fina lisa */
+#vista-amigos .amigo-grupo {
+  font-family: var(--letra-titulos);
+  font-weight: 800;
+}
+
+/* ---- A la derecha: sin fondo propio; la portada y cada tarjeta, sus piezas y bloques ---- */
+#vista-amigos .amigos-ficha {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.amigo-p:not(#_) {
+  gap: 0.85rem;
+}
+
+/* La portada: con su fondo, reborde y canto */
+.amigo-p:not(#_) .amigo-portada {
+  border-radius: 1.1rem;
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.3), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Sus cifras y lo que hace: piezas oscuras macizas con reborde */
+.amigo-p:not(#_) .amigo-portada-cifras span {
+  border-radius: 0.6rem;
+  background: #2b2321;
+  box-shadow: inset 0 0 0 2px #120e0d, 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.amigo-p:not(#_) .amigo-chip {
+  border-radius: 0.55rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.amigo-p:not(#_) .amigo-chip.busca {
+  background: #1f8a4c;
+}
+
+.amigo-p:not(#_) .amigo-portada-tipo {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* La rejilla: cada tarjeta, un bloque con su costura */
+.amigo-p:not(#_) .amigo-rejilla {
+  gap: 0.85rem;
+  padding-bottom: 4px;
+}
+
+.amigo-p:not(#_) .amigo-columna-1,
+.amigo-p:not(#_) .amigo-columna-3 {
+  gap: 0.85rem;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta {
+  gap: 0.6rem;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+/* Su cabecera: un parche del color con relieve y costura blanca; lo que lleva, un tono más claro */
+.amigo-p:not(#_) .amigo-tarjeta-cabeza {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: auto;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza h3 {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza > :not(h3) {
+  position: relative;
+  z-index: 1;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza small {
+  padding: 0.2rem 0.5rem 0.1rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+/* «Ver todos», «⋯» y los demás de la cabecera: un tono más claro, sencillos */
+.amigo-p:not(#_) .amigo-tarjeta-cabeza :is(.perfil-mini, .menu-mas-boton) {
+  height: 1.7rem;
+  padding: 2px 0.55rem 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 78%, white);
+  box-shadow: none;
+  color: #fff;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza .menu-mas-boton {
+  width: 1.9rem;
+  padding: 0;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza :is(.perfil-mini, .menu-mas-boton):hover,
+.amigo-p:not(#_) .amigo-tarjeta-cabeza .menu-mas-boton[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--banda) 68%, white);
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza .menu-mas-boton .icono {
+  color: #fff;
+}
+
+/* Lo de dentro: piezas en relieve; lo que falta, huecos hundidos */
+.amigo-p:not(#_) .amigo-tarjeta :is(.junto-locke, .perfil-locke, .amigo-equipo:not(.hueco-vacio), .amigo-logros-cat) {
+  border-radius: 0.75rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+.amigo-p:not(#_) .hueco-vacio,
+:is(#dialogo-amigo-todo) .hueco-vacio {
+  border: none;
+  background: var(--t-hundido) !important;
+  box-shadow: var(--hundido);
+}
+
+/* Las caras de los Pokémon (equipos y colección): el aro blanco de toda la web */
+.amigo-p:not(#_) :is(.amigo-equipo-cara img, .amigo-coleccion-hueco img) {
+  background: transparent;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.amigo-p:not(#_) .perfil-copiar {
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* «+n»: una pieza del color */
+.amigo-p:not(#_) .amigo-mas-hueco,
+.amigo-p:not(#_) .amigo-portada-tipo-mas {
+  border: none;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Las barras de los logros: surcos hundidos */
+.amigo-p:not(#_) :is(.perfil-logros-barra, .logro-barra) {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+.amigo-p:not(#_) :is(.perfil-logros-barra, .logro-barra) span {
+  background: #e3a320;
+}
+
+/* Cara a cara: Chat neutro en relieve; Retar, del color con su costura */
+.amigo-p:not(#_) .amigo-botones .perfil-boton {
+  position: relative;
+  min-height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 0.5rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  font-weight: 800;
+}
+
+.amigo-p:not(#_) .amigo-botones .perfil-chat {
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+  color: var(--t-texto);
+}
+
+.amigo-p:not(#_) .amigo-botones .perfil-chat:hover {
+  background: var(--t-control-2);
+}
+
+.amigo-p:not(#_) :is(.amigo-botones .perfil-retar, .amigo-editar-abajo) {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.amigo-p:not(#_) :is(.amigo-botones .perfil-retar, .amigo-editar-abajo)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+.amigo-p:not(#_) :is(.amigo-botones .perfil-retar, .amigo-editar-abajo):hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+.amigo-p:not(#_) .amigo-editar-abajo {
+  min-height: 2.6rem;
+  margin: 0;
+  padding-top: 3px;
+  border-radius: 0.7rem;
+}
+
+.amigo-p:not(#_) :is(.amigo-botones .perfil-boton, .amigo-editar-abajo) .icono {
+  position: relative;
+  top: -1.5px;
+}
+
+/* Las cifras del cara a cara: piezas en relieve */
+.amigo-p:not(#_) .amigo-cara-cifras span {
+  border-radius: 0.6rem;
+  background: var(--pieza);
+  box-shadow: var(--pieza-reborde), var(--canto);
+}
+
+/* ---- Sin sesión y sin amigos: un bloque con su insignia (css/layout.css) ---- */
+#vista-amigos :is(.amigos-sin-sesion, .amigos-vacio) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(34rem, 100%);
+  box-sizing: border-box;
+  margin: 1.5rem auto 0.3rem;
+  padding: calc(var(--relleno-parche) + 1rem);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+  text-align: center;
+}
+
+#vista-amigos :is(.amigos-sin-sesion, .amigos-vacio) p {
+  margin: 0;
+  color: var(--t-gris-2);
+}
+
+#vista-amigos .amigos-entrar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1.2rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-amigos .amigos-entrar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-amigos .amigos-entrar .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---- Las ventanas: Agregar amigos, Ver todos, estadísticas y Mis lockes (ventanas Parches) ---- */
+#dialogo-agregar-amigo .agregar-tarjeta {
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-agregar-amigo .agregar-tarjeta:not(.lleva-fondo) {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+#dialogo-agregar-amigo :is(.agregar-botones button, .agregar-estado) {
+  position: relative;
+  min-height: 2.2rem;
+  box-sizing: border-box;
+  padding-top: 3px;
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#dialogo-agregar-amigo .agregar-botones .principal::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.35rem;
+  pointer-events: none;
+}
+
+#dialogo-agregar-amigo .agregar-resultado {
+  margin: 0.8rem 0 2px;
+}
+
+#dialogo-amigo-todo .amigo-todo-cuerpo {
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 2px;
+}
+
+#dialogo-amigo-todo :is(.junto-locke, .perfil-locke) {
+  border-radius: 0.75rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-palmares .palmares-anadir {
+  min-height: 2.4rem;
+  padding-top: 3px;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+}
+
+/* ---- Pantallas estrechas ---- */
+@media (max-width: 900px) {
+  #vista-amigos .amigos-lista {
+    margin-bottom: -5px;
+  }
+}
+
+/* ---------- Amigos, 2.ª vuelta (2026-11-27): más sitio para la ficha ----------
+   El nombre de la sección va encima de la lista (a su derecha no había nada): el amigo elegido sube
+   hasta arriba y gana ese alto. Las tarjetas de la rejilla, juntas en un solo bloque (cada una con su
+   cabecera): sin el relleno y la costura de cada una, lo de dentro cabe mejor. Logros, en su propio
+   hueco (abajo a la derecha). La portada, sin la raya de color de abajo. */
+#vista-amigos .amigos-cuerpo {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "titulo  ficha"
+    "columna ficha";
+  row-gap: 0.85rem;
+}
+
+#vista-amigos .amigos-cuerpo > .seccion-titulo {
+  grid-area: titulo;
+  height: 2.7rem;
+  margin: 0;
+}
+
+#vista-amigos .amigos-columna {
+  grid-area: columna;
+}
+
+#vista-amigos .amigos-ficha {
+  grid-area: ficha;
+}
+
+@media (max-width: 900px) {
+  #vista-amigos .amigos-cuerpo {
+    grid-template-rows: none;
+    grid-template-areas:
+      "titulo"
+      "columna"
+      "ficha";
+  }
+}
+
+/* La portada: sin la raya de color de abajo; sin fondo, su color macizo (no un degradado transparente) */
+.amigo-p:not(#_) .amigo-portada {
+  border-bottom: none;
+}
+
+.amigo-p:not(#_) .amigo-portada:not(.lleva-fondo) {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+/* Todas las tarjetas, en un solo bloque */
+.amigo-p:not(#_) .amigo-rejilla {
+  gap: 0.9rem 1.1rem;
+  margin-bottom: 4px;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+.amigo-p:not(#_) .amigo-tarjeta {
+  gap: 0.55rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.amigo-p:not(#_) :is(.amigo-columna-1, .amigo-columna-3) {
+  gap: 0.9rem;
+}
+
+/* Arriba a la derecha, la colección y sus amigos; abajo, los logros */
+.amigo-p:not(#_) .amigo-rejilla {
+  grid-template-areas:
+    "col1 equipos col3"
+    "col1 lockes  logros";
+}
+
+.amigo-p:not(#_) .amigo-columna-3 > .a-coleccion {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Logros: las categorías de dos en dos, en piezas pequeñas */
+.amigo-p:not(#_) .amigo-logros-cats {
+  align-content: start;
+  gap: 0.4rem 0.5rem;
+  padding-bottom: 2px;
+}
+
+.amigo-p:not(#_) .amigo-logros-cat {
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem 0.45rem;
+}
+
+/* Las caras de los equipos y de la colección: el aro blanco en su hueco (en la imagen lo cortaba) */
+.amigo-p:not(#_) :is(.amigo-equipo-cara img, .amigo-coleccion-hueco img) {
+  box-shadow: none;
+}
+
+.amigo-p:not(#_) :is(.amigo-equipo-cara, .amigo-coleccion-hueco):not(.hueco-vacio) {
+  background: transparent;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+.amigo-p:not(#_) .amigo-equipo-tira,
+.amigo-p:not(#_) .amigo-coleccion {
+  padding: 2px;
+}
+
+@media (max-width: 1200px) {
+  .amigo-p:not(#_) .amigo-rejilla {
+    grid-template-areas:
+      "cara      equipos"
+      "juntos    lockes"
+      "coleccion logros"
+      "amigos    logros";
+  }
+}
+
+@media (max-width: 900px) {
+  .amigo-p:not(#_) .amigo-rejilla {
+    grid-template-areas: none;
+  }
+}
+
+/* ---------- Amigos, 3.ª vuelta (2026-11-27) ----------
+   Los equipos, con más alto (la fila de abajo, «Jugados juntos», solo con el nombre y quiénes); las
+   caras de los equipos y de la colección, más separadas (el aro blanco no se toca); la colección
+   entera a la vista (el tamaño sale de lo que quepa a lo ancho y a lo alto); el cara a cara, un poco
+   más abajo; y el total de los logros, dentro de su cabecera. */
+@media (min-width: 1201px) {
+  .amigo-p:not(#_) .amigo-rejilla {
+    grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+}
+
+/* Jugados juntos: sin el tipo, el juego y «En marcha» (se cortaban) */
+.amigo-p:not(#_) .a-lockes .amigo-lista-fija .junto-tipo {
+  display: none;
+}
+
+.amigo-p:not(#_) .a-lockes .amigo-lista-fija .junto-locke {
+  grid-template-areas:
+    "nombre   abrir"
+    "personas personas";
+  gap: 0.3rem 0.5rem;
+}
+
+/* Equipos: las caras con más aire */
+.amigo-p:not(#_) .amigo-equipos {
+  gap: 0.6rem;
+}
+
+.amigo-p:not(#_) .amigo-equipo {
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem 0.5rem;
+}
+
+.amigo-p:not(#_) .amigo-equipo > * {
+  --cara: min(calc((100cqw - 6 * 0.6rem - 4px) / 7), calc(100cqh - 1.55rem - 4px));
+}
+
+.amigo-p:not(#_) .amigo-equipo-nombre {
+  width: calc(7 * var(--cara) + 6 * 0.6rem);
+}
+
+.amigo-p:not(#_) .amigo-equipo-tira {
+  gap: 0.6rem;
+}
+
+/* Colección: ocho por fila y tres filas, todas enteras y con aire */
+.amigo-p:not(#_) .a-coleccion {
+  display: flex;
+  flex-direction: column;
+}
+
+.amigo-p:not(#_) .amigo-coleccion {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  grid-template-columns: repeat(8, auto);
+  grid-auto-rows: auto;
+  justify-content: center;
+  align-content: center;
+  gap: 0.55rem;
+  padding: 2px;
+}
+
+.amigo-p:not(#_) .amigo-coleccion > * {
+  --hueco: min(calc((100cqw - 7 * 0.55rem - 4px) / 8), calc((100cqh - 2 * 0.55rem - 4px) / 3));
+  width: var(--hueco);
+  height: var(--hueco);
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+/* Cara a cara: las fotos y el tanteo, un poco más abajo */
+.amigo-p:not(#_) .a-cara .amigo-vs {
+  padding-top: 0.55rem;
+}
+
+/* Logros: el total, en la cabecera (la barra hundida en el tono oscuro de la banda y la cuenta) */
+.amigo-p:not(#_) .amigo-logros-total {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza .perfil-logros-barra {
+  flex: 1;
+  min-width: 2rem;
+  height: 10px;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--banda) 55%, black);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza .perfil-logros-barra span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #f3c13a;
+}
+
+.amigo-p:not(#_) .amigo-tarjeta-cabeza .amigo-logros-total small {
+  flex: none;
+}
+
+/* Jugados juntos: el nombre y quiénes, juntos y centrados en alto; «Abrir» a la derecha, en medio,
+   en relieve como los botones neutros de la web */
+.amigo-p:not(#_) .a-lockes .amigo-lista-fija .junto-locke {
+  grid-template-areas:
+    "nombre   abrir"
+    "personas abrir";
+  align-content: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0.45rem 0.6rem 0.5rem 0.75rem;
+}
+
+.amigo-p:not(#_) .a-lockes .amigo-lista-fija .junto-personas {
+  margin-top: 0;
+}
+
+.amigo-p:not(#_) .junto-abrir {
+  align-self: center;
+  height: 2.1rem;
+  box-sizing: border-box;
+  padding: 3px 0.85rem 0;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+}
+
+.amigo-p:not(#_) .junto-abrir:hover {
+  background: var(--t-control-2);
+}
+
+/* Logros: las siete filas de categorías caben enteras (se reparten el alto) */
+.amigo-p:not(#_) .a-logros .amigo-logros-cats {
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  align-content: stretch;
+  gap: 0.3rem 0.5rem;
+  overflow: hidden;
+}
+
+.amigo-p:not(#_) .a-logros .amigo-logros-cat {
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 0;
+  padding: 0.15rem 0.55rem 0.2rem;
+}

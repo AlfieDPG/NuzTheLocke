@@ -579,5 +579,10 @@ export default {
   "Los Puntos de Batalla de la Torre Batalla (en la Zona de Combate, pasada la Liga): se cambian por objetos.": "Battle Tower Battle Points (in the Battle Zone, after the League): traded for items.",
   "Esa parte de la partida no está.": "That part of the save isn't there.",
   "Ese evento no está en este juego.": "That event isn't in this game.",
-  "El evento no se ha guardado bien.": "The event wasn't saved properly."
+  "El evento no se ha guardado bien.": "The event wasn't saved properly.",
+  "El locke está terminado: la partida solo se puede ver.": "The locke is over: the save can only be viewed.",
+  "Este juego aún no se puede editar desde la web: la partida solo se puede ver.": "This game can't be edited from the web yet: the save can only be viewed.",
+  "Leyendo la partida…": "Reading the save file…",
+  "Partida en pausa: el navegador pide permiso para volver a leer el archivo. Mientras, solo se puede ver.": "Save paused: the browser asks for permission to read the file again. Until then, it can only be viewed.",
+  "Partida desvinculada: solo se puede ver. Vincúlala otra vez para editarla.": "Save unlinked: it can only be viewed. Link it again to edit it."
 };

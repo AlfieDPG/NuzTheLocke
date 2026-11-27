@@ -27,6 +27,7 @@ import { RETRATOS, archivoHoja } from "../pokedex/datos.js";
 import { avisar } from "../comun/ventanas.js";
 import { t, LOCALE, nombre as nombreDe } from "../comun/idioma.js";
 import { cargarEspecies } from "./comun.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 
 const GENERACIONES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const PAUSA_HUEVO = 900;  // ms que se agitan antes de abrirse
@@ -85,7 +86,7 @@ function plantillaCabeza(coleccion) {
         <small>${icono("estrella")} ${t("{n} shiny", { n: shiny })}</small>
       </div>
       <div class="coleccion-huevos">
-        <span class="huevo-dibujo grande"></span>
+        <span class="coleccion-sello">${icono("huevo")}</span>
         <div class="coleccion-comprar">
           <button data-abrir="1" ${dinero >= PRECIO_HUEVO && !abriendo ? "" : "disabled"}>${t("Abrir 1 huevo")} ${moneda(PRECIO_HUEVO)}</button>
           <button data-abrir="10" ${dinero >= PRECIO_DIEZ && !abriendo ? "" : "disabled"}>${t("Abrir 10 huevos")} ${moneda(PRECIO_DIEZ)}</button>
@@ -126,7 +127,7 @@ function plantillaRejilla(coleccion) {
         ${GENERACIONES.map((gen) => {
           const todas = especies.filter((especie) => especie.gen === gen);
           const mias = todas.filter((especie) => laTengo(coleccion, especie.id)).length;
-          return `<button data-gen="${gen}" class="${gen === generacion ? "activa" : ""} ${mias === todas.length ? "completa" : ""}">
+          return `<button data-gen="${gen}" class="${gen === generacion ? "activa elegido" : ""} ${mias === todas.length ? "completa" : ""}">
                     ${t("Gen. {n}", { n: gen })} <small>${mias}/${todas.length}</small>
                   </button>`;
         }).join("")}
@@ -177,6 +178,8 @@ function pintar() {
     ${ultimos ? `<div class="coleccion-salidos ${fase} ${ultimos.length > 1 ? "diez" : ""}">${ultimos.map(plantillaResultado).join("")}</div>` : ""}
     ${plantillaRejilla(coleccion)}`;
 
+  // La generación elegida: su parche se desliza (js/comun/deslizadores.js)
+  deslizarElegidos(caja, ".coleccion-gens");
   for (const boton of caja.querySelectorAll("[data-abrir]")) {
     boton.addEventListener("click", () => abrir(Number(boton.dataset.abrir)));
   }
@@ -218,7 +221,7 @@ let editando = null; // { especie, shiny }
 
 function crearDialogo() {
   dialogo = document.createElement("dialog");
-  dialogo.className = "dialogo-sesion dialogo-aspecto";
+  dialogo.className = "dialogo-sesion dialogo-aspecto ventana-parche";
   document.body.appendChild(dialogo);
   dialogo.addEventListener("click", (e) => {
     if (e.target === dialogo || e.target.closest(".aspecto-cerrar")) {
@@ -251,6 +254,7 @@ function abrirAspecto(especie) {
   editando = { especie, shiny: aspectoDe(miColeccion(), especie.id).shiny };
   pintarAspecto();
   dialogo.showModal();
+  deslizarElegidos(dialogo, ".aspecto-versiones");
 }
 
 function pintarAspecto() {
@@ -263,11 +267,12 @@ function pintarAspecto() {
   // confunden); si no la hay, esa cara no sale
   const urls = (cara) => urlsPMDEmocion({ id: especie.id, shiny }, cara).slice(0, shiny ? 1 : undefined);
   dialogo.innerHTML = `
+    <div class="ventana-desliza">
     <h2>${escaparHTML(nombreDe(especie))}</h2>
     <div class="aspecto-versiones">
-      <button data-version="normal" class="${shiny ? "" : "activa"}" ${tieneNormal ? "" : "disabled"}
+      <button data-version="normal" class="${shiny ? "" : "activa elegido"}" ${tieneNormal ? "" : "disabled"}
               title="${tieneNormal ? "" : t("Todavía no lo tienes normal")}">${t("Normal")}</button>
-      <button data-version="shiny" class="${shiny ? "activa" : ""}" ${tieneShiny ? "" : "disabled"}
+      <button data-version="shiny" class="${shiny ? "activa elegido" : ""}" ${tieneShiny ? "" : "disabled"}
               title="${tieneShiny ? "" : t("Todavía no lo tienes shiny")}">${icono("estrella")} ${t("Shiny")}</button>
     </div>
     <p class="coleccion-nota">${t("Elige la cara con la que quieres verlo en tu colección.")}</p>
@@ -276,6 +281,7 @@ function pintarAspecto() {
         <button class="aspecto-cara ${cara === actual.cara && shiny === actual.shiny ? "elegida" : ""}" data-cara="${cara}" title="${cara}">
           ${imagenConRespaldo(urls(cara), `alt="" loading="lazy" data-quitar-si-falla`)}
         </button>`).join("")}
+    </div>
     </div>
     <div class="dialogo-botones">
       ${(() => {
@@ -287,7 +293,7 @@ function pintarAspecto() {
                 </button>`;
       })()}
       <button class="boton-gris aspecto-cerrar">${t("Cerrar")}</button>
-    </div>`;
+    </div>`;  deslizarElegidos(dialogo, ".aspecto-versiones");
 }
 
 // ---------- Abrir ----------

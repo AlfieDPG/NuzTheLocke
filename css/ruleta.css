@@ -1127,3 +1127,628 @@
   .ruleta-fotograma { animation: none; }
   .ruleta-fotograma:not(.f0) { display: none; }
 }
+
+
+/* ---------- Estilo «Parches» (2026-11-27): Ruleta ----------
+   Con las normas del rediseño. Arriba, el nombre de la sección. La rueda, suelta sobre la lona (es el
+   espectáculo); debajo, lo que ha salido, en un bloque. A la derecha, las opciones en un bloque y, debajo,
+   las últimas tiradas en otro con su cabecera de color. Casillas de texto hundidas; los botones neutros,
+   en relieve; los de hacer algo, del color de la sección con su costura blanca; los redondos de icono,
+   insignias bordadas (el estilo, del color de la sección; borrar, roja). El estilo de la ruleta (diseño y
+   efecto comprados en la Tienda) se cambia aquí mismo, en el desplegable del lápiz. REGLA FIJA: del
+   borde a la costura, el mismo hueco que de la costura al contenido. */
+#vista-ruleta {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+}
+
+#vista-ruleta .ruleta-cuerpo {
+  gap: 1.2rem;
+  margin-top: 0.85rem;
+}
+
+/* La rueda, del alto que queda (ahora con el nombre de la sección encima) */
+#vista-ruleta .ruleta-marco {
+  width: min(48rem, max(16rem, calc(100vh - 16.5rem)), 100%);
+}
+
+/* A la derecha: las opciones y, debajo, las últimas tiradas */
+#vista-ruleta .ruleta-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  flex: 1 1 18rem;
+  align-self: flex-start;
+  min-width: 0;
+  max-width: 28rem;
+  padding-bottom: 0.3rem; /* el canto del último bloque, entero */
+}
+
+#vista-ruleta .ruleta-panel {
+  z-index: 3; /* sus desplegables, por encima del bloque de las tiradas */
+  flex: none;
+  align-self: stretch;
+  gap: 0.6rem;
+  max-width: none;
+}
+
+/* ---- Los bloques: opciones, últimas tiradas y lo que ha salido ---- */
+#vista-ruleta :is(.ruleta-panel, .ruleta-historial-caja, .ruleta-resultado) {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  background-image: none;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-ruleta :is(.ruleta-panel, .ruleta-historial-caja, .ruleta-resultado)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche);
+  z-index: 2;
+  border: var(--costura-parche) dashed var(--costura-color);
+  border-radius: calc(1.1rem - var(--hueco-parche));
+  pointer-events: none;
+}
+
+/* ---- Arriba del bloque: el nombre (hundido) con la flecha de tus ruletas pegada, el estilo y borrar ---- */
+#vista-ruleta .ruleta-cabecera {
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 2px; /* el aro de la última insignia, entero */
+}
+
+#vista-ruleta .ruleta-elegir {
+  display: flex;
+  height: 2.6rem;
+  border-radius: 0.7rem;
+}
+
+#vista-ruleta .ruleta-elegir .ruleta-nombre {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 2px 0.8rem 0;
+  border: none;
+  border-radius: 0.7rem 0 0 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  font-size: 1.25rem;
+}
+
+#vista-ruleta .ruleta-elegir .menu-mas-boton {
+  flex: none;
+  width: 2.6rem;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0 0.7rem 0.7rem 0;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-ruleta .ruleta-elegir .menu-mas-boton:hover:not(:disabled),
+#vista-ruleta .ruleta-elegir .menu-mas-boton[aria-expanded="true"] {
+  background: var(--t-control-2);
+}
+
+#vista-ruleta .ruleta-lista {
+  top: calc(100% + 0.5rem);
+}
+
+/* Las casillas de texto, al escribir: el borde del color de la sección por fuera */
+#vista-ruleta .ruleta-panel input:focus-visible,
+#vista-ruleta .ruleta-panel input:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+/* El estilo y borrar: insignias bordadas (del color de la sección; roja) */
+#vista-ruleta .ruleta-estilo {
+  flex: none;
+}
+
+#vista-ruleta .ruleta-estilo[hidden] {
+  display: none;
+}
+
+#vista-ruleta :is(.ruleta-aspecto, .ruleta-borrar):not(#_) {
+  --color-insignia: rgb(var(--color-vista));
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  cursor: pointer;
+}
+
+#vista-ruleta .ruleta-borrar:not(#_) {
+  --color-insignia: var(--t-rojo-oscuro);
+}
+
+#vista-ruleta :is(.ruleta-aspecto, .ruleta-borrar):not(#_)::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-ruleta :is(.ruleta-aspecto, .ruleta-borrar):not(#_):hover,
+#vista-ruleta .ruleta-aspecto[aria-expanded="true"]:not(#_) {
+  background: var(--color-insignia);
+  color: #fff;
+  filter: brightness(1.12);
+}
+
+#vista-ruleta :is(.ruleta-aspecto, .ruleta-borrar):not(#_) .icono {
+  width: 14px;
+  height: 14px;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  transform: none;
+}
+
+/* El desplegable del estilo (el común de la web, css/layout.css): la ruleta pequeña de cada uno */
+#vista-ruleta .ruleta-estilos {
+  top: calc(100% + 0.6rem);
+  right: -0.4rem;
+  left: auto;
+  min-width: 16rem;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+#vista-ruleta .ruleta-estilos-titulo {
+  padding: 0.3rem 0.65rem 0.25rem;
+  color: var(--t-gris);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#vista-ruleta .ruleta-estilos-titulo:not(:first-child) {
+  margin-top: 0.4rem;
+}
+
+#vista-ruleta .ruleta-estilos button {
+  gap: 0.65rem;
+  padding: 0.35rem 0.65rem 0.35rem 0.4rem;
+}
+
+#vista-ruleta .ruleta-estilo-muestra {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+#vista-ruleta .ruleta-estilo-muestra .efecto-miniatura {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#vista-ruleta .ruleta-estilos .ruleta-lista-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#vista-ruleta .ruleta-estilos .elegida .icono {
+  color: rgb(var(--color-vista));
+}
+
+#vista-ruleta .ruleta-estilos .ruleta-a-tienda {
+  margin-top: 0.4rem;
+  padding: 0.55rem 0.65rem;
+}
+
+#vista-ruleta .ruleta-estilos .ruleta-a-tienda .icono {
+  color: rgb(var(--color-vista));
+}
+
+/* ---- Las opciones ---- */
+/* Lo que se desplaza: con sitio por fuera para los cantos y el borde de las casillas al escribir */
+#vista-ruleta .ruleta-opciones {
+  gap: 0.4rem;
+  margin: -3px -0.4rem -5px;
+  padding: 3px 0.4rem 5px;
+}
+
+#vista-ruleta .ruleta-cabecera-lista {
+  gap: 0.45rem;
+  padding-left: 1.6rem;
+}
+
+#vista-ruleta .ruleta-opcion {
+  gap: 0.45rem;
+  min-height: 2.3rem;
+}
+
+#vista-ruleta .ruleta-opcion .ruleta-texto {
+  height: 2.2rem;
+  box-sizing: border-box;
+  padding: 2px 0.65rem 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* El color de cada opción: un botón redondo en relieve */
+#vista-ruleta .ruleta-color {
+  width: 1.15rem;
+  height: 1.15rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-ruleta .ruleta-color:hover {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3), 0 0 0 2px rgb(var(--color-vista));
+}
+
+/* El retrato del Pokémon: con el aro blanco de toda la web */
+#vista-ruleta .ruleta-ico:not(.ruleta-ico-objeto) {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Las casillas: un surco hundido con − y + en relieve; juntas o separadas, del color de la sección si
+   están separadas */
+#vista-ruleta .ruleta-casillas {
+  height: 2.2rem;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-ruleta .ruleta-casillas b {
+  padding-top: 2px;
+}
+
+#vista-ruleta .ruleta-casillas :is(.ruleta-menos, .ruleta-mas) {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 0.45rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-ruleta .ruleta-casillas :is(.ruleta-menos, .ruleta-mas):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-ruleta .ruleta-casillas .ruleta-separar {
+  height: 1.5rem;
+  border-radius: 0.45rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-ruleta .ruleta-casillas .ruleta-separar.separadas {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  color: #fff;
+}
+
+#vista-ruleta .ruleta-casillas .ruleta-separar:hover:not(:disabled):not(.separadas) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+/* Quitar la opción: un botón neutro en relieve, rojo al pasar */
+#vista-ruleta .ruleta-quitar {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#vista-ruleta .ruleta-quitar:hover:not(:disabled) {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+/* ---- Añadir: qué se añade (un selector cuyo parche se desliza) y la casilla ---- */
+#vista-ruleta .ruleta-anadir-todo {
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+#vista-ruleta .ruleta-anadir-tipos {
+  position: relative;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.85rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-ruleta .ruleta-anadir-tipos::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.6rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-ruleta .ruleta-anadir-tipos.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-ruleta .ruleta-anadir-tipos.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-ruleta .ruleta-anadir-tipos button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 1.95rem;
+  padding: 3px 0.85rem 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+#vista-ruleta .ruleta-anadir-tipos button:hover:not(.elegido) {
+  color: var(--t-texto);
+}
+
+#vista-ruleta .ruleta-anadir-tipos button.elegido {
+  background: transparent;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-ruleta .ruleta-anadir-tipos button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+#vista-ruleta .ruleta-anadir {
+  height: 2.4rem;
+}
+
+#vista-ruleta :is(.ruleta-anadir .ruleta-nueva, .ruleta-buscar input) {
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding: 2px 0.75rem 0;
+  border: none;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-ruleta .ruleta-anadir .ruleta-nueva {
+  border-radius: 0.7rem 0 0 0.7rem;
+}
+
+#vista-ruleta .ruleta-buscar input {
+  border-radius: 0.7rem;
+}
+
+/* ---- Los botones: Añadir y «Otra vez», del color de la sección con su costura; los demás, neutros en
+   relieve (Vaciar y Quitarla, rojos al pasar) ---- */
+#vista-ruleta :is(.ruleta-anadir-boton, .ruleta-acciones button, .ruleta-resultado-botones button) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding: 3px 0.95rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#vista-ruleta :is(.ruleta-acciones button, .ruleta-resultado-botones button):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-ruleta :is(.ruleta-acciones .ruleta-vaciar, .ruleta-resultado-botones .ruleta-quitar-ganadora):hover:not(:disabled) {
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+#vista-ruleta :is(.ruleta-anadir-boton, .ruleta-resultado-botones .ruleta-otra) {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-ruleta .ruleta-anadir-boton {
+  border-radius: 0 0.7rem 0.7rem 0;
+}
+
+#vista-ruleta :is(.ruleta-anadir-boton, .ruleta-resultado-botones .ruleta-otra)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-ruleta :is(.ruleta-anadir-boton, .ruleta-resultado-botones .ruleta-otra):hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+#vista-ruleta :is(.ruleta-anadir-boton, .ruleta-acciones button, .ruleta-resultado-botones button) .icono {
+  position: relative;
+  top: -1.5px;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+#vista-ruleta .ruleta-acciones {
+  gap: 0.5rem;
+  margin-top: 0.1rem;
+}
+
+/* ---- Las últimas tiradas: su cabecera de color ---- */
+#vista-ruleta .ruleta-historial-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+#vista-ruleta .ruleta-historial-caja[hidden] {
+  display: none;
+}
+
+#vista-ruleta .ruleta-historial-caja h3 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  letter-spacing: 0;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  text-transform: none;
+  opacity: 1;
+}
+
+#vista-ruleta .ruleta-historial-caja h3::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-ruleta .ruleta-historial-caja h3 .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-ruleta .ruleta-historial {
+  gap: 0.35rem;
+  padding: 0 0.4rem 0.15rem;
+}
+
+#vista-ruleta .ruleta-historial-punto {
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- Lo que ha salido: un bloque; la ✕ de la esquina, neutra en relieve (dentro de la costura) ---- */
+#vista-ruleta .ruleta-resultado {
+  padding: calc(var(--relleno-parche) + 0.3rem) calc(var(--relleno-parche) + 2.3rem);
+}
+
+#vista-ruleta .ruleta-cerrar-resultado {
+  top: var(--relleno-parche);
+  right: var(--relleno-parche);
+  z-index: 3;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  opacity: 1;
+}
+
+#vista-ruleta .ruleta-cerrar-resultado:hover {
+  background: var(--t-control-2);
+}
+
+#vista-ruleta .ruleta-resultado-texto .ruleta-ico-grande:not(.ruleta-ico-objeto) {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* ---- Pantallas estrechas ---- */
+@media (max-width: 760px) {
+  #vista-ruleta .ruleta-cuerpo {
+    gap: 0.85rem;
+    margin-top: 0.8rem;
+  }
+
+  #vista-ruleta .ruleta-lado {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  #vista-ruleta .ruleta-resultado {
+    min-height: 0;
+  }
+}
+
+/* Lo que no tienes comprado: se ve (con su candado), pero no se puede elegir */
+#vista-ruleta .ruleta-estilos button.sin-comprar {
+  opacity: 0.55;
+  cursor: default;
+}
+
+#vista-ruleta .ruleta-estilos button.sin-comprar .icono {
+  color: var(--t-gris);
+}

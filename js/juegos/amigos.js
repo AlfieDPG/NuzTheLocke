@@ -19,6 +19,7 @@ import { confirmar, avisar } from "../comun/ventanas.js";
 import { azarDelDia, claseMarco, marcoDe, fondoVisual, plantillaTituloDe, saldo } from "../comun/fichas.js";
 import { miPerfil } from "../comun/perfiles.js";
 import { t } from "../comun/idioma.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import {
   alCambiarJuntos, partidasJuntos, partidaJuntos, retarJuntos, aceptarJuntos, cambiarJuntos, cambiarJuntosSeguro,
   terminarJuntos, borrarJuntos, rendirseJuntos, otroDe, fallanJuntos, PREMIO_DIA, alCobrarPremio,
@@ -46,6 +47,9 @@ let modulo = null;
 let quitarOyente = null;
 let ultimaPintada = null; // la partida tal y como se pintó la última vez (para no repintar si no cambia)
 let premios = new Map(); // partida -> Pokédólares cobrados (para enseñarlo al final)
+// Se ven 3 amigos y 3 terminadas; el cuarto hueco, «Ver más» (hasta cambiar de juego)
+const CUANTOS_SE_VEN = 3;
+let verMas = { amigos: false, terminadas: false };
 
 alCobrarPremio((id, puntos) => {
   premios.set(id, puntos);
@@ -70,6 +74,7 @@ export function pendientesDe(id) {
 export async function montarAmigos(contenedor, id, idPartida = "") {
   soltarJuego();
   caja = contenedor;
+  if (juego !== id) verMas = { amigos: false, terminadas: false };
   juego = id;
   abierta = idPartida;
   ultimaPintada = null;
@@ -123,15 +128,20 @@ function plantillaFila(partida) {
     estado = partida.turno === uid ? t("Te toca") : partida.turno ? t("Le toca") : t("En marcha");
     botones = `<button class="juntos-abrir" data-id="${partida.id}">${t("Abrir")}</button>`;
   } else {
-    estado = partida.ganador === uid ? t("Ganaste") : partida.ganador === "empate" ? t("Empate") : t("Perdiste");
-    if (apuesta && partida.ganador !== "empate") estado += ` · ${partida.ganador === uid ? "+" : "−"}${moneda(apuesta)}`;
-    botones = `<button class="juntos-abrir" data-id="${partida.id}">${t("Ver")}</button>
+    // Terminada: el resultado, en su chapa a la izquierda de «Ver» (como en «Combates»)
+    const gana = partida.ganador === uid;
+    const empate = partida.ganador === "empate";
+    let resultado = empate ? t("Empate") : gana ? t("Ganaste") : t("Perdiste");
+    if (apuesta && !empate) resultado += ` · ${gana ? "+" : "−"}${moneda(apuesta)}`;
+    estado = "";
+    botones = `<span class="juntos-resultado ${empate ? "" : gana ? "gana" : "pierde"}">${resultado}</span>
+               <button class="juntos-abrir" data-id="${partida.id}">${t("Ver")}</button>
                ${sePuedeQuitarJuntos(partida) ? `<button class="juntos-borrar" data-id="${partida.id}" title="${t("Quitar de la lista")}">${icono("aspa")}</button>` : ""}`;
   }
-  const clase = partida.estado === "fin" ? (partida.ganador === uid ? "ganada" : partida.ganador === "empate" ? "" : "perdida") : partida.turno === uid || (partida.estado === "reto" && partida.jugadores[1] === uid) ? "me-toca" : "";
+  const clase = partida.estado === "fin" ? "" : partida.turno === uid || (partida.estado === "reto" && partida.jugadores[1] === uid) ? "me-toca" : "";
   return `
     <li class="juntos-fila ${clase}">
-      <span class="juntos-fila-quien"><strong>${quien}</strong><small>${estado}</small></span>
+      <span class="juntos-fila-quien"><strong>${quien}</strong>${estado ? `<small>${estado}</small>` : ""}</span>
       <span class="juntos-fila-botones">${botones}</span>
     </li>`;
 }
@@ -141,18 +151,34 @@ function plantillaApuesta() {
   const tengo = miSaldo();
   if (apuestaElegida > tengo) apuestaElegida = 0;
   const fija = APUESTAS_JUNTOS.includes(apuestaElegida);
+  // En una sola línea: el nombre (con lo que tienes) y, en su surco, las de un clic y otra cantidad
   return `
     <div class="juntos-apuesta">
       <span class="juntos-apuesta-nombre">${t("Apuesta")} <small>${t("tienes")} ${moneda(tengo)}</small></span>
       <div class="lucha-retar-nivel juntos-apuesta-opciones">
         ${APUESTAS_JUNTOS.map((n) => `<button type="button" data-apostar="${n}" class="${fija && apuestaElegida === n ? "elegido" : ""}" ${n > tengo ? "disabled" : ""}>${n ? moneda(n) : t("Sin apuesta")}</button>`).join("")}
-        <label class="juntos-apuesta-otra">
-          <span>${t("Personalizado")}:</span>
-          <input class="juntos-apuesta-cantidad" type="number" min="1" max="${tengo}" step="1" value="${fija ? "" : apuestaElegida}" ${tengo < 1 ? "disabled" : ""} aria-label="${escaparHTML(t("¿Cuánto? (hasta {n})", { n: tengo }))}">
-          <span>${t("hasta {n}", { n: moneda(tengo) })}</span>
-        </label>
+        <input class="juntos-apuesta-cantidad ${fija ? "" : "elegida"}" type="number" min="1" max="${tengo}" step="1" value="${fija ? "" : apuestaElegida}" placeholder="${escaparHTML(t("Otra"))}" ${tengo < 1 ? "disabled" : ""} aria-label="${escaparHTML(t("¿Cuánto? (hasta {n})", { n: tengo }))}" title="${escaparHTML(t("¿Cuánto? (hasta {n})", { n: tengo }))}">
       </div>
     </div>`;
+}
+
+// El parche de la apuesta elegida se desliza (js/comun/deslizadores.js)
+function deslizarApuesta() {
+  if (caja) deslizarElegidos(caja, ".juntos-apuesta-opciones");
+}
+
+// Cuántas partidas has jugado con cada amigo (en todos los juegos): los que más, arriba
+function partidasCon(uid) {
+  return partidasJuntos().filter((p) => p.jugadores.includes(uid)).length;
+}
+
+// El cuarto hueco de una lista: «Ver más»; y, abierta, al final, «Ver menos»
+function botonVerMas(cual, cuantos) {
+  return `<li class="juntos-ver-mas"><button type="button" class="juntos-mas" data-mas="${cual}">${icono("abajo")} ${t("Ver más")} <small>+${cuantos}</small></button></li>`;
+}
+
+function botonVerMenos(cual) {
+  return `<li class="juntos-ver-mas"><button type="button" class="juntos-mas juntos-menos" data-menos="${cual}">${icono("arriba")} ${t("Ver menos")}</button></li>`;
 }
 
 // Un amigo con su botón de retar (o de abrir, si ya tenéis una partida de este juego a medias)
@@ -183,22 +209,27 @@ function plantillaVestibulo() {
   const grupos = [
     { titulo: t("Invitaciones"), filas: lista.filter((p) => p.estado === "reto" && p.jugadores[1] === uid) },
     { titulo: t("En marcha"), filas: lista.filter((p) => p.estado === "jugando" || (p.estado === "reto" && p.jugadores[0] === uid)) },
-    { titulo: t("Terminadas"), filas: lista.filter((p) => p.estado === "fin").slice(0, 8) }
+    { titulo: t("Terminadas"), cual: "terminadas", filas: lista.filter((p) => p.estado === "fin") }
   ];
-  const conAmigos = amigos();
+  const conAmigos = amigos().sort((uno, otro) => partidasCon(otro.uid) - partidasCon(uno.uid) || uno.nombre.localeCompare(otro.nombre));
+  // Las listas largas: las 3 primeras y «Ver más»
+  const recortar = (filas, cual, pintarla) => {
+    if (filas.length <= CUANTOS_SE_VEN + 1) return filas.map(pintarla).join("");
+    if (verMas[cual]) return filas.map(pintarla).join("") + botonVerMenos(cual);
+    return filas.slice(0, CUANTOS_SE_VEN).map(pintarla).join("") + botonVerMas(cual, filas.length - CUANTOS_SE_VEN);
+  };
   return `
     <p class="juntos-como">${modulo.COMO()}</p>
-    <p class="juntos-premio">${icono("estrella")} ${t("La primera partida que ganes cada día: +{n} Pokédólares.", { n: PREMIO_DIA })}</p>
     ${conAmigos.length ? plantillaApuesta() : ""}
     ${conAmigos.length
       ? `<section class="juntos-grupo">
           <h3>${t("Tus amigos")}</h3>
-          <ul class="juntos-lista juntos-amigos">${conAmigos.map((perfil) => plantillaAmigo(perfil, lista)).join("")}</ul>
+          <ul class="juntos-lista juntos-amigos">${recortar(conAmigos, "amigos", (perfil) => plantillaAmigo(perfil, lista))}</ul>
         </section>`
       : `<p class="juegos-nota">${t("Añade amigos en «Amigos» para jugar con ellos.")}</p>`}
     ${fallanJuntos() === "permisos" ? `<p class="juegos-nota error">${t("No se pueden leer las partidas: faltan por publicar las reglas de Firestore.")}</p>` : ""}
     ${grupos.map((grupo) => grupo.filas.length
-      ? `<section class="juntos-grupo"><h3>${grupo.titulo}</h3><ul class="juntos-lista">${grupo.filas.map(plantillaFila).join("")}</ul></section>`
+      ? `<section class="juntos-grupo"><h3>${grupo.titulo}</h3><ul class="juntos-lista">${grupo.cual ? recortar(grupo.filas, grupo.cual, plantillaFila) : grupo.filas.map(plantillaFila).join("")}</ul></section>`
       : "").join("")}`;
 }
 
@@ -247,6 +278,7 @@ async function pintar(forzar = false) {
     caja.innerHTML = `
       <header class="juego-cabeza"><h2>${modulo.NOMBRE()}</h2></header>
       <div class="juntos-vestibulo">${plantillaVestibulo()}</div>`;
+    deslizarApuesta();
     return;
   }
   const partida = partidaJuntos(abierta);
@@ -299,6 +331,7 @@ export function activarAmigos(contenedor) {
     apuestaElegida = Math.max(0, Math.min(miSaldo(), Math.floor(Number(e.target.value) || 0)));
     const opciones = caja && caja.querySelector(".juntos-apuesta");
     if (opciones) opciones.outerHTML = plantillaApuesta();
+    deslizarApuesta();
   });
   contenedor.addEventListener("click", async (e) => {
     const boton = e.target.closest("button");
@@ -308,6 +341,12 @@ export function activarAmigos(contenedor) {
       apuestaElegida = Number(boton.dataset.apostar) || 0;
       const opciones = caja.querySelector(".juntos-apuesta");
       if (opciones) opciones.outerHTML = plantillaApuesta();
+      deslizarApuesta();
+      return;
+    }
+    if (boton.dataset.mas || boton.dataset.menos) {
+      verMas[boton.dataset.mas || boton.dataset.menos] = Boolean(boton.dataset.mas);
+      pintar(true);
       return;
     }
     try {

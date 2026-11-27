@@ -156,7 +156,7 @@ export function fichasDeApuestas(perfil) {
 }
 
 export function saldo(perfil) {
-  return Math.max(0, fichasDeLogros(perfil) + fichasDeJuegos(perfil) + fichasDeLockes(perfil) + fichasDeRegalos() - gastadas(perfil) + balanceHuevos(perfil) + fichasDeApuestas(perfil));
+  return Math.max(0, fichasDeLogros(perfil) + fichasDeJuegos(perfil) + fichasDeLockes(perfil) + fichasDeRegalos(perfil) - gastadas(perfil) + balanceHuevos(perfil) + fichasDeApuestas(perfil));
 }
 
 // ---------- Jugadas ----------

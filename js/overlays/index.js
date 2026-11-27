@@ -13,7 +13,8 @@
 import { icono } from "../comun/iconos.js";
 import { campoNumero } from "../comun/numero.js";
 import { escaparHTML } from "../comun/utilidades.js";
-import { usuarioActual, alCambiarSesion } from "../comun/nube.js";
+import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
+import { deslizarElegidos, olvidarDeslizadores } from "../comun/deslizadores.js";
 import { misLockes, lockePorId, alCambiarLockes } from "../comun/lockes.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, enIngles } from "../comun/idioma.js";
@@ -115,11 +116,21 @@ async function cargarLista() {
   if (!abierto) pintarLista();
 }
 
+// Mientras se prueba: un cartelito al lado del nombre de la sección
+const cartelPruebas = () => `<span class="ov-pruebas">${icono("aviso")} ${t("En desarrollo")}</span>`;
+
 function pintarLista() {
   vistaEditor.hidden = true;
   vistaLista.hidden = false;
   if (!usuarioActual()) {
-    vistaLista.innerHTML = `<p class="ov-aviso">${t("Entra con tu cuenta para hacer tus overlays.")}</p>`;
+    // Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar
+    vistaLista.innerHTML = `
+      <div class="ov-barra"><h2 class="seccion-titulo">${icono("capas")} ${t("Overlays")}</h2>${cartelPruebas()}</div>
+      <div class="ov-sin-sesion">
+        ${icono("capas")}
+        <p>${t("Entra con tu cuenta para hacer tus overlays.")}</p>
+        ${hayNube() ? `<button type="button" class="ov-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
+      </div>`;
     return;
   }
   if (overlays === null) {
@@ -130,6 +141,7 @@ function pintarLista() {
   const lleno = overlays.length >= MAX_OVERLAYS;
   vistaLista.innerHTML = `
     <div class="ov-barra">
+      <h2 class="seccion-titulo">${icono("capas")} ${t("Overlays")}</h2>${cartelPruebas()}
       <button class="ov-nuevo boton-seccion" ${lleno ? `disabled title="${escaparHTML(t("Como mucho, {n} overlays", { n: MAX_OVERLAYS }))}"` : ""}>${icono("mas")} ${t("Nuevo overlay")}</button>
       ${errorLista ? `<span class="ov-error">${escaparHTML(errorLista)}</span>` : ""}
     </div>
@@ -142,8 +154,8 @@ function pintarLista() {
               <strong>${escaparHTML(overlay.nombre || t("Overlay"))}</strong>
               <small>${overlay.ancho} × ${overlay.alto}${overlay.idLocke ? ` · ${escaparHTML(nombreDeLocke(overlay.idLocke) || t("Locke que ya no está"))}` : ` · ${t("Sin locke")}`}</small>
             </span>
-            <button class="ov-obs boton-gris" title="${t("Poner en OBS")}">${icono("directo")}</button>
-            <button class="ov-borrar boton-gris" title="${t("Borrar")}" aria-label="${t("Borrar")}">${icono("papelera")}</button>
+            <button class="ov-obs ov-insignia" title="${t("Poner en OBS")}" aria-label="${t("Poner en OBS")}">${icono("directo")}</button>
+            <button class="ov-borrar ov-insignia" title="${t("Borrar")}" aria-label="${t("Borrar")}">${icono("papelera")}</button>
           </div>
         </article>`).join("")}
       ${Array.from({ length: Math.max(0, MAX_OVERLAYS - overlays.length) }, () => `<button class="ov-hueco" aria-label="${t("Nuevo overlay")}">${icono("mas")}</button>`).join("")}
@@ -179,7 +191,7 @@ function pintarNuevo() {
       </select>
     </label>
     <span class="etiqueta-campo">${t("Tamaño")}</span>
-    <div class="ov-opciones">
+    <div class="ov-opciones ov-tamanos">
       ${TAMANOS.map((tamano, i) => `<button type="button" data-tamano="${i}" class="${nuevo.tamano === i ? "elegido" : ""}">${tamano.ancho} × ${tamano.alto}${tamano.alto > tamano.ancho ? ` · ${t("vertical")}` : ""}</button>`).join("")}
     </div>
     <span class="etiqueta-campo">${t("Para empezar")}</span>
@@ -190,6 +202,7 @@ function pintarNuevo() {
           <span>${t(plantilla.nombre)}</span>
         </button>`).join("")}
     </div>`;
+  deslizarElegidos(dialogoNuevo, ".ov-tamanos");
   prepararFuentes().then(() => {
     for (const boton of dialogoNuevo.querySelectorAll(".ov-plantilla")) {
       const canvas = boton.querySelector("canvas");
@@ -210,8 +223,10 @@ function abrirNuevo() {
   const lockes = lockesParaElegir();
   nuevo = { plantilla: "abajo", tamano: 0, nombre: t("Mi overlay"), idLocke: lockes.length === 1 ? lockes[0].id : "" };
   dialogoNuevo.querySelector(".ov-nuevo-error").textContent = "";
+  olvidarDeslizadores(dialogoNuevo);
   pintarNuevo();
   dialogoNuevo.showModal();
+  deslizarElegidos(dialogoNuevo, ".ov-tamanos");
 }
 
 // Las plantillas están hechas para 1920 × 1080: a otro tamaño, se escalan
@@ -311,7 +326,7 @@ function pintarEditor() {
   const conOtro = abierto.idLocke && !lockes.some((locke) => locke.id === abierto.idLocke);
   vistaEditor.innerHTML = `
     <div class="ov-barra">
-      <button class="ov-volver boton-seccion">${icono("atras")} ${t("Overlays")}</button>
+      <button class="ov-volver boton-gris">${icono("atras")} ${t("Overlays")}</button>
       <input class="ov-nombre" type="text" maxlength="80" value="${escaparHTML(abierto.nombre)}" aria-label="${t("Nombre")}">
       <select class="ov-locke" aria-label="${t("Locke")}">
         <option value="">${t("Sin locke")}</option>
@@ -344,7 +359,7 @@ function pintarEditor() {
           <div class="ov-encima"></div>
         </div>
       </div>
-      <aside class="ov-derecha ov-caja"></aside>
+      <aside class="ov-derecha ov-caja"><div class="ov-derecha-desliza ventana-desliza"></div></aside>
     </div>`;
   if (pintor) pintor.soltar();
   pintor = crearPintor(vistaEditor.querySelector(".ov-lienzo canvas"));
@@ -466,7 +481,7 @@ function campoDe(capa, [propiedad, tipo, opciones = {}], nombres) {
 }
 
 function pintarPanel() {
-  const panel = vistaEditor.querySelector(".ov-derecha");
+  const panel = vistaEditor.querySelector(".ov-derecha-desliza"); // lo que se desplaza (la costura, quieta)
   if (!panel) return;
   const capa = capaElegida();
   const nombres = NOMBRES_OPCION();
@@ -1140,6 +1155,7 @@ function activarEditor() {
 
 function activarLista() {
   vistaLista.addEventListener("click", async (e) => {
+    if (e.target.closest(".ov-entrar")) return document.querySelector(".sesion-boton").click();
     if (e.target.closest(".ov-nuevo, .ov-hueco")) return abrirNuevo();
     const tarjeta = e.target.closest(".ov-tarjeta");
     if (!tarjeta) return undefined;
@@ -1172,6 +1188,7 @@ function activarDialogos() {
       if (tamano) nuevo.tamano = Number(tamano.dataset.tamano);
       if (plantilla) nuevo.plantilla = plantilla.dataset.plantilla;
       for (const boton of dialogoNuevo.querySelectorAll("[data-tamano]")) boton.classList.toggle("elegido", Number(boton.dataset.tamano) === nuevo.tamano);
+      deslizarElegidos(dialogoNuevo, ".ov-tamanos");
       for (const boton of dialogoNuevo.querySelectorAll("[data-plantilla]")) boton.classList.toggle("elegido", boton.dataset.plantilla === nuevo.plantilla);
       return;
     }

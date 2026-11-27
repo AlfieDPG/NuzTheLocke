@@ -63,8 +63,9 @@ const DIBUJOS = {
             <path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>
             <path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/>`,
   // «Lucha»: un guante de boxeo (el puño, el pulgar y el puño de la manga)
-  lucha: `<path d="M7 13V8a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-3a3 3 0 0 1-3-3z"/>
-          <path d="M7 11H5.5a2.5 2.5 0 0 0 0 5H8"/><path d="M9 18v3h7v-3"/>`,
+  // Movido 1,5 a la derecha: con el pulgar, el dibujo iba de 3 a 18 y se veía corrido a la izquierda
+  lucha: `<g transform="translate(1.5 0)"><path d="M7 13V8a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-3a3 3 0 0 1-3-3z"/>
+          <path d="M7 11H5.5a2.5 2.5 0 0 0 0 5H8"/><path d="M9 18v3h7v-3"/></g>`,
   atras: `<path d="m15 18-6-6 6-6"/>`,
   adelante: `<path d="m9 18 6-6-6-6"/>`,
   // Repetición de «Combates»: al principio y al final (flecha contra una raya)
@@ -80,8 +81,9 @@ const DIBUJOS = {
   detallados: `<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M7 13h10"/><path d="M7 17h6"/>`,
   resumidos: `<rect width="18" height="5" x="3" y="3" rx="1.5"/><rect width="18" height="5" x="3" y="10" rx="1.5"/><rect width="18" height="5" x="3" y="17" rx="1.5"/>`,
   puntos: `<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>`,
-  casa: `<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
-         <path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6a2 2 0 0 1 .7 1.5v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>`,
+  // Medio punto abajo: iba de 2 a 21 (centrado en 11,5)
+  casa: `<g transform="translate(0 0.5)"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
+         <path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6a2 2 0 0 1 .7 1.5v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>`,
   menu: `<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>`,
   ordenar: `<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>`,
   lista: `<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>`,
@@ -107,9 +109,10 @@ const DIBUJOS = {
   persona: `<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>`,
   // Dos personas y un «+» (agregar amigos)
   agregarAmigos: `<circle cx="7.5" cy="9" r="3"/><path d="M2 20v-1a4 4 0 0 1 4-4h3a4 4 0 0 1 4 4v1"/><path d="M13 6.3a3 3 0 0 1 0 5.4"/><path d="M15.5 15.3A4 4 0 0 1 17.5 18.8V20"/><path d="M20 3v6"/><path d="M17 6h6"/>`,
-  calavera: `<path d="m12.5 17-.5-1-.5 1h1z"/>
+  // Medio punto arriba: iba de 3 a 22 (centrado en 12,5)
+  calavera: `<g transform="translate(0 -0.5)"><path d="m12.5 17-.5-1-.5 1h1z"/>
              <path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/>
-             <circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>`,
+             <circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/></g>`,
   actividad: `<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>`,
   calculadora: `<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/>
                 <path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/>

@@ -267,25 +267,29 @@ function pintar() {
     .map((cada) => `${tema === "todas" ? `<h3 class="ayuda-tema-titulo">${icono(cada.icono)} ${segunIdioma(cada.es, cada.en)}</h3>` : ""}
       ${cada.preguntas.map((pregunta) => plantillaPregunta(pregunta, false)).join("")}`)
     .join("");
-  lista.scrollTop = 0;
+  const desliza = dialogo.querySelector(".ventana-desliza");
+  if (desliza) desliza.scrollTop = 0;
 }
 
 function crear() {
   dialogo = document.querySelector("#dialogo-ayuda");
+  // Ventana «Parches» (css/layout.css): todo lo de dentro se desplaza junto, cabecera incluida
   dialogo.innerHTML = `
-    <h2>${t("Preguntas frecuentes")}</h2>
-    <label class="ayuda-buscar-caja">
-      ${icono("lupa")}
-      <input class="ayuda-buscar" type="search" placeholder="${t("Busca tu duda…")}" aria-label="${t("Busca tu duda…")}">
-    </label>
-    <div class="ayuda-temas" role="group" aria-label="${t("Temas")}">
-      ${TEMAS.map((cada) => `<button data-tema="${cada.id}">${icono(cada.icono)} ${segunIdioma(cada.es, cada.en)}</button>`).join("")}
-      <button data-tema="todas">${t("Todas")}</button>
+    <div class="ventana-desliza">
+      <h2>${icono("ayuda")} ${t("Preguntas frecuentes")}</h2>
+      <label class="ayuda-buscar-caja">
+        ${icono("lupa")}
+        <input class="ayuda-buscar" type="search" placeholder="${t("Busca tu duda…")}" aria-label="${t("Busca tu duda…")}">
+      </label>
+      <div class="ayuda-temas" role="group" aria-label="${t("Temas")}">
+        ${TEMAS.map((cada) => `<button data-tema="${cada.id}">${icono(cada.icono)} ${segunIdioma(cada.es, cada.en)}</button>`).join("")}
+        <button data-tema="todas">${t("Todas")}</button>
+      </div>
+      <div class="ayuda-lista"></div>
     </div>
-    <div class="ayuda-lista"></div>
     <div class="dialogo-botones">
-      <button class="ayuda-guia" hidden>${t("Ver la guía de esta sección")}</button>
-      <button class="ayuda-cerrar">${t("Cerrar")}</button>
+      <button class="ayuda-guia boton-seccion" hidden>${t("Ver la guía de esta sección")}</button>
+      <button class="ayuda-cerrar boton-gris">${t("Cerrar")}</button>
     </div>`;
 
   dialogo.querySelector(".ayuda-buscar").addEventListener("input", pintar);

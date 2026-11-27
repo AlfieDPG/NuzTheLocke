@@ -1,6 +1,7 @@
 // Amigos (js/amigos), lo de perfiles que se enseña allí y la pantalla de Logros
 
 export default {
+  "Entra con tu cuenta para ver a tus amigos.": "Sign in to see your friends.",
   // Fichas y lockes ganados
   "Terminó el {fecha}": "Ended on {fecha}",
   "Participantes": "Participants",

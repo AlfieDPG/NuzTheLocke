@@ -168,7 +168,7 @@ function plantillaTramo(tramo) {
   return `
     <li class="caps-tramo caps-opcional">
       <h3>${escaparHTML(textoDeCombate(tramo))}</h3>
-      <label><input type="checkbox" data-opcional="kanto" ${kantoEnCaps() ? "checked" : ""}> ${t("Lo juego (opcional, después de la Liga)")}</label>
+      <label><input type="checkbox" class="interruptor" data-opcional="kanto" ${kantoEnCaps() ? "checked" : ""}> ${t("Lo juego (opcional, después de la Liga)")}</label>
     </li>`;
 }
 
@@ -482,6 +482,18 @@ let filaLockes = null;
 let firmaPintada = "";
 
 export function iniciar() {
+  // Como en Rutas: arriba, el nombre de la sección y, a su lado, las regiones; los juegos de la región,
+  // en la barra (un bloque pegajoso con el progreso, las medallas, el multiplicador y los botones)
+  const arriba = document.createElement("div");
+  arriba.className = "rutas-arriba";
+  arriba.innerHTML = `<h2 class="seccion-titulo">${icono("escudo")} ${escaparHTML(t("Level caps"))}</h2>`;
+  selector.before(arriba);
+  arriba.append(selector);
+  const juegosEn = document.createElement("div");
+  juegosEn.className = "rutas-juegos";
+  barra.prepend(juegosEn);
+  barra.append(resumen, editar);
+
   // Con varios lockes abiertos del mismo juego: de cuál es lo que se ve (ver js/rutas/index.js)
   filaLockes = crearFilaLockes(lista, () => juego && elegirJuego(juego));
   alCambiarLockes(() => {
@@ -539,6 +551,7 @@ export function iniciar() {
 
   selectorJuego = crearSelectorJuego(selector, CLAVE_JUEGO, elegirJuego, {
     almacen: capsPropios,
+    juegosEn,
     alNuevo() {
       const nueva = capsPropios.crear(t("Nuevo juego"));
       if (!nueva) {
@@ -579,7 +592,8 @@ function elegirJuego(nuevo) {
   if (!mismo) editando = abrirEditando;
   abrirEditando = false;
 
-  barra.hidden = !juego;
+  // Sin juego («Personalizado» sin listas): de la barra, solo los juegos (con «+ Nuevo»)
+  barra.classList.toggle("sin-juego", !juego);
   pintarBotonEditar();
   if (!juego) {
     if (filaLockes) pintarFilaLockes(filaLockes, null);
