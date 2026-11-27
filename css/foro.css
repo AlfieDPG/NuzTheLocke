@@ -571,6 +571,7 @@
 .comentario-acciones {
   display: inline-flex;
   flex: none;
+  align-items: center;
   gap: 0.3rem;
 }
 

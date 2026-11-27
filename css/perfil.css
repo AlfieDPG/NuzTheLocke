@@ -2330,3 +2330,115 @@
 #dialogo-perfil .editar-menu .editar-apartados button > .icono {
   flex: none;
 }
+
+/* ---------- El perfil de quien no es tu amigo, en «Parches» (2026-11-27) ----------
+   Solo su ficha (lo demás lo ven sus amigos), en una ventana estrecha: parche con reborde, canto y
+   costura (el mismo hueco del borde a la costura que de la costura a la ficha). La ficha, una tarjeta
+   maciza con reborde y canto, sin la capa de color de la izquierda; las cifras, en un surco hundido;
+   «Añadir a amigos», macizo del color de su perfil con costura blanca; la aspa, neutra con reborde. */
+#dialogo-perfil.solo-ficha {
+  --hueco-ventana: 0.55rem;
+  --relleno-ventana: calc(2 * var(--hueco-ventana) + 2px);
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: var(--relleno-ventana);
+  border-radius: 1.3rem;
+  background: var(--t-fondo-2);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+    0 5px 0 rgba(var(--t-oscurecer), 0.35),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+}
+
+#dialogo-perfil.solo-ficha::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-ventana);
+  border: 2px dashed rgba(var(--t-tinte), 0.1);
+  border-radius: calc(1.3rem - var(--hueco-ventana));
+  pointer-events: none;
+}
+
+#dialogo-perfil.solo-ficha .perfil-cuerpo {
+  padding: 0 0 4px; /* el canto de la ficha, entero */
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha {
+  gap: 0.55rem;
+  padding: 1.4rem 1rem 1rem;
+  border-left: none;
+  border-radius: 0.9rem;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-panel) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha:not(.lleva-fondo) {
+  background-color: var(--t-panel);
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha.lleva-fondo {
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.3), 0 4px 0 rgba(var(--t-oscurecer), 0.35);
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha-cifras {
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha .perfil-boton {
+  position: relative;
+  min-height: 2.6rem;
+  border-radius: 0.7rem;
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha :is(.perfil-amistad, .perfil-retar) {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha :is(.perfil-amistad, .perfil-retar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.7rem - 4px);
+  pointer-events: none;
+}
+
+#dialogo-perfil.solo-ficha .perfil-ficha :is(.perfil-amistad, .perfil-retar):hover:not(:disabled) {
+  background: rgb(var(--color-vista));
+  filter: brightness(1.12);
+}
+
+/* «Solicitud de amistad enviada», «Lo has bloqueado»: una pieza neutra */
+#dialogo-perfil.solo-ficha .perfil-solicitud {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  text-align: center;
+}
+
+/* La aspa (y «Mi perfil»), dentro de la costura, en las esquinas de arriba de la ficha */
+#dialogo-perfil.solo-ficha .perfil-cerrar {
+  top: calc(var(--relleno-ventana) + 0.45rem);
+  right: calc(var(--relleno-ventana) + 0.45rem);
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-perfil.solo-ficha .perfil-volver-mio {
+  top: 0.45rem;
+  left: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}

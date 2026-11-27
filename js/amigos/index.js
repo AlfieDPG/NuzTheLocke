@@ -568,19 +568,22 @@ function caraDeSuAmigo(amigo) {
     </button>`;
 }
 
-// Lo que enseña «Ver todos» de cada tarjeta (se pinta al abrirla): la del amigo elegido y la de tu
-// perfil (la ventana del perfil, js/perfil.js), que pueden estar pintadas a la vez
-const verTodo = { amigo: {}, mio: {} };
+// Lo que enseña «Ver todos» de cada tarjeta (se pinta al abrirla): la del amigo elegido, la de tu
+// perfil y la del amigo que se ve en la ventana del perfil (js/perfil.js), que pueden estar pintadas a la vez
+const verTodo = { amigo: {}, mio: {}, ventana: {} };
+let colorVentana = "";
 let dialogoTodo = null;
 
-export function abrirTodo(clave, mio = false) {
-  const que = verTodo[mio ? "mio" : "amigo"][clave];
+// donde: «amigo» (aquí), «mio» (tu perfil; true, como antes) o «ventana» (un amigo en la ventana del perfil)
+export function abrirTodo(clave, donde = "amigo") {
+  if (donde === true) donde = "mio";
+  const que = verTodo[donde][clave];
   if (!que || !dialogoTodo) return;
   dialogoTodo.querySelector(".amigo-todo-titulo").textContent = que.titulo;
   const cuerpo = dialogoTodo.querySelector(".amigo-todo-cuerpo");
   cuerpo.className = `amigo-todo-cuerpo ${que.clase}`;
   cuerpo.innerHTML = que.html();
-  const color = mio ? rgbDePerfil(miPerfil()) : panel.style.getPropertyValue("--color-vista");
+  const color = donde === "mio" ? rgbDePerfil(miPerfil()) : donde === "ventana" ? colorVentana : panel.style.getPropertyValue("--color-vista");
   dialogoTodo.style.setProperty("--color-vista", color);
   if (!dialogoTodo.open) dialogoTodo.showModal();
   cuerpo.scrollTop = 0;
@@ -612,13 +615,46 @@ export function plantillaMiPerfil(piezas) {
   return plantillaRejilla(fichaDePerfil(perfil, true), perfil, piezas, true);
 }
 
+// Un amigo en la ventana del perfil (abierto desde el Foro, Juegos...): lo mismo que aquí
+export function plantillaPerfilAmigo(uid, piezas) {
+  const perfil = perfilesDeAmigos().get(uid);
+  if (!perfil || !piezas) return `<p class="perfil-vacio amigo-cargando">${t("Cargando...")}</p>`;
+  colorVentana = rgbDePerfil(perfil);
+  return plantillaRejilla(fichaDePerfil(perfil, false), perfil, piezas, false, "ventana");
+}
+
+// Lo que se pulsa en esa ventana y es de aquí («⋯», «Ver todos», su directo, estadísticas, quitarlo...).
+// true si era de aquí; chat, retar y copiar un equipo los lleva la ventana.
+export async function pulsarEnVentana(boton, uid) {
+  if (boton.classList.contains("amigo-mas-boton")) {
+    const opciones = boton.parentElement.querySelector(".menu-mas-lista");
+    opciones.hidden = !opciones.hidden;
+    boton.setAttribute("aria-expanded", String(!opciones.hidden));
+    return true;
+  }
+  const menu = boton.closest(".amigo-mas .menu-mas-lista");
+  if (menu) menu.hidden = true;
+  const perfil = perfilesDeAmigos().get(uid);
+  if (boton.classList.contains("amigo-ver-mas")) abrirTodo(boton.dataset.ver, "ventana");
+  else if (boton.matches(".perfil-amigo, .amigo-su-amigo")) abrirSuAmigo(boton.dataset.uid);
+  else if (boton.classList.contains("junto-abrir")) await abrirElLocke(boton.dataset.locke);
+  else if (boton.classList.contains("ver-directo")) {
+    const { verDirecto } = await import("../jugar/directo.js");
+    verDirecto(uid, perfil ? perfil.nombre : "", directoDe(uid));
+  } else if (boton.classList.contains("accion-estadisticas")) abrirEstadisticas(uid, htmlComparacion(uid));
+  else if (boton.classList.contains("accion-quitar")) {
+    if (perfil) await quitarAmigo(fichaDePerfil(perfil, false));
+  } else return false;
+  return true;
+}
+
 // Tus lockes en marcha (en los que estás dentro)
 function misLockesEnMarcha() {
   const yo = (usuarioActual() || {}).uid;
   return misLockes().filter((locke) => locke.estado !== "cerrado" && estadoEnLocke(locke, yo) === "aceptado");
 }
 
-function plantillaRejilla(ficha, perfil, piezas, esMio) {
+function plantillaRejilla(ficha, perfil, piezas, esMio, donde = esMio ? "mio" : "amigo") {
   const mio = miPerfil();
   const cara = esMio ? null : caraACara(mio, perfil);
   const juego = directoDe(ficha.clave);
@@ -634,7 +670,7 @@ function plantillaRejilla(ficha, perfil, piezas, esMio) {
   // Solo se pintan los que caben (los demás cuentan para el «+n»)
   const susAmigos = [...piezas.amigos.perfiles.slice(0, HUECOS_AMIGOS).map(caraDeSuAmigo), ...Array(Math.max(0, piezas.amigos.perfiles.length - HUECOS_AMIGOS)).fill("")];
 
-  verTodo[esMio ? "mio" : "amigo"] = {
+  verTodo[donde] = {
     juntos: { titulo: esMio ? t("Tus lockes en marcha") : t("Jugados juntos"), clase: "en-lista", html: () => juntos.join("") },
     lockes: { titulo: t("Lockes de {nombre}", { nombre: ficha.nombre }), clase: "en-lista", html: () => lockes.join("") },
     tipos: { titulo: t("Tipos de locke de {nombre}", { nombre: ficha.nombre }), clase: "en-tipos", html: () => tipos.join("") },

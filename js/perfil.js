@@ -98,7 +98,7 @@ function pedirAmigos() {
   prepararSeccion("amigos")
     .then((modulo) => {
       modAmigos = modulo;
-      if (dialogo.open && !viendo && !editando) pintar();
+      if (dialogo.open && !editando) pintar();
     })
     .catch((error) => console.error("No se ha podido cargar Amigos para tu perfil", error));
 }
@@ -563,6 +563,9 @@ function plantillaDerecha(perfil, mio, { arriba = "", enLockes = "" } = {}) {
 
 function pintar() {
   dialogo.classList.remove("con-rejilla"); // la de tu perfil con el diseño de Amigos (abajo)
+  // Quien no es tu amigo: solo su ficha, en una ventana estrecha (lo demás no se ve)
+  const soloFicha = Boolean(viendo) && !conocido();
+  dialogo.classList.toggle("solo-ficha", soloFicha);
   if (editando && !viendo) {
     pintarEditar();
     return;
@@ -575,16 +578,19 @@ function pintar() {
     return;
   }
   teñir(perfil);
-  // El tuyo, con el diseño de Amigos (mientras carga, el de siempre)
-  dialogo.classList.toggle("con-rejilla", Boolean(mio && modAmigos && !verLogros));
-  if (mio && !verLogros) {
+  // El tuyo y el de un amigo, con el diseño de Amigos (mientras carga, el de siempre)
+  const comoAmigos = !soloFicha && !verLogros;
+  dialogo.classList.toggle("con-rejilla", Boolean(comoAmigos && modAmigos));
+  if (comoAmigos) {
     pedirAmigos();
     if (modAmigos) {
-      cuerpo.innerHTML = modAmigos.plantillaMiPerfil(piezasDelPerfil(null));
+      cuerpo.innerHTML = mio ? modAmigos.plantillaMiPerfil(piezasDelPerfil(null)) : modAmigos.plantillaPerfilAmigo(viendo, piezasDelPerfil(viendo));
       return;
     }
   }
-  cuerpo.innerHTML = `
+  cuerpo.innerHTML = soloFicha
+    ? plantillaFicha(perfil, { mio })
+    : `
     <div class="perfil-vista">
       ${plantillaFicha(perfil, { mio })}
       ${plantillaDerecha(perfil, mio)}
@@ -1616,6 +1622,18 @@ cuerpo.addEventListener("click", (e) => {
     return;
   }
 
+  // Un amigo con el diseño de Amigos: lo que es de allí («⋯», «Ver todos», su directo...)
+  if (modAmigos && viendo && boton.closest(".amigo-p")) {
+    const uid = viendo;
+    modAmigos
+      .pulsarEnVentana(boton, uid)
+      .then((hecho) => {
+        if (!hecho) pulsarEnFicha(boton);
+      })
+      .catch(siFalla);
+    return;
+  }
+
   // Lo de tu perfil con el diseño de Amigos: «Ver todos» o «+n», abrir un locke, ir a un amigo
   if (modAmigos && boton.closest(".amigo-p-mio")) {
     if (boton.classList.contains("amigo-ver-mas")) return modAmigos.abrirTodo(boton.dataset.ver, true);
@@ -1623,6 +1641,17 @@ cuerpo.addEventListener("click", (e) => {
     if (boton.classList.contains("amigo-su-amigo")) return modAmigos.abrirSuAmigo(boton.dataset.uid);
   }
 
+  pulsarEnFicha(boton);
+});
+
+// El «⋯» de un amigo se cierra al pulsar en otro sitio de la ventana
+dialogo.addEventListener("click", (e) => {
+  for (const opciones of cuerpo.querySelectorAll(".amigo-mas .menu-mas-lista:not([hidden])")) {
+    if (!opciones.parentElement.contains(e.target)) opciones.hidden = true;
+  }
+});
+
+function pulsarEnFicha(boton) {
   if (boton.classList.contains("perfil-editar")) empezarAEditar();
   else if (boton.classList.contains("perfil-volver-mio")) abrirMiPerfil();
   else if (boton.classList.contains("perfil-amistad")) responderAmistad(boton).catch(siFalla);
@@ -1660,7 +1689,7 @@ cuerpo.addEventListener("click", (e) => {
     if (boton.dataset.uid === (usuarioActual() || {}).uid) abrirMiPerfil();
     else abrirPerfilDe(boton.dataset.uid, !viendo || desdeMiPerfil);
   }
-});
+}
 
 // Lo que se escribe va al borrador (sin repintar todo: solo la ficha de la derecha)
 cuerpo.addEventListener("input", (e) => {
