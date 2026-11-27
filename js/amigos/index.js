@@ -396,6 +396,12 @@ function marcadorCon(perfil) {
   return `${mias} – ${suyas}`;
 }
 
+// Su título, entre el nombre y cómo está (si tiene uno puesto)
+function tituloEnFila(perfil) {
+  const placa = plantillaTituloDe(perfil, "pequeno");
+  return placa ? `<span class="amigo-fila-titulo">${placa}</span>` : "";
+}
+
 function plantillaFila(ficha, perfil) {
   const situacion = situacionDe(ficha.clave);
   // Su fondo, en la tarjeta misma (como en la portada de su perfil)
@@ -405,6 +411,7 @@ function plantillaFila(ficha, perfil) {
       ${plantillaFoto(ficha, 2.7)}
       <span class="amigo-fila-quien">
         <b class="amigo-fila-nombre">${escaparHTML(ficha.nombre)}</b>
+        ${tituloEnFila(perfil)}
         <span class="amigo-fila-estado"><span class="amigo-punto"></span>${escaparHTML(textoSituacion(ficha.clave, situacion))}</span>
       </span>
       <span class="amigo-fila-marcador" title="${t("Victorias: tú – {nombre}", { nombre: escaparHTML(ficha.nombre) })}">
@@ -499,6 +506,7 @@ const HUECOS_LOCKES = 7;      // los lockes del amigo, finitos, debajo del cara 
 const HUECOS_EN_MARCHA = 2;   // en tu perfil, tus lockes en marcha (con sitio para el tipo y el juego)
 const HUECOS_TIPOS = 6;   // en la portada, dos columnas de tres; con más, cinco y «+n»
 const HUECOS_COLECCION = 24; // 3 filas de 8
+const HUECOS_COLECCION_MIA = 27; // en tu perfil la caja es más ancha: 3 filas de 9 (con 8 sobraba sitio a los lados)
 const HUECOS_AMIGOS = 5;     // el quinto, si tiene más, es «+n»
 
 function cabezaCaja(titulo, cuenta = "", boton = "") {
@@ -735,7 +743,7 @@ function plantillaRejilla(ficha, perfil, piezas, esMio) {
       <div class="amigo-columna-3">
         <section class="amigo-tarjeta a-coleccion">
           ${cabezaCaja(t("Colección"), piezas.coleccion.cargando ? "" : `${t("{n} especies", { n: piezas.coleccion.especies })}${piezas.coleccion.shiny ? ` · ${icono("estrella")} ${piezas.coleccion.shiny}` : ""}`, esMio ? `<button class="perfil-mini" data-ir-coleccion>${t("Ver colección")}</button>` : "")}
-          <div class="amigo-coleccion">${huecosConMas(piezas.coleccion.caras, HUECOS_COLECCION, "amigo-coleccion-hueco", "coleccion")}</div>
+          <div class="amigo-coleccion">${huecosConMas(piezas.coleccion.caras, esMio ? HUECOS_COLECCION_MIA : HUECOS_COLECCION, "amigo-coleccion-hueco", "coleccion")}</div>
         </section>
 
         <section class="amigo-tarjeta a-amigos">

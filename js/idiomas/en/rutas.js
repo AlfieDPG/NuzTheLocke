@@ -61,5 +61,11 @@ export default {
   "No la conseguí": "I didn't get it",
   "Pasaste por aquí pero no conseguiste capturar nada": "You went through here but didn't catch anything",
   // Con varios lockes abiertos del mismo juego (js/comun/progreso-lockes.js)
-  "Progreso de": "Progress of"
+  "Progreso de": "Progress of",
+  "Vacío": "Empty",
+  "Sin el progreso de ningún locke": "Without the progress of any locke",
+  // Level caps, «El próximo, en grande» (2026-11-27)
+  "Superado": "Beaten",
+  "Gimnasios": "Gyms",
+  "Pruebas": "Trials"
 };

@@ -40,7 +40,10 @@ const MULTIPLICADOR_PASO = 0.1;
 const vista = document.getElementById("vista-levelcaps");
 const selector = vista.querySelector(".selector-juego");
 const barra = vista.querySelector(".barra-nuzlocke");
-const resumen = vista.querySelector(".caps-resumen");
+const resumen = vista.querySelector(".caps-resumen"); // el multiplicador y «Desmarcar todo» (van en la barra)
+const arriba = vista.querySelector(".caps-arriba");    // el próximo combate y las medallas
+const proximo = arriba.querySelector(".caps-proximo");
+const medallasCaja = arriba.querySelector(".caps-medallas");
 const lista = vista.querySelector(".caps-lista");
 const valorMultiplicador = vista.querySelector(".multiplicador-valor");
 const editar = vista.querySelector(".juego-editar");
@@ -113,68 +116,139 @@ function imagenMedalla(medalla, clase) {
   return `<img class="${clase}" src="${medalla.imagen}" alt="${escaparHTML(medalla.nombre)}" title="${escaparHTML(medalla.nombre)}" loading="lazy">`;
 }
 
-// ---------- Arriba: progreso y medallas ----------
+// ---------- Arriba: el próximo combate en grande y, a su lado, las medallas y el progreso ----------
+//
+// (Diseño «El próximo, en grande», elegido el 2026-11-27.) El próximo combate, en un parche grande del
+// color de su tipo: su retrato, dónde es, su nombre, tu level cap y «Superado». A su lado, un bloque con
+// las medallas del juego (en gris las que faltan) y el progreso. Sin medallas (Alola, los personalizados),
+// solo el progreso.
 
 function pintarResumen() {
   // Los combates de secciones aparte (p. ej. líderes de otras regiones) no cuentan
   const propios = combates.filter((c) => !c.seccion);
-  resumen.hidden = !propios.length || (juego.propio && editando);
-  if (resumen.hidden) return;
+  const fuera = !propios.length || (juego.propio && editando);
+  resumen.hidden = fuera;
+  arriba.hidden = fuera;
+  if (fuera) return;
 
   const hechos = propios.filter((c) => superados.has(claveCombate(c))).length;
+  const siguiente = propios.find((c) => !superados.has(claveCombate(c)));
+  pintarProximo(siguiente);
+
   const medallas = calcularMedallas().filter((m) => m.combate);
-  resumen.querySelector(".caps-progreso").innerHTML = `
+  medallasCaja.classList.toggle("sin-medallas", !medallas.length);
+  medallasCaja.querySelector(".caps-medallas-cabeza").innerHTML = medallas.length
+    ? `<h3>${icono("trofeo")} ${t("Medallas")}</h3>`
+    : `<h3>${icono("escudo")} ${t("Progreso")}</h3>`;
+  const fila = medallasCaja.querySelector(".caps-medallas-fila");
+  fila.style.setProperty("--columnas", medallas.length > 8 ? 8 : 4);
+  // Sin medallas, en su sitio la cuenta en grande
+  fila.innerHTML = medallas.length
+    ? medallas.map((m) => imagenMedalla(m, `caps-medalla-imagen ${superados.has(claveCombate(m.combate)) ? "ganada" : ""}`)).join("")
+    : `<b class="caps-cuenta">${hechos}<small>/${propios.length}</small></b>`;
+  medallasCaja.querySelector(".caps-progreso").innerHTML = `
     <div class="caps-progreso-texto">
-      <span>${hechos === propios.length ? t("¡Has superado todos los combates de este juego!") : t("Progreso")}</span>
+      <span>${t("Progreso")}</span>
       <span>${t("{hechos} de {total} combates", { hechos, total: propios.length })}</span>
     </div>
     <div class="caps-pista"><i style="width: ${(hechos / propios.length) * 100}%"></i></div>`;
-  resumen.querySelector(".caps-medallas-fila").innerHTML = medallas
-    .map((m) => imagenMedalla(m, `caps-medalla-imagen ${superados.has(claveCombate(m.combate)) ? "ganada" : ""}`))
-    .join("");
 }
 
-// Todo escapado: los personalizados los escribe la gente. La casilla es el punto del riel; la
-// barra enseña el nivel frente al más alto de la lista; el que toca ahora va desplegado.
-function filaCombate(c, siguiente, techo) {
+// El parche del próximo combate (del color de su tipo). Con todo superado, lo dice.
+function pintarProximo(c) {
+  proximo.className = `caps-proximo ${c ? escaparHTML(c.tipo) : "terminado"}`;
+  if (!c) {
+    proximo.dataset.clave = "";
+    proximo.innerHTML = `
+      <span class="caps-proximo-fin">${icono("trofeo")}</span>
+      <div class="caps-proximo-textos">
+        <strong class="caps-proximo-nombre">${t("¡Has superado todos los combates de este juego!")}</strong>
+      </div>`;
+    return;
+  }
+  const clave = claveCombate(c);
+  proximo.dataset.clave = clave;
+  const donde = [textoDeCombate(c.etiqueta), c.lugar ? textoDeCombate(c.lugar) : ""].filter(Boolean).join(" · ");
+  proximo.innerHTML = `
+    ${retrato(c, "caps-proximo-retrato") || `<span class="caps-proximo-retrato hueco">${icono("escudo")}</span>`}
+    <div class="caps-proximo-textos">
+      <span class="caps-chapa">${c.libre ? t("Próximo gimnasio: el que elijas") : t("Próximo combate")}</span>
+      ${donde ? `<span class="caps-proximo-donde">${escaparHTML(donde)}</span>` : ""}
+      <strong class="caps-proximo-nombre">${escaparHTML(textoDeCombate(c.nombre || c.etiqueta))}</strong>
+    </div>
+    <div class="caps-proximo-cap">
+      <span class="caps-leyenda">${t("Tu level cap")}</span>
+      <b ${tituloNivel(c)}>${textoNivel(c)}</b>
+      <button type="button" class="caps-superar" data-superar="${escaparHTML(clave)}">${icono("visto")} ${t("Superado")}</button>
+    </div>`;
+}
+
+// ---------- Abajo: la ruta entera, en una fila ----------
+//
+// Cada tramo (Gimnasios, Alto Mando, Campeón, Kanto, una sección aparte...) con su cabecera pequeña de su
+// color encima de sus combates; los tramos se reparten el ancho según cuántos combates llevan y, si no
+// caben en una línea, pasan a la siguiente (y los combates de un tramo largo, también). Cada combate, una
+// ficha: superado, en relieve con su insignia verde ✓; sin superar, un hueco hundido; el próximo, un
+// parche de su color. Toda la ficha es la casilla de superado. Todo escapado: los personalizados los
+// escribe la gente.
+
+function filaCombate(c, siguiente) {
   const clave = claveCombate(c);
   const hecho = superados.has(clave);
-  const lugar = c.lugar ? ` · <span class="cap-lugar">${escaparHTML(textoDeCombate(c.lugar))}</span>` : "";
+  const nombre = textoDeCombate(c.nombre || c.etiqueta);
+  const donde = [textoDeCombate(c.etiqueta), c.lugar ? textoDeCombate(c.lugar) : ""].filter(Boolean).join(" · ");
+  const medalla = medallaDe.get(clave);
   return `
-    <li class="cap ${escaparHTML(c.tipo)} ${hecho ? "superado" : ""} ${siguiente ? "siguiente" : ""}">
+    <li class="cap ${escaparHTML(c.tipo)} ${hecho ? "superado" : ""} ${siguiente ? "siguiente" : ""}" title="${escaparHTML(donde)}">
       <label>
-        <input type="checkbox" data-clave="${escaparHTML(clave)}" ${hecho ? "checked" : ""}>
+        <input type="checkbox" data-clave="${escaparHTML(clave)}" ${hecho ? "checked" : ""} aria-label="${escaparHTML(nombre)}">
         ${retrato(c) || `<span class="cap-retrato"></span>`}
-        <span class="cap-textos">
-          ${siguiente ? `<span class="cap-chapa">${c.libre ? t("Próximo gimnasio: el que elijas") : t("Próximo combate")}</span>` : ""}
-          <span class="cap-etiqueta">${escaparHTML(textoDeCombate(c.etiqueta))}${lugar}</span>
-          <span class="cap-nombre">${escaparHTML(textoDeCombate(c.nombre))}</span>
-        </span>
-        <span class="cap-barra" ${tituloNivel(c)}><i style="width: ${Math.min(100, (nivel(c) / techo) * 100)}%"></i></span>
-        <span class="cap-nivel-col">
-          ${siguiente ? `<span class="cap-leyenda">${t("Tu level cap")}</span>` : ""}
-          <span class="cap-nivel" ${tituloNivel(c)}>${siguiente ? textoNivel(c) : t("Nv. {nivel}", { nivel: textoNivel(c) })}</span>
-        </span>
+        <span class="cap-nombre">${escaparHTML(nombre)}</span>
+        <span class="cap-nivel" ${tituloNivel(c)}>${t("Nv. {nivel}", { nivel: textoNivel(c) })}</span>
+        <span class="cap-medalla">${medalla ? imagenMedalla(medalla, `cap-medalla-imagen ${hecho ? "ganada" : ""}`) : ""}</span>
       </label>
     </li>`;
 }
 
-// Tramos que llevan su propio título dentro de la lista, al llegar el primer combate de ese tipo
-const TRAMOS = { "alto-mando": t("Alto Mando"), campeon: t("Campeón") };
+// El título de cada tramo: el suyo si lo tiene (Kanto) o el de su sección; si no, por el tipo de combate
+// (los de la historia y los de después de la Liga, por su etiqueta: «Copa de Campeones», «Castillo de N»...)
+const TITULOS_TIPO = { gimnasio: t("Gimnasios"), prueba: t("Pruebas"), "alto-mando": t("Alto Mando"), campeon: t("Campeón") };
 
-// El título de un tramo propio («Kanto»). El de Kanto lleva la casilla para sacarlo o quitarlo (es opcional)
-function plantillaTramo(tramo) {
-  if (tramo !== "Kanto") return `<li class="caps-tramo"><h3>${escaparHTML(textoDeCombate(tramo))}</h3></li>`;
+function tituloDeTipo(c) {
+  return TITULOS_TIPO[c.tipo] || textoDeCombate(c.etiqueta) || t("Combates");
+}
+
+// Los combates en tramos seguidos: [{ titulo, tipo, opcional, combates }]
+function agrupar(lista) {
+  const grupos = [];
+  let tramo = null; // un tramo propio (Kanto) sigue hasta la siguiente sección
+  for (const c of lista) {
+    if (c.tramo) tramo = c.tramo;
+    const titulo = c.seccion ? textoDeCombate(c.seccion) : tramo ? textoDeCombate(tramo) : tituloDeTipo(c);
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.titulo === titulo && !c.tramo) ultimo.combates.push(c);
+    else grupos.push({ titulo, tipo: c.seccion ? "historia" : tramo ? "gimnasio" : c.tipo, opcional: c.tramo === "Kanto", combates: [c] });
+  }
+  return grupos;
+}
+
+function plantillaGrupo(grupo, siguiente) {
+  // Kanto (HeartGold / SoulSilver, opcional): su cabecera lleva el interruptor de jugarlo
+  const kanto = grupo.opcional
+    ? `<label class="caps-banda-opcion"><input type="checkbox" class="interruptor" data-opcional="kanto" ${kantoEnCaps() ? "checked" : ""}> ${t("Lo juego (opcional, después de la Liga)")}</label>`
+    : "";
+  const n = grupo.combates.length;
   return `
-    <li class="caps-tramo caps-opcional">
-      <h3>${escaparHTML(textoDeCombate(tramo))}</h3>
-      <label><input type="checkbox" class="interruptor" data-opcional="kanto" ${kantoEnCaps() ? "checked" : ""}> ${t("Lo juego (opcional, después de la Liga)")}</label>
+    <li class="caps-grupo ${escaparHTML(grupo.tipo)} ${grupo.opcional ? "caps-opcional" : ""} ${n ? "" : "vacio"}" style="--n: ${Math.max(n, 1)}">
+      <div class="caps-banda"><span class="caps-banda-nombre">${escaparHTML(grupo.titulo)}</span>${kanto}</div>
+      ${n ? `<ol class="caps-fila">${grupo.combates.map((c) => filaCombate(c, c === siguiente)).join("")}</ol>` : ""}
     </li>`;
 }
 
 function pintarLista() {
-  // Fuera del editor, la ruta
-  lista.classList.toggle("caps-ruta", !(juego.propio && editando));
+  // Fuera del editor, la fila de fichas
+  lista.classList.remove("caps-ruta");
+  lista.classList.toggle("caps-tira", !(juego.propio && editando));
   if (juego.propio && editando) {
     pintarEditor();
     pintarResumen();
@@ -188,39 +262,24 @@ function pintarLista() {
   }
 
   combates = visibles(); // los de cualquier orden cambian de sitio y de tope al marcarlos
-  calcularMedallas(); // la de cada gimnasio, para el resumen de arriba
+  calcularMedallas(); // la de cada gimnasio, para su ficha y para el bloque de arriba
 
-  // El que toca ahora y el nivel más alto (el 100 % de las barras)
+  // El que toca ahora
   const siguiente = combates.find((c) => !c.seccion && !superados.has(claveCombate(c)));
-  const techo = Math.max(1, ...combates.map(nivel));
 
   // Primero los combates normales y después, con su título, los de cada sección aparte
-  let html = "";
-  let tipoAnterior = null;
-
-  let libresAvisados = false;
-  for (const c of combates.filter((c) => !c.seccion)) {
-    if (c.tramo) html += plantillaTramo(c.tramo);
-    else if (TRAMOS[c.tipo] && c.tipo !== tipoAnterior) {
-      html += `<li class="caps-tramo ${c.tipo}"><h3>${TRAMOS[c.tipo]}</h3></li>`;
-    }
-    if (c.libre && !libresAvisados) {
-      libresAvisados = true;
-      html += `<li class="caps-nota">${t("Los gimnasios van en cualquier orden: tu tope depende de cuántas medallas llevas, no de qué líder elijas.")}</li>`;
-    }
-    tipoAnterior = c.tipo;
-    html += filaCombate(c, c === siguiente, techo);
+  const normales = combates.filter((c) => !c.seccion);
+  const grupos = agrupar(normales);
+  // HeartGold / SoulSilver sin Kanto: su cabecera sola, para poder ponerlo
+  if (!juego.propio && juego.id === "hgss" && !kantoEnCaps()) {
+    grupos.push({ titulo: textoDeCombate("Kanto"), tipo: "gimnasio", opcional: true, combates: [] });
   }
-  // HeartGold / SoulSilver sin Kanto: su título, para poder ponerlo
-  if (!juego.propio && juego.id === "hgss" && !kantoEnCaps()) html += plantillaTramo("Kanto");
+  grupos.push(...agrupar(combates.filter((c) => c.seccion)));
 
-  const secciones = [...new Set(combates.filter((c) => c.seccion).map((c) => c.seccion))];
-  for (const seccion of secciones) {
-    html += `<li class="caps-seccion"><h3>${escaparHTML(textoDeCombate(seccion))}</h3></li>`;
-    html += combates.filter((c) => c.seccion === seccion).map((c) => filaCombate(c, false, techo)).join("");
-  }
-
-  lista.innerHTML = html;
+  const nota = normales.some((c) => c.libre)
+    ? `<li class="caps-nota">${t("Los gimnasios van en cualquier orden: tu tope depende de cuántas medallas llevas, no de qué líder elijas.")}</li>`
+    : "";
+  lista.innerHTML = nota + grupos.map((grupo) => plantillaGrupo(grupo, siguiente)).join("");
   pintarResumen();
 }
 
@@ -383,10 +442,10 @@ function fotoAntes() {
   for (const casilla of lista.querySelectorAll("input[data-clave]")) {
     filas.set(casilla.dataset.clave, casilla.closest(".cap").offsetHeight);
   }
-  const pista = resumen.querySelector(".caps-pista i");
-  const medallas = new Map([...resumen.querySelectorAll(".caps-medalla-imagen")].map((m) => [m.title, m.classList.contains("ganada")]));
+  const pista = arriba.querySelector(".caps-pista i");
+  const medallas = new Map([...arriba.querySelectorAll(".caps-medalla-imagen")].map((m) => [m.title, m.classList.contains("ganada")]));
   const siguiente = lista.querySelector(".cap.siguiente");
-  return { filas, ancho: pista ? pista.style.width : "", medallas, marco: siguiente && medirFila(siguiente) };
+  return { filas, ancho: pista ? pista.style.width : "", medallas, marco: siguiente && medirFila(siguiente), proximo: proximo.dataset.clave || "" };
 }
 
 function medirFila(fila) {
@@ -446,13 +505,20 @@ function animarCambio(antes) {
   const siguiente = lista.querySelector(".cap.siguiente");
   if (antes.marco && siguiente && Math.abs(antes.marco.arriba - siguiente.offsetTop) > 1) moverMarco(antes.marco, siguiente, suave.duration);
 
-  const pista = resumen.querySelector(".caps-pista i");
+  const pista = arriba.querySelector(".caps-pista i");
   if (pista && antes.ancho && antes.ancho !== pista.style.width) {
     pista.animate([{ width: antes.ancho }, { width: pista.style.width }], suave);
   }
 
+  // El parche grande se queda (cambia de color poco a poco, css) y lo de dentro entra suave
+  if ((proximo.dataset.clave || "") !== antes.proximo) {
+    for (const parte of proximo.children) {
+      parte.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "ease-out" });
+    }
+  }
+
   // La medalla recién ganada pasa de gris a su color con un saltito; la que se pierde, a gris
-  for (const medalla of resumen.querySelectorAll(".caps-medalla-imagen")) {
+  for (const medalla of arriba.querySelectorAll(".caps-medalla-imagen")) {
     const ganada = medalla.classList.contains("ganada");
     if (!antes.medallas.has(medalla.title) || antes.medallas.get(medalla.title) === ganada) continue;
     if (ganada) {
@@ -492,10 +558,13 @@ export function iniciar() {
   const juegosEn = document.createElement("div");
   juegosEn.className = "rutas-juegos";
   barra.prepend(juegosEn);
-  barra.append(resumen, editar);
+  const hueco = document.createElement("span");
+  hueco.className = "caps-barra-hueco";
+  barra.append(hueco, resumen, editar);
 
-  // Con varios lockes abiertos del mismo juego: de cuál es lo que se ve (ver js/rutas/index.js)
-  filaLockes = crearFilaLockes(lista, () => juego && elegirJuego(juego));
+  // Con varios lockes abiertos del mismo juego: de cuál es lo que se ve (ver js/rutas/index.js). En la
+  // barra, al lado de los juegos
+  filaLockes = crearFilaLockes(hueco, () => juego && elegirJuego(juego));
   alCambiarLockes(() => {
     if (!juego || editando || vista.hidden || firmaLockes(juego.id, "capsPropios") === firmaPintada) return;
     elegirJuego(juego);
@@ -509,9 +578,18 @@ export function iniciar() {
       return;
     }
     const casilla = e.target.closest("input[data-clave]");
-    if (!casilla) return;
-    if (casilla.checked) superados.add(casilla.dataset.clave);
-    else superados.delete(casilla.dataset.clave);
+    if (casilla) marcar(casilla.dataset.clave, casilla.checked);
+  });
+
+  // «Superado» del próximo combate: lo mismo que marcar su ficha
+  proximo.addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-superar]");
+    if (boton) marcar(boton.dataset.superar, true);
+  });
+
+  function marcar(clave, hecho) {
+    if (hecho) superados.add(clave);
+    else superados.delete(clave);
 
     // Lo de los otros juegos, como esté ahora (las medallas de una partida marcan desde fuera)
     Object.assign(guardados, leer(CLAVE_SUPERADOS, {}) || {});
@@ -522,12 +600,12 @@ export function iniciar() {
     animarCambio(antes);
 
     // A la actividad de tus lockes de este juego («ha vencido a Brock»)
-    const combate = combates.find((c) => claveCombate(c) === casilla.dataset.clave);
+    const combate = combates.find((c) => claveCombate(c) === clave);
     const quien = combate ? combate.nombre || combate.etiqueta : "";
     if (quien) {
-      apuntarEnLockesDelJuego("capsPropios", juego.id, "cap", quien, casilla.checked).catch((error) => console.error(error));
+      apuntarEnLockesDelJuego("capsPropios", juego.id, "cap", quien, hecho).catch((error) => console.error(error));
     }
-  });
+  }
 
   activarEditor();
 
@@ -599,6 +677,7 @@ function elegirJuego(nuevo) {
     if (filaLockes) pintarFilaLockes(filaLockes, null);
     lista.innerHTML = "";
     resumen.hidden = true;
+    arriba.hidden = true;
     return;
   }
 

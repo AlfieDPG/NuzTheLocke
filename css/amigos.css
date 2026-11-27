@@ -5527,3 +5527,187 @@ button.cara-equipo.mvp:hover img {
   min-height: 0;
   padding: 0.15rem 0.55rem 0.2rem;
 }
+
+/* ---------- Arreglos (2026-11-27) ----------
+   · La fila de cada amigo (la lista y las muestras de «Editar perfil» y la Tienda): su título, entre el
+     nombre y cómo está. Siempre en una línea; si no cabe, cortado con «…» (los adornados, enteros).
+   · Tu perfil: la colección en filas de 9 (con 8, los huecos salían pequeños y sobraba sitio a los lados). */
+.amigo-fila-titulo {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0.05rem 0 0.1rem;
+}
+
+.amigo-fila-titulo .perfil-titulo {
+  line-height: 1.2;
+}
+
+/* (los adornados guardan su margen: es el sitio de sus adornos) */
+.amigo-fila-titulo .perfil-titulo:not(.placa-adornada) {
+  max-width: 100%;
+  margin-inline: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amigo-fila-quien:has(.amigo-fila-titulo) .amigo-fila-nombre {
+  line-height: 1.1;
+}
+
+.amigo-fila-quien:has(.amigo-fila-titulo) .amigo-fila-estado {
+  line-height: 1.2;
+}
+
+/* (El alto manda: con menos hueco entre filas las caras salen más grandes, y las columnas se reparten
+   todo el ancho, sin sitio sobrante a los lados) */
+.amigo-p.amigo-p-mio:not(#_) .amigo-coleccion {
+  grid-template-columns: repeat(9, auto);
+  justify-content: space-between;
+  align-content: space-between;
+  gap: 0.25rem 0.3rem;
+}
+
+.amigo-p.amigo-p-mio:not(#_) .amigo-coleccion > * {
+  --hueco: min(calc((100cqw - 8 * 0.3rem - 4px) / 9), calc((100cqh - 2 * 0.25rem - 4px) / 3));
+}
+
+/* ---------- El recuadro de un locke (al pulsarlo en el perfil o en Amigos), en Parches (2026-11-27) ----------
+   Un parche como los bloques (reborde, canto y costura, con el mismo hueco del borde a la costura que de
+   la costura al contenido), sin la capa de color de la izquierda. Arriba, una cabecera del color de su tipo
+   de locke con relieve y costura blanca (el tipo, en una pieza un tono más claro; el nombre, en Blrrpix).
+   Los participantes y los combates, piezas neutras en relieve. */
+.flotante-locke:not(#_) {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --banda: color-mix(in srgb, var(--color-locke, #3498db) 85%, black);
+  width: 19rem;
+  box-sizing: border-box;
+  padding: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  border: none;
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black),
+    0 4px 0 rgba(var(--t-oscurecer), 0.35),
+    0 14px 32px rgba(0, 0, 0, 0.5);
+  outline: var(--costura-parche) dashed rgba(var(--t-tinte), 0.1);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+.flotante-locke:not(#_) .flotante-cabecera {
+  position: relative;
+  gap: 0.35rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0 0 0.7rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.flotante-locke:not(#_) .flotante-cabecera::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+.flotante-locke:not(#_) .flotante-tipo {
+  position: relative;
+  z-index: 1;
+  padding: 0.15rem 0.45rem 0.1rem;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.flotante-locke:not(#_) .flotante-nombre {
+  position: relative;
+  z-index: 1;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.flotante-locke:not(#_) .flotante-fila {
+  margin: 0.35rem 0.15rem;
+  font-weight: 700;
+}
+
+.flotante-locke:not(#_) .flotante-fila .icono {
+  color: var(--t-gris-2);
+  opacity: 1;
+}
+
+.flotante-locke:not(#_) .flotante-fila.ganador .icono {
+  color: #f1c40f;
+}
+
+.flotante-locke:not(#_) .flotante-titulo {
+  margin: 0.8rem 0.15rem 0.4rem;
+  color: var(--t-gris-2);
+  font-weight: 900;
+  opacity: 1;
+}
+
+.flotante-locke:not(#_) :is(.flotante-participantes, .flotante-combates) {
+  gap: 0.4rem;
+  padding-bottom: 2px; /* el canto de la última pieza, entero */
+}
+
+.flotante-locke:not(#_) :is(.flotante-participantes li, .flotante-combates li) {
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.7rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.flotante-locke:not(#_) .flotante-participantes li.gano .icono,
+.flotante-locke:not(#_) .flotante-participantes li.gano .flotante-vidas,
+.flotante-locke:not(#_) .flotante-combate-cabeza .icono {
+  color: #f1c40f;
+}
+
+.flotante-locke:not(#_) .flotante-quien {
+  font-weight: 800;
+}
+
+/* «Poner mi equipo»: neutro con reborde y canto */
+.flotante-locke:not(#_) .flotante-mi-equipo {
+  height: 1.9rem;
+  box-sizing: border-box;
+  padding: 2px 0.6rem 0;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+}
+
+.flotante-locke:not(#_) .flotante-mi-equipo:hover {
+  background: var(--t-control-2);
+  color: var(--t-texto);
+}
+
+.flotante-locke:not(#_) .flotante-vacio {
+  margin: 0.6rem 0.15rem 0;
+  color: var(--t-gris-2);
+  opacity: 1;
+}
+
+:root[data-tema="claro"] .flotante-locke:not(#_) .flotante-fila.ganador .icono,
+:root[data-tema="claro"] .flotante-locke:not(#_) .flotante-participantes li.gano :is(.icono, .flotante-vidas),
+:root[data-tema="claro"] .flotante-locke:not(#_) .flotante-combate-cabeza .icono {
+  color: #b7950b;
+}

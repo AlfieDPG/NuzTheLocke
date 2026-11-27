@@ -6337,3 +6337,104 @@ dialog.regalo-ventana.ventana-parche:not(#_) {
 .regalo-ventana.ventana-parche .regalo-despues {
   margin-bottom: 0.2rem;
 }
+
+/* ---------- Juegos, arreglos (2026-11-27) ----------
+   Tú en la clasificación: antes, una pieza neutra casi del color del bloque (no se distinguía). Ahora un
+   parche del color de la sección, con reborde, canto y costura blanca, como lo elegido de los selectores;
+   lo de dentro, en blanco. «Hoy, en este reto»: seis amigos y, con más, «Ver todos (n)» en su cabecera
+   (como en Combates e Inicio), que los abre todos en una ventana Parches (#dialogo-juegos-hoy). */
+#vista-juegos .retos-lado .clasificacion-fila.mia {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-juegos .retos-lado .clasificacion-fila.mia::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 7px;
+  pointer-events: none;
+}
+
+#vista-juegos .retos-lado .clasificacion-fila.mia :is(.clasificacion-puesto, .clasificacion-quien strong, .clasificacion-quien small, .ficha-cifra) {
+  color: #fff;
+}
+
+:root[data-tema="claro"] #vista-juegos .retos-lado .clasificacion-fila.mia :is(.clasificacion-puesto, .clasificacion-quien strong, .clasificacion-quien small, .ficha-cifra) {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* «Ver todos (n)» en la cabecera de «Hoy, en este reto»: un tono más claro que la cabecera, sencillo */
+#vista-juegos .retos-caja h3 .juegos-ver-todos {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex: none;
+  margin-left: auto;
+  padding: 0.15rem 0.35rem 0.15rem 0.65rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-family: var(--letra);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#vista-juegos .retos-caja h3 .juegos-ver-todos:hover {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+}
+
+#vista-juegos .retos-caja h3 .juegos-ver-todos .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+  filter: none;
+  transition: transform 0.15s;
+}
+
+#vista-juegos .retos-caja h3 .juegos-ver-todos:hover .icono {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-juegos .retos-caja h3 .juegos-ver-todos .icono {
+    transition: none;
+  }
+}
+
+/* La ventana: la lista entera, cada uno en una pieza en relieve */
+#dialogo-juegos-hoy {
+  width: min(26rem, 92vw);
+}
+
+#dialogo-juegos-hoy .amigos-hoy {
+  gap: 0.45rem;
+  padding: 2px 2px 4px;
+}
+
+#dialogo-juegos-hoy .amigos-hoy li {
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.75rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-juegos-hoy .amigos-hoy-puntos {
+  background: color-mix(in srgb, var(--t-bien) 70%, black);
+  color: #fff;
+  font-weight: 800;
+}
+
+#dialogo-juegos-hoy .juegos-nota {
+  margin: 0;
+}

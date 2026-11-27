@@ -211,6 +211,11 @@ const CLAVE_CAPTURAS = "poketeams-capturas-v1"; // las de js/rutas/capturas.js
 // campoPropio ("rutasPropias" / "capsPropios"): para las listas personalizadas, cuyo id hace de juego.
 
 const CLAVE_LOCKE_PROGRESO = "poketeams-progreso-locke-v1"; // { idJuego: idLocke }: el elegido
+
+// «Vacío»: con lockes abiertos de ese juego, ver Rutas y Level caps sin el progreso de ninguno (por ejemplo,
+// para mirarlo en limpio o llevar una partida tuya aparte). Lo que se marque ahí va en «idJuego@vacio» y
+// no se apunta en la actividad de ningún locke.
+export const PROGRESO_VACIO = "vacio";
 const CLAVE_SUPERADOS_CAPS = "poketeams-levelcaps-v2"; // la de js/levelcaps/index.js
 
 function milisegundosDe(valor) {
@@ -227,11 +232,12 @@ export function lockesAbiertosDelJuego(idJuego, campoPropio = "") {
     .sort((uno, otro) => milisegundosDe(uno.creado) - milisegundosDe(otro.creado) || uno.id.localeCompare(otro.id));
 }
 
-// El locke cuyo progreso se ve (null si no hay ninguno de ese juego)
+// El locke cuyo progreso se ve (null si no hay ninguno de ese juego; PROGRESO_VACIO si se eligió «Vacío»)
 export function lockeDeProgreso(idJuego, campoPropio = "") {
   const lista = lockesAbiertosDelJuego(idJuego, campoPropio);
-  if (lista.length < 2) return lista.length ? lista[0].id : null;
+  if (!lista.length) return null;
   const elegido = (leer(CLAVE_LOCKE_PROGRESO, {}) || {})[idJuego];
+  if (elegido === PROGRESO_VACIO) return PROGRESO_VACIO;
   return lista.some((locke) => locke.id === elegido) ? elegido : lista[0].id;
 }
 
@@ -244,6 +250,7 @@ export function elegirLockeDeProgreso(idJuego, idLocke) {
 // Dónde se guarda el progreso de ese locke en ese juego (la clave del juego, salvo los que no son el
 // principal cuando hay varios)
 export function claveDeProgreso(idJuego, idLocke, campoPropio = "") {
+  if (idLocke === PROGRESO_VACIO) return `${idJuego}@${PROGRESO_VACIO}`;
   const lista = lockesAbiertosDelJuego(idJuego, campoPropio);
   if (lista.length < 2 || !idLocke || lista[0].id === idLocke || !lista.some((locke) => locke.id === idLocke)) return idJuego;
   return `${idJuego}@${idLocke}`;
@@ -272,6 +279,7 @@ function ascenderProgreso() {
       if (arroba < 0) continue;
       const idJuego = llave.slice(0, arroba);
       const idLocke = llave.slice(arroba + 1);
+      if (idLocke === PROGRESO_VACIO) continue; // «Vacío» no es de ningún locke: se queda
       if (!abiertos.has(idLocke)) {
         delete guardado[llave];
         cambiado = true;
@@ -892,10 +900,9 @@ export async function apuntarEnLockesDelJuego(campoPropio, idJuego, tipo, detall
   });
   const region = regionDe(idJuego);
   let delJuego = exactos.length ? exactos : abiertos.filter((locke) => region && regionDe(locke.juego) === region);
-  if (exactos.length >= 2) {
-    const elegido = idLocke || lockeDeProgreso(idJuego, campoPropio);
-    delJuego = exactos.filter((locke) => locke.id === elegido);
-  }
+  const elegido = idLocke || lockeDeProgreso(idJuego, campoPropio);
+  if (elegido === PROGRESO_VACIO) return; // viendo «Vacío»: no es de ningún locke
+  if (exactos.length >= 2) delJuego = exactos.filter((locke) => locke.id === elegido);
 
   await Promise.all(
     delJuego.map(async (locke) => {

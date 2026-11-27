@@ -4727,13 +4727,13 @@
 }
 
 /* ---- El editor de los personalizados ---- */
-#vista-levelcaps .caps-lista:not(.caps-ruta) .cap {
+#vista-levelcaps .caps-lista:not(.caps-ruta, .caps-tira) .cap {
   border-radius: 0.8rem;
   background: var(--t-panel);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
-#vista-levelcaps .caps-lista:not(.caps-ruta) :is(input:not([type="checkbox"]), select) {
+#vista-levelcaps .caps-lista:not(.caps-ruta, .caps-tira) :is(input:not([type="checkbox"]), select) {
   border: none;
   border-radius: 0.6rem;
   background-color: var(--t-hundido);
@@ -4783,4 +4783,648 @@
 
 #vista-levelcaps .caps-ed-anadir:hover {
   filter: brightness(1.12);
+}
+
+
+/* ---------- Level caps: «El próximo, en grande» (diseño A, elegido 2026-11-27) ----------
+   Arriba, la barra (los juegos | «Progreso de» si llevas varios lockes de ese juego | el multiplicador,
+   «Desmarcar todo» y «Editar»), ya sin pegarse arriba. Debajo, el próximo combate en un parche grande del
+   color de su tipo (retrato, dónde, nombre, tu level cap y «Superado») y, a su lado, un bloque con las
+   medallas y el progreso. Abajo, la ruta entera en un bloque: cada tramo con su cabecera pequeña de color y
+   sus combates en fichas; si no caben en una línea, pasan a la siguiente. Superado, en relieve con la
+   insignia verde ✓; sin superar, un hueco hundido; el próximo, un parche de su color con costura blanca
+   (al marcar, ese parche viaja al siguiente: moverMarco). La sección llega hasta abajo. */
+@media (min-width: 761px) {
+  #vista-levelcaps:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
+  }
+}
+
+/* ---- La barra: en su sitio (ya no se pega arriba al bajar) ---- */
+#vista-levelcaps .barra-nuzlocke,
+#vista-levelcaps .barra-nuzlocke:has(> .juego-editar[hidden]) {
+  position: relative;
+  top: auto;
+}
+
+#vista-levelcaps .caps-barra-hueco {
+  flex: 1;
+}
+
+#vista-levelcaps .barra-nuzlocke .progreso-lockes {
+  margin: 0;
+}
+
+#vista-levelcaps .barra-nuzlocke .progreso-lockes[hidden] {
+  display: none;
+}
+
+/* ---- El próximo combate y las medallas ---- */
+#vista-levelcaps .caps-arriba {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 0.9rem;
+  min-height: 19rem;
+  margin-top: 0.85rem;
+}
+
+#vista-levelcaps .caps-arriba[hidden] {
+  display: none;
+}
+
+:where(#vista-levelcaps .caps-proximo, #vista-levelcaps .caps-grupo) {
+  --capa: rgb(var(--color-vista));
+}
+
+#vista-levelcaps .caps-proximo {
+  --fondo-proximo: color-mix(in srgb, var(--capa) 85%, black);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 1.1rem 1.8rem 1.1rem 1.2rem;
+  border-radius: 1.1rem;
+  background: var(--fondo-proximo);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fondo-proximo) 62%, black), 0 4px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.3s, box-shadow 0.3s;
+}
+
+#vista-levelcaps .caps-proximo::after {
+  content: "";
+  position: absolute;
+  inset: 0.45rem;
+  border: 2px dashed rgba(255, 255, 255, 0.4);
+  border-radius: calc(1.1rem - 0.45rem);
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-proximo-retrato {
+  flex: none;
+  width: 10rem;
+  height: 10rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+/* Sin retrato: una pieza un tono más claro con el escudo */
+#vista-levelcaps .caps-proximo-retrato.hueco {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  height: 8rem;
+  margin: 1rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--fondo-proximo) 80%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-proximo) 70%, black), 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+#vista-levelcaps .caps-proximo-retrato.hueco .icono {
+  width: 3.4rem;
+  height: 3.4rem;
+  color: #fff;
+}
+
+#vista-levelcaps .caps-proximo-textos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+#vista-levelcaps .caps-proximo .caps-chapa {
+  align-self: flex-start;
+  padding: 0.3rem 0.6rem 0.2rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--fondo-proximo) 78%, white);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+
+#vista-levelcaps .caps-proximo-donde {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El nombre, en grande (dos líneas como mucho) */
+#vista-levelcaps .caps-proximo-nombre {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-2);
+  font-weight: normal;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#vista-levelcaps .caps-proximo-cap {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+#vista-levelcaps .caps-proximo .caps-leyenda {
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+#vista-levelcaps .caps-proximo-cap b {
+  font-family: var(--letra-titulos);
+  font-size: 5.5rem;
+  font-weight: 800;
+  line-height: 0.95;
+}
+
+/* «Superado»: sobre el color, un tono más claro con reborde, canto y costura blanca */
+#vista-levelcaps .caps-superar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--fondo-proximo) 78%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-proximo) 70%, black), 0 3px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-superar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: calc(0.7rem - 4px);
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-superar:hover {
+  filter: brightness(1.1);
+}
+
+#vista-levelcaps .caps-superar .icono {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Todo superado: el trofeo en una insignia bordada */
+#vista-levelcaps .caps-proximo-fin {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  margin: 0 0.5rem 0 1rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fondo-proximo) 80%, white);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fondo-proximo) 62%, black), 0 3px 0 3px rgba(0, 0, 0, 0.25);
+}
+
+#vista-levelcaps .caps-proximo-fin::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+}
+
+#vista-levelcaps .caps-proximo-fin .icono {
+  width: 2.8rem;
+  height: 2.8rem;
+  color: #fff;
+}
+
+/* El bloque de las medallas: cabecera del color de la sección, las medallas (en gris las que faltan) y
+   el progreso. Sin medallas, la cuenta en grande */
+#vista-levelcaps .caps-medallas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+#vista-levelcaps .caps-medallas-cabeza h3 {
+  --banda-medallas: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda-medallas);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda-medallas) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-levelcaps .caps-medallas-cabeza h3::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-medallas-cabeza h3 .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-levelcaps .caps-medallas .caps-medallas-fila {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--columnas, 4), minmax(0, 1fr));
+  align-content: center;
+  justify-items: center;
+  gap: 0.9rem 0.5rem;
+}
+
+#vista-levelcaps .caps-medallas .caps-medalla-imagen {
+  width: 100%;
+  max-width: 3.6rem;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+#vista-levelcaps .caps-cuenta {
+  grid-column: 1 / -1;
+  font-family: var(--letra-titulos);
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#vista-levelcaps .caps-cuenta small {
+  color: var(--t-gris-2);
+  font-size: 1.8rem;
+}
+
+#vista-levelcaps .caps-medallas .caps-progreso {
+  flex: none;
+  min-width: 0;
+}
+
+/* ---- La ruta: un bloque con los tramos en fila ---- */
+#vista-levelcaps .caps-lista.caps-tira {
+  --ficha: 4.9rem;
+  --hueco-fichas: 0.5rem;
+  position: relative; /* el parche que viaja al marcar (moverMarco) se coloca en él */
+  flex: 1 0 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: 0.75rem;
+  padding: var(--relleno-parche);
+}
+
+#vista-levelcaps .caps-tira > :is(.caps-nota, .caps-vacio) {
+  flex: 1 0 100%;
+  margin: 0;
+  list-style: none;
+}
+
+#vista-levelcaps .caps-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: var(--n) 1 calc(var(--n) * var(--ficha) + (var(--n) - 1) * var(--hueco-fichas));
+  min-width: var(--ficha);
+  max-width: 100%;
+  margin: 0;
+  list-style: none;
+}
+
+/* Kanto sin jugar: su cabecera sola, a lo ancho */
+#vista-levelcaps .caps-grupo.vacio {
+  flex-basis: 100%;
+}
+
+#vista-levelcaps .caps-banda {
+  --fondo-banda: color-mix(in srgb, var(--capa) 85%, black);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 2.3rem;
+  box-sizing: border-box;
+  padding: 3px 0.75rem 0;
+  border-radius: 0.65rem;
+  background: var(--fondo-banda);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-banda) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: var(--letra-titulos);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  text-transform: uppercase;
+}
+
+#vista-levelcaps .caps-banda::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.65rem - 4px);
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-banda-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Kanto: a la derecha, el interruptor de jugarlo */
+#vista-levelcaps .caps-opcional .caps-banda {
+  justify-content: space-between;
+  padding-block: 0.3rem 0.25rem;
+}
+
+#vista-levelcaps .caps-banda-opcion {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--letra);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-fila {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hueco-fichas);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada combate, una ficha (toda ella es la casilla) */
+#vista-levelcaps .caps-tira .cap {
+  --fondo-siguiente: color-mix(in srgb, var(--capa) 85%, black);
+  position: relative;
+  display: flex;
+  flex: 1 1 var(--ficha);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.85rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  opacity: 1;
+}
+
+#vista-levelcaps .caps-tira .cap.superado {
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .caps-tira .cap.siguiente {
+  background: var(--fondo-siguiente);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--fondo-siguiente) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-levelcaps .caps-tira .cap.siguiente::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.85rem - 5px);
+  pointer-events: none;
+}
+
+/* Mientras el parche viaja hasta ella, sin el suyo */
+#vista-levelcaps .caps-tira .cap.siguiente.marco-llegando {
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-levelcaps .caps-tira .cap.siguiente.marco-llegando::after {
+  display: none;
+}
+
+#vista-levelcaps .caps-tira .cap label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.6rem 0.3rem 0.55rem;
+  cursor: pointer;
+}
+
+/* La insignia de superado: sin superar, un hueco con el aro de su color; superada, verde con ✓ y costura */
+#vista-levelcaps .caps-tira .cap input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  box-sizing: border-box;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--t-fondo-2);
+  box-shadow: 0 0 0 2px var(--capa);
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-tira .cap input:checked {
+  background: #2e9e5b;
+  box-shadow: 0 0 0 2px color-mix(in srgb, #2e9e5b 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.6);
+  outline-offset: -5px;
+}
+
+#vista-levelcaps .caps-tira .cap input:checked::after {
+  content: "✓";
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+#vista-levelcaps .caps-tira .cap.siguiente input:not(:checked) {
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.35), 0 0 0 2px #fff;
+}
+
+#vista-levelcaps .caps-tira .cap input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+#vista-levelcaps .caps-tira .cap-retrato {
+  width: 4.4rem;
+  max-width: 100%;
+  height: 4.4rem;
+  object-fit: contain;
+}
+
+/* Sin retrato: el hueco, vacío (en un hueco hundido, otro hundido no se vería) */
+#vista-levelcaps .caps-tira span.cap-retrato {
+  background: transparent;
+  box-shadow: none;
+}
+
+#vista-levelcaps .caps-tira .cap-nombre {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.88rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#vista-levelcaps .caps-tira .cap-nivel {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+#vista-levelcaps .caps-tira .cap:not(.superado, .siguiente) .cap-nombre {
+  color: var(--t-gris-3);
+}
+
+#vista-levelcaps .caps-tira .cap:not(.superado, .siguiente) .cap-nivel {
+  color: var(--t-gris-2);
+}
+
+#vista-levelcaps .caps-tira .cap-medalla {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.9rem;
+}
+
+#vista-levelcaps .caps-tira .cap-medalla-imagen {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+  filter: grayscale(1) opacity(0.35);
+}
+
+#vista-levelcaps .caps-tira .cap-medalla-imagen.ganada {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-levelcaps .caps-proximo {
+    transition: none;
+  }
+}
+
+/* ---- En el móvil: el próximo arriba (el level cap y «Superado» en una fila), las medallas debajo ---- */
+@media (max-width: 760px) {
+  #vista-levelcaps .caps-arriba {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  #vista-levelcaps .caps-proximo {
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    padding: 1rem;
+  }
+
+  #vista-levelcaps .caps-proximo-retrato {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  #vista-levelcaps .caps-proximo-retrato.hueco {
+    width: 5rem;
+    height: 5rem;
+    margin: 0.5rem;
+  }
+
+  #vista-levelcaps .caps-proximo-nombre {
+    font-size: calc(var(--marca-1) * 1.5);
+  }
+
+  #vista-levelcaps .caps-proximo-cap {
+    flex: 1 0 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #vista-levelcaps .caps-proximo-cap b {
+    font-size: 3.2rem;
+  }
+
+  #vista-levelcaps .caps-lista.caps-tira {
+    --ficha: 4.4rem;
+  }
+}
+
+/* «Progreso de» → «Vacío» (ver lo de ese juego sin el progreso de ningún locke): en vez del puntito del
+   color de su tipo, un aro del color de la letra; elegido, sobre su parche gris, el aro blanco */
+:is(#vista-rutas, #vista-levelcaps) .progreso-lockes button.vacio {
+  background: radial-gradient(circle closest-side, transparent 52%, currentColor 60% 92%, transparent) no-repeat 0.75rem 50% / 0.7rem 0.7rem;
+}
+
+:is(#vista-rutas, #vista-levelcaps) .progreso-lockes button.vacio.elegido {
+  background: radial-gradient(circle closest-side, transparent 52%, #fff 60% 92%, transparent) no-repeat 0.7rem 50% / 0.75rem 0.75rem;
 }

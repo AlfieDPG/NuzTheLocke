@@ -1759,3 +1759,574 @@
   width: 0.75rem;
   height: 0.75rem;
 }
+
+
+/* ---------- Editar perfil en estilo «Parches» (2026-11-27) ----------
+   Con las normas del rediseño. La ventana, un parche con reborde, canto y costura (el mismo hueco del
+   borde a la costura que de la costura al contenido), del tono de la tarjeta de las secciones. Dentro, tres
+   bloques neutros con su costura: los apartados (cabecera del color de tu perfil y un surco hundido; el
+   elegido, un parche de color que se desliza; «Borrar mi cuenta», en su propio surco abajo, en rojo), lo
+   del apartado (su título, una cabecera de color; baja por dentro y la costura se queda quieta) y cómo te
+   ven con «Guardar cambios». Casillas hundidas, botones con reborde y canto (los de hacer algo, macizos de
+   su color con costura blanca), piezas en relieve y nada de capas de color a la izquierda.
+   El color es el de tu perfil (js/perfil.js lo pone en la ventana: --color-vista). */
+#dialogo-perfil:has(> .perfil-cuerpo.editando) {
+  --hueco-ventana: 0.55rem;
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  --banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  --pieza-sombra: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  --neutro-sombra: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  --accion-sombra: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  --hundido: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  box-sizing: border-box;
+  padding: calc(2 * var(--hueco-ventana) + 2px);
+  border-radius: 1.3rem;
+  background: var(--t-fondo);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--t-fondo) 70%, black),
+    0 5px 0 rgba(var(--t-oscurecer), 0.35),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 1001px) {
+  #dialogo-perfil:has(> .perfil-cuerpo.editando) {
+    overflow: hidden;
+  }
+}
+
+#dialogo-perfil:has(> .perfil-cuerpo.editando)::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-ventana);
+  border: 2px dashed rgba(var(--t-tinte), 0.09);
+  border-radius: calc(1.3rem - var(--hueco-ventana));
+  pointer-events: none;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-cuerpo {
+  gap: 0.9rem;
+  height: min(38rem, calc(94vh - 3rem));
+  padding-bottom: 4px; /* el canto de los bloques, entero */
+}
+
+/* ---- Los tres bloques ---- */
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-menu, .editar-caja, .editar-lado) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+/* ---- Cabeceras: la de los apartados y el título de cada uno, parches de color con su costura blanca ---- */
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-menu h2, .editar-panel h3) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: none;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-menu h2, .editar-panel h3)::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-menu h2 .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* ---- Los apartados: un surco hundido; el elegido, un parche de color que se desliza (js/comun/deslizadores.js) ---- */
+#dialogo-perfil .perfil-cuerpo.editando .editar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#dialogo-perfil .editar-apartados {
+  --pestana: rgb(var(--color-vista));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#dialogo-perfil .editar-apartados-peligro {
+  --pestana: var(--t-rojo-oscuro);
+  margin-top: auto;
+}
+
+#dialogo-perfil .editar-apartados::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#dialogo-perfil .editar-apartados.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogo-perfil .editar-apartados.desliza::before {
+    transition: none;
+  }
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.45rem;
+  box-sizing: border-box;
+  padding: 3px 0.85rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button:hover:not(.elegido) {
+  background: transparent;
+  color: var(--t-texto);
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button.peligro {
+  color: #f08a7f;
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button.elegido {
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #dialogo-perfil .editar-menu .editar-apartados button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
+/* ---- Lo del apartado: el bloque se queda quieto y lo de dentro baja; la barra, centrada en el hueco
+   entre el contenido y la costura; lo que sobresale (marcos, cantos), con sitio para no cortarse ---- */
+#dialogo-perfil .perfil-cuerpo.editando .editar-caja {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel {
+  --barra: 0.7rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(-0.5 * var(--hueco-parche)) calc(-1 * (var(--hueco-parche) + var(--barra)) / 2) calc(-0.5 * var(--hueco-parche)) calc(-0.5 * var(--hueco-parche));
+  padding: calc(0.5 * var(--hueco-parche)) max(0px, calc((var(--hueco-parche) - var(--barra)) / 2)) calc(0.5 * var(--hueco-parche) + 4px) calc(0.5 * var(--hueco-parche));
+  border-radius: 0;
+  box-shadow: none;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel > p {
+  margin: 0.75rem 0 0.9rem;
+}
+
+/* Personalización: la cabecera a lo ancho y, debajo, «Lo tuyo | Todo» */
+#dialogo-perfil .perfil-cuerpo.editando .editar-aspecto-cabeza {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-aspecto-cabeza h3 {
+  align-self: stretch;
+}
+
+/* «Lo tuyo | Todo»: un surco hundido; lo elegido, un parche de color con costura que se desliza */
+#dialogo-perfil .perfil-cuerpo.editando .editar-ver {
+  gap: 0.25rem;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-ver::before {
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0.3rem;
+  width: calc(50% - 0.425rem);
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-ver.en-segundo::before {
+  transform: translateX(calc(100% + 0.25rem));
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-ver button {
+  height: 2.1rem;
+  padding: 3px 0.9rem 0;
+  border-radius: 0.7rem;
+  color: var(--t-gris-2);
+  font-weight: 800;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-ver button.elegido {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel[data-apartado="aspecto"] h4 {
+  margin: 1.1rem 0 0.55rem;
+}
+
+/* ---- Casillas, hundidas ---- */
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel :is(input:not([type]), input[type="text"], textarea) {
+  box-sizing: border-box;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: var(--hundido);
+  color: var(--t-texto);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel :is(.editar-campo input, .editar-tipo-nombre) {
+  height: 2.5rem;
+  padding: 2px 0.8rem 0;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel textarea {
+  padding: 0.6rem 0.8rem;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel :is(input:not([type]), input[type="text"], textarea):focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-casilla {
+  gap: 0.65rem;
+}
+
+/* ---- Botones: neutros con reborde y canto; los de hacer algo, macizos de su color con costura blanca ---- */
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-panel .perfil-boton, .editar-cerrar) {
+  position: relative;
+  height: 2.5rem;
+  box-sizing: border-box;
+  padding: 3px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: var(--neutro-sombra);
+  color: var(--t-texto);
+  font-weight: 800;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-panel .perfil-boton, .editar-cerrar):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+/* La aspa, a la derecha de «Guardar cambios» y del mismo alto. (Es la .perfil-cerrar de la esquina, que
+   lleva top y right: en su sitio, sin moverse) */
+#dialogo-perfil .perfil-cuerpo.editando .editar-cerrar {
+  position: static;
+  top: auto;
+  right: auto;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-acciones {
+  align-items: center;
+}
+
+/* La aspa, que se vea (con 1rem salía diminuta) */
+#dialogo-perfil .perfil-cuerpo.editando .editar-cerrar .icono {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke-width: 2.6;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-panel .perfil-boton.peligro, .editar-tipo-anadir, .editar-ir-tienda, .editar-guardar) {
+  --boton-accion: rgb(var(--color-vista));
+  position: relative;
+  background: var(--boton-accion);
+  box-shadow: var(--accion-sombra);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-panel .perfil-boton.peligro { --boton-accion: var(--t-rojo-oscuro); }
+#dialogo-perfil .perfil-cuerpo.editando .editar-ir-tienda { --boton-accion: rgb(200, 118, 74); }
+#dialogo-perfil .perfil-cuerpo.editando .editar-guardar { --boton-accion: var(--t-bien-oscuro); }
+#dialogo-perfil .perfil-cuerpo.editando .editar-guardar.editar-a-tienda { --boton-accion: rgb(200, 118, 74); }
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-panel .perfil-boton.peligro, .editar-tipo-anadir, .editar-ir-tienda, .editar-guardar)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.7rem - 4px);
+  pointer-events: none;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-panel .perfil-boton.peligro, .editar-tipo-anadir, .editar-ir-tienda, .editar-guardar):hover:not(:disabled) {
+  background: var(--boton-accion);
+  filter: brightness(1.12);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-guardar {
+  height: 2.5rem;
+  padding: 3px 1rem 0;
+  border-radius: 0.7rem;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-guardar:disabled {
+  opacity: 0.5;
+}
+
+/* El «+» de «Añadir tipo» gira en su sitio al pasar el ratón */
+#dialogo-perfil .perfil-cuerpo.editando .editar-tipo-anadir .icono {
+  transition: transform 0.2s;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-tipo-anadir:hover .icono {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dialogo-perfil .perfil-cuerpo.editando .editar-tipo-anadir .icono {
+    transition: none;
+  }
+}
+
+/* ---- Piezas en relieve (equipos, lockes, lo de personalización); lo elegido, un parche de color ---- */
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-destacado, .editar-equipo, .editar-historial .perfil-locke, .editar-aspecto) {
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: var(--pieza-sombra);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-destacados, .editar-equipos, .editar-historial, .editar-aspecto-rejilla) {
+  padding-bottom: 2px; /* el canto de la última fila, entero */
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-equipo, .editar-aspecto):hover:not(:disabled):not(.elegido):not(.destacado) {
+  background: var(--t-control);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-equipo.destacado, .editar-aspecto.elegido) {
+  position: relative;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-equipo.destacado::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.8rem - 4px);
+  pointer-events: none;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-destacado-botones button {
+  border-radius: 0.55rem;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-destacado-botones .editar-quitar:hover {
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+}
+
+/* Lo que no tienes: el candado en una insignia neutra (antes, un recuadro negro medio transparente) */
+#dialogo-perfil .perfil-cuerpo.editando .editar-falta {
+  top: 0.35rem;
+  right: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--t-control);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-control) 60%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: var(--t-texto);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-titulo {
+  background: var(--t-fondo-2);
+}
+
+/* Tipos de locke: el circulito del color con aro; quitar, neutro (rojo al pasar) */
+#dialogo-perfil .perfil-cuerpo.editando .editar-tipo-circulo {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-tipo-quitar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  box-shadow: var(--neutro-sombra);
+}
+
+/* ---- Cómo te ven: la fila de amigos como en «Amigos», el mensaje y la ruleta en piezas ---- */
+#dialogo-perfil .perfil-cuerpo.editando .editar-lado {
+  gap: 0.5rem;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-asi {
+  color: var(--t-gris-2);
+  font-weight: 900;
+}
+
+#dialogo-perfil .perfil-cuerpo.editando :is(.editar-mensaje, .editar-ruleta) {
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: var(--pieza-sombra);
+}
+
+#dialogo-perfil .perfil-cuerpo.editando .editar-acciones {
+  padding-bottom: 2px;
+}
+
+/* La fila de la lista de amigos en las muestras (aquí y en la Tienda): como la de «Amigos» */
+.amigo-fila:is(.editar-fila, .tp-fila) {
+  border-radius: 0.8rem;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.amigo-fila:is(.editar-fila, .tp-fila):not(.lleva-fondo),
+.amigo-fila:is(.editar-fila, .tp-fila):not(.lleva-fondo):hover {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
+}
+
+/* En pantallas estrechas: los apartados en una fila que se reparte */
+@media (max-width: 1000px) {
+  #dialogo-perfil .editar-apartados {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  #dialogo-perfil .editar-apartados-peligro {
+    margin-top: 0;
+  }
+
+  #dialogo-perfil .perfil-cuerpo.editando .editar-cuerpo {
+    height: auto;
+  }
+
+  #dialogo-perfil .perfil-cuerpo.editando .editar-panel {
+    overflow: visible;
+  }
+}
+
+/* ---------- La ventana de la foto (Cambiar foto), en «Parches» ----------
+   Cabecera del color de tu perfil (--color-ventana, js/perfil.js); casilla hundida; «Subir una foto tuya»
+   y «Usar mi foto de Google», neutros con reborde y canto. Las sugerencias del Pokémon no se cortan. */
+#dialogo-avatar.ventana-parche:not(#_) {
+  overflow: visible;
+}
+
+#dialogo-avatar .avatar-muestra {
+  border-color: rgb(var(--color-ventana, var(--color-vista)));
+  background: var(--t-hundido);
+}
+
+#dialogo-avatar .avatar-cara {
+  background: rgb(var(--color-ventana, var(--color-vista)));
+  box-shadow: 0 0 0 2px color-mix(in srgb, rgb(var(--color-ventana, var(--color-vista))) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+}
+
+#dialogo-avatar .avatar-subir {
+  height: 2.6rem;
+  padding: 3px 0.8rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  font-weight: 800;
+}
+
+#dialogo-avatar .avatar-subir:hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-avatar .avatar-o {
+  color: var(--t-gris-2);
+  font-weight: 800;
+  opacity: 1;
+}
+
+/* Los apartados, siempre en una línea (con «Equipos destacados» se partía en dos): la columna un poco más
+   ancha y, si aun así no cabe, cortado con «…» */
+@media (min-width: 1001px) {
+  #dialogo-perfil .perfil-cuerpo.editando .editar-cuerpo {
+    grid-template-columns: 15rem minmax(0, 1fr) 19.5rem;
+  }
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button {
+  white-space: nowrap;
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#dialogo-perfil .editar-menu .editar-apartados button > .icono {
+  flex: none;
+}

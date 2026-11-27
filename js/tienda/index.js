@@ -198,7 +198,7 @@ function plantillaAsiTeVerian(perfil) {
         <span class="tp-donde">${t("En la lista de amigos")}</span>
         <div class="amigo-fila tp-fila ${visual.clase}" style="--color-vista: ${color}; ${visual.estilo}">
           <span class="jugador-foto ${claseMarco(marco)}" style="--foto: 2.7rem">${fotoDeMuestra(perfil)}</span>
-          <span class="amigo-fila-quien"><b class="amigo-fila-nombre">${nombre}</b><span class="amigo-fila-estado"><span class="amigo-punto"></span>${t("Conectado")}</span></span>
+          <span class="amigo-fila-quien"><b class="amigo-fila-nombre">${nombre}</b>${placaChica ? `<span class="amigo-fila-titulo">${placaChica}</span>` : ""}<span class="amigo-fila-estado"><span class="amigo-punto"></span>${t("Conectado")}</span></span>
           <span class="amigo-fila-marcador"><b>3 – 1</b><small>${t("contigo")}</small></span>
         </div>
       </div>

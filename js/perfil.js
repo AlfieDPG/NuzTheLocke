@@ -59,6 +59,7 @@ import { TIPOS as TIPOS_ASPECTO, esTuyo, puestoDe, muestraDe, articuloDe } from 
 import { COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido } from "./comun/fichas.js";
 import { ponerEfecto, ponerDiseno, probarEfecto, miniaturaRuleta } from "./comun/efectos-ruleta.js";
 import { cargarHoja } from "./comun/hojas.js";
+import { deslizarElegidos, olvidarDeslizadores } from "./comun/deslizadores.js";
 import { leer as leerLocal, escribir as escribirLocal } from "./comun/almacen.js";
 import { t, LOCALE, nombre as nombreDe } from "./comun/idioma.js";
 
@@ -721,7 +722,7 @@ export function pulsarEnPerfilIncrustado(boton) {
 const APARTADOS = [
   { id: "foto", icono: "persona", nombre: () => t("Tus datos") },
   { id: "aspecto", icono: "estrella", nombre: () => t("Personalización") },
-  { id: "equipos", icono: "pokeball", nombre: () => t("Equipos destacados") },
+  { id: "equipos", icono: "pokeball", nombre: () => t("Equipos") }, // (en el menú, corto: en una línea)
   { id: "lockes", icono: "trofeo", nombre: () => t("Lockes jugados") },
   { id: "tipos", icono: "etiqueta", nombre: () => t("Tipos de locke") }
 ];
@@ -791,6 +792,7 @@ function empezarAEditar(cual = "foto") {
   editando = true;
   apartado = cual;
   errorEditar = "";
+  olvidarDeslizadores(cuerpo); // al entrar, el parche del apartado ya en su sitio (sin deslizarse)
   pintar();
 }
 
@@ -947,7 +949,7 @@ function panelSobreMi() {
              placeholder="${t("Por ejemplo: noches y fines de semana (España)")}">
     </label>
     <label class="editar-casilla">
-      <input class="editar-busca" type="checkbox" ${borrador.busca ? "checked" : ""}>
+      <input class="editar-busca interruptor" type="checkbox" ${borrador.busca ? "checked" : ""}>
       <span>${t("Busco compañeros para un locke")}</span>
     </label>`;
 }
@@ -1100,6 +1102,7 @@ function plantillaComoTeVen(perfil) {
       <span class="jugador-foto ${marco}" style="--foto: 2.7rem">${plantillaFoto(perfil, "")}</span>
       <span class="amigo-fila-quien">
         <b class="amigo-fila-nombre">${nombre}</b>
+        ${plantillaTituloDe(perfil, "pequeno") ? `<span class="amigo-fila-titulo">${plantillaTituloDe(perfil, "pequeno")}</span>` : ""}
         <span class="amigo-fila-estado"><span class="amigo-punto"></span>${t("Conectado")}</span>
       </span>
     </div>
@@ -1133,14 +1136,17 @@ function pintarEditar() {
   cuerpo.innerHTML = `
     <div class="editar-cuerpo">
       <nav class="editar-menu" aria-label="${t("Apartados")}">
-        <h2>${t("Editar perfil")}</h2>
-        ${APARTADOS.map(
-          (cada) => `<button class="${cada.id === apartado ? "activo" : ""}" data-apartado="${cada.id}">${icono(cada.icono)} ${cada.nombre()}</button>`
-        ).join("")}
-        <hr>
-        <button class="peligro ${apartado === "cuenta" ? "activo" : ""}" data-apartado="cuenta">${icono("papelera")} ${t("Borrar mi cuenta")}</button>
+        <h2>${icono("lapiz")} ${t("Editar perfil")}</h2>
+        <div class="editar-apartados" data-fila="apartados">
+          ${APARTADOS.map(
+            (cada) => `<button class="${cada.id === apartado ? "activo elegido" : ""}" data-apartado="${cada.id}">${icono(cada.icono)} <span>${cada.nombre()}</span></button>`
+          ).join("")}
+        </div>
+        <div class="editar-apartados editar-apartados-peligro" data-fila="peligro">
+          <button class="peligro ${apartado === "cuenta" ? "activo elegido" : ""}" data-apartado="cuenta">${icono("papelera")} <span>${t("Borrar mi cuenta")}</span></button>
+        </div>
       </nav>
-      <div class="editar-panel" data-apartado="${apartado}">${PANELES[apartado]()}</div>
+      <section class="editar-caja"><div class="editar-panel" data-apartado="${apartado}">${PANELES[apartado]()}</div></section>
       <aside class="editar-lado">
         <div class="editar-vista">${plantillaComoTeVen(perfilDeVista())}</div>
         <span class="editar-nota">${errorEditar ? `<span class="perfil-error">${escaparHTML(errorEditar)}</span>` : notaDeCambios(cambia)}</span>
@@ -1154,6 +1160,8 @@ function pintarEditar() {
     </div>`;
   cuerpo.querySelector(".editar-panel").scrollTop = bajadoPanel;
   dialogo.scrollTop = bajadoVentana;
+  // El parche del apartado elegido se desliza de uno a otro
+  deslizarElegidos(cuerpo, ".editar-apartados");
 }
 
 // Al escribir no se repinta todo (se perdería el cursor): solo la ficha y la barra
@@ -1415,6 +1423,8 @@ function abrirAvatar() {
   dialogoAvatar.querySelector(".avatar-pokemon").value = "";
   dialogoAvatar.querySelector(".avatar-error").textContent = "";
   const mio = perfilEditado();
+  // La cabecera y el aro, del color de tu perfil (el que estás eligiendo)
+  dialogoAvatar.style.setProperty("--color-ventana", rgbDePerfil(mio));
   dialogoAvatar.querySelector(".avatar-quitar").hidden = !mio.foto;
   const usuario = usuarioActual();
   dialogoAvatar.querySelector(".avatar-google").hidden = !(usuario && usuario.photoURL) || Boolean(mio.fotoGoogle);

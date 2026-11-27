@@ -273,9 +273,10 @@ function plantillaFilaRanking({ perfil, fichas, puesto }) {
 }
 
 // Lo de la derecha, con tope (así cabe sin desplazarse): los cinco primeros (tú siempre, en el
-// último hueco si vas más abajo) y, de hoy, cuatro amigos (con más, tres y «y n más»)
+// último hueco si vas más abajo) y, de hoy, seis amigos (con más, «Ver todos (n)» en su cabecera,
+// que los abre todos en una ventana)
 const TOPE_CLASIFICACION = 5;
-const TOPE_HOY = 4;
+const TOPE_HOY = 6;
 
 function recortarRanking(filas) {
   if (filas.length <= TOPE_CLASIFICACION) return filas;
@@ -335,9 +336,25 @@ async function leerJugadas(juego) {
   );
 }
 
+// Una fila de «Hoy, en este reto» (en la columna y en la ventana de «Ver todos»)
+function plantillaFilaHoy({ perfil, jugada }) {
+  return `
+      <li>
+        ${plantillaFoto(perfil)}
+        <strong>${escaparHTML(perfil.nombre)}</strong>
+        ${jugada && jugada.datos
+          ? `<span class="amigos-hoy-puntos">+${numero(jugada.datos.puntos)}</span>`
+          : `<span class="juegos-nota">${jugada ? t("aún no") : "…"}</span>`}
+      </li>`;
+}
+
+// Lo que sale en la ventana de «Ver todos» (se rellena al pintar la columna)
+let hoyEntero = { titulo: "", html: "" };
+
 function plantillaAmigosHoy(juego) {
   const amigos = amigosConPerfil();
   let dentro;
+  let verTodos = "";
   if (!amigos.length) dentro = `<p class="juegos-nota">${t("Cuando tengas amigos, aquí verás cómo les ha ido en este reto.")}</p>`;
   else {
     const dia = hoy();
@@ -346,21 +363,26 @@ function plantillaAmigosHoy(juego) {
     const filas = amigos
       .map((perfil) => ({ perfil, jugada: jugadasDeAmigos.get(`${perfil.uid}_${juego.id}_${dia}`) }))
       .sort((una, otra) => valor(otra.jugada) - valor(una.jugada) || una.perfil.nombre.localeCompare(otra.perfil.nombre, LOCALE));
-    const sobran = filas.length > TOPE_HOY ? filas.length - (TOPE_HOY - 1) : 0;
-    dentro = `<ul class="amigos-hoy">${filas.slice(0, sobran ? TOPE_HOY - 1 : TOPE_HOY).map(({ perfil, jugada }) => `
-      <li>
-        ${plantillaFoto(perfil)}
-        <strong>${escaparHTML(perfil.nombre)}</strong>
-        ${jugada && jugada.datos
-          ? `<span class="amigos-hoy-puntos">+${numero(jugada.datos.puntos)}</span>`
-          : `<span class="juegos-nota">${jugada ? t("aún no") : "…"}</span>`}
-      </li>`).join("")}${sobran ? `<li class="amigos-hoy-mas">${t("y {n} más", { n: sobran })}</li>` : ""}</ul>`;
+    dentro = `<ul class="amigos-hoy">${filas.slice(0, TOPE_HOY).map(plantillaFilaHoy).join("")}</ul>`;
+    if (filas.length > TOPE_HOY) {
+      hoyEntero = { titulo: `${juego.nombre} · ${t("Hoy")}`, html: `<ul class="amigos-hoy">${filas.map(plantillaFilaHoy).join("")}</ul>` };
+      verTodos = `<button type="button" class="juegos-ver-todos" data-ver-hoy>${t("Ver todos ({n})", { n: filas.length })}${icono("derecha")}</button>`;
+    }
   }
   return `
     <section class="retos-caja retos-caja-hoy">
-      <h3>${icono("amigos")} ${t("Hoy, en este reto")}</h3>
+      <h3>${icono("amigos")} ${t("Hoy, en este reto")}${verTodos}</h3>
       ${dentro}
     </section>`;
+}
+
+// «Ver todos» de «Hoy, en este reto»: todos tus amigos, en una ventana Parches
+function abrirHoyEntero() {
+  const dialogo = document.getElementById("dialogo-juegos-hoy");
+  if (!dialogo || !hoyEntero.html) return;
+  dialogo.querySelector(".juegos-hoy-titulo").innerHTML = `${icono("amigos")} ${escaparHTML(hoyEntero.titulo)}`;
+  dialogo.querySelector(".juegos-hoy-cuerpo").innerHTML = hoyEntero.html;
+  dialogo.showModal();
 }
 
 function pintarLado() {
@@ -444,6 +466,8 @@ export function iniciar() {
       compartir().catch((error) => console.error(error));
     } else if (e.target.closest(".juegos-ir-tienda")) {
       irA("tienda");
+    } else if (e.target.closest("[data-ver-hoy]")) {
+      abrirHoyEntero();
     } else if (e.target.closest("[data-modo]")) {
       modo = e.target.closest("[data-modo]").dataset.modo;
       pintarLado();
@@ -458,6 +482,17 @@ export function iniciar() {
       if (fila) elegirReto(fila.dataset.reto);
     }
   });
+  // La ventana de «Ver todos» de «Hoy, en este reto»: Cerrar, y la foto de cada uno abre su perfil
+  const dialogoHoy = document.getElementById("dialogo-juegos-hoy");
+  if (dialogoHoy) {
+    dialogoHoy.addEventListener("click", (e) => {
+      if (e.target.closest(".juegos-hoy-cerrar")) dialogoHoy.close();
+      const foto = e.target.closest("[data-perfil]");
+      if (!foto) return;
+      dialogoHoy.close();
+      import("../perfil.js").then(({ abrirPerfilDe }) => abrirPerfilDe(foto.dataset.perfil));
+    });
+  }
   // «Volver a intentarlo» apuntó (o no) los Pokédólares de un reto: se vuelve a pintar
   document.addEventListener("reto-repintar", () => {
     if (!vista.hidden) pintarReto();

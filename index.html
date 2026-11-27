@@ -234,10 +234,8 @@
           <div class="barra-nuzlocke">
             <button class="juego-editar" hidden>Editar</button>
           </div>
-          <!-- Progreso, medallas, multiplicador y «Desmarcar todo» (js/levelcaps/index.js rellena los dos primeros) -->
+          <!-- El multiplicador y «Desmarcar todo» (js/levelcaps/index.js los pasa a la barra) -->
           <div class="caps-resumen" hidden>
-            <div class="caps-progreso"></div>
-            <div class="caps-medallas-fila"></div>
             <div class="multiplicador" title="Multiplicador de nivel de los entrenadores (randomizer)">
               <span>Multiplicador</span>
               <button class="multiplicador-menos" aria-label="Bajar multiplicador">−</button>
@@ -245,6 +243,15 @@
               <button class="multiplicador-mas" aria-label="Subir multiplicador">+</button>
             </div>
             <button class="caps-reiniciar boton-reiniciar">Desmarcar todo</button>
+          </div>
+          <!-- El próximo combate en grande y, a su lado, las medallas y el progreso (los rellena js/levelcaps/index.js) -->
+          <div class="caps-arriba" hidden>
+            <section class="caps-proximo"></section>
+            <section class="caps-medallas">
+              <div class="caps-medallas-cabeza"></div>
+              <div class="caps-medallas-fila"></div>
+              <div class="caps-progreso"></div>
+            </section>
           </div>
           <ol class="caps-lista"></ol>
         </section>
@@ -681,7 +688,7 @@
 
   <!-- La foto de perfil: un Pokémon, una tuya o la de Google. Lo elegido pasa al modo «Editar
        perfil» y se guarda con el resto (js/perfil.js) -->
-  <dialog id="dialogo-avatar" class="dialogo-sesion">
+  <dialog id="dialogo-avatar" class="dialogo-sesion ventana-parche">
     <h2>Foto de perfil</h2>
     <form class="avatar-formulario">
       <div class="avatar-fila">
@@ -992,6 +999,17 @@
     <div class="ventana-desliza">
       <h2>Torneos</h2>
       <div class="tr-cuerpo"></div>
+    </div>
+  </dialog>
+
+  <!-- Juegos: «Ver todos» de «Hoy, en este reto» (lo pinta js/juegos/index.js) -->
+  <dialog id="dialogo-juegos-hoy" class="dialogo-juegos-hoy ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="juegos-hoy-titulo"></h2>
+      <div class="juegos-hoy-cuerpo"></div>
+    </div>
+    <div class="dialogo-botones">
+      <button type="button" class="boton-gris juegos-hoy-cerrar">Cerrar</button>
     </div>
   </dialog>
 
