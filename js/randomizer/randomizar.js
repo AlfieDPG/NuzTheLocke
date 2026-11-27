@@ -426,7 +426,15 @@ function randomizarEstaticos(datos, reglas, azar) {
     if (e.maximo) posibles = posibles.filter((x) => x.id <= e.maximo);
     // (Kubfu y los regalos que se gigamaxizan, en Espada y Escudo: por otro que también pueda)
     if (e.soloGigamax && datos.perfil.gigamax) posibles = posibles.filter((x) => datos.perfil.gigamax.has(x.id));
+    // (el Lucario de la Torre Maestría, en X e Y: por otro que megaevolucione, porque el combate de después lo pide)
+    const megas = datos.perfil.megas;
+    if (e.soloMega && megas && posibles.some((x) => megas.has(x.id))) posibles = posibles.filter((x) => megas.has(x.id));
     e.nueva = sustituta(azar, original, posibles, reglas.estaticos.modo).id;
+    // El que llevaba megapiedra, la del nuevo si megaevoluciona (Charizard y Mewtwo tienen dos: una u otra según dónde esté)
+    if (e.piedra && megas && megas.has(e.nueva)) {
+      const suyas = megas.get(e.nueva);
+      e.objetoNuevo = suyas[e.pos % suyas.length];
+    }
   }
   // Los que son el mismo Pokémon que otro, igual que él
   for (const e of datos.estaticos) if (e.copiaDe !== undefined) e.nueva = datos.estaticos[e.copiaDe].nueva;
@@ -676,6 +684,8 @@ function randomizarEntrenadores(datos, reglas, azar, lineas, objetos, azarJefes)
   // Espada y Escudo: el que se gigamaxiza, por otro que también pueda (del tipo del gimnasio si hay alguno; si no, de
   // cualquiera)
   const gigamax = datos.perfil.gigamax;
+  const megas = datos.perfil.megas;
+  const piedras = new Set(megas ? [...megas.values()].flat() : []);
   const conGigamax = (especies) => (gigamax ? especies.filter((e) => gigamax.has(e.id)) : []);
   // Los que combaten en pareja: como mucho tres Pokémon cada uno (seis entre los dos)
   const enPareja = new Set([...datos.multiples.siempre, ...datos.multiples.posibles]);
@@ -740,8 +750,16 @@ function randomizarEntrenadores(datos, reglas, azar, lineas, objetos, azarJefes)
       }
     }
 
-    // El que cambia de especie, con su habilidad al azar (la de la ranura de antes podría no existir)
-    for (const poke of t.pokemon) if (poke.cambiado) poke.habilidad = 0;
+    // El que cambia de especie, con su habilidad al azar (la de la ranura de antes podría no existir); si llevaba megapiedra
+    // y el nuevo megaevoluciona, con la suya (X / Y, Rubí Omega / Zafiro Alfa)
+    for (const poke of t.pokemon) {
+      if (!poke.cambiado) continue;
+      poke.habilidad = 0;
+      if (megas && piedras.has(poke.objeto) && megas.has(poke.especie)) {
+        const suyas = megas.get(poke.especie);
+        poke.objeto = suyas[poke.nivel % suyas.length];
+      }
+    }
 
     // Objetos
     if (delGrupo(r.objetos, datos, t)) {

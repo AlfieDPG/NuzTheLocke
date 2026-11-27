@@ -3727,7 +3727,7 @@ button.sugerencia-quien:hover {
 }
 
 /* Me gusta: una insignia bordada con el corazón (gris; dado, roja) y, al lado, cuántos */
-#vista-foro .foro-like,
+#vista-foro button.foro-like,
 #vista-foro .comentario-acciones .foro-like {
   --color-insignia: var(--t-control-2);
   gap: 0.35rem;
@@ -3743,7 +3743,7 @@ button.sugerencia-quien:hover {
   filter: none;
 }
 
-#vista-foro .foro-like.dado {
+#vista-foro button.foro-like.dado {
   --color-insignia: #c8424f;
   background: none;
   box-shadow: none;
@@ -3771,7 +3771,7 @@ button.sugerencia-quien:hover {
   filter: brightness(1.12);
 }
 
-#vista-foro .foro-like:hover {
+#vista-foro button.foro-like:hover {
   background: none;
 }
 

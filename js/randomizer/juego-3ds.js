@@ -51,6 +51,19 @@ function poner16(b, i, v) {
 
 const tres = (x) => [x - 1, x, x + 1]; // los rivales van de tres en tres: uno por inicial
 
+// Las especies que megaevolucionan y sus megapiedras (números de objeto de 6.ª generación). Rubí Omega y Zafiro Alfa
+// añaden las suyas
+const MEGAS_XY = [
+  [3, [659]], [6, [660, 678]], [9, [661]], [65, [679]], [94, [656]], [115, [675]], [127, [671]], [130, [676]], [142, [672]],
+  [150, [662, 663]], [181, [658]], [212, [670]], [214, [680]], [229, [666]], [248, [669]], [257, [664]], [282, [657]],
+  [303, [681]], [306, [667]], [308, [665]], [310, [682]], [354, [668]], [359, [677]], [380, [684]], [381, [685]],
+  [445, [683]], [448, [673]], [460, [674]]
+];
+const MEGAS_ORAS = [
+  ...MEGAS_XY, [15, [770]], [18, [762]], [80, [760]], [208, [761]], [254, [753]], [260, [752]], [302, [754]], [319, [759]],
+  [323, [767]], [334, [755]], [362, [763]], [373, [769]], [376, [758]], [428, [768]], [475, [756]], [531, [757]], [719, [764]]
+];
+
 const XY = {
   id: "xy", gen: 6,
   rutas: {
@@ -71,6 +84,7 @@ const XY = {
   extras: [174, 175, 304, 344, 345, 346, 347, 348, 349, 350, 351, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 324, 325, 438, 439, 573, 327, 328],
   legendarios: [716, 717, 718, 719, 720, 721],
   habilidadesNunca: [176],
+  megas: MEGAS_XY,
   // Las iniciales: los regalos del DllField.cro (cada 0x18 bytes: especie u16, forma +4, nivel +5) y lo que se ve al elegir (DllPoke3Select.cro)
   iniciales: { cro: "DllField.cro", desde: 0xf805c, tam: 0x18, forma: 4, pantalla: "DllPoke3Select.cro", extra: 0x10, texto: 63 },
   // Los estáticos y los regalos, en el DllField.cro (ver leerEstaticos6); los intercambios, en el programa. Los legendarios
@@ -93,7 +107,9 @@ const XY = {
       basuras: { marca: "4028100000", conjuntos: [[0, 6, true], [6, 6, true], [12, 3, true], [15, 3, true], [18, 6, false]] }
     },
     // (los de Kanto, 3 a 5, se ven también en la pantalla de elegir: en sus puestos 3 a 5, como en UPR-ZX)
-    regalos: { desde: 0xf805c, tam: 0x18, cuantos: 19, saltar: [0, 1, 2], pantalla: { 3: 3, 4: 4, 5: 5 } },
+    // (el Lucario de Corelia en la Torre Maestría, 16, con la Lucarita: el combate de después pide megaevolucionar, así que
+    // sale otro que pueda, con su piedra)
+    regalos: { desde: 0xf805c, tam: 0x18, cuantos: 19, saltar: [0, 1, 2], pantalla: { 3: 3, 4: 4, 5: 5 }, megaObligada: [16] },
     // Los que caen del techo o del cielo y los de los arbustos que se mueven: en el DllField.cro, grupos de 0x3C bytes con 7
     // huecos de 8 bytes desde el 4 (especie u16 y nivel en el +4). Como en UPR-ZX (Gen6Constants.fallingEncounterOffset)
     caidos: [{ desde: 0xf4270, cuantos: 55, nombre: "caen" }, { desde: 0xf40cc, cuantos: 7, nombre: "arbustos" }],
@@ -133,6 +149,7 @@ const ORAS = {
   ],
   extras: [683, 684, 685, 686, 687, 688, 689, 690, 691, 692, 693, 694, 695, 696, 697, 698, 518, 583, 944, 946],
   legendarios: [716, 717, 718, 719, 720, 721],
+  megas: MEGAS_ORAS,
   // Las del clima primigenio (solo Groudon, Kyogre y Rayquaza) y Cambio de Táctica
   habilidadesNunca: [176, 189, 190, 191],
   // El Poochyena del principio y el Zigzagoon y el Ralts del tutorial de captura de Blasco: siguen aleatorios, pero sin lo que
@@ -303,6 +320,8 @@ export function perfilDe(sesion) {
     id: base.id, gen: base.gen, base,
     nombre: sesion.nombreJuego || codigo,
     ultimaEspecie: base.ultimaEspecie, ultimoAtaque: base.ultimoAtaque, ultimaHabilidad: base.ultimaHabilidad, ultimoObjeto: base.ultimoObjeto,
+    // Las que megaevolucionan, con sus piedras
+    megas: base.megas ? new Map(base.megas) : null,
     tipos: TIPOS, habilidadesNunca: base.habilidadesNunca, ataquesNunca: base.ataquesNunca, legendarios: base.legendarios, primerosCombates: base.primerosCombates,
     // Lo que todavía no se hace en 3DS
     sinObjetos: !base.objetos, sinMT: !base.tm, tutores: Boolean(base.tutores), tutorInfo: base.tutores ? { cuantos: totalTutores(base), bytes: Math.ceil(totalTutores(base) / 8), fijos: [] } : null, claros: false, iniciales,
@@ -1183,6 +1202,7 @@ function leerEstaticos6(sesion, perfil) {
   const esp = est.especiales || {};
   // Lo que no se puede cambiar con seguridad (por faltar algo que hace falta) se queda como está
   const fijas = new Set(est.ignorar);
+  const piedras = new Set([...(perfil.megas || new Map()).values()].flat());
   const juntas = [];
   if (esp.caja) {
     const c = esp.caja;
@@ -1212,7 +1232,14 @@ function leerEstaticos6(sesion, perfil) {
     const pos = est.regalos.desde + i * est.regalos.tam;
     const actual = u16(cro, pos);
     const huevo = est.regalos.huevo !== undefined && u16(cro, pos + est.regalos.huevo) === 0xea64;
-    estaticos.push({ tabla: "regalo6", pos, actual, nivelActual: cro[pos + 5], huevo, ignorar: !valida(actual), pantalla: (est.regalos.pantalla || {})[i] });
+    const e = { tabla: "regalo6", pos, actual, nivelActual: cro[pos + 5], huevo, ignorar: !valida(actual), pantalla: (est.regalos.pantalla || {})[i] };
+    // El que lleva una megapiedra (u32 en el +0x0C): si el nuevo megaevoluciona, con la suya
+    const objeto = u32(cro, pos + 0x0c);
+    if (piedras.has(objeto)) {
+      e.piedra = objeto;
+      e.soloMega = (est.regalos.megaObligada || []).includes(i);
+    }
+    estaticos.push(e);
   }
   for (const [base, copia] of est.enlazados) if (estaticos[copia]) estaticos[copia].copiaDe = base;
   // Los cubos de basura de X e Y: los de la misma especie de cada sitio, juntos
@@ -1358,6 +1385,7 @@ function escribirEstaticos6(sesion, datos) {
     }
     poner16(cro, e.pos, nueva);
     cro[e.pos + (e.tabla === "fijo6" ? 2 : 4)] = 0; // sin forma especial
+    if (e.objetoNuevo !== undefined) poner32(cro, e.pos + 0x0c, e.objetoNuevo);
     cambiado = true;
     // Los que se eligen en la misma pantalla que las iniciales
     if (e.pantalla !== undefined && datos.perfil.base.iniciales) {
