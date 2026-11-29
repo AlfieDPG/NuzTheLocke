@@ -85,8 +85,27 @@ function hiloLeido(documento) {
     respuestas: datos.respuestas || 0,
     cerrado: Boolean(datos.cerrado),
     fijado: Boolean(datos.fijado),
-    grupo: Array.isArray(datos.grupo) ? datos.grupo.filter((uid) => typeof uid === "string") : []
+    grupo: Array.isArray(datos.grupo) ? datos.grupo.filter((uid) => typeof uid === "string") : [],
+    // (2026-11-29: no se leían, y al recargar los likes, las etiquetas y la encuesta desaparecían)
+    etiquetas: Array.isArray(datos.etiquetas) ? datos.etiquetas.filter((id) => ETIQUETAS.includes(id)) : [],
+    likes: likesLeidos(datos.likes),
+    encuesta: encuestaLeida(datos.encuesta)
   };
+}
+
+// { uid: true } (solo los true)
+function likesLeidos(likes) {
+  if (!likes || typeof likes !== "object") return {};
+  return Object.fromEntries(Object.entries(likes).filter(([, si]) => si === true));
+}
+
+// { opciones: [texto], votos: { uid: nº de opción } }, o null
+function encuestaLeida(encuesta) {
+  if (!encuesta || typeof encuesta !== "object" || !Array.isArray(encuesta.opciones)) return null;
+  const opciones = encuesta.opciones.filter((opcion) => typeof opcion === "string");
+  const votos = Object.fromEntries(Object.entries(encuesta.votos && typeof encuesta.votos === "object" ? encuesta.votos : {})
+    .filter(([, opcion]) => Number.isInteger(opcion) && opcion >= 0 && opcion < opciones.length));
+  return opciones.length ? { opciones, votos } : null;
 }
 
 function comentarioLeido(documento) {
@@ -98,7 +117,8 @@ function comentarioLeido(documento) {
     texto: datos.texto || "",
     creado: milisegundos(datos.creado),
     respondeA: responde && responde.id ? { id: String(responde.id), uid: String(responde.uid || "") } : null,
-    rama: typeof datos.rama === "string" ? datos.rama : ""
+    rama: typeof datos.rama === "string" ? datos.rama : "",
+    likes: likesLeidos(datos.likes)
   };
 }
 
