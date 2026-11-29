@@ -218,31 +218,46 @@ function tituloDeTipo(c) {
   return TITULOS_TIPO[c.tipo] || textoDeCombate(c.etiqueta) || t("Combates");
 }
 
-// Los combates en tramos seguidos: [{ titulo, tipo, opcional, combates }]
+// Los combates en tramos seguidos: [{ titulo, tipo, combates }]
 function agrupar(lista) {
   const grupos = [];
-  let tramo = null; // un tramo propio (Kanto) sigue hasta la siguiente sección
+  let tramo = null; // un tramo propio sigue hasta la siguiente sección
   for (const c of lista) {
-    if (c.tramo) tramo = c.tramo;
+    // (Kanto no: va en su propia fila, con las cabeceras de siempre: Gimnasios, Monte Plateado...)
+    if (c.tramo && c.opcional !== "kanto") tramo = c.tramo;
     const titulo = c.seccion ? textoDeCombate(c.seccion) : tramo ? textoDeCombate(tramo) : tituloDeTipo(c);
     const ultimo = grupos[grupos.length - 1];
-    if (ultimo && ultimo.titulo === titulo && !c.tramo) ultimo.combates.push(c);
-    else grupos.push({ titulo, tipo: c.seccion ? "historia" : tramo ? "gimnasio" : c.tipo, opcional: c.tramo === "Kanto", combates: [c] });
+    if (ultimo && ultimo.titulo === titulo && !(c.tramo && c.opcional !== "kanto")) ultimo.combates.push(c);
+    else grupos.push({ titulo, tipo: c.seccion ? "historia" : tramo ? "gimnasio" : c.tipo, combates: [c] });
   }
   return grupos;
 }
 
 function plantillaGrupo(grupo, siguiente) {
-  // Kanto (HeartGold / SoulSilver, opcional): su cabecera lleva el interruptor de jugarlo
-  const kanto = grupo.opcional
-    ? `<label class="caps-banda-opcion"><input type="checkbox" class="interruptor" data-opcional="kanto" ${kantoEnCaps() ? "checked" : ""}> ${t("Lo juego (opcional, después de la Liga)")}</label>`
-    : "";
   const n = grupo.combates.length;
   return `
-    <li class="caps-grupo ${escaparHTML(grupo.tipo)} ${grupo.opcional ? "caps-opcional" : ""} ${n ? "" : "vacio"}" style="--n: ${Math.max(n, 1)}">
-      <div class="caps-banda"><span class="caps-banda-nombre">${escaparHTML(grupo.titulo)}</span>${kanto}</div>
-      ${n ? `<ol class="caps-fila">${grupo.combates.map((c) => filaCombate(c, c === siguiente)).join("")}</ol>` : ""}
+    <li class="caps-grupo ${escaparHTML(grupo.tipo)}" style="--n: ${Math.max(n, 1)}">
+      <div class="caps-banda"><span class="caps-banda-nombre">${escaparHTML(grupo.titulo)}</span></div>
+      <ol class="caps-fila">${grupo.combates.map((c) => filaCombate(c, c === siguiente)).join("")}</ol>
     </li>`;
+}
+
+// Kanto en HeartGold / SoulSilver (opcional): el interruptor de jugarlo, suelto debajo de la ruta (ocupa
+// toda la línea, así lo de Kanto empieza en una nueva). Sin contenedor alrededor: él ya es una pieza
+function plantillaOpcionKanto() {
+  return `
+    <li class="caps-kanto">
+      <label class="caps-kanto-opcion">
+        <span class="caps-kanto-nombre">${escaparHTML(textoDeCombate("Kanto"))}</span>
+        <input type="checkbox" class="interruptor" data-opcional="kanto" ${kantoEnCaps() ? "checked" : ""}>
+        ${t("Lo juego (opcional, después de la Liga)")}
+      </label>
+    </li>`;
+}
+
+// Un hueco invisible al final de una fila más corta que la de arriba: así sus fichas miden lo mismo
+function relleno(n) {
+  return n > 0 ? `<li class="caps-grupo caps-relleno" style="--n: ${n}" aria-hidden="true"></li>` : "";
 }
 
 function pintarLista() {
@@ -267,19 +282,25 @@ function pintarLista() {
   // El que toca ahora
   const siguiente = combates.find((c) => !c.seccion && !superados.has(claveCombate(c)));
 
-  // Primero los combates normales y después, con su título, los de cada sección aparte
+  // Primero los combates normales; en HeartGold / SoulSilver, el interruptor de Kanto y, si se juega, Kanto
+  // en su propia fila (con las mismas cabeceras); y después, con su título, los de cada sección aparte
   const normales = combates.filter((c) => !c.seccion);
-  const grupos = agrupar(normales);
-  // HeartGold / SoulSilver sin Kanto: su cabecera sola, para poder ponerlo
-  if (!juego.propio && juego.id === "hgss" && !kantoEnCaps()) {
-    grupos.push({ titulo: textoDeCombate("Kanto"), tipo: "gimnasio", opcional: true, combates: [] });
+  const principales = normales.filter((c) => c.opcional !== "kanto");
+  const deKanto = normales.filter((c) => c.opcional === "kanto");
+  // Cada línea, su bloque (solo crecen a lo alto las de fichas; ver .caps-linea)
+  const linea = (deEsta, extra = "") => deEsta.length
+    ? `<li class="caps-linea"><ol class="caps-linea-fila">${agrupar(deEsta).map((grupo) => plantillaGrupo(grupo, siguiente)).join("")}${extra}</ol></li>`
+    : "";
+  let html = linea(principales);
+  if (!juego.propio && juego.id === "hgss") {
+    html += plantillaOpcionKanto() + linea(deKanto, relleno(principales.length - deKanto.length));
   }
-  grupos.push(...agrupar(combates.filter((c) => c.seccion)));
+  html += linea(combates.filter((c) => c.seccion));
 
   const nota = normales.some((c) => c.libre)
     ? `<li class="caps-nota">${t("Los gimnasios van en cualquier orden: tu tope depende de cuántas medallas llevas, no de qué líder elijas.")}</li>`
     : "";
-  lista.innerHTML = nota + grupos.map((grupo) => plantillaGrupo(grupo, siguiente)).join("");
+  lista.innerHTML = nota + html;
   pintarResumen();
 }
 

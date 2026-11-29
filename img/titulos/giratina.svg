@@ -1,73 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 60">
-  <!-- Rey del Inframundo: las alas de Giratina del lado izquierdo de la plaquita (el derecho,
-       giratina-der.svg, es este en espejo y con otros ritmos: lo GENERA herramientas/generar-giratina.mjs
-       a partir de este, así que después de tocar este hay que volver a ejecutarlo). Tres cintas negras que salen
-       del borde (x = 40-42, a media altura): la de arriba y la de abajo se curvan y vuelven hacia la
-       plaquita, la del medio apunta hacia fuera; todas acaban en un pincho rojo que brilla.
-       Se retuercen por el medio (la curva cambia, las puntas no) y se mecen un poco, cada una a su
-       ritmo, y los pinchos laten. Sin movimiento si se pide reducirlo. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 287 276">
+  <!-- Rey del Inframundo: el ala de Giratina (forma Alterada), calcada de su ala izquierda en la
+       ilustración y en espejo (2026-11-29), negra como las cintas de antes: la raíz se estrecha hacia
+       la tarjeta, que la tapa (x < 28); arriba, un pico hacia la izquierda; a la derecha, una
+       punta larga que empieza fina y se ensancha curvándose; abajo, tres trozos de membrana separados
+       por huecos, cada uno con su garra roja que sale hacia fuera, y tiras rasgadas colgando. Bate
+       despacio desde la raíz y el resplandor de las garras late. Sin movimiento si se pide reducirlo. -->
   <style>
-    .cinta { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-    .fondo { stroke: #0c090e; stroke-width: 5; }
-    .lustre { stroke: #342b3a; stroke-width: 1.6; }
+    .ala { transform-origin: 28px 165px; animation: bate 3.6s ease-in-out infinite; }
     .resplandor { fill: #ff2626; filter: url(#difuso); animation: late 1.8s ease-in-out infinite; }
-    .a { transform-origin: 42px 27px; animation: mece-a 4.6s ease-in-out infinite; }
-    .b { transform-origin: 42px 33px; animation: mece-b 5.3s ease-in-out infinite; }
-    .c { transform-origin: 42px 30px; animation: mece-c 3.9s ease-in-out infinite; }
-    .a path.cinta { animation: retuerce-a 3.1s ease-in-out infinite; }
-    .b path.cinta { animation: retuerce-b 3.7s ease-in-out infinite; }
-    .c path.cinta { animation: retuerce-c 2.7s ease-in-out infinite; }
-    @keyframes late { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-    @keyframes mece-a { 0%, 100% { transform: rotate(0deg); } 27% { transform: rotate(-5deg); } 52% { transform: rotate(2deg); } 78% { transform: rotate(-2deg); } }
-    @keyframes mece-b { 0%, 100% { transform: rotate(0deg); } 31% { transform: rotate(4deg); } 58% { transform: rotate(-2deg); } 83% { transform: rotate(3deg); } }
-    @keyframes mece-c { 0%, 100% { transform: rotate(0deg); } 40% { transform: rotate(6deg); } 70% { transform: rotate(-3deg); } }
-    @keyframes retuerce-a {
-      0%, 100% { d: path("M42 27 C33 27 30 17 24 16 C18 15 15 9 19 6 C23 3 31 4 36 8"); }
-      35% { d: path("M42 27 C34 26 29 19 23 17.5 C17 16 14 11 18 7 C22 3 31 4 36 8"); }
-      70% { d: path("M42 27 C32 28 31 15 25 14.5 C19 14 16 8 20 5.5 C24 3 31 4 36 8"); }
-    }
-    @keyframes retuerce-b {
-      0%, 100% { d: path("M42 33 C33 33 30 41 24 43 C18 45 15 50 20 53 C25 56 32 55 36 51"); }
-      40% { d: path("M42 33 C34 34 29 40 23 42 C17 44 14 49 19 52.5 C24 56 32 55 36 51"); }
-      75% { d: path("M42 33 C32 32 31 42 25 44 C19 46 16 51 21 53.5 C26 56 32 55 36 51"); }
-    }
-    @keyframes retuerce-c {
-      0%, 100% { d: path("M42 30 C35 30 32 27 27 28.5 C22 30 19 32 13 30"); }
-      45% { d: path("M42 30 C35 31 31 29 26.5 30 C22 31 19 32 13 30"); }
-      80% { d: path("M42 30 C35 29 33 26 28 27 C23 28.5 19 32 13 30"); }
-    }
+    @keyframes bate { 0%, 100% { transform: rotate(0deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(-2deg); } }
+    @keyframes late { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.85; } }
     @media (prefers-reduced-motion: reduce) {
-      .a, .b, .c, .a path.cinta, .b path.cinta, .c path.cinta, .resplandor { animation: none; }
+      .ala, .resplandor { animation: none; }
     }
   </style>
   <defs>
-    <filter id="difuso" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="1.5"/></filter>
+    <filter id="difuso" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="garra" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#b8484a"/>
+      <stop offset="0.65" stop-color="#cf5a56"/>
+      <stop offset="1" stop-color="#f3c6ba"/>
+    </linearGradient>
   </defs>
-
-  <!-- La del medio, más corta, con la punta hacia fuera (detrás de las otras dos) -->
-  <g class="c">
-    <path class="resplandor" d="M13.73 27.82 L7.31 28.1 L12.27 32.18 Z"/>
-    <path class="cinta fondo" d="M42 30 C35 30 32 27 27 28.5 C22 30 19 32 13 30"/>
-    <path class="cinta lustre" d="M42 30 C35 30 32 27 27 28.5 C22 30 19 32 13 30"/>
-    <path d="M13.73 27.82 L7.31 28.1 L12.27 32.18 Z" fill="#e3233a" stroke="#5a0a14" stroke-width="0.8" stroke-linejoin="round"/>
-    <path d="M12.9 29 L9.2 28.6 L12.3 30.8 Z" fill="#ff9a8a"/>
-  </g>
-
-  <!-- La de arriba: sube hacia fuera y vuelve, con la punta hacia la esquina de arriba de la plaquita -->
-  <g class="a">
-    <path class="resplandor" d="M34.38 10.03 L41.47 12.38 L37.63 5.97 Z"/>
-    <path class="cinta fondo" d="M42 27 C33 27 30 17 24 16 C18 15 15 9 19 6 C23 3 31 4 36 8"/>
-    <path class="cinta lustre" d="M42 27 C33 27 30 17 24 16 C18 15 15 9 19 6 C23 3 31 4 36 8"/>
-    <path d="M34.38 10.03 L41.47 12.38 L37.63 5.97 Z" fill="#e3233a" stroke="#5a0a14" stroke-width="0.8" stroke-linejoin="round"/>
-    <path d="M36.2 9.2 L39.9 11.3 L37.6 7.6 Z" fill="#ff9a8a"/>
-  </g>
-
-  <!-- La de abajo: baja hacia fuera y vuelve, con la punta hacia la esquina de abajo de la plaquita -->
-  <g class="b">
-    <path class="resplandor" d="M37.84 52.84 L40.95 46.05 L34.16 49.16 Z"/>
-    <path class="cinta fondo" d="M42 33 C33 33 30 41 24 43 C18 45 15 50 20 53 C25 56 32 55 36 51"/>
-    <path class="cinta lustre" d="M42 33 C33 33 30 41 24 43 C18 45 15 50 20 53 C25 56 32 55 36 51"/>
-    <path d="M37.84 52.84 L40.95 46.05 L34.16 49.16 Z" fill="#e3233a" stroke="#5a0a14" stroke-width="0.8" stroke-linejoin="round"/>
-    <path d="M37.2 51 L39.6 47.6 L36 49.4 Z" fill="#ff9a8a"/>
+  <g class="ala">
+    <path d="M4 214 L4 170 L61 123 L66 117 L68 101 L62 93 L63 88 L62 80 L65 76 L69 75 L78 69 L81 65 L81 54 L84 52 L84 50 L76 43 L77 29 L73 22 L66 15 L53 9 L52 7 L53 4 L60 5 L63 7 L73 7 L78 11 L80 11 L90 21 L99 25 L103 25 L108 22 L112 22 L116 20 L129 20 L138 27 L143 28 L149 32 L162 31 L174 40 L188 45 L191 49 L195 60 L202 66 L205 72 L206 78 L224 91 L237 94 L248 105 L251 110 L252 115 L277 141 L283 145 L282 149 L275 150 L251 125 L242 123 L233 114 L215 116 L209 114 L202 109 L193 108 L189 106 L185 107 L180 117 L180 122 L183 129 L206 147 L220 156 L225 161 L228 162 L232 166 L232 169 L227 170 L210 165 L203 165 L197 163 L191 164 L192 170 L186 173 L185 186 L192 194 L188 201 L189 216 L186 217 L181 211 L181 201 L178 194 L168 185 L160 181 L159 165 L151 157 L145 156 L142 153 L141 147 L139 145 L133 148 L128 155 L128 158 L132 164 L129 168 L128 175 L134 180 L165 214 L166 218 L165 219 L158 218 L129 209 L128 210 L129 219 L123 223 L115 231 L113 235 L113 245 L117 252 L117 255 L115 259 L113 260 L109 257 L106 246 L98 233 L99 224 L96 217 L96 211 L86 202 L86 189 L80 187 L76 189 L68 201 L68 206 L72 213 L74 221 L67 230 L67 234 L71 239 L83 262 L80 260 L74 249 L66 249 L63 252 L65 257 L62 258 L64 262 L60 262 Z" fill="#0c090e" stroke="#342b3a" stroke-width="3" stroke-linejoin="round"/>
+    <path class="resplandor" d="M162 134 L166 129 L173 127 L174 128 L177 128 L231 167 L228 168 L224 166 L218 166 L214 164 L202 163 L201 162 L192 161 L182 158 L171 157 L165 155 L162 153 L160 148 L160 141 Z"/>
+    <path class="resplandor" d="M107 176 L109 174 L116 171 L121 171 L123 172 L127 177 L135 184 L164 217 L157 216 L145 211 L137 210 L131 207 L128 207 L125 205 L116 203 L106 199 L103 193 L103 185 Z"/>
+    <path class="resplandor" d="M29 231 L31 229 L38 226 L43 226 L45 227 L49 232 L57 239 L86 272 L79 271 L67 266 L59 265 L53 262 L50 262 L47 260 L38 258 L28 254 L25 248 L25 240 Z"/>
+    <path d="M162 134 L166 129 L173 127 L174 128 L177 128 L231 167 L228 168 L224 166 L218 166 L214 164 L202 163 L201 162 L192 161 L182 158 L171 157 L165 155 L162 153 L160 148 L160 141 Z" fill="url(#garra)" stroke="#2a0c0e" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M107 176 L109 174 L116 171 L121 171 L123 172 L127 177 L135 184 L164 217 L157 216 L145 211 L137 210 L131 207 L128 207 L125 205 L116 203 L106 199 L103 193 L103 185 Z" fill="url(#garra)" stroke="#2a0c0e" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M29 231 L31 229 L38 226 L43 226 L45 227 L49 232 L57 239 L86 272 L79 271 L67 266 L59 265 L53 262 L50 262 L47 260 L38 258 L28 254 L25 248 L25 240 Z" fill="url(#garra)" stroke="#2a0c0e" stroke-width="3" stroke-linejoin="round"/>
   </g>
 </svg>

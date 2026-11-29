@@ -166,27 +166,26 @@
 /* ---------- Rey del Inframundo ----------
    El tercero de la familia (con el espacial y el temporal): gris oscuro con franjas rojas como el
    cuerpo de Giratina, borde dorado como su armadura, letras de oro con un resplandor rojo y un
-   destello rojizo que la cruza. A cada lado salen sus alas: tres cintas negras que se curvan y
-   vuelven hacia la plaquita (la del medio apunta hacia fuera), con un pincho rojo que brilla en la
-   punta. Se retuercen y se mecen a ritmos distintos, y los pinchos laten; todo eso va dentro de
-   los SVG (giratina.svg a la izquierda; giratina-der.svg, en espejo y con otros ritmos, a la
-   derecha: lo genera herramientas/generar-giratina.mjs).
+   destello rojizo que la cruza. Solo a la derecha (2026-11-29; antes, tres cintas a cada lado),
+   su ala, calcada de la ilustración de Giratina (la izquierda, en espejo): una membrana negra
+   rasgada con un pico arriba, una punta larga a la derecha que empieza fina y se ensancha, y abajo
+   tres trozos separados por huecos, cada uno con su garra roja que sale hacia fuera. Bate despacio
+   y el resplandor de las garras late. Todo eso va dentro del SVG (img/titulos/giratina.svg).
 
-   Las alas salen de DETRÁS de la tarjeta: nacen un poco por dentro (en el 42 de los 48 de ancho
-   del dibujo) y la tarjeta tapa ese arranque, igual que tapa los pinchos que se meten por las
-   esquinas. Para eso la tarjeta no es el fondo de la plaquita, sino su ::before (z-index -1), y
-   las dos alas van juntas en el ::after (z-index -2), por debajo. */
+   El ala sale de DETRÁS de la tarjeta: nace por dentro (en el 28 de los 287 de ancho del dibujo)
+   y la tarjeta tapa ese arranque, como el cuerpo de Giratina tapa la raíz del ala. Para eso la tarjeta no es el fondo de la plaquita, sino
+   su ::before (z-index -1), y el ala va en el ::after (z-index -2), por debajo. */
 .perfil-titulo.titulo-giratina {
   --placa-borde: #d4b04a;
   background: none;
   box-shadow: none;
   color: #f3d27a;
   text-shadow: 0 0 0.35em rgba(255, 50, 50, 0.75);
-  --adorno-izquierda: 1.15em;
-  --adorno-derecha: 1.15em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 2.25em;
   margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
-  --adorno-arriba: 0.35em;
-  --adorno-abajo: 0.35em;
+  --adorno-arriba: 0.62em;
+  --adorno-abajo: 0.2em;
   margin-block: var(--adorno-arriba) var(--adorno-abajo);
 }
 
@@ -202,19 +201,16 @@
   animation: titulo-destello 4.2s ease-in-out infinite;
 }
 
-/* Las alas, por debajo de la tarjeta: una pieza más ancha que la plaquita, con el ala izquierda
-   en su borde izquierdo y la derecha en el derecho */
+/* El ala, por debajo de la tarjeta, en su borde derecho (2,496 × 2,4 em; 0,24 em por dentro), con
+   el medio de la tarjeta en el 165 de los 276 de alto del dibujo */
 .perfil-titulo.titulo-giratina::after {
   z-index: -2;
   top: 50%;
-  left: -1.41em;
-  right: -1.41em;
-  height: 2.375em;
-  margin-top: -1.1875em;
-  background-image: url("../img/titulos/giratina.svg"), url("../img/titulos/giratina-der.svg");
-  background-size: 1.9em 100%, 1.9em 100%;
-  background-position: left center, right center;
-  background-repeat: no-repeat, no-repeat;
+  right: -2.252em;
+  width: 2.496em;
+  height: 2.4em;
+  margin-top: -1.435em;
+  background-image: url("../img/titulos/giratina.svg");
 }
 
 /* ---------- Shiny Hunter ----------

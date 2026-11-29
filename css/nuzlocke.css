@@ -1365,9 +1365,7 @@
   opacity: 0.35;
 }
 
-.cap.superado .cap-nombre {
-  text-decoration: line-through;
-}
+/* Superado: el nombre sin tachar (2026-11-28: con el ✓ ya se entiende) */
 
 /* ---------- Normas ---------- */
 
@@ -4960,10 +4958,13 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: center;
+  gap: 0.4rem;
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 1rem 0;
+  /* Sin relleno arriba ni abajo: con 3px arriba el ✓ y el texto quedaban 2,5px bajos (medido en captura,
+     2026-11-28) */
+  padding: 0 1rem;
   border: none;
   border-radius: 0.7rem;
   background: color-mix(in srgb, var(--fondo-proximo) 78%, white);
@@ -5117,15 +5118,35 @@
   --hueco-fichas: 0.5rem;
   position: relative; /* el parche que viaja al marcar (moverMarco) se coloca en él */
   flex: 1 0 auto;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-content: stretch;
+  /* (2026-11-28) En columna: cada línea (la ruta, el interruptor de Kanto, Kanto, las secciones aparte)
+     es un bloque; solo las de fichas crecen a lo alto (el interruptor no se queda flotando en un hueco) */
+  flex-direction: column;
+  flex-wrap: nowrap;
   gap: 0.75rem;
   padding: var(--relleno-parche);
 }
 
+#vista-levelcaps .caps-linea {
+  display: flex;
+  flex: 1 0 auto;
+  margin: 0;
+  list-style: none;
+}
+
+#vista-levelcaps .caps-linea-fila {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 #vista-levelcaps .caps-tira > :is(.caps-nota, .caps-vacio) {
-  flex: 1 0 100%;
+  flex: none;
   margin: 0;
   list-style: none;
 }
@@ -5141,9 +5162,65 @@
   list-style: none;
 }
 
-/* Kanto sin jugar: su cabecera sola, a lo ancho */
-#vista-levelcaps .caps-grupo.vacio {
-  flex-basis: 100%;
+/* Kanto (HeartGold / SoulSilver, opcional), 2026-11-28: el interruptor suelto, centrado, en su propia
+   línea (sin contenedor alrededor: la pieza ya es él); si se juega, Kanto debajo, con sus cabeceras */
+#vista-levelcaps .caps-kanto {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  margin: 0;
+  list-style: none;
+}
+
+#vista-levelcaps .caps-kanto-opcion {
+  --fondo-banda: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.6rem;
+  box-sizing: border-box;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  background: var(--fondo-banda);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-kanto-opcion::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.75rem - 4px);
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-kanto-opcion > * {
+  position: relative;
+  z-index: 1;
+}
+
+#vista-levelcaps .caps-kanto-nombre {
+  font-family: var(--letra-titulos);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* El hueco invisible al final de la fila de Kanto (para que sus fichas midan como las de arriba) */
+#vista-levelcaps .caps-relleno {
+  visibility: hidden;
+}
+
+@media (max-width: 760px) {
+  #vista-levelcaps .caps-relleno {
+    display: none;
+  }
 }
 
 #vista-levelcaps .caps-banda {
@@ -5182,25 +5259,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Kanto: a la derecha, el interruptor de jugarlo */
-#vista-levelcaps .caps-opcional .caps-banda {
-  justify-content: space-between;
-  padding-block: 0.3rem 0.25rem;
-}
-
-#vista-levelcaps .caps-banda-opcion {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--letra);
-  font-size: 0.8rem;
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: pointer;
 }
 
 #vista-levelcaps .caps-fila {
@@ -5259,17 +5317,36 @@
   display: none;
 }
 
+/* A lo alto de la ficha (2026-11-28): el ✓ arriba, el entrenador con su nombre y su nivel en medio y la
+   medalla abajo (los márgenes «auto» los separan) */
 #vista-levelcaps .caps-tira .cap label {
   flex: 1;
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.35rem;
   min-width: 0;
-  padding: 0.6rem 0.3rem 0.55rem;
+  padding: 0.75rem 0.3rem;
   cursor: pointer;
+}
+
+#vista-levelcaps .caps-tira .cap label > input {
+  margin-bottom: auto;
+}
+
+#vista-levelcaps .caps-tira .cap .cap-medalla {
+  margin-top: auto;
+}
+
+/* Entre el ✓ y el retrato, y entre el nivel y la medalla, al menos este aire */
+#vista-levelcaps .caps-tira .cap .cap-retrato {
+  margin-top: 0.5rem;
+}
+
+#vista-levelcaps .caps-tira .cap .cap-nivel {
+  margin-bottom: 0.5rem;
 }
 
 /* La insignia de superado: sin superar, un hueco con el aro de su color; superada, verde con ✓ y costura */

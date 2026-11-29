@@ -731,6 +731,18 @@ button.locke-anadir .icono {
 .puesto-2 { --metal-brillo: #ffffff; --metal: #d3d9e3; --metal-sombra: #949daf; --metal-canto: #646e80; --metal-tinta: #2a303c; --cinta: #3566c4; --cinta-raya: #e2ebff; }
 .puesto-3 { --metal-brillo: #ffe0bc; --metal: #d9924e; --metal-sombra: #a8642a; --metal-canto: #6e3c18; --metal-tinta: #3a1c06; --cinta: #2e8a4c; --cinta-raya: #dff4cf; }
 
+/* Bordadas (2026-11-27): parches de hilo, como las insignias. Relleno del color, aro más oscuro,
+   costura clara por dentro y el número bordado en oscuro */
+.puesto-1 { --bordado: #e9b318; --bordado-aro: #9a6a08; --bordado-hilo: #fff3c4; --bordado-tinta: #4a2e00; }
+.puesto-2 { --bordado: #c3cbd8; --bordado-aro: #5f6979; --bordado-hilo: #ffffff; --bordado-tinta: #232933; }
+.puesto-3 { --bordado: #cd8044; --bordado-aro: #6e3c18; --bordado-hilo: #ffe0bc; --bordado-tinta: #2e1404; }
+
+/* El hilo: puntadas finas en diagonal y un poco de bulto en el centro */
+:root {
+  --hilo-satin: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px);
+  --hilo-bulto: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.28), transparent 65%);
+}
+
 /* La cinta: detrás de la ficha. Las dos tiras salen del centro de la medalla en V hacia arriba */
 .locke-galardon-cinta {
   position: absolute;
@@ -750,8 +762,13 @@ button.locke-anadir .icono {
   left: calc(50% - 0.4rem);
   width: 0.8rem;
   height: 1.95rem;
-  background: linear-gradient(90deg, var(--cinta) 0 30%, var(--cinta-raya) 30% 70%, var(--cinta) 70%);
-  box-shadow: inset -0.12rem 0 0 rgba(0, 0, 0, 0.18);
+  /* Cinta bordada: pespunte claro por los dos lados, hilo en diagonal y una raya fina en medio */
+  background:
+    repeating-linear-gradient(to bottom, var(--cinta-raya) 0 2px, transparent 2px 4px) left 2px top 0 / 1.2px 100% no-repeat,
+    repeating-linear-gradient(to bottom, var(--cinta-raya) 0 2px, transparent 2px 4px) right 2px top 0 / 1.2px 100% no-repeat,
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, var(--cinta) 0 42%, color-mix(in srgb, var(--cinta) 65%, var(--cinta-raya)) 42% 58%, var(--cinta) 58%);
+  box-shadow: inset -0.12rem 0 0 rgba(0, 0, 0, 0.2), inset 0.12rem 0 0 rgba(0, 0, 0, 0.12);
   clip-path: polygon(0 0, 50% 0.32rem, 100% 0, 100% 100%, 0 100%);
   transform-origin: 50% 100%;
 }
@@ -776,39 +793,32 @@ button.locke-anadir .icono {
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
+  /* Bordada: el brillo del hilo de satén que la cruza de vez en cuando, las puntadas, el bulto y el
+     color; aro más oscuro, canto abajo y la costura de puntos (outline hacia dentro) */
   background:
-    linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%) 120% 0 / 300% 100% no-repeat,
-    radial-gradient(circle at 35% 30%, var(--metal-brillo) 0 14%, var(--metal) 50%, var(--metal-sombra));
+    linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.4) 50%, transparent 60%) 120% 0 / 300% 100% no-repeat,
+    var(--hilo-satin),
+    var(--hilo-bulto),
+    var(--bordado);
   box-shadow:
-    0 0 0 0.12rem var(--metal-canto),
-    inset 0 0 0 0.16rem var(--metal-sombra),
-    inset 0 0 0 0.24rem var(--metal-brillo),
-    0 3px 6px rgba(0, 0, 0, 0.45);
-  color: var(--metal-tinta);
+    inset 0 0 0 0.14rem var(--bordado-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.35);
+  outline: 1.5px dashed var(--bordado-hilo);
+  outline-offset: -0.3rem;
+  color: var(--bordado-tinta);
   font-family: var(--letra-titulos);
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 800;
   line-height: 1;
-  text-shadow: 0 1px 0 var(--metal-brillo);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
   cursor: help;
   animation: galardon-brilla 5s ease-in-out infinite;
 }
 
-.locke-galardon::before {
-  content: "";
-  position: absolute;
-  top: -0.3rem;
-  left: calc(50% - 0.32rem);
-  width: 0.64rem;
-  height: 0.3rem;
-  border-radius: 0.15rem 0.15rem 0 0;
-  background: linear-gradient(var(--metal-brillo), var(--metal-sombra));
-  box-shadow: 0 0 0 0.08rem var(--metal-canto);
-}
-
 @keyframes galardon-brilla {
-  0%, 70% { background-position: 120% 0, 0 0; }
-  90%, 100% { background-position: -20% 0, 0 0; }
+  0%, 70% { background-position: 120% 0, 0 0, 0 0; }
+  90%, 100% { background-position: -20% 0, 0 0, 0 0; }
 }
 
 /* Al entrar: detrás de la ficha (escondida), sube hasta asomar por encima, pasa delante y baja a su
@@ -865,7 +875,9 @@ button.locke-anadir .icono {
   left: 0.2rem;
   width: 0.65rem;
   height: 0.55rem;
-  background: linear-gradient(90deg, var(--cinta) 0 30%, var(--cinta-raya) 30% 70%, var(--cinta) 70%);
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, var(--cinta) 0 40%, color-mix(in srgb, var(--cinta) 65%, var(--cinta-raya)) 40% 60%, var(--cinta) 60%);
   clip-path: polygon(0 0, 100% 0, 75% 100%, 25% 100%);
 }
 
@@ -879,9 +891,11 @@ button.locke-anadir .icono {
   width: 1.05rem;
   height: 1.05rem;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--metal-brillo) 0 14%, var(--metal) 50%, var(--metal-sombra));
-  box-shadow: 0 0 0 0.08rem var(--metal-canto), 0 1px 3px rgba(0, 0, 0, 0.45);
-  color: var(--metal-tinta);
+  background: var(--hilo-satin), var(--hilo-bulto), var(--bordado);
+  box-shadow: inset 0 0 0 0.08rem var(--bordado-aro), 0 1px 0 rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.35);
+  outline: 1px dashed var(--bordado-hilo);
+  outline-offset: -0.17rem;
+  color: var(--bordado-tinta);
   font-family: var(--letra-titulos);
   font-size: 0.62rem;
   font-weight: 800;

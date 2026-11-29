@@ -3109,9 +3109,9 @@ button.coleccion-casilla:hover {
   z-index: -1;
   width: 170%;
   aspect-ratio: 1;
-  background: #ff4f93;
-  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'/></svg>") center / contain no-repeat;
-  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  /* Bordado (2026-11-28, como los marcos de herramientas/generar-marcos.mjs): el contorno, un cordón
+     rosa con su borde oscuro, hilo en diagonal y una costura de puntos por el medio */
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><pattern id='h' patternUnits='userSpaceOnUse' width='3' height='.37' patternTransform='rotate(45)'><rect width='3' height='.155' fill='white' fill-opacity='.24'/></pattern><path id='c' d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='none' stroke-linejoin='round'/></defs><use href='%23c' stroke='%23b0245e' stroke-width='1.45'/><use href='%23c' stroke='%23ff4f93' stroke-width='1.05'/><use href='%23c' stroke='url(%23h)' stroke-width='1.05'/><use href='%23c' stroke='white' stroke-opacity='.9' stroke-width='.13' stroke-dasharray='.28 .21' stroke-linecap='round'/></svg>") center / contain no-repeat;
   pointer-events: none;
   animation: latido-onda 1.6s ease-out infinite;
 }
@@ -3125,7 +3125,8 @@ button.coleccion-casilla:hover {
   z-index: 1;
   width: 40%;
   aspect-ratio: 1;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z' fill='%23ff4f93' stroke='%23b0245e' stroke-width='1.6' stroke-linejoin='round'/></svg>") center / contain no-repeat;
+  /* Bordado: relleno rosa, hilo en diagonal, costura blanca por dentro y el borde oscuro encima */
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><pattern id='h' patternUnits='userSpaceOnUse' width='4' height='1.56' patternTransform='rotate(45)'><rect width='4' height='.66' fill='white' fill-opacity='.24'/></pattern><path id='c' d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.7 4.5 6.4 4.1c2.3-.2 4 .9 5.6 2.9 1.6-2 3.3-3.1 5.6-2.9 3.7.4 5.5 4.3 4 7.7C19.5 16.4 12 21 12 21z'/></defs><use href='%23c' fill='%23ff4f93'/><use href='%23c' fill='url(%23h)'/><use href='%23c' fill='none' stroke='white' stroke-width='.63' stroke-dasharray='1.4 1.05' stroke-linecap='round' transform='translate(12 12.3) scale(.86) translate(-12 -12.3)'/><use href='%23c' fill='none' stroke='%23b0245e' stroke-width='1.6' stroke-linejoin='round'/></svg>") center / contain no-repeat;
   pointer-events: none;
   animation: latido-pum 1.6s ease-in-out infinite;
 }
@@ -3332,6 +3333,49 @@ button.coleccion-casilla:hover {
    recorta otra vez (más específico que esos, que también llevan !important) y se queda el aro. */
 img.con-marco.con-marco {
   overflow: hidden !important;
+}
+
+/* ---------- Bordados (2026-11-28) ----------
+   Como los dibujos de herramientas/generar-marcos.mjs: en los marcos que son solo aros (los lisos de
+   tipo, los de metal, Arcoíris, Chispazo) y en el aro de los animados, una costura de puntos encima
+   del primer aro oscuro (el box-shadow que va justo fuera del borde), de un color claro de ese marco.
+   Con outline (sigue el redondeo y no se mete con los ::before/::after de cada uno). Estelar y Aura,
+   sin costura: como eran (2026-11-29). */
+.con-marco:is(.marco-de-tipo, .marco-arcoiris, .marco-chispazo, .marco-latido,
+  .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha) {
+  outline: max(1px, var(--g)) dashed var(--costura-aro, rgba(255, 255, 255, 0.85));
+  outline-offset: calc(var(--g) * 0.5);
+}
+
+.con-marco.marco-de-tipo { --costura-aro: color-mix(in srgb, var(--marco) 55%, #fff); }
+.con-marco.marco-chispazo { --costura-aro: #f7d02c; }
+.con-marco.marco-latido { --costura-aro: #ffb3d1; }
+.con-marco.marco-dorado { --costura-aro: #f6e08a; }
+.con-marco.marco-plata { --costura-aro: #eef1f6; }
+.con-marco.marco-platino { --costura-aro: #c8f5fc; }
+.con-marco.marco-jungla { --costura-aro: #8fd47a; }
+.con-marco.marco-llamarada { --costura-aro: #ffd040; }
+.con-marco.marco-escarcha { --costura-aro: #e8fbff; }
+
+/* Arcoíris: sus cinco aros son finos; la costura, blanca, por el del medio */
+.con-marco.marco-arcoiris {
+  outline-offset: calc(var(--g) * 1.8);
+}
+
+/* Celestial y Demoníaco: el halo es el ::before (en las fotos con ::before); la costura, sobre su aro
+   de fuera. En un <img> suelto, sobre el aro de siempre */
+.con-marco:is(.marco-celestial, .marco-demoniaco) {
+  outline: max(1px, var(--g)) dashed var(--halo);
+  outline-offset: calc(var(--g) * 0.5);
+}
+
+.con-marco:is(.marco-celestial, .marco-demoniaco):not(img) {
+  outline: none;
+}
+
+.con-marco:is(.marco-celestial, .marco-demoniaco):not(img)::before {
+  outline: max(1px, var(--g)) dashed var(--halo);
+  outline-offset: calc(var(--g) * 1.65);
 }
 
 /* ---------- A toda la altura (2026-11-12) ----------

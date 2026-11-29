@@ -39,7 +39,10 @@ const espejo = (formas, ancho) => formas.map((forma) => {
 const mover = (formas, dx, dy = 0) => formas.map((forma) => {
   if (forma.elipse) return { ...forma, elipse: [forma.elipse[0] + dx, forma.elipse[1] + dy, ...forma.elipse.slice(2)] };
   const clave = forma.poligono ? "poligono" : "trazo";
-  return { ...forma, [clave]: forma[clave].map(([x, y]) => [x + dx, y + dy]) };
+  const movida = { ...forma, [clave]: forma[clave].map(([x, y]) => [x + dx, y + dy]) };
+  // (la costura de un polígono bordado, con él)
+  if (forma.bordado?.costuraPuntos) movida.bordado = { ...forma.bordado, costuraPuntos: forma.bordado.costuraPuntos.map(([x, y]) => [x + dx, y + dy]) };
+  return movida;
 });
 // Unos puntos, girados alrededor de (0, 0)
 const girar = (puntos, grados) => puntos.map(([x, y]) => {
@@ -307,20 +310,154 @@ function roca([x, y], largo, ancho, giro, semilla, tono) {
   return [poligono(contorno, tono, mezcla(tono, "#000000", 0.55), 1.6)];
 }
 
-// Una flor: de cinco pétalos redondos o una margarita, con su centro
+// Bordado (2026-11-27, Flores): la pieza, de hilo. Puntadas de satén en la dirección «giro» (rayitas
+// claras a lo largo de su eje x, ver svg y colorEn) o, con «nudos», puntitos (nudos franceses); y, si
+// cabe, una costura de puntos por dentro del borde: blanca, o del borde aclarado si la pieza ya es clara
+const luz = (hex) => { const [r, g, b] = rgbDe(hex); return 0.299 * r + 0.587 * g + 0.114 * b; };
+const rgbDe = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const HILO = { periodo: 2.6, grueso: 1.1, luz: 0.24 };
+const NUDO = { periodo: 2.4, r: 0.65, luz: 0.38 };
+// dentro: a cuánto del borde va la costura; minimo: lo que tiene que quedar dentro de ella (elipses: el
+// radio pequeño; polígonos: 2 × área / perímetro, el radio de lo que cabe dentro); trazos: desde «trazo»
+// de grueso, la costura va por el medio
+// radioMinimo: con menos, sin costura (ver escalaCostura)
+const COSTURA = { dentro: 1.9, grueso: 0.9, trazo: 2, hueco: 1.5, minimo: 2.4, radioMinimo: 2.4, anchoTrazo: 4.5 };
+const HILO_TRAZO = 2.5; // los trazos más finos, sin hilo (raquis, brillos)
+// El hilo de una pieza y con cuánta fuerza se pinta (el de color, más: ya va apagado)
+const hiloDe = (bordado) => {
+  const color = bordado.hilo || "#ffffff";
+  return [color, color === "#ffffff" ? { hilo: HILO.luz, nudo: NUDO.luz } : { hilo: 0.45, nudo: 0.6 }];
+};
+
+// El contorno de un polígono, metido «d» hacia dentro (en las esquinas muy cerradas se salta el
+// vértice: la costura las corta)
+function encoger(puntos, d) {
+  const lista = puntos.filter((p, i) => Math.hypot(p[0] - puntos[(i + 1) % puntos.length][0], p[1] - puntos[(i + 1) % puntos.length][1]) > 0.01);
+  let s = 0;
+  lista.forEach(([x, y], i) => { const [x2, y2] = lista[(i + 1) % lista.length]; s += x * y2 - x2 * y; });
+  const signo = Math.sign(s) || 1;
+  const normal = ([ax, ay], [bx, by]) => { const l = Math.hypot(bx - ax, by - ay); return [(signo * -(by - ay)) / l, (signo * (bx - ax)) / l]; };
+  const fuera = [];
+  lista.forEach((v, i) => {
+    const n1 = normal(lista[(i - 1 + lista.length) % lista.length], v);
+    const n2 = normal(v, lista[(i + 1) % lista.length]);
+    const k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+    if (k >= 0.35) fuera.push([v[0] + (d * (n1[0] + n2[0])) / k, v[1] + (d * (n1[1] + n2[1])) / k]);
+  });
+  return fuera;
+}
+function radioDentro(puntos) {
+  let [area, perimetro] = [0, 0];
+  puntos.forEach(([x, y], i) => {
+    const [x2, y2] = puntos[(i + 1) % puntos.length];
+    area += x * y2 - x2 * y;
+    perimetro += Math.hypot(x2 - x, y2 - y);
+  });
+  return Math.abs(area) / perimetro;
+}
+
+// El color del hilo: blanco; en las piezas muy claras (blancas, crema) no se vería, y va de un gris del
+// color de su borde (o el que se le dé)
+function colorHilo(relleno, borde, propio) {
+  if (propio) return propio;
+  if (luz(relleno) <= 215) return "#ffffff";
+  return borde && luz(borde) < 200 ? mezcla(borde, relleno, 0.35) : mezcla(relleno, "#4a5a78", 0.45);
+}
+
+function bordar(forma, giro, nudos = false, conCostura = true, hilo = null) {
+  if (forma.trazo) {
+    const costura = conCostura && forma.grueso >= COSTURA.anchoTrazo ? (luz(forma.color) > 200 ? mezcla(forma.color, "#000000", 0.35) : "#ffffff") : null;
+    return { ...forma, bordado: { giro: Math.round(giro), costura, hilo: colorHilo(forma.color, null, hilo) } };
+  }
+  const costura = luz(forma.relleno) > 200 ? mezcla(forma.borde, "#ffffff", 0.3) : "#ffffff";
+  const bordado = { giro: Math.round(giro), nudos, costura: conCostura ? costura : null, hilo: colorHilo(forma.relleno, forma.borde, hilo) };
+  // Todas las piezas llevan costura (2026-11-28: «a todas»), las pequeñas con una más pequeña y más
+  // pegada al borde; solo las diminutas (ojos, puntitos) se quedan sin ella
+  const radio = forma.elipse ? Math.min(forma.elipse[2], forma.elipse[3]) : radioDentro(forma.poligono);
+  bordado.escala = escalaCostura(radio);
+  if (!bordado.escala) bordado.costura = null;
+  if (forma.poligono && bordado.costura) {
+    bordado.costuraPuntos = encoger(forma.poligono, medidas(bordado.escala).dentro);
+    if (bordado.costuraPuntos.length < 3) bordado.costura = null;
+  }
+  return { ...forma, bordado };
+}
+
+// Lo grande que va la costura de una pieza según lo que cabe dentro (1: la de siempre; hasta 0,5)
+function escalaCostura(radio) {
+  return radio < COSTURA.radioMinimo ? null : Math.min(1, Math.max(0.5, radio / (COSTURA.dentro + COSTURA.minimo)));
+}
+const medidas = (escala = 1) => ({
+  dentro: COSTURA.dentro * escala,
+  grueso: COSTURA.grueso * Math.max(escala, 0.75),
+  trazo: COSTURA.trazo * escala,
+  hueco: COSTURA.hueco * escala
+});
+
+// La costura de una pieza hecha de bolas que se pisan (una nube): por dentro de su contorno, a
+// COSTURA.dentro. Son los trozos de cada bola (encogida) que no caen dentro de ninguna otra; uno o
+// varios trazos de puntos
+function costuraDeBolas(bolas, color) {
+  const d = COSTURA.dentro;
+  const chicas = bolas.map(([x, y, r]) => [x, y, r - d]).filter(([, , r]) => r > 0.8);
+  const trazos = [];
+  chicas.forEach(([x, y, r], i) => {
+    const PASO = 6;
+    const fuera = Array.from({ length: 360 / PASO }, (_, k) => {
+      const p = polar([x, y], r, k * PASO);
+      return { p, libre: chicas.every(([ox, oy, or], j) => j === i || Math.hypot(p[0] - ox, p[1] - oy) > or) };
+    });
+    // Empezando en un punto tapado, para que ningún trozo quede partido en dos por el 0°
+    const inicio = fuera.findIndex((punto) => !punto.libre);
+    if (inicio < 0) { trazos.push([...fuera.map((punto) => punto.p), fuera[0].p]); return; }
+    let actual = [];
+    for (let k = 1; k <= fuera.length; k++) {
+      const punto = fuera[(inicio + k) % fuera.length];
+      if (punto.libre) actual.push(punto.p);
+      else if (actual.length) { trazos.push(actual); actual = []; }
+    }
+  });
+  return trazos.filter((puntos) => puntos.length >= 2).map((puntos) => ({ ...trazo(puntos, color, COSTURA.grueso), discontinuo: true }));
+}
+
+// Todas las piezas de un marco, bordadas (las que ya lo están, como vienen). Las puntadas: en las piezas
+// redondas, hacia fuera del centro de la foto; en las alargadas, de lado a lado; en los polígonos, de
+// través respecto al aro; en los trazos, en diagonal. Un trazo tapado por otro igual encima (el borde
+// oscuro de un aro) no lleva costura: no se vería
+function bordarTodo(formas, [cx, cy]) {
+  const angulo = ([x, y]) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+  const centroDe = (puntos) => puntos.reduce(([sx, sy], [x, y]) => [sx + x / puntos.length, sy + y / puntos.length], [0, 0]);
+  return formas.map((forma, i) => {
+    if (forma.bordado || forma.sinBordar || forma.discontinuo) return forma;
+    if (forma.elipse) {
+      const [x, y, rx, ry, giro] = forma.elipse;
+      return bordar(forma, Math.abs(rx - ry) < 0.01 ? Math.round(angulo([x, y]) / 15) * 15 : giro);
+    }
+    if (forma.poligono) return bordar(forma, Math.round((angulo(centroDe(forma.poligono)) + 90) / 15) * 15);
+    if (forma.grueso < HILO_TRAZO) return forma;
+    const [a, b] = [forma.trazo[0], forma.trazo[forma.trazo.length - 1]];
+    const tapado = formas.slice(i + 1).some((otra) => otra.trazo && otra.trazo.length === forma.trazo.length
+      && Math.hypot(otra.trazo[0][0] - a[0], otra.trazo[0][1] - a[1]) < 0.01
+      && Math.hypot(otra.trazo[otra.trazo.length - 1][0] - b[0], otra.trazo[otra.trazo.length - 1][1] - b[1]) < 0.01);
+    return bordar(forma, 45, false, !tapado);
+  });
+}
+
+// Una flor: de cinco pétalos redondos o una margarita, con su centro. Bordada: cada pétalo con las
+// puntadas hacia fuera (las de la margarita, de lado a lado) y el centro de nudos
 function flor([x, y], R, giro, [petalo, borde, forma]) {
   const formas = [];
   if (forma === "margarita") {
     for (let k = 0; k < 11; k++) {
       const g = giro + (k * 360) / 11;
       const p = polar([x, y], R * 0.56, g);
-      formas.push(elipse(p[0], p[1], R * 0.21, R * 0.46, g - 90, petalo, borde, 1.1));
+      formas.push(bordar(elipse(p[0], p[1], R * 0.21, R * 0.46, g - 90, petalo, borde, 1.2), g - 90));
     }
   } else {
-    for (let k = 0; k < 5; k++) formas.push(circulo(polar([x, y], R * 0.5, giro + k * 72), R * 0.5, petalo, borde, 1.3));
+    for (let k = 0; k < 5; k++) formas.push(bordar(circulo(polar([x, y], R * 0.5, giro + k * 72), R * 0.5, petalo, borde, 1.4), giro + k * 72));
   }
   const centro = petalo === "#ffd84a" ? "#f08a30" : "#ffd040";
-  formas.push(circulo([x, y], R * 0.27, centro, mezcla(centro, "#000000", 0.38), 1));
+  formas.push(bordar(circulo([x, y], R * 0.27, centro, mezcla(centro, "#000000", 0.38), 1.1), 0, true));
   return formas;
 }
 
@@ -464,9 +601,12 @@ const TIPOS = {
     const nube = ([g, r, forma, s, girada]) => {
       const p = polar(c, r, g);
       const bolas = FORMAS[forma].map(([dx, dy, radio]) => [p[0] + (girada ? -dx : dx) * s, p[1] + dy * s, radio * s]);
+      // Bordadas: sin hilo (en blanco no se veía y a rayas quedaba pesado) y con una sola costura gris por
+      // dentro del contorno de toda la nube (no una por bola: se cruzarían)
       return [
-        ...bolas.map(([x, y, radio]) => circulo([x, y], radio + 1.3, "#9ab8d8", "#9ab8d8", 0.1)),
-        ...bolas.map(([x, y, radio]) => circulo([x, y], radio, "#ffffff", "#ffffff", 0.1))
+        ...bolas.map(([x, y, radio]) => ({ ...circulo([x, y], radio + 1.3, "#9ab8d8", "#9ab8d8", 0.1), sinBordar: true })),
+        ...bolas.map(([x, y, radio]) => ({ ...circulo([x, y], radio, "#ffffff", "#ffffff", 0.1), sinBordar: true })),
+        ...costuraDeBolas(bolas, "#9ab8d8")
       ];
     };
     return [
@@ -623,12 +763,22 @@ const LIENZO_TIPO = {
 };
 const MARCOS_TIPO = Object.entries(TIPOS).map(([tipo, datos]) => {
   const [ancho, alto, cx, cy] = LIENZO_TIPO[tipo] || [140, 140, 70, 70];
-  return { id: `tipo-${tipo}`, tipo, color: datos.color, oscuro: datos.oscuro, ancho, alto, cx, cy, formas: datos.dibujo([cx, cy]) };
+  return { id: `tipo-${tipo}`, tipo, color: datos.color, oscuro: datos.oscuro, ancho, alto, cx, cy, formas: bordarTodo(datos.dibujo([cx, cy]), [cx, cy]) };
 });
 
-const MARCOS = [jungla(), celestial(), demoniaco(), ...MARCOS_TIPO];
-const LLAMARADA = llamarada();
-const ESCARCHA = escarcha();
+// Celestial y Demoníaco, bordados también (2026-11-27)
+const bordado = (marco) => ({ ...marco, formas: bordarTodo(marco.formas, [marco.cx, marco.cy]) });
+// Jungla y Llamarada (cada fotograma), también (2026-11-28)
+const MARCOS = [bordado(jungla()), bordado(celestial()), bordado(demoniaco()), ...MARCOS_TIPO];
+const LLAMARADA = (() => {
+  const marco = llamarada();
+  return { ...marco, fotogramas: marco.fotogramas.map((formas) => bordarTodo(formas, [marco.cx, marco.cy])) };
+})();
+// Escarcha, también: los cristales y la nieve que cae (2026-11-28)
+const ESCARCHA = (() => {
+  const marco = escarcha();
+  return { ...marco, formas: bordarTodo(marco.formas, [marco.cx, marco.cy]), nieve: { ...marco.nieve, formas: bordarTodo(marco.nieve.formas, [marco.cx, marco.cy]) } };
+})();
 
 // Lo que se sale del lienzo se cortaría: aviso
 function limites(formas) {
@@ -651,19 +801,71 @@ for (const marco of [...MARCOS, ...conFotogramas(LLAMARADA, LLAMARADA.fotogramas
 // ---------- SVG ----------
 
 const n = (v) => Math.round(v * 10) / 10;
+// Los atributos de una costura de puntos, a su escala
+const puntadasDe = (escala) => {
+  const m = medidas(escala);
+  return `stroke-width="${n(m.grueso * 100) / 100}" stroke-dasharray="${n(m.trazo)} ${n(m.hueco)}" stroke-linecap="round"`;
+};
 
 function svg(marco, delante = false) {
-  const partes = marco.formas.filter((forma) => Boolean(forma.delante) === delante).map((forma) => {
+  // Los rellenos de hilo que hagan falta (uno por dirección de las puntadas, y el de nudos)
+  const patrones = new Map();
+  let recortes = 0;
+  const patron = (bordado) => {
+    const [color, fuerza] = hiloDe(bordado);
+    const id = (bordado.nudos ? "nudos" : `hilo${bordado.giro}`) + (color === "#ffffff" ? "" : color.slice(1));
+    if (!patrones.has(id)) {
+      patrones.set(id, bordado.nudos
+        ? `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${NUDO.periodo}" height="${NUDO.periodo}"><circle cx="${NUDO.periodo / 2}" cy="${NUDO.periodo / 2}" r="${NUDO.r}" fill="${color}" fill-opacity="${fuerza.nudo}"/></pattern>`
+        : `<pattern id="${id}" patternUnits="userSpaceOnUse" width="6" height="${HILO.periodo}" patternTransform="rotate(${bordado.giro})"><rect width="6" height="${HILO.grueso}" fill="${color}" fill-opacity="${fuerza.hilo}"/></pattern>`);
+    }
+    return id;
+  };
+  const pintar = (formas) => formas.filter((forma) => Boolean(forma.delante) === delante).map((forma) => {
     if (forma.elipse) {
       const [cx, cy, rx, ry, giro] = forma.elipse.map(n);
-      return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${giro} ${cx} ${cy})" fill="${forma.relleno}" stroke="${forma.borde}" stroke-width="${forma.grueso}"/>`;
+      const pieza = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${giro} ${cx} ${cy})" fill="${forma.relleno}" stroke="${forma.borde}" stroke-width="${forma.grueso}"/>`;
+      if (!forma.bordado) return pieza;
+      // El hilo, solo dentro del borde; la costura, si cabe
+      const m = forma.grueso / 2;
+      const hilo = `<ellipse cx="${cx}" cy="${cy}" rx="${n(rx - m)}" ry="${n(ry - m)}" transform="rotate(${giro} ${cx} ${cy})" fill="url(#${patron(forma.bordado)})"/>`;
+      const d = medidas(forma.bordado.escala).dentro;
+      const costura = forma.bordado.costura
+        ? `<ellipse cx="${cx}" cy="${cy}" rx="${n(rx - d)}" ry="${n(ry - d)}" transform="rotate(${giro} ${cx} ${cy})" fill="none" stroke="${forma.bordado.costura}" ${puntadasDe(forma.bordado.escala)}/>`
+        : "";
+      return pieza + hilo + costura;
     }
+    const puntosDe = (lista) => lista.map(([x, y]) => `${n(x)},${n(y)}`).join(" ");
+    const puntadas = puntadasDe(forma.bordado?.escala || 1);
     if (forma.poligono) {
-      return `<polygon points="${forma.poligono.map(([x, y]) => `${n(x)},${n(y)}`).join(" ")}" fill="${forma.relleno}" stroke="${forma.borde}" stroke-width="${forma.grueso}" stroke-linejoin="round"/>`;
+      const puntos = puntosDe(forma.poligono);
+      if (!forma.bordado) return `<polygon points="${puntos}" fill="${forma.relleno}" stroke="${forma.borde}" stroke-width="${forma.grueso}" stroke-linejoin="round"/>`;
+      // Bordado: el relleno, el hilo, la costura (recortada a la pieza) y el borde encima de todo
+      // (la forma, una sola vez en <defs>, y las capas con <use>: así no se repiten sus puntos)
+      const id = `p${++recortes}`;
+      let costura = "";
+      if (forma.bordado.costura) {
+        costura = `<clipPath id="c${id}"><use href="#${id}"/></clipPath><polygon points="${puntosDe(forma.bordado.costuraPuntos)}" clip-path="url(#c${id})" fill="none" stroke="${forma.bordado.costura}" ${puntadas} stroke-linejoin="round"/>`;
+      }
+      return `<defs><polygon id="${id}" points="${puntos}"/></defs><use href="#${id}" fill="${forma.relleno}"/><use href="#${id}" fill="url(#${patron(forma.bordado)})"/>${costura}`
+        + `<use href="#${id}" fill="none" stroke="${forma.borde}" stroke-width="${forma.grueso}" stroke-linejoin="round"/>`;
     }
-    return `<polyline points="${forma.trazo.map(([x, y]) => `${n(x)},${n(y)}`).join(" ")}" fill="none" stroke="${forma.color}" stroke-width="${forma.grueso}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${marco.ancho} ${marco.alto}">${partes.join("")}</svg>\n`;
+    const puntos = puntosDe(forma.trazo);
+    // (los de puntos: una costura suelta, como la de las nubes)
+    if (forma.discontinuo) return `<polyline points="${puntos}" fill="none" stroke="${forma.color}" ${puntadas} stroke-linejoin="round"/>`;
+    const linea = `<polyline points="${puntos}" fill="none" stroke="${forma.color}" stroke-width="${forma.grueso}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (!forma.bordado) return linea;
+    // Bordado: el hilo por encima del mismo trazo y, si es ancho, la costura por el medio
+    return linea + `<polyline points="${puntos}" fill="none" stroke="url(#${patron(forma.bordado)})" stroke-width="${forma.grueso}" stroke-linecap="round" stroke-linejoin="round"/>`
+      + (forma.bordado.costura ? `<polyline points="${puntos}" fill="none" stroke="${forma.bordado.costura}" ${puntadas} stroke-linejoin="round"/>` : "");
+  }).join("");
+  // Una tira de fotogramas (Llamarada): cada uno en su <g> movido, no con los puntos movidos, para que
+  // el hilo quede en el mismo sitio de la pieza en todos (si no, las rayas saltarían al animarse)
+  const partes = marco.tira
+    ? marco.tira.map((formas, k) => `<g transform="translate(${k * marco.anchoFotograma} 0)">${pintar(formas)}</g>`)
+    : [pintar(marco.formas)];
+  const defs = patrones.size ? `<defs>${[...patrones.values()].join("")}</defs>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${marco.ancho} ${marco.alto}">${defs}${partes.join("")}</svg>\n`;
 }
 
 const pct = (v) => `${n(v)}%`;
@@ -674,7 +876,7 @@ for (const marco of MARCOS) {
   if (tieneDelante(marco)) writeFileSync(join(CARPETA, `${marco.id}-delante.svg`), svg(marco, true));
 }
 // Llamarada: los fotogramas en una tira; Escarcha: el dibujo y la tira de nieve
-writeFileSync(join(CARPETA, "llamarada.svg"), svg({ ancho: LLAMARADA.ancho * LLAMARADA.fotogramas.length, alto: LLAMARADA.alto, formas: LLAMARADA.fotogramas.flatMap((formas, k) => mover(formas, k * LLAMARADA.ancho)) }));
+writeFileSync(join(CARPETA, "llamarada.svg"), svg({ ancho: LLAMARADA.ancho * LLAMARADA.fotogramas.length, alto: LLAMARADA.alto, anchoFotograma: LLAMARADA.ancho, tira: LLAMARADA.fotogramas }));
 writeFileSync(join(CARPETA, "escarcha.svg"), svg(ESCARCHA));
 writeFileSync(join(CARPETA, "escarcha-nieve.svg"), svg(ESCARCHA.nieve));
 for (const marco of [jungla(), celestial(), demoniaco(), LLAMARADA, ESCARCHA]) {
@@ -775,13 +977,67 @@ function colorEn(forma, x, y) {
     const ly = -dx * Math.sin(g) + dy * Math.cos(g);
     const dentro = (mas) => (lx / (rx + mas)) ** 2 + (ly / (ry + mas)) ** 2 <= 1;
     if (!dentro(forma.grueso / 2)) return null;
-    return dentro(-forma.grueso / 2) ? forma.relleno : forma.borde;
+    if (!dentro(-forma.grueso / 2)) return forma.borde;
+    if (!forma.bordado) return forma.relleno;
+    // Bordada: la costura (si cabe), y si no el hilo encima del relleno (como en svg)
+    const { dentro: d, grueso } = medidas(forma.bordado.escala);
+    if (forma.bordado.costura && dentro(-d + grueso / 2) && !dentro(-d - grueso / 2)) {
+      const largo = Math.atan2(ly / (ry - d), lx / (rx - d)) * ((rx + ry) / 2 - d);
+      if (puntada(largo, forma.bordado.escala)) return forma.bordado.costura;
+    }
+    return hiloEn(forma.bordado, forma.relleno, x, y);
   }
   if (forma.poligono) {
     if (cercaDe(forma.poligono, x, y, forma.grueso / 2, true)) return forma.borde;
-    return dentroDe(forma.poligono, x, y) ? forma.relleno : null;
+    if (!dentroDe(forma.poligono, x, y)) return null;
+    if (!forma.bordado) return forma.relleno;
+    if (forma.bordado.costura) {
+      const largo = posicionEn(forma.bordado.costuraPuntos, x, y, medidas(forma.bordado.escala).grueso / 2, true);
+      if (largo !== null && puntada(largo, forma.bordado.escala)) return forma.bordado.costura;
+    }
+    return hiloEn(forma.bordado, forma.relleno, x, y);
   }
-  return cercaDe(forma.trazo, x, y, forma.grueso / 2) ? forma.color : null;
+  if (forma.discontinuo) {
+    const largo = posicionEn(forma.trazo, x, y, forma.grueso / 2);
+    return largo !== null && puntada(largo) ? forma.color : null;
+  }
+  if (!cercaDe(forma.trazo, x, y, forma.grueso / 2)) return null;
+  if (!forma.bordado) return forma.color;
+  if (forma.bordado.costura) {
+    const largo = posicionEn(forma.trazo, x, y, COSTURA.grueso / 2);
+    if (largo !== null && puntada(largo)) return forma.bordado.costura;
+  }
+  return hiloEn(forma.bordado, forma.color, x, y);
+}
+
+// Bordados, en la muestra: si en ese punto de la costura hay puntada (y no hueco), y el hilo o los nudos
+const puntada = (largo, escala = 1) => {
+  const { trazo, hueco } = medidas(escala);
+  const p = trazo + hueco;
+  return ((largo % p) + p) % p < trazo;
+};
+function hiloEn(bordado, color, x, y) {
+  const resto = (v, p) => ((v % p) + p) % p;
+  const [hilo, fuerza] = hiloDe(bordado);
+  if (bordado.nudos) {
+    const p = NUDO.periodo;
+    return Math.hypot(resto(x, p) - p / 2, resto(y, p) - p / 2) <= NUDO.r ? mezcla(color, hilo, fuerza.nudo) : color;
+  }
+  const g = rad(bordado.giro);
+  return resto(-x * Math.sin(g) + y * Math.cos(g), HILO.periodo) < HILO.grueso ? mezcla(color, hilo, fuerza.hilo) : color;
+}
+// Si (x, y) está a menos de r de la línea, a qué largo de ella (desde su primer punto); si no, null
+function posicionEn(puntos, x, y, r, cerrado = false) {
+  const lista = cerrado ? [...puntos, puntos[0]] : puntos;
+  let recorrido = 0;
+  for (let i = 1; i < lista.length; i++) {
+    const [[x1, y1], [x2, y2]] = [lista[i - 1], lista[i]];
+    const largo = Math.hypot(x2 - x1, y2 - y1) || 1e-9;
+    const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / (largo * largo)));
+    if ((x - x1 - t * (x2 - x1)) ** 2 + (y - y1 - t * (y2 - y1)) ** 2 <= r * r) return recorrido + t * largo;
+    recorrido += largo;
+  }
+  return null;
 }
 
 // Lo que se ve en un punto, de abajo arriba como en la web: el aro del CSS (el borde de la foto y su
