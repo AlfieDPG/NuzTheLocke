@@ -3322,10 +3322,14 @@ button.cara-equipo.mvp:hover img {
   aspect-ratio: 1;
 }
 
-/* Amigos: una línea; cuatro con su foto y su marco y, si tiene más, «+n» en el quinto */
+/* Amigos: una línea; cuatro con su foto y su marco y, si tiene más, «+n» en el quinto. La línea, en
+   el medio del alto que le queda a la caja, y el «+n» y los huecos, a media altura de cada amigo (foto
+   y nombre) (2026-11-29: antes, todo arriba) */
 .amigo-amigos {
+  flex: 1 1 auto;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: start;
+  align-content: center;
+  align-items: center;
 }
 
 .amigo-su-amigo {
@@ -3361,7 +3365,7 @@ button.cara-equipo.mvp:hover img {
   justify-self: center;
   width: 2.5rem;
   height: 2.5rem;
-  margin-top: 0.2rem;
+  margin-top: 0;
   border-radius: 50%;
 }
 
