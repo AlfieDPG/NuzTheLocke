@@ -171,7 +171,7 @@ function fichaAutor(uid, extra = "") {
   const perfil = perfilDe(uid);
   const fondo = fondoVisual(perfil);
   return `
-    <div class="foro-ficha ${rolesForo.has(uid) ? "moderador" : ""} ${fondo.clase}" style="${fondo.estilo}">
+    <div class="foro-ficha ${rolesForo.has(uid) ? "de-moderador" : ""} ${fondo.clase}" style="${fondo.estilo}">
       ${foto(uid)}
       <div class="foro-ficha-datos">
         <button class="foro-nombre" data-autor="${escaparHTML(uid)}">${nombreDe(uid)}</button>
