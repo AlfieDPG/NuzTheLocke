@@ -8,8 +8,9 @@
 
    · Todo va en «em»: los adornos crecen o encogen con la plaquita (la pequeña de junto al nombre
      y la grande del perfil o la Tienda).
-   · La plaquita hace su propio apilamiento (z-index 0) y los adornos van a z-index -1: quedan
-     encima de su fondo pero debajo de las letras, así nunca tapan el texto.
+   · La plaquita hace su propio apilamiento (z-index 0) y los adornos van a z-index 1: encima de
+     todo, también de la costura; las letras quedan libres por el relleno de cada título.
+     (Giratina: su tarjeta, a -1, y el ala, a -2, por detrás.)
    · Donde un adorno pisa la plaquita, esta lleva más relleno (el mismo a los dos lados, para que
      las letras sigan centradas) y, por fuera, margen por ese lado (para que no se monte en lo que
      haya al lado): cada título dice cuánto en --adorno-izquierda y --adorno-derecha. */
@@ -24,11 +25,37 @@
   white-space: nowrap;
 }
 
+/* Bordados (2026-12-02, como los sencillos y detallados de css/juegos.css): aro más oscuro, canto
+   abajo y costura clara por dentro (outline: queda encima de todo, también de la tarjeta de Giratina).
+   Cada uno dice su --placa-aro y su --placa-hilo, y lleva el hilo (--hilo-satin-placa) en su fondo.
+   Va antes de los títulos: el que pinta su borde de otra forma (Baddie, Giratina) lo cambia abajo. */
+.perfil-titulo.placa-adornada {
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro, var(--placa-borde)),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
+  outline: max(1px, 0.1em) dashed var(--placa-hilo, rgba(255, 255, 255, 0.6));
+  outline-offset: calc(-1 * max(3px, 0.28em));
+}
+
+/* Hueco borde→costura = costura→letra (a lo alto; a lo ancho ya tienen el suyo) */
+.perfil-titulo.placa-tienda.placa-adornada {
+  padding-top: 0.32em;
+  padding-bottom: 0.28em;
+}
+
+/* (Baddie: más abajo, por su franja de pintura) */
+.perfil-titulo.placa-tienda.titulo-baddie {
+  padding-bottom: 0.4em;
+}
+
 .perfil-titulo.placa-adornada::before,
 .perfil-titulo.placa-adornada::after {
   content: "";
   position: absolute;
-  z-index: -1;
+  /* Por encima de la plaquita, también de su costura (2026-12-02: debajo, la costura les pasaba por
+     encima). No tapan las letras: cada título les deja su hueco con el relleno. */
+  z-index: 1;
   background: center / 100% 100% no-repeat;
   pointer-events: none;
 }
@@ -53,8 +80,8 @@
 
 /* Un destello que cruza la plaquita y luego descansa (la primera capa del fondo de cada una) */
 @keyframes titulo-destello {
-  0% { background-position: 150% 0, 0 0, 0 0, 0 0; }
-  40%, 100% { background-position: -50% 0, 0 0, 0 0, 0 0; }
+  0% { background-position: 150% 0, 0 0, 0 0, 0 0, 0 0; }
+  40%, 100% { background-position: -50% 0, 0 0, 0 0, 0 0, 0 0; }
 }
 
 /* Un destello de cuatro puntas que crece, gira un poco y vuelve */
@@ -69,8 +96,11 @@
    sale una onda rosa, como si doblara el espacio. */
 .perfil-titulo.titulo-espacial {
   --placa-borde: #a77aa8;
+  --placa-aro: #8a5a8c;
+  --placa-hilo: #c27aa6;
   background:
     linear-gradient(110deg, transparent 32%, rgba(255, 170, 210, 0.65) 46%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
     repeating-linear-gradient(118deg, transparent 0 0.85em, rgba(210, 120, 170, 0.2) 0.85em 1.1em),
     linear-gradient(180deg, #f4f0f7, #c9bfd5);
   color: #5a2d63;
@@ -120,8 +150,11 @@
    que salen hacia fuera y se mueven despacio; detrás de la gema gira la esfera de un reloj. */
 .perfil-titulo.titulo-temporal {
   --placa-borde: #8fd0f0;
+  --placa-aro: #0b1530;
+  --placa-hilo: #9fe0ff;
   background:
     linear-gradient(110deg, transparent 32%, rgba(170, 230, 255, 0.5) 46%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
     repeating-linear-gradient(62deg, transparent 0 0.9em, rgba(140, 210, 240, 0.2) 0.9em 1.05em),
     linear-gradient(180deg, #2f4f8f, #142247);
   color: #e6f6ff;
@@ -177,6 +210,8 @@
    su ::before (z-index -1), y el ala va en el ::after (z-index -2), por debajo. */
 .perfil-titulo.titulo-giratina {
   --placa-borde: #d4b04a;
+  --placa-aro: #7a5a14;
+  --placa-hilo: #e8c86a;
   background: none;
   box-shadow: none;
   color: #f3d27a;
@@ -191,13 +226,18 @@
 
 /* La tarjeta: lo que en las demás es el fondo y el borde de la plaquita */
 .perfil-titulo.titulo-giratina::before {
+  z-index: -1;   /* (es su fondo: debajo de las letras y de la costura) */
   inset: 0;
   border-radius: inherit;
   background:
     linear-gradient(110deg, transparent 35%, rgba(255, 80, 80, 0.4) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
     repeating-linear-gradient(90deg, transparent 0 1.2em, rgba(220, 40, 50, 0.22) 1.2em 1.45em),
     linear-gradient(180deg, #3a3542, #141118);
-  box-shadow: inset 0 0 0 1px var(--placa-borde), 0 2px 5px rgba(0, 0, 0, 0.25);
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
   animation: titulo-destello 4.2s ease-in-out infinite;
 }
 
@@ -218,8 +258,11 @@
    esquinas, que titilan a destiempo. */
 .perfil-titulo.titulo-shiny {
   --placa-borde: #8fd3ff;
+  --placa-aro: #0e1230;
+  --placa-hilo: #bfe6ff;
   background:
     linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.4) 40%, rgba(255, 200, 240, 0.4) 50%, rgba(170, 235, 255, 0.4) 60%, transparent 70%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
     linear-gradient(135deg, #1b2347, #33205a);
   color: #fff6c9;
   text-shadow: 0 0 0.4em rgba(255, 230, 140, 0.8);
@@ -260,10 +303,13 @@
    sin guardar la proporción, como un párpado). */
 .perfil-titulo.titulo-goat {
   --placa-borde: #e3b341;
+  --placa-aro: #7a5a12;
+  --placa-hilo: #ffd76a;
   background:
     linear-gradient(110deg, transparent 35%, rgba(255, 236, 160, 0.55) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
     url("../img/titulos/ojo-cabra-izq.svg") left 0.32em center / 0.75em 0 no-repeat,
     url("../img/titulos/ojo-cabra-der.svg") right 0.32em center / 0.75em 0 no-repeat,
+    var(--hilo-satin-placa),
     linear-gradient(180deg, #33291a, #0d0a05);
   color: #ffd76a;
   letter-spacing: 0.22em;
@@ -276,17 +322,17 @@
 
 /* El destello (como titulo-destello, pero sin mover los ojos de su sitio) */
 @keyframes titulo-goat-destello {
-  0% { background-position: 150% 0, left 0.32em center, right 0.32em center, 0 0; }
-  40%, 100% { background-position: -50% 0, left 0.32em center, right 0.32em center, 0 0; }
+  0% { background-position: 150% 0, left 0.32em center, right 0.32em center, 0 0, 0 0; }
+  40%, 100% { background-position: -50% 0, left 0.32em center, right 0.32em center, 0 0, 0 0; }
 }
 
 /* Cerrados (invisibles), se abren, miran, parpadean una vez y se cierran despacio */
 @keyframes titulo-goat-ojos {
-  0%, 30% { background-size: 250% 100%, 0.75em 0em, 0.75em 0em, 100% 100%; }
-  38%, 58% { background-size: 250% 100%, 0.75em 0.6em, 0.75em 0.6em, 100% 100%; }
-  61% { background-size: 250% 100%, 0.75em 0em, 0.75em 0em, 100% 100%; }
-  64%, 80% { background-size: 250% 100%, 0.75em 0.6em, 0.75em 0.6em, 100% 100%; }
-  90%, 100% { background-size: 250% 100%, 0.75em 0em, 0.75em 0em, 100% 100%; }
+  0%, 30% { background-size: 250% 100%, 0.75em 0em, 0.75em 0em, 100% 100%, 100% 100%; }
+  38%, 58% { background-size: 250% 100%, 0.75em 0.6em, 0.75em 0.6em, 100% 100%, 100% 100%; }
+  61% { background-size: 250% 100%, 0.75em 0em, 0.75em 0em, 100% 100%, 100% 100%; }
+  64%, 80% { background-size: 250% 100%, 0.75em 0.6em, 0.75em 0.6em, 100% 100%, 100% 100%; }
+  90%, 100% { background-size: 250% 100%, 0.75em 0em, 0.75em 0em, 100% 100%, 100% 100%; }
 }
 
 /* Los cuernos: su base (abajo del dibujo) queda justo en el borde de arriba */
@@ -321,8 +367,11 @@
    De ella cuelgan los goterones (del mismo color), que de vez en cuando sueltan una gota. */
 .perfil-titulo.titulo-baddie {
   --placa-borde: #ececec;
-  box-shadow: inset 0 -0.16em 0 #ececec, inset 0 0 0 1px var(--placa-borde), 0 2px 5px rgba(0, 0, 0, 0.25);
+  --placa-hilo: #9a9a9a;
+  /* (su aro es la pintura blanca, más gruesa abajo) */
+  box-shadow: inset 0 -0.16em 0 #ececec, inset 0 0 0 max(1.5px, 0.13em) var(--placa-borde), 0 2px 0 rgba(0, 0, 0, 0.35), 0 3px 6px rgba(0, 0, 0, 0.3);
   background:
+    var(--hilo-satin-placa),
     radial-gradient(circle at 25% 35%, rgba(255, 255, 255, 0.14) 0 0.06em, transparent 0.1em) 0 0 / 0.7em 0.55em,
     radial-gradient(circle at 70% 75%, rgba(255, 255, 255, 0.09) 0 0.05em, transparent 0.09em) 0 0 / 0.45em 0.6em,
     linear-gradient(180deg, #262626, #0b0b0b);
@@ -331,7 +380,7 @@
   letter-spacing: 0.03em;
   text-shadow: 0.07em 0.07em 0 #5b5b5b;
   padding-inline: 1.25em;
-  padding-bottom: 0.2em;   /* (que la franja de abajo no roce las letras) */
+  padding-bottom: 0.4em;   /* (que la franja de abajo y la costura no rocen las letras) */
   --adorno-izquierda: 0.65em;
   margin-left: var(--adorno-izquierda);
   --adorno-abajo: 1em;
@@ -387,7 +436,10 @@
 .perfil-titulo.titulo-campeon {
   background:
     url("../img/titulos/confeti.svg") 0 0 / 2.2em 2.2em,
+    var(--hilo-satin-placa),
     linear-gradient(110deg, #1d3c8f 20%, #6f8fe8 40%, #1d3c8f 60%) 0 0 / 250% 100%;
+  --placa-aro: #b8902a;
+  --placa-hilo: #ffe58a;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   padding-inline: 1.05em;
   --adorno-izquierda: 0.45em;
@@ -400,8 +452,8 @@
 /* El confeti baja dos teselas; el brillo avanza justo una (100% → -66,667% con un fondo al 250 %):
    así vuelve a empezar sin que se note */
 @keyframes titulo-campeon-confeti {
-  from { background-position: 0 0, 100% 0; }
-  to { background-position: 0 4.4em, -66.667% 0; }
+  from { background-position: 0 0, 0 0, 100% 0; }
+  to { background-position: 0 4.4em, 0 0, -66.667% 0; }
 }
 
 .perfil-titulo.titulo-campeon::before {
@@ -428,10 +480,13 @@
    el montón de fichas donde acaban. */
 .perfil-titulo.titulo-leyenda {
   --placa-borde: #f1c40f;
+  --placa-aro: #8a6a12;
+  --placa-hilo: #ffe27a;
   background:
     linear-gradient(110deg, transparent 35%, rgba(255, 230, 150, 0.35) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
     url("../img/titulos/monedas-caen.svg") 0 0 / 2.4em 2.4em,
     url("../img/titulos/monedas-lejos.svg") 0 0 / 1.6em 1.6em,
+    var(--hilo-satin-placa),
     linear-gradient(180deg, #6a1222, #2c050d);
   color: #ffe27a;
   text-shadow: 0 0 2px #000, 0 1px 2px #000;
@@ -453,8 +508,8 @@
 
 /* Las de delante bajan dos teselas y las de atrás una: así vuelve a empezar sin que se note */
 @keyframes titulo-leyenda-monedas {
-  from { background-position: 150% 0, 0 0, 0 0, 0 0; }
-  to { background-position: -50% 0, 0 4.8em, 0 1.6em, 0 0; }
+  from { background-position: 150% 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: -50% 0, 0 4.8em, 0 1.6em, 0 0, 0 0; }
 }
 
 /* ---------- Cazador de leyendas (sus colores, de css/juegos.css) ----------
@@ -465,6 +520,7 @@
   background:
     radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 0.05em, transparent 0.08em) 0.3em 0.2em / 1.7em 1.1em,
     radial-gradient(circle, rgba(225, 205, 255, 0.6) 0 0.04em, transparent 0.07em) 1.1em 0.7em / 2.3em 1.4em,
+    var(--hilo-satin-placa),
     linear-gradient(90deg, #5b2a9e, #2a5bd6, #5b2a9e) 0 0 / 200% 100%;
   padding-inline: 1.15em;
   --adorno-derecha: 0.75em;
@@ -497,8 +553,8 @@
 
 /* El morado y el azul corren a lo ancho (una vuelta entera: no se nota dónde empieza) */
 @keyframes titulo-leyendas-cielo {
-  from { background-position: 0.3em 0.2em, 1.1em 0.7em, 100% 0; }
-  to { background-position: 0.3em 0.2em, 1.1em 0.7em, -100% 0; }
+  from { background-position: 0.3em 0.2em, 1.1em 0.7em, 0 0, 100% 0; }
+  to { background-position: 0.3em 0.2em, 1.1em 0.7em, 0 0, -100% 0; }
 }
 
 /* Tres sacudidas con su pausa, y quieta mientras salen los destellos */
@@ -520,6 +576,7 @@
 .perfil-titulo.titulo-nuzlocke {
   background:
     url("../img/titulos/latido.svg") 0 0 / 3.6em 100% repeat-x,
+    var(--hilo-satin-placa),
     linear-gradient(#5a1414, #2e0a0a);
   padding-inline: 1.05em;
   --adorno-izquierda: 0.55em;
@@ -550,8 +607,8 @@
 }
 
 @keyframes titulo-nuzlocke-monitor {
-  from { background-position: 0 0, 0 0; }
-  to { background-position: -3.6em 0, 0 0; }
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: -3.6em 0, 0 0, 0 0; }
 }
 
 @keyframes titulo-nuzlocke-alma {

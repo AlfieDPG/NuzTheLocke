@@ -5564,6 +5564,37 @@ button.cara-equipo.mvp:hover img {
   line-height: 1.2;
 }
 
+/* La fila con título bordado (2026-12-02; la lista, «Editar perfil» y el probador de la Tienda). La fila
+   tiene alto fijo (4,2rem) y recorta: nombre, título y estado tienen que caber sin empujarse.
+   · El título, algo más pequeño, con su costura a la misma distancia.
+   · Los adornados, sin el margen que reservan arriba, abajo y a la izquierda (como en la portada): el
+     rectángulo empieza donde el nombre y los adornos asoman por fuera. A la derecha sí, para no
+     montarse en lo de al lado.
+   · Nombre y estado, por encima de los adornos que asomen (cuernos, chorreones, la bolsa...). */
+.amigo-fila-titulo {
+  margin: 0.06rem 0 0.1rem;
+}
+
+.amigo-fila-titulo .perfil-titulo.pequeno:not(#_) {
+  font-size: 0.62rem;
+  line-height: 1.1;
+  padding-top: 0.32em;
+  padding-bottom: 0.28em;
+}
+
+.amigo-fila-titulo .perfil-titulo.placa-adornada:not(#_) {
+  margin: 0 var(--adorno-derecha, 0em) 0 0;
+}
+
+.amigo-fila-quien:has(.amigo-fila-titulo) :is(.amigo-fila-nombre, .amigo-fila-estado) {
+  position: relative;
+  z-index: 1;
+}
+
+.amigo-fila-quien:has(.amigo-fila-titulo) .amigo-fila-nombre {
+  line-height: 1.05;
+}
+
 /* (El alto manda: con menos hueco entre filas las caras salen más grandes, y las columnas se reparten
    todo el ancho, sin sitio sobrante a los lados) */
 .amigo-p.amigo-p-mio:not(#_) .amigo-coleccion {

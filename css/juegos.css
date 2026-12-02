@@ -2787,6 +2787,9 @@ button.coleccion-casilla:hover {
   --placa-fondo: var(--t-panel-3);
   --placa-texto: var(--t-texto);
   --placa-borde: rgba(var(--t-tinte), 0.2);
+  /* El hilo de los bordados (sencillos, detallados y adornados) */
+  --hilo-satin-placa: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px);
+  --hilo-bulto-placa: radial-gradient(ellipse at 40% 25%, rgba(255, 255, 255, 0.22), transparent 70%);
   background: var(--placa-fondo);
   box-shadow: inset 0 0 0 1px var(--placa-borde), 0 2px 5px rgba(0, 0, 0, 0.25);
   color: var(--placa-texto);
@@ -2802,46 +2805,118 @@ button.coleccion-casilla:hover {
 .perfil-titulo.titulo-alma { --placa-fondo: #7a1f2b; --placa-texto: #ffd6d6; --placa-borde: #b5404f; }
 .perfil-titulo.titulo-trotamundos { --placa-fondo: #2f5e3a; --placa-texto: #d8f5c8; --placa-borde: #5c9a66; }
 
-/* Detallados */
-.perfil-titulo.titulo-casino {
-  --placa-borde: #d4af37;
-  background: radial-gradient(ellipse at 50% 0%, #2f8a4e, #145c30 70%);
-  color: #f6d65a;
+/* Sencillos bordados (2026-12-02, a prueba): parche de hilo como las medallas de puesto (css/versus.css).
+   Puntadas de satén en diagonal y un poco de bulto, aro más oscuro, canto abajo y costura clara por
+   dentro (outline hacia dentro). Medidas en em: la costura encoge con la plaquita (.pequeno, .tp-mini). */
+.perfil-titulo.titulo-ojo { --placa-fondo: #b8621f; --placa-aro: #6e3510; --placa-hilo: #ffd9a8; --placa-texto: #fff4e2; }
+.perfil-titulo.titulo-detective { --placa-fondo: #5b3a85; --placa-aro: #2e1a48; --placa-hilo: #d9c4ff; --placa-texto: #f6efff; }
+.perfil-titulo.titulo-madrugador { --placa-fondo: #f2bf55; --placa-aro: #a8741a; --placa-hilo: #fff6d8; --placa-texto: #4a2a00; }
+.perfil-titulo.titulo-estratega { --placa-fondo: #2c4478; --placa-aro: #142240; --placa-hilo: #bcd2ff; --placa-texto: #eef4ff; }
+.perfil-titulo.titulo-alma { --placa-fondo: #8c2433; --placa-aro: #4a0f18; --placa-hilo: #ffc4cb; --placa-texto: #fff2f2; }
+.perfil-titulo.titulo-trotamundos { --placa-fondo: #376e44; --placa-aro: #1a3d22; --placa-hilo: #cdf0bd; --placa-texto: #f1fce9; }
+
+/* (placa-bordada la pone claseTitulo en js/comun/fichas.js a sencillos y detallados) */
+.perfil-titulo.placa-bordada {
+  background: var(--hilo-satin-placa), var(--hilo-bulto-placa), var(--placa-fondo);
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
+  outline: max(1px, 0.1em) dashed var(--placa-hilo);
+  outline-offset: calc(-1 * max(3px, 0.28em));
+  color: var(--placa-texto);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
 }
 
+.perfil-titulo.titulo-madrugador {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* Hueco borde→costura = costura→letra */
+.perfil-titulo.placa-tienda.placa-bordada {
+  padding: 0.32em 0.85em 0.28em;
+}
+
+.perfil-titulo.placa-tienda.placa-bordada.pequeno {
+  padding: 0.3em 0.75em 0.26em;
+  border-radius: 0.35rem;
+}
+
+/* Detallados bordados (2026-12-02, a prueba): igual que los sencillos, pero con dibujo cosido encima
+   (rombos de tapete, renglones, llamas, foco, tiras de colores, piedras). Van después de la regla
+   común: cada uno pone su propio fondo con el hilo por encima. */
+.perfil-titulo.titulo-casino {
+  --placa-aro: #8a6a12;
+  --placa-hilo: #f6d65a;
+  --placa-texto: #ffe27a;
+  background:
+    var(--hilo-satin-placa),
+    repeating-linear-gradient(45deg, transparent 0 7px, rgba(246, 214, 90, 0.22) 7px 8px),
+    repeating-linear-gradient(-45deg, transparent 0 7px, rgba(246, 214, 90, 0.22) 7px 8px),
+    radial-gradient(ellipse at 50% 0%, #34945a, #176434 70%);
+}
+
+/* Libreta: renglones azules y el margen rojo, cosidos */
 .perfil-titulo.titulo-profesor {
-  --placa-borde: #9fb3cc;
-  background: repeating-linear-gradient(0deg, #f7f9fc 0 5px, #e3ebf5 5px 6px);
-  color: #2a3550;
+  --placa-aro: #6c7f99;
+  --placa-hilo: #4a6aa8;
+  --placa-texto: #24304a;
+  background:
+    var(--hilo-satin-placa),
+    linear-gradient(90deg, transparent 0.55em, rgba(214, 69, 69, 0.55) 0.55em calc(0.55em + 1.5px), transparent calc(0.55em + 1.5px)),
+    repeating-linear-gradient(0deg, #f7f9fc 0 5px, #d6e2f2 5px 6px);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .perfil-titulo.titulo-racha {
-  --placa-borde: #ffb347;
-  background: linear-gradient(90deg, #e2401c, #ff7a18 45%, #ffb347);
-  color: #3a1200;
+  --placa-aro: #8a2a08;
+  --placa-hilo: #fff0c0;
+  --placa-texto: #fff8ec;
+  background:
+    var(--hilo-satin-placa),
+    var(--hilo-bulto-placa),
+    radial-gradient(ellipse at 15% 110%, rgba(255, 220, 120, 0.55), transparent 45%),
+    linear-gradient(90deg, #d8381a, #f26a14 45%, #ffa53a);
 }
 
+/* Foco: luz amarilla en el centro de un fondo negro */
 .perfil-titulo.titulo-siluetas {
-  --placa-borde: #4a4a4a;
-  background: radial-gradient(circle at 50% 50%, #5a4a10, #111 70%);
-  color: #ffe36e;
+  --placa-aro: #000;
+  --placa-hilo: #ffe36e;
+  --placa-texto: #ffe36e;
+  background:
+    var(--hilo-satin-placa),
+    radial-gradient(ellipse at 50% 50%, #6a5814, #1a1a1a 72%);
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) #000,
+    inset 0 0 0 calc(max(1.5px, 0.13em) + 1px) #3d3d3d,
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
 }
 
+/* Tiras de hilo de cada color, cosidas una junto a otra */
 .perfil-titulo.titulo-tipos {
-  --placa-borde: rgba(255, 255, 255, 0.4);
-  background: linear-gradient(90deg, #ee8130, #f7d02c, #7ac74c, #6390f0, #a98ff3, #f95587);
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  --placa-aro: #2e2e3a;
+  --placa-hilo: #fff;
+  --placa-texto: #fff;
+  background:
+    var(--hilo-satin-placa),
+    var(--hilo-bulto-placa),
+    linear-gradient(90deg,
+      #ee8130 0 16.66%, #f7d02c 0 33.33%, #7ac74c 0 50%, #6390f0 0 66.66%, #a98ff3 0 83.33%, #f95587 0);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
 }
 
 .perfil-titulo.titulo-calle {
-  --placa-borde: #c9a646;
+  --placa-aro: #24221f;
+  --placa-hilo: #c9a646;
+  --placa-texto: #f0dc9a;
   background:
-    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.08) 0 2px, transparent 3px),
+    var(--hilo-satin-placa),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.1) 0 2px, transparent 3px),
     radial-gradient(circle at 70% 70%, rgba(0, 0, 0, 0.3) 0 3px, transparent 4px),
-    linear-gradient(#55524d, #3a3834);
-  background-size: 14px 12px, 18px 14px, auto;
-  color: #e9d18a;
+    linear-gradient(#5c5853, #3e3c37);
+  background-size: auto, 14px 12px, 18px 14px, auto;
 }
 
 /* Animados: un brillo que los cruza, o que late */
@@ -2854,8 +2929,13 @@ button.coleccion-casilla:hover {
 
 .perfil-titulo.titulo-coleccionista {
   --placa-borde: #7fe0f0;
-  background-image: linear-gradient(110deg, #7fbcc6 20%, #e8fbff 40%, #7fbcc6 60%);
+  --placa-aro: #3a7781;
+  --placa-hilo: #f4feff;
+  /* (el hilo, a su tamaño: el brillo mueve las capas en %, y a su tamaño eso no lo mueve) */
+  background-image: var(--hilo-satin-placa), linear-gradient(110deg, #7fbcc6 20%, #e8fbff 40%, #7fbcc6 60%);
+  background-size: 100% 100%, 250% 100%;
   color: #0f3940;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .perfil-titulo.titulo-leyenda {
@@ -2872,6 +2952,8 @@ button.coleccion-casilla:hover {
 
 .perfil-titulo.titulo-nuzlocke {
   --placa-borde: #e0574a;
+  --placa-aro: #1e0404;
+  --placa-hilo: #ff9a8c;
   background: linear-gradient(#5a1414, #2e0a0a);
   color: #ffd0c8;
   animation: placa-latido 2s ease-in-out infinite;
@@ -2879,6 +2961,8 @@ button.coleccion-casilla:hover {
 
 .perfil-titulo.titulo-leyendas {
   --placa-borde: rgba(255, 255, 255, 0.35);
+  --placa-aro: #2c1458;
+  --placa-hilo: #e0d0ff;
   background: linear-gradient(90deg, #5b2a9e, #2a5bd6, #5b2a9e);
   background-size: 200% 100%;
   color: #fff;
@@ -2887,10 +2971,13 @@ button.coleccion-casilla:hover {
 
 .perfil-titulo.titulo-guardian {
   --placa-borde: #ff8a7a;
+  --placa-aro: #6e130d;
+  --placa-hilo: #ffd0c8;
   background:
     linear-gradient(180deg, transparent 45%, rgba(255, 255, 255, 0.35) 50%, transparent 55%),
+    var(--hilo-satin-placa),
     linear-gradient(#d23a2e, #a3241c);
-  background-size: 100% 300%, auto;
+  background-size: 100% 300%, auto, auto;
   color: #fff;
   animation: placa-escaner 2.5s linear infinite;
 }
@@ -2901,13 +2988,13 @@ button.coleccion-casilla:hover {
 }
 
 @keyframes placa-latido {
-  0%, 100% { box-shadow: inset 0 0 0 1px var(--placa-borde), 0 0 0 rgba(224, 87, 74, 0); }
-  50% { box-shadow: inset 0 0 0 1px var(--placa-borde), 0 0 12px rgba(224, 87, 74, 0.8); }
+  0%, 100% { box-shadow: inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro, var(--placa-borde)), 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 0 rgba(224, 87, 74, 0); }
+  50% { box-shadow: inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro, var(--placa-borde)), 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 12px rgba(224, 87, 74, 0.8); }
 }
 
 @keyframes placa-escaner {
-  from { background-position: 0 100%, 0 0; }
-  to { background-position: 0 -100%, 0 0; }
+  from { background-position: 0 100%, 0 0, 0 0; }
+  to { background-position: 0 -100%, 0 0, 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

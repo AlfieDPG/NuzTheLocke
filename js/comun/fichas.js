@@ -319,7 +319,9 @@ export const TITULOS = [
 export function claseTitulo(titulo) {
   if (!titulo) return "";
   const tienda = titulo.id && titulo.id.startsWith("titulo-");
-  return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${titulo.acabado === "adornado" ? "placa-adornada" : ""}`;
+  // placa-bordada: los de hilo y costura (css/juegos.css, «bordados»)
+  const bordada = tienda && ["sencillo", "detallado"].includes(titulo.acabado);
+  return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${bordada ? "placa-bordada" : ""} ${titulo.acabado === "adornado" ? "placa-adornada" : ""}`;
 }
 
 // El título que lleva alguien (perfil.titulo): uno comprado en la Tienda, solo si de verdad lo
