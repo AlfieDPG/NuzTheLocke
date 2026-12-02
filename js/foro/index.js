@@ -846,7 +846,8 @@ function plantillaMensaje(comentario, enRama) {
           <button class="comentario-mas" data-accion="opciones-comentario" data-comentario="${escaparHTML(comentario.id)}" aria-label="${t("Más opciones")}" title="${t("Más opciones")}">${icono("puntos")}</button>
         </span>
       </div>
-      <p class="comentario-texto">${escaparHTML(comentario.texto)}</p>
+      ${comentario.texto ? `<p class="comentario-texto">${escaparHTML(comentario.texto)}</p>` : ""}
+      ${comentario.imagen ? `<button class="comentario-imagen" data-accion="ver-imagen" data-comentario="${escaparHTML(comentario.id)}" aria-label="${t("Ver la imagen")}"><img src="${escaparHTML(comentario.imagen)}" alt="" loading="lazy" decoding="async"></button>` : ""}
     </article>`;
 }
 
@@ -910,7 +911,7 @@ function responderA(idComentario) {
   const comentario = comentariosAbiertos.find((cada) => cada.id === idComentario);
   if (!comentario) return;
   const rama = comentario.rama && comentariosAbiertos.some((cada) => cada.id === comentario.rama) ? comentario.rama : comentario.id;
-  respondiendo = { id: comentario.id, uid: comentario.uid, rama, nombre: perfilDe(comentario.uid).nombre || t("Jugador"), texto: comentario.texto };
+  respondiendo = { id: comentario.id, uid: comentario.uid, rama, nombre: perfilDe(comentario.uid).nombre || t("Jugador"), texto: comentario.texto || t("Imagen") };
   pintarRespondiendo();
   panelHilo.querySelector(".foro-hilo-responder textarea").focus();
 }
@@ -964,6 +965,7 @@ async function abrirHilo(id) {
   panelHilo.querySelector(".foro-hilo-nota").hidden = true;
   panelHilo.querySelector(".foro-hilo-responder textarea").value = "";
   panelHilo.querySelector(".foro-hilo-error").textContent = "";
+  quitarAdjunto();
   pintarRespondiendo();
   idAbierto = id;
   mostrarPanel(true);
@@ -1174,7 +1176,7 @@ async function responder() {
   const error = panelHilo.querySelector(".foro-hilo-error");
   const boton = panelHilo.querySelector(".foro-hilo-enviar");
   const texto = foro.limpiarTexto(campo.value);
-  if (!texto || !hiloAbierto) return;
+  if ((!texto && !adjunto) || !hiloAbierto) return;
 
   const espera = foro.segundosDeEspera();
   if (espera > 0) {
@@ -1186,8 +1188,9 @@ async function responder() {
   error.textContent = "";
   const respuesta = respondiendo;
   try {
-    await foro.comentar(hiloAbierto.id, texto, respuesta ? { id: respuesta.id, uid: respuesta.uid, rama: respuesta.rama } : null);
+    await foro.comentar(hiloAbierto.id, texto, respuesta ? { id: respuesta.id, uid: respuesta.uid, rama: respuesta.rama } : null, adjunto);
     campo.value = "";
+    quitarAdjunto();
     respondiendo = null;
     pintarRespondiendo();
     if (respuesta) {
@@ -1201,6 +1204,80 @@ async function responder() {
   } finally {
     boton.disabled = false;
   }
+}
+
+// ---------- Imágenes en las respuestas ----------
+//
+// Una por respuesta. Se encoge en el navegador (un webp de 1280 px como mucho) y va dentro del propio
+// comentario, como la foto del perfil: sin servidor de archivos. Se elige con el botón o se pega (Ctrl + V).
+
+let adjunto = "";
+
+function cargarImagen(archivo) {
+  const url = URL.createObjectURL(archivo);
+  return new Promise((cumplir, fallar) => {
+    const imagen = new Image();
+    imagen.onload = () => cumplir(imagen);
+    imagen.onerror = fallar;
+    imagen.src = url;
+  }).finally(() => URL.revokeObjectURL(url));
+}
+
+async function imagenEncogida(archivo) {
+  if (!archivo || !archivo.type.startsWith("image/")) throw new Error("no-es-imagen");
+  const imagen = await cargarImagen(archivo);
+  for (const [lado, calidad] of [[1280, 0.82], [1024, 0.75], [800, 0.7], [640, 0.6]]) {
+    const escala = Math.min(1, lado / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.max(1, Math.round(imagen.naturalWidth * escala));
+    lienzo.height = Math.max(1, Math.round(imagen.naturalHeight * escala));
+    const contexto = lienzo.getContext("2d");
+    contexto.imageSmoothingQuality = "high";
+    contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    let datos = lienzo.toDataURL("image/webp", calidad);
+    if (!datos.startsWith("data:image/webp")) datos = lienzo.toDataURL("image/jpeg", calidad);
+    if (datos.length <= foro.MAX_IMAGEN) return datos;
+  }
+  throw new Error("imagen-grande");
+}
+
+function pintarAdjunto() {
+  const caja = panelHilo.querySelector(".foro-hilo-adjunto");
+  caja.hidden = !adjunto;
+  caja.innerHTML = adjunto
+    ? `<img src="${escaparHTML(adjunto)}" alt="">
+       <button type="button" data-accion="quitar-adjunto" aria-label="${t("Quitar la imagen")}" title="${t("Quitar la imagen")}">${icono("aspa")}</button>`
+    : "";
+}
+
+function quitarAdjunto() {
+  adjunto = "";
+  pintarAdjunto();
+}
+
+async function adjuntar(archivo) {
+  const error = panelHilo.querySelector(".foro-hilo-error");
+  error.textContent = "";
+  try {
+    adjunto = await imagenEncogida(archivo);
+    pintarAdjunto();
+  } catch (fallo) {
+    console.error(fallo);
+    error.textContent = t("Esa imagen no se puede usar. Prueba con otra.");
+  }
+}
+
+// La imagen en grande: se cierra al pulsar en cualquier sitio (o con Esc)
+let visorImagen = null;
+function verImagen(src) {
+  if (!visorImagen) {
+    visorImagen = document.createElement("dialog");
+    visorImagen.className = "foro-visor";
+    visorImagen.addEventListener("click", () => visorImagen.close());
+    document.body.append(visorImagen);
+  }
+  visorImagen.innerHTML = `<img src="${escaparHTML(src)}" alt="">`;
+  visorImagen.showModal();
 }
 
 // ---------- El menú «⋯» (del hilo o de un mensaje) ----------
@@ -1266,6 +1343,9 @@ async function accionDeHilo(e) {
   try {
     if (accion === "opciones-hilo") {
       abrirOpciones(boton, opcionesDelHilo());
+    } else if (accion === "ver-imagen") {
+      const comentario = comentariosAbiertos.find((cada) => cada.id === boton.dataset.comentario);
+      if (comentario && comentario.imagen) verImagen(comentario.imagen);
     } else if (accion === "opciones-comentario") {
       const comentario = comentariosAbiertos.find((cada) => cada.id === boton.dataset.comentario);
       if (comentario) abrirOpciones(boton, opcionesDelComentario(comentario));
@@ -2051,6 +2131,25 @@ export function iniciar() {
   panelHilo.querySelector(".foro-hilo-mas").addEventListener("click", verComentariosAnteriores);
   panelHilo.querySelector(".foro-hilo-responder textarea").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) responder();
+  });
+  // Imágenes: con el botón, o pegándolas en la casilla
+  const archivo = panelHilo.querySelector(".foro-hilo-archivo");
+  const botonImagen = panelHilo.querySelector(".foro-hilo-imagen");
+  botonImagen.innerHTML = icono("imagen");
+  botonImagen.title = botonImagen.ariaLabel = t("Añadir una imagen");
+  botonImagen.addEventListener("click", () => archivo.click());
+  archivo.addEventListener("change", () => {
+    if (archivo.files[0]) adjuntar(archivo.files[0]);
+    archivo.value = "";
+  });
+  panelHilo.querySelector(".foro-hilo-responder textarea").addEventListener("paste", (e) => {
+    const pegado = [...(e.clipboardData ? e.clipboardData.files : [])].find((cada) => cada.type.startsWith("image/"));
+    if (!pegado) return;
+    e.preventDefault();
+    adjuntar(pegado);
+  });
+  panelHilo.querySelector(".foro-hilo-adjunto").addEventListener("click", (e) => {
+    if (e.target.closest("[data-accion='quitar-adjunto']")) quitarAdjunto();
   });
 
   // Denuncias y fichas

@@ -522,8 +522,8 @@ const PUEBLOS_HIERBA = {
   xy: {
     nuevos: ["Pueblo Vánitas", "Ciudad Novarte", "Pueblo Crómlech", "Ciudad Témpera", "Pueblo Fresco", "Ciudad Fluxus", "Ciudad Batik", "Ciudad Fractal"],
     orden: [
-      "Pueblo Vánitas", "Ciudad Novarte", "Pueblo Petroglifo", "Ciudad Relieve", "Pueblo Crómlech", "Ciudad Yantra", "Ciudad Romantis",
-      "Ciudad Témpera", "Pueblo Fresco", "Ciudad Fluxus", "Ciudad Batik", "Ciudad Fractal", "Pueblo Mosaico"
+      "Pueblo Vánitas", "Ciudad Novarte", "Pueblo Petroglifo", "Ciudad Relieve", "Pueblo Crómlech", "Ciudad Yantra", "Ciudad Témpera",
+      "Ciudad Romantis", "Pueblo Fresco", "Ciudad Fluxus", "Ciudad Batik", "Ciudad Fractal", "Pueblo Mosaico"
     ]
   },
   oras: {

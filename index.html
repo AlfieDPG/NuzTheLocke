@@ -482,9 +482,14 @@
                 <div class="foro-hilo-pie">
                   <p class="foro-hilo-nota foro-vacio" hidden></p>
                   <div class="foro-hilo-respondiendo" hidden></div>
+                  <div class="foro-hilo-adjunto" hidden></div>
                   <form class="foro-hilo-responder" onsubmit="return false" hidden>
-                    <textarea rows="2" maxlength="1000" placeholder="Escribe una respuesta para todo el hilo... (Ctrl + Intro para enviar)"></textarea>
-                    <button class="foro-hilo-enviar" type="button">Enviar</button>
+                    <input class="foro-hilo-archivo" type="file" accept="image/*" hidden>
+                    <textarea rows="4" maxlength="1000" placeholder="Escribe una respuesta para todo el hilo... (Ctrl + Intro para enviar)"></textarea>
+                    <div class="foro-hilo-botones">
+                      <button class="foro-hilo-imagen" type="button" title="Añadir una imagen" aria-label="Añadir una imagen"></button>
+                      <button class="foro-hilo-enviar" type="button">Enviar</button>
+                    </div>
                   </form>
                   <p class="foro-hilo-error foro-error"></p>
                 </div>

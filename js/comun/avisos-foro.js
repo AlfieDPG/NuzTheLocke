@@ -28,6 +28,7 @@
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
 import { leer, escribir } from "./almacen.js";
 import { miPerfil, alCambiarMiPerfil, guardarMiPerfil, perfilesDe } from "./perfiles.js";
+import { t } from "./idioma.js";
 
 const CLAVE = "poketeams-avisos-foro-v1";
 const MAX_HILOS = 50;          // los más recientes de los tuyos
@@ -274,7 +275,7 @@ function escucharOtros(uid) {
       respuestasAMi = instantanea.docs
         .map((documento) => {
           const datos = documento.data({ serverTimestamps: "estimate" });
-          return { hilo: documento.ref.parent.parent.id, id: documento.id, uid: datos.uid || "", texto: datos.texto || "", creado: milisegundos(datos.creado) };
+          return { hilo: documento.ref.parent.parent.id, id: documento.id, uid: datos.uid || "", texto: datos.texto || (datos.imagen ? t("Imagen") : ""), creado: milisegundos(datos.creado) };
         })
         .filter((respuesta) => respuesta.uid !== uid);
       completar(respuestasAMi.map((respuesta) => respuesta.uid), respuestasAMi.map((respuesta) => respuesta.hilo));

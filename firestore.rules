@@ -1046,7 +1046,7 @@ service cloud.firestore {
     //
     //   foro/{id}                    { uid, titulo, texto, categoria, juego, juegoOtro, tipo,
     //                                  huecos, creado, ultimo, respuestas, cerrado, fijado, grupo }
-    //   foro/{id}/comentarios/{cid}  { uid, texto, creado, respondeA?: { id, uid }, rama? }
+    //   foro/{id}/comentarios/{cid}  { uid, texto, creado, respondeA?: { id, uid }, rama?, imagen? }
     //   foro/{id}/solicitudes/{uid}  { uid, mensaje, creado, estado }  (pedir unirse; decide el autor)
     //
     //   · Crear un hilo: cualquiera que no esté silenciado, con la hora del servidor, sin respuestas
@@ -1159,7 +1159,11 @@ service cloud.firestore {
       allow read: if identificado();
 
       allow create: if identificado() && !silenciado() && tieneMote()
-        && request.resource.data.keys().hasOnly(['uid', 'texto', 'creado', 'respondeA', 'rama'])
+        && request.resource.data.keys().hasOnly(['uid', 'texto', 'creado', 'respondeA', 'rama', 'imagen'])
+        // Una imagen (js/foro/index.js, imagenEncogida): un webp o jpeg en base64, con tope de tamaño
+        && (!('imagen' in request.resource.data) || (request.resource.data.imagen is string
+          && request.resource.data.imagen.size() <= 400000
+          && request.resource.data.imagen.matches('^data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+$')))
         && (!('respondeA' in request.resource.data) || (
           request.resource.data.respondeA is map
           && request.resource.data.respondeA.keys().hasOnly(['id', 'uid'])
@@ -1169,7 +1173,9 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.creado == request.time
         && request.resource.data.texto is string
-        && request.resource.data.texto.size() >= 1 && request.resource.data.texto.size() <= 1000
+        // (sin texto, solo si lleva imagen)
+        && (request.resource.data.texto.size() >= 1 || 'imagen' in request.resource.data)
+        && request.resource.data.texto.size() <= 1000
         && hiloDespues().respuestas == hilo().respuestas + 1
         && cid == request.auth.uid + '_' + string(hiloDespues().respuestas)
         && getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.cuando == request.time;

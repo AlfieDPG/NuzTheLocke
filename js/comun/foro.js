@@ -118,8 +118,15 @@ function comentarioLeido(documento) {
     creado: milisegundos(datos.creado),
     respondeA: responde && responde.id ? { id: String(responde.id), uid: String(responde.uid || "") } : null,
     rama: typeof datos.rama === "string" ? datos.rama : "",
-    likes: likesLeidos(datos.likes)
+    likes: likesLeidos(datos.likes),
+    imagen: imagenLeida(datos.imagen)
   };
+}
+
+// La imagen de una respuesta: un webp (o jpeg) en base64, nada más (va en el src tal cual)
+export const MAX_IMAGEN = 400000;
+function imagenLeida(imagen) {
+  return typeof imagen === "string" && imagen.length <= MAX_IMAGEN && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(imagen) ? imagen : "";
 }
 
 // Cuántos faltan en el grupo de un hilo de «Busco compañeros» (0 si no busca a nadie)
@@ -319,7 +326,7 @@ export async function borrarHilo(id) {
 
 // «respuesta»: el mensaje al que se contesta ({ id, uid, rama }), o null si es para todo el hilo.
 // La rama es la del mensaje (o él mismo, si es de primer nivel): las ramas solo tienen un nivel.
-export async function comentar(idHilo, texto, respuesta = null) {
+export async function comentar(idHilo, texto, respuesta = null, imagen = "") {
   const { bd, fn, usuario } = acceso();
   const referencia = fn.doc(bd, "foro", idHilo);
   const ahora = fn.serverTimestamp();
@@ -335,6 +342,7 @@ export async function comentar(idHilo, texto, respuesta = null) {
       uid: usuario.uid,
       texto: limpiarTexto(texto).slice(0, MAX_COMENTARIO),
       creado: ahora,
+      ...(imagenLeida(imagen) ? { imagen } : {}),
       ...(respuesta ? { respondeA: { id: respuesta.id, uid: respuesta.uid }, rama: respuesta.rama || respuesta.id } : {})
     });
     transaccion.update(referencia, { respuestas: numero, ultimo: ahora });

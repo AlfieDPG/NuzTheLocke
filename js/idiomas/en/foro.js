@@ -219,5 +219,8 @@ export default {
   "Guía": "Guide",
   "Duda": "Question",
   "Humor": "Humor",
-  "Logro": "Achievement"
+  "Logro": "Achievement",
+  "Ver la imagen": "View the image",
+  "Quitar la imagen": "Remove the image",
+  "Añadir una imagen": "Add an image"
 };

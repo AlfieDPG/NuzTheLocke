@@ -220,10 +220,10 @@ const DATOS = [
       gim(1, "Violeta", "Ciudad Novarte", 12),
       gim(2, "Lino", "Ciudad Relieve", 25),
       gim(3, "Corelia", "Ciudad Yantra", 32),
-      gim(4, "Amaro", "Ciudad Romantis", 34),
+      gim(4, "Amaro", "Ciudad Témpera", 34),
       gim(5, "Lem", "Ciudad Luminalia", 37),
-      gim(6, "Valeria", "Ciudad Fluxus", 42),
-      gim(7, "Ástrid", "Ciudad Témpera", 48),
+      gim(6, "Valeria", "Ciudad Romantis", 42),
+      gim(7, "Ástrid", "Ciudad Fluxus", 48),
       gim(8, "Édel", "Ciudad Fractal", 59),
       am("Malva", 65), am("Tileo", 65), am("Narciso", 65), am("Drácena", 65),
       campeon("Dianta", 68)
