@@ -24,6 +24,8 @@
 //     arbitro,                     // qué normas vigila la web (js/partida/arbitro.js)
 //     kanto,                       // HeartGold / SoulSilver: si se juega también Kanto (ver conKanto)
 //     publico,                     // true: cualquiera con el enlace (seguir.html) lo mira, sin sesión
+//     visible,                     // true: «Partidas a la vista» (ver Partidas a la vista, abajo)
+//     vistos: {uid: [pokémon]},    // con «visible», el equipo de la partida vinculada de cada uno
 //     cadena,                      // si es una etapa de una cadena de lockes (ver Cadenas de lockes)
 //     estado: "abierto"|"cerrado", ganador, fechaFin: "2025-06-01",
 //     contado: [uid], creado, actualizado }
@@ -417,7 +419,7 @@ function combatesNuevos(nombres, anteriores = []) {
 
 export async function crearLocke({
   nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
-  arbitro, publico, cadena, combates, invitados, nombres, fotos, kanto = false,
+  arbitro, publico, visible = false, cadena, combates, invitados, nombres, fotos, kanto = false,
   vidasPorJugador, aceptados = [], apuesta = 0
 }) {
   const usuario = usuarioActual();
@@ -466,6 +468,7 @@ export async function crearLocke({
     arbitro: arbitro || null,
     kanto: juego === "hgss" && Boolean(kanto),
     publico: Boolean(publico),
+    visible: Boolean(visible),
     cadena: cadena || null,
     combates: combatesNuevos(combates),
     resultados: {},
@@ -606,6 +609,7 @@ export async function crearSiguienteEtapa(idPrevio, { nombre, juego, juegoOtro }
     normas: previo.normas,
     arbitro: previo.arbitro,
     publico: previo.publico,
+    visible: Boolean(previo.visible),
     combates: combatesDe(previo).map((combate) => combate.nombre),
     invitados,
     aceptados: invitados,
@@ -880,12 +884,15 @@ export async function reaccionar(id, idMuerto, reaccion) {
 // Al marcar un lugar en «Rutas» o un combate en «Level caps», se apunta en la actividad de tus
 // lockes abiertos de ese juego: «Alfie ha capturado en la Ruta 3», «Alfie ha vencido a Brock».
 // Sin decir qué Pokémon: en un randomlocke eso no lo tiene que saber el rival. Si lo desmarcas
-// enseguida (sin querer), se borra.
+// enseguida (sin querer), se borra. En los lockes con «Partidas a la vista» (visible) sí se dice:
+// «pokemon» (el capturado, si se sabe) va en el suceso, y si acabas de apuntar ese mismo lugar sin
+// él, se cambia el de antes por este. soloVisibles: solo en esos (al decir qué cogiste en un lugar ya
+// marcado, que en los demás ya está apuntado).
 //   campoPropio: "rutasPropias" o "capsPropios" · tipo: "ruta" o "cap"
 
 // idLocke: si se sabe de qué locke es (una partida vinculada). Con varios lockes abiertos del mismo
 // juego, solo se apunta en ese, o en el elegido en Rutas / Level caps (lockeDeProgreso).
-export async function apuntarEnLockesDelJuego(campoPropio, idJuego, tipo, detalle, marcado, idLocke = null) {
+export async function apuntarEnLockesDelJuego(campoPropio, idJuego, tipo, detalle, marcado, idLocke = null, { pokemon = null, soloVisibles = false } = {}) {
   const usuario = usuarioActual();
   if (!usuario || !baseDeDatos()) return;
 
@@ -903,6 +910,7 @@ export async function apuntarEnLockesDelJuego(campoPropio, idJuego, tipo, detall
   const elegido = idLocke || lockeDeProgreso(idJuego, campoPropio);
   if (elegido === PROGRESO_VACIO) return; // viendo «Vacío»: no es de ningún locke
   if (exactos.length >= 2) delJuego = exactos.filter((locke) => locke.id === elegido);
+  if (soloVisibles) delJuego = delJuego.filter((locke) => locke.visible);
 
   await Promise.all(
     delJuego.map(async (locke) => {
@@ -915,10 +923,63 @@ export async function apuntarEnLockesDelJuego(campoPropio, idJuego, tipo, detall
         }
         return;
       }
-      await apuntarSuceso(locke.id, tipo, { detalle });
+      const conPokemon = locke.visible && pokemon ? { pokemon: pokemonVisto(pokemon) } : {};
+      if (conPokemon.pokemon && ultimo && !ultimo.pokemon && ultimo.tipo === tipo && ultimo.detalle === detalle && Date.now() - ultimo.cuando < PARA_CAMBIAR) {
+        ultimoSuceso.delete(locke.id);
+        const { fn } = baseDeDatos();
+        await fn.deleteDoc(ultimo.referencia).catch((error) => console.error(error));
+      }
+      await apuntarSuceso(locke.id, tipo, { detalle, ...conPokemon });
     })
   );
 }
+
+// ---------- Partidas a la vista ----------
+//
+// Por defecto lo de cada uno es secreto (en un randomlocke no tienes por qué saber qué le ha tocado
+// al rival): los demás ven tu cementerio, tus vidas y en la actividad dónde has capturado, pero no
+// qué. Si quien crea el locke enciende «Partidas a la vista» (visible), cada uno sube a «vistos» el
+// equipo de su partida vinculada cada vez que se lee, los demás lo ven en tu ficha, y en la
+// actividad sale también qué has capturado.
+
+const PARA_CAMBIAR = 10 * 60 * 1000;
+
+// Lo justo de un Pokémon para pintarlo (caraDePokemon) y decir cuál es
+export function pokemonVisto(p) {
+  const salida = { id: Number(p.id || p.especie) || 0, es: String(p.es || p.nombre || "").slice(0, 60) };
+  const en = p.en || p.nombreEn;
+  if (en) salida.en = String(en).slice(0, 60);
+  if (p.mote && p.mote !== salida.es) salida.mote = String(p.mote).slice(0, 30);
+  if (Number.isInteger(p.nivel)) salida.nivel = p.nivel;
+  if (p.shiny) salida.shiny = true;
+  for (const campo of ["idForma", "formaPMD", "imagenForma"]) {
+    if (p[campo] !== undefined && p[campo] !== null) salida[campo] = p[campo];
+  }
+  return salida;
+}
+
+export function equipoVisto(locke, uid) {
+  return (locke && locke.visible && ((locke.vistos || {})[uid] || null)) || null;
+}
+
+// Tu equipo, al locke (solo si es «a la vista» y ha cambiado)
+export async function subirEquipoVisto(id, equipo) {
+  const locke = lockePorId(id);
+  const usuario = usuarioActual();
+  if (!locke || !usuario || !locke.visible || locke.estado === "cerrado") return;
+  const nuevo = (equipo || []).slice(0, 6).map(pokemonVisto);
+  const texto = JSON.stringify(nuevo);
+  const antes = (locke.vistos || {})[usuario.uid];
+  // (lo ya mandado no se vuelve a mandar mientras llega el locke cambiado)
+  if ((antes && JSON.stringify(antes) === texto) || equiposSubidos.get(id) === texto) return;
+  equiposSubidos.set(id, texto);
+  const { fn, ref } = referencia(id);
+  await fn.updateDoc(ref, { [`vistos.${usuario.uid}`]: nuevo, actualizado: Date.now() }).catch((error) => {
+    equiposSubidos.delete(id);
+    throw error;
+  });
+}
+const equiposSubidos = new Map(); // id del locke -> el último equipo mandado (JSON)
 
 // ---------- Cementerio ----------
 //
@@ -1044,7 +1105,8 @@ export async function apuntarSuceso(idLocke, tipo, datos = {}) {
       cuando: fn.serverTimestamp()
     });
     ultimoSuceso.set(idLocke, {
-      referencia, tipo, delta: datos.delta || 0, muerto: Boolean(datos.muerto), detalle: datos.detalle || "", cuando: Date.now()
+      referencia, tipo, delta: datos.delta || 0, muerto: Boolean(datos.muerto), detalle: datos.detalle || "",
+      pokemon: Boolean(datos.pokemon), cuando: Date.now()
     });
   } catch (error) {
     console.error("No se ha podido apuntar en la actividad", error);
@@ -1347,6 +1409,7 @@ export async function editarLocke(id, datos) {
     arbitro: datos.arbitro || null,
     kanto: datos.juego === "hgss" && Boolean(datos.kanto),
     publico: Boolean(datos.publico),
+    visible: Boolean(datos.visible),
     cadena: datos.cadena || null,
     actualizado: Date.now()
   };

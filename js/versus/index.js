@@ -40,7 +40,7 @@ import {
   cambiarNumero, borrarLocke, enlaceParaSeguir, lockePorId, nuevoIdCadena, vidasDeLaSiguienteEtapa, pokemonQuePasan,
   hayEtapaSiguiente, crearSiguienteEtapa, siguenEnLaCadena, estaEliminado, combatesDe, victoriasDe, medallasDe, cambiarMedallas,
   muertosDe, conKanto, puestosDe, elegirLockeDeProgreso, aceptarLocke, rechazarLocke,
-  APUESTAS_LOCKE, boteDe, cobraLaApuesta, sePuedeBorrarLocke, rendirseEnLocke, seHaRendido
+  APUESTAS_LOCKE, boteDe, cobraLaApuesta, sePuedeBorrarLocke, rendirseEnLocke, seHaRendido, equipoVisto
 } from "../comun/lockes.js";
 import { saldo } from "../comun/fichas.js";
 import { miPerfil } from "../comun/perfiles.js";
@@ -173,10 +173,22 @@ function alternarMedalla(locke, indice) {
 
 // En la ficha de los demás, donde en la tuya va la partida: el mismo recuadro del equipo pero
 // con sus caídos (los últimos, con su cuenta), y a la derecha su actividad. Lo que se ve ya está
-// en el cementerio, así que no destapa nada en un randomlocke.
+// en el cementerio, así que no destapa nada en un randomlocke. Con «Partidas a la vista» (visible,
+// js/comun/lockes.js), su equipo, si tiene la partida vinculada.
 const CAIDOS_VISIBLES = 6;
 
 function plantillaCaidos(locke, uid) {
+  const actividad = `<button class="locke-fila-lado locke-actividad-de" title="${t("Ver su actividad")}">${icono("actividad")}</button>`;
+  const equipo = equipoVisto(locke, uid);
+  if (equipo) {
+    return `
+    <div class="locke-partida locke-fila">
+      <div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${Array.from({ length: 6 }, (_, i) =>
+        equipo[i] ? `<span class="locke-tarjeta-poke">${caraDePokemon(equipo[i])}</span>` : `<span class="locke-tarjeta-poke hueco"></span>`
+      ).join("")}</div>
+      ${actividad}
+    </div>`;
+  }
   const muertos = muertosDe(locke, uid);
   // Seis casillas como las de tu equipo: la primera, la calavera (gris si aún no ha muerto nadie),
   // y las otras cinco, sus últimas bajas (la última, primero)
@@ -194,7 +206,7 @@ function plantillaCaidos(locke, uid) {
   return `
     <div class="locke-partida locke-fila">
       ${caidos}
-      <button class="locke-fila-lado locke-actividad-de" title="${t("Ver su actividad")}">${icono("actividad")}</button>
+      ${actividad}
     </div>`;
 }
 
@@ -314,10 +326,11 @@ function plantillaLocke(locke, resumido = false, combatesAparte = false) {
         <div class="locke-titular">
           <span class="locke-tipo">${escaparHTML(tipo.nombre)}</span>
           <h2 class="locke-titulo">${escaparHTML(locke.nombre)}</h2>
-          ${juego || cerrado || locke.publico
+          ${juego || cerrado || locke.publico || locke.visible
             ? `<div class="locke-meta">
                 ${juego ? `<span class="locke-juego-nombre">${icono("mando")} ${escaparHTML(juego)}</span>` : ""}
                 ${locke.publico ? `<span class="locke-publico" title="${t("Cualquiera con el enlace puede verlo, sin cambiar nada")}">${icono("enlace")} ${t("Público")}</span>` : ""}
+                ${locke.visible ? `<span class="locke-publico" title="${t("Todos veis el equipo y las capturas de los demás")}">${icono("ojo")} ${t("A la vista")}</span>` : ""}
                 ${cerrado ? `<span class="locke-resultado ${locke.ganador ? "" : "sin-ganador"}">${resultado}${fecha}</span>` : ""}
                 ${plantillaBote(locke)}
               </div>`
@@ -1070,6 +1083,17 @@ function pintarSeguidores(locke, creador) {
     ${locke && publico ? `<div class="locke-enlace"><input readonly value="${escaparHTML(enlaceParaSeguir(locke.id))}"><button type="button" class="locke-enlace-copiar">${icono("copiar")} ${t("Copiar")}</button></div>` : ""}`;
 }
 
+// ---------- Partidas a la vista ----------
+//
+// Por defecto lo de cada uno es secreto (randomlockes). Encendido, todos ven el equipo de la partida
+// vinculada de los demás y qué captura cada uno en la actividad (js/comun/lockes.js). Lo enciende y
+// apaga quien crea el locke.
+
+function pintarVisible(locke, creador) {
+  const ayuda = t("Todos veréis el equipo de la partida vinculada de los demás en su ficha, y en la actividad qué Pokémon captura cada uno (no solo dónde). Apagado, eso es secreto: lo normal en un randomlocke.");
+  campo(".locke-visible").innerHTML = interruptorExtra("locke-visible", t("Ver el equipo y las capturas de todos"), ayuda, Boolean(locke && locke.visible), creador);
+}
+
 async function copiarEnlace(id) {
   const enlace = enlaceParaSeguir(id);
   try {
@@ -1377,6 +1401,7 @@ async function abrirDialogo(locke = null) {
   pintarRandomizer(locke, creador);
   pintarArbitro(locke, creador);
   pintarSeguidores(locke, creador);
+  pintarVisible(locke, creador);
   pintarCadena(locke, creador);
   if (!locke) campo("#locke-nombre").focus();
   if (!cerrado) await cargarInvitables(locke);
@@ -1418,6 +1443,7 @@ async function guardar() {
   const randomizer = randomizerElegido(locke);
   const arbitro = arbitroElegido();
   const publico = campo("#locke-publico").checked;
+  const visible = campo("#locke-visible").checked;
   const cadena = cadenaElegida(locke);
   const combates = nombresCombatesDelDialogo();
   const kanto = juego === "hgss" && campo("#locke-kanto").checked;
@@ -1452,7 +1478,7 @@ async function guardar() {
     }
     await crearLocke({
       nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
-      arbitro, publico, cadena, combates, invitados: nuevos.map((perfil) => perfil.uid), nombres, fotos, kanto, apuesta
+      arbitro, publico, visible, cadena, combates, invitados: nuevos.map((perfil) => perfil.uid), nombres, fotos, kanto, apuesta
     });
     // «Level caps» de HGSS, con Kanto o sin él como este locke
     if (juego === "hgss") cambiarKantoEnCaps(kanto);
@@ -1463,7 +1489,7 @@ async function guardar() {
     if (soyCreador(locke)) {
       await editarLocke(locke.id, {
         nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
-        arbitro, publico, cadena, combates, kanto
+        arbitro, publico, visible, cadena, combates, kanto
       });
       if (juego === "hgss" && kanto !== conKanto(locke)) cambiarKantoEnCaps(kanto);
     }

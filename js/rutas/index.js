@@ -533,7 +533,13 @@ export function iniciar() {
     if (juego && !editando && !sinRepintar) pintarLista();
     if (!clave || !juego) return;
     const tipo = ahora === "fallada" ? "ruta-fallida" : ahora === "capturada" && antes === "fallada" ? "ruta" : null;
-    if (tipo) apuntarEnLockesDelJuego("rutasPropias", juego.id, tipo, lugarEntero(clave), true).catch((error) => console.error(error));
+    // Qué cogiste: solo lo ven los lockes con «Partidas a la vista» (js/comun/lockes.js); en esos, al
+    // decirlo en un lugar recién marcado, se cambia su «ha capturado en...» por uno que dice qué
+    const pokemon = ahora === "capturada" ? capturaDe(claveGuardado(), clave) : null;
+    if (tipo) apuntarEnLockesDelJuego("rutasPropias", juego.id, tipo, lugarEntero(clave), true, null, { pokemon }).catch((error) => console.error(error));
+    else if (pokemon && antes !== "capturada") {
+      apuntarEnLockesDelJuego("rutasPropias", juego.id, "ruta", lugarEntero(clave), true, null, { pokemon, soloVisibles: true }).catch((error) => console.error(error));
+    }
   });
 
   buscador.addEventListener("input", filtrar);

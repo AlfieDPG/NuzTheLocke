@@ -72,6 +72,7 @@ export default {
   "Comunidad": "Community",
   "Ocio": "Leisure",
   "Seguidores": "Followers",
+  "Partidas a la vista": "Games in the open",
   "Descargar imagen": "Download image",
   "Compartir": "Share",
   "opcional": "optional",

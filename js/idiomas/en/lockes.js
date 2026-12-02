@@ -140,6 +140,7 @@ export default {
   "{quien} se ha pasado la ROM": "{quien} beat the ROM",
   "{quien} ha desmarcado la ROM": "{quien} unmarked the ROM",
   "{quien} ha capturado en {detalle}": "{quien} caught something in {detalle}",
+  "{quien} ha capturado a {pokemon} en {detalle}": "{quien} caught {pokemon} in {detalle}",
   "{quien} ha vencido a {detalle}": "{quien} defeated {detalle}",
   "{quien} ha editado su partida: {detalle}": "{quien} edited their save file: {detalle}",
   "No se ha podido cargar.": "It couldn't be loaded.",
@@ -424,6 +425,10 @@ export default {
 
   // ---------- Seguidores ----------
   "Enlace público de solo lectura": "Public read-only link",
+  "Ver el equipo y las capturas de todos": "See everyone's team and catches",
+  "Todos veis el equipo y las capturas de los demás": "You all see each other's team and catches",
+  "A la vista": "In the open",
+  "Todos veréis el equipo de la partida vinculada de los demás en su ficha, y en la actividad qué Pokémon captura cada uno (no solo dónde). Apagado, eso es secreto: lo normal en un randomlocke.": "You'll all see everyone else's team from their linked save on their card, and in the activity which Pokémon each of you catches (not just where). Off, that stays secret: the usual for a randomlocke.",
   "Cualquiera con el enlace verá, sin cuenta, el marcador, el cementerio y la actividad, con los nombres y las fotos de todos los jugadores. No puede cambiar nada. Se apaga cuando quieras.":
     "Anyone with the link will see the scoreboard, graveyard and activity without an account, with every player's name and photo. They can't change anything. You can turn it off any time.",
   "Copiar": "Copy",

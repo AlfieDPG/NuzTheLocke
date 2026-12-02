@@ -9,7 +9,7 @@ import { lockePorId, escucharActividad, reaccionarASuceso, retirarSuceso, REACCI
 import { usuarioActual } from "../comun/nube.js";
 import { textoInfraccion } from "../partida/infracciones.js";
 import { retratoMuerto, nombreMuerto } from "./cementerio.js";
-import { t, LOCALE } from "../comun/idioma.js";
+import { t, LOCALE, nombre } from "../comun/idioma.js";
 import { nombreDeLugar } from "../rutas/datos.js";
 import { textoDeCombate } from "../levelcaps/datos.js";
 
@@ -67,9 +67,18 @@ export function textoSuceso(suceso, locke) {
       return t("{detalle}: gana {ganador}", datos);
     case "rom":
       return suceso.delta > 0 ? t("{quien} se ha pasado la ROM", datos) : t("{quien} ha desmarcado la ROM", datos);
-    case "ruta":
+    case "ruta": {
       // Los eventos llegan enteros («Vieja Mansión: Rotom (estático en el televisor...)»): sin el paréntesis
-      return t("{quien} ha capturado en {detalle}", { ...datos, detalle: `<strong>${escaparHTML(nombreDeLugar(suceso.detalle || "").replace(/\s*\([^)]*\)\s*$/, ""))}</strong>` });
+      const lugar = `<strong>${escaparHTML(nombreDeLugar(suceso.detalle || "").replace(/\s*\([^)]*\)\s*$/, ""))}</strong>`;
+      // Con «Partidas a la vista», también qué (js/comun/lockes.js)
+      const p = suceso.pokemon;
+      if (p && p.es) {
+        const especie = nombre(p);
+        const pokemon = `<strong>${escaparHTML(p.mote ? `${especie} «${p.mote}»` : especie)}</strong>`;
+        return t("{quien} ha capturado a {pokemon} en {detalle}", { ...datos, pokemon, detalle: lugar });
+      }
+      return t("{quien} ha capturado en {detalle}", { ...datos, detalle: lugar });
+    }
     case "cap":
       return t("{quien} ha vencido a {detalle}", { ...datos, detalle: `<strong>${escaparHTML(textoDeCombate(suceso.detalle || ""))}</strong>` });
     case "edicion":

@@ -754,8 +754,9 @@ service cloud.firestore {
       }
 
       //   · vidas, marcador y estados: cada uno cambia el suyo; se añaden los que entran.
-      //   · muertos, rom, salon, equipos y medallas: igual, pero el propio puede no existir todavía (la lista
-      //     del cementerio se crea con el primer muerto).
+      //   · muertos, rom, salon, equipos, medallas y vistos: igual, pero el propio puede no existir todavía (la
+      //     lista del cementerio se crea con el primer muerto; «vistos», el equipo de la partida con
+      //     «Partidas a la vista», con la primera lectura).
       //   · nombres y fotos: cambian los que entran ahora (alguien que rechazó y vuelve a ser
       //     invitado ya los tenía, y pueden haber cambiado) y el propio (al cambiarse el mote).
       // Y nadie sale de la lista de jugadores salvo quien puede salir.
@@ -772,6 +773,7 @@ service cloud.firestore {
           && mapaBien('salon', mio, salen, nuevosOMio)
           && mapaBien('equipos', mio, salen, nuevosOMio)
           && mapaBien('medallas', mio, salen, nuevosOMio)
+          && mapaBien('vistos', mio, salen, nuevosOMio)
           && mapaBien('nombres', nuevosOMio, mio, nuevos)
           && mapaBien('fotos', nuevosOMio, mio, nuevos)
           && antes().jugadores.toSet().difference(despues().jugadores.toSet()).difference(salen).size() == 0;
@@ -790,7 +792,7 @@ service cloud.firestore {
           || !despues().diff(antes()).affectedKeys().hasAny([
             'nombre', 'descripcion', 'tipo', 'juego', 'juegoOtro', 'juegoPropio', 'estado', 'ganador',
             'fechaFin', 'creador', 'vidasIniciales', 'vidasIlimitadas', 'creado', 'normas',
-            'rutasPropias', 'capsPropios', 'randomizer', 'arbitro', 'publico', 'cadena', 'combates', 'kanto'
+            'rutasPropias', 'capsPropios', 'randomizer', 'arbitro', 'publico', 'cadena', 'combates', 'kanto', 'visible'
           ]);
       }
 
@@ -884,7 +886,10 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.cuando == request.time
         && request.resource.data.tipo is string
-        && request.resource.data.keys().hasOnly(['uid', 'tipo', 'cuando', 'delta', 'muerto', 'ganador', 'detalle']);
+        && request.resource.data.keys().hasOnly(['uid', 'tipo', 'cuando', 'delta', 'muerto', 'ganador', 'detalle', 'pokemon'])
+        // (qué ha capturado: solo en los lockes con «Partidas a la vista»)
+        && (!('pokemon' in request.resource.data) || (locke().get('visible', false) == true
+          && request.resource.data.pokemon is map && request.resource.data.pokemon.size() <= 10));
       allow delete: if identificado()
         && (resource.data.uid == request.auth.uid || locke().creador == request.auth.uid);
 

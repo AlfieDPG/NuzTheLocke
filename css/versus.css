@@ -6140,7 +6140,7 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
 }
 
 /* Lo de dentro de cada extra se coloca en la rejilla de su tarjeta */
-#dialogo-nuevo-locke .locke-extra > :is(.locke-arbitro, .locke-seguidores, .locke-cadena) {
+#dialogo-nuevo-locke .locke-extra > :is(.locke-arbitro, .locke-seguidores, .locke-visible, .locke-cadena) {
   display: contents;
 }
 

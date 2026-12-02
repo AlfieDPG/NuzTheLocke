@@ -179,7 +179,7 @@ export function marcarCapturas(partida, idJuego, mirados, conHierba = false, hal
     usadas.add(elegido.clave);
     usadosTexto.add(elegido.texto);
     if (!delJuego[elegido.texto]) delJuego[elegido.texto] = captura(p);
-    nuevos.push(elegido);
+    nuevos.push({ ...elegido, pokemon: captura(p) });
   }
 
   if (nuevos.length) {
@@ -188,8 +188,9 @@ export function marcarCapturas(partida, idJuego, mirados, conHierba = false, hal
     escribir(CLAVE_MARCADAS, marcadas);
     escribir(CLAVE_CAPTURAS, capturas);
     // A la actividad de tus lockes de este juego, como al marcar a mano
-    for (const { lugar } of nuevos) {
-      apuntarEnLockesDelJuego("rutasPropias", idJuego, "ruta", lugar, true, idLocke).catch((error) => console.error(error));
+    // (qué Pokémon, solo en los lockes con «Partidas a la vista»)
+    for (const { lugar, pokemon } of nuevos) {
+      apuntarEnLockesDelJuego("rutasPropias", idJuego, "ruta", lugar, true, idLocke, { pokemon }).catch((error) => console.error(error));
     }
   }
   return nuevos.length;

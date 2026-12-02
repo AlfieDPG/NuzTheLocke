@@ -21,7 +21,7 @@ import { usuarioActual } from "../comun/nube.js";
 import { caraDePokemon } from "../comun/elegir-equipo.js";
 import { cargarDatos } from "../comun/datos.js";
 import { sumarContador } from "../comun/contadores.js";
-import { lockePorId, muertosDe, apuntarMuerto, estaEliminado, apuntarSuceso, medallasDe, cambiarMedallas } from "../comun/lockes.js";
+import { lockePorId, muertosDe, apuntarMuerto, estaEliminado, apuntarSuceso, medallasDe, cambiarMedallas, subirEquipoVisto } from "../comun/lockes.js";
 import { tieneMedallas } from "../comun/medallas.js";
 import { textoInfraccion } from "../partida/infracciones.js";
 import {
@@ -102,6 +102,9 @@ export function plantillaPartida(locke) {
       : `<button class="locke-fila-ancho locke-partida-vincular">${icono("subir")} ${t("Leer partida")}</button>`;
   } else {
     const equipo = partida.equipo || [];
+    // Con «Partidas a la vista», que los demás lo vean (si el locke se ha puesto así después de leerla,
+    // o no se pudo subir, aquí se sube; solo si ha cambiado: js/comun/lockes.js)
+    if (locke.visible) subirEquipoVisto(locke.id, equipo).catch((error) => console.error(error));
     ancho = `<div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${Array.from({ length: 6 }, (_, i) =>
       equipo[i] ? `<span class="locke-tarjeta-poke">${caraDePokemon(equipo[i])}</span>` : `<span class="locke-tarjeta-poke hueco"></span>`
     ).join("")}</div>`;
@@ -210,6 +213,7 @@ async function alLeer(id, bytes, archivo, enVivo = null) {
 
   intentos.delete(id);
   subirMedallas(locke, resultado.partida);
+  subirEquipoVisto(locke.id, resultado.partida.equipo).catch((error) => console.error(error));
   avisarInfracciones(locke, resultado.infracciones);
   repintar();
   if (dialogo.open && idAbierto === id) pintarPartida();
