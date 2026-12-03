@@ -115,6 +115,13 @@
   pointer-events: none;
 }
 
+/* El retrato de un Pokémon en la rueda, con su borde (los objetos ya lo traen en el dibujo): del mismo
+   gris casi negro y del mismo grueso que el de ellos (el 2,4 % del dibujo: js/ruleta/index.js) */
+.ruleta-ico-borde {
+  fill: none;
+  stroke: #26262a;
+}
+
 /* Rayas finas entre casillas */
 .ruleta-casilla > path {
   stroke: rgba(255, 255, 255, 0.45);

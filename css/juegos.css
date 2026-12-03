@@ -532,6 +532,13 @@
   --g: 0.6px;
 }
 
+/* Sobre un fondo de tarjeta, la foto (con su marco, si lo lleva) con una sombrita debajo, para que
+   se despegue del dibujo (2026-12-03). drop-shadow y no box-shadow: sigue la forma de todo, aros y
+   dibujos del marco incluidos */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .tienda-muestra, .lleva-fondo) :is(.jugador-foto, .perfil-ficha-foto, .junto-cara, .foro-foto, .clasificacion-foto, .tienda-foto) {
+  filter: drop-shadow(0 0.12rem 0.18rem rgba(0, 0, 0, 0.5));
+}
+
 /* Los 18 de tipo (js/comun/fichas.js, MARCOS): el mismo diseño para todos, del color de su
    tipo (los de js/comun/tipos.js): el borde, un aro más oscuro y un brillo suave */
 .con-marco.marco-de-tipo {

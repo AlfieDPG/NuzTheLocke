@@ -289,7 +289,8 @@ function iconoEnRueda(icono, tramo, i) {
                   <image href="${archivoHoja(Math.floor(icono.retrato / porHoja))}" width="${RETRATOS.columnas * RETRATOS.lado}"
                          height="${RETRATOS.filasPorHoja * RETRATOS.lado}" style="image-rendering: pixelated"/>
                 </svg>
-              </g>`;
+              </g>
+              <circle r="${mitad}" class="ruleta-ico-borde" stroke-width="${(lado * 0.024).toFixed(2)}"/>`;
   } else if (icono.tipo === "objeto" && icono.en) {
     dibujo = `<image href="${escaparHTML(dibujoDeObjeto(icono.en))}" x="-${mitad}" y="-${mitad}"
                      width="${lado.toFixed(1)}" height="${lado.toFixed(1)}"/>`;

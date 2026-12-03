@@ -57,19 +57,33 @@ function azarFijo(texto) {
 
 // A lo ancho da la vuelta (menos en las capas con «recortar», las esquinas: ahí lo que se sale se
 // pierde); a lo alto, solo en las capas que se repiten también hacia abajo
-function lienzo(ancho = W, alto = H, envolverAlto = false, envolverAncho = true) {
+function lienzo(ancho = W, alto = H, envolverAlto = false, envolverAncho = true, mezclar = false) {
   const datos = new Uint8Array(ancho * alto * 4);
+  // Las puntadas de costura que apunta cada pieza (poner(x, y, COSER)): solo se cosen en los tejidos
+  // (bordarDibujo), y van encima de lo que se pinte después
+  const costuras = new Uint8Array(ancho * alto);
   // alfa: lo opaco que queda (0…1; si no se dice, del todo). Lo que se pinta encima tapa lo de debajo.
   const poner = (x, y, color, alfa = 1) => {
     y = envolverAlto ? vuelta(y, alto) : Math.round(y);
     if (y < 0 || y >= alto) return;
     if (!envolverAncho && (Math.round(x) < 0 || Math.round(x) >= ancho)) return;
+    if (color === COSER) { costuras[y * ancho + vuelta(x, ancho)] = 1; return; }
+    // (lo que se pinta encima tapa también la costura de debajo)
+    if (alfa >= 0.8) costuras[y * ancho + vuelta(x, ancho)] = 0;
     const i = (y * ancho + vuelta(x, ancho)) * 4;
     const [r, g, b] = rgb(color);
+    // (en los tejidos, lo medio transparente sobre lo macizo se mezcla con ello: si no, deja un
+    // agujero en la pieza y el bordado lo rodea de contorno oscuro)
+    if (mezclar && alfa < 1 && datos[i + 3] >= 200) {
+      datos.set([r, g, b].map((c, k) => Math.round(datos[i + k] + (c - datos[i + k]) * alfa)), i);
+      return;
+    }
     datos.set([r, g, b, Math.round(alfa * 255)], i);
   };
-  return { datos, poner, ancho, alto };
+  return { datos, costuras, poner, ancho, alto };
 }
+
+const COSER = "coser";
 
 // ---------- Piezas ----------
 
@@ -84,7 +98,7 @@ function disco(l, cx, cy, r, color, a) {
 // Una silueta de montes o colinas. ondas: [vueltas a lo ancho, peso] (vueltas enteras: casa al
 // repetirse). La ladera que mira a la izquierda, con el borde más claro (la luz viene de ahí).
 // nieve: hasta qué altura llevan nieve las cumbres.
-function monte(l, azar, { base, alto, ondas, color, claro, a, hasta = l.alto, nieve = 0 }) {
+function monte(l, azar, { base, alto, ondas, color, claro, a, hasta = l.alto, nieve = 0, colorNieve = ["#ffffff", "#dfe8f3"] }) {
   const fases = ondas.map(() => azar() * Math.PI * 2);
   const altura = (x) => base - alto * (0.5 + ondas.reduce((s, [k, p], i) => s + Math.sin((2 * Math.PI * k * x) / l.ancho + fases[i]) * p, 0));
   const tope = [];
@@ -94,7 +108,7 @@ function monte(l, azar, { base, alto, ondas, color, claro, a, hasta = l.alto, ni
     const subiendo = altura(x + 1) < altura(x - 1);
     for (let y = y0; y < hasta; y++) {
       let c = y - y0 < 2 && subiendo ? claro : color;
-      if (nieve && y < nieve && y - y0 < 7 - (y - y0 > 3 && umbral(x, y) > 0.5 ? 3 : 0)) c = subiendo ? "#ffffff" : "#dfe8f3";
+      if (nieve && y < nieve && y - y0 < 7 - (y - y0 > 3 && umbral(x, y) > 0.5 ? 3 : 0)) c = colorNieve[subiendo ? 0 : 1];
       l.poner(x, y, c, a);
     }
   }
@@ -122,7 +136,8 @@ function arbol(l, x, y, tam, [oscuro, claro, brillo], a) {
   l.poner(x - Math.ceil(r / 2) + 1, y - r - Math.ceil(r / 2) - 1, brillo, a);
 }
 
-function pino(l, x, y, alto, [oscuro, claro, nieve], a, nevado = false) {
+// (cosido: con una costura de arriba abajo por el medio, en los tejidos)
+function pino(l, x, y, alto, [oscuro, claro, nieve], a, nevado = false, cosido = false) {
   const tramo = Math.ceil(alto / 3);
   for (let fila = 0; fila < alto; fila++) {
     const ancho = Math.floor((fila % tramo) * 0.8 + fila / 3) + 1;
@@ -131,6 +146,7 @@ function pino(l, x, y, alto, [oscuro, claro, nieve], a, nevado = false) {
   }
   l.poner(x, y, "#4a3424", a);
   l.poner(x, y + 1, "#4a3424", a);
+  if (cosido && alto >= 8) coserEje(l, Array.from({ length: alto - 3 }, (_, k) => [x, y - alto + 2 + k]));
 }
 
 function palmera(l, x, y, tam, [oscuro, claro, tronco], a, lado = 1) {
@@ -207,6 +223,8 @@ function mata(l, x, base, alto, [oscuro, claro, sombra], a) {
 // El cielo de los fondos de día (cieloDeDia): azul, más claro hacia el horizonte
 const CIELO_DE_DIA = "linear-gradient(to bottom, rgb(80, 167, 248), rgb(116, 189, 255) 50%, rgb(150, 212, 255))";
 const NUBES_DE_DIA = { nombre: "nubes", ancho: 256, alto: 36, repetir: "x", sitio: { y: 4, desde: "arriba" }, pintar: nubesDeDia };
+// (en los tejidos, 2026-12-03: nubes esponjosas como las de «Noche estrellada», cada bola con su costura)
+const NUBES_DE_DIA_TEJIDO = { ...NUBES_DE_DIA, pintar: nubesEsponjosasDeDia };
 
 // Nubes blancas de día, con la base plana y algo de sombra (las de los fondos con cielo de día)
 function nubesDeDia(l, azar) {
@@ -214,130 +232,93 @@ function nubesDeDia(l, azar) {
     const cx = Math.floor((i * l.ancho) / 4 + azar() * 30);
     const cy = 10 + Math.floor(azar() * 16);
     const ancho = 9 + Math.floor(azar() * 8);
-    for (let k = -2; k <= 2; k++) disco(l, cx + k * (ancho / 3), cy - (2 - Math.abs(k)) * 2, 3 + (2 - Math.abs(k)), "#ffffff", 0.92);
+    const bolas = [-2, -1, 0, 1, 2].map((k) => [cx + k * (ancho / 3), cy - (2 - Math.abs(k)) * 2, 3 + (2 - Math.abs(k))]);
+    for (const [x, y, r] of bolas) disco(l, x, y, r, "#ffffff", 0.92);
     for (let x = -ancho - 1; x <= ancho + 1; x++) {
+      if (Math.abs(x) <= ancho) for (const dy of [1, 2]) l.poner(cx + x, cy + dy, "#ffffff", 0.92); // (sin huecos entre las bolas y la base)
       l.poner(cx + x, cy + 3, "#e2eef8", 0.92);
       l.poner(cx + x, cy + 4, "#c8dcf0", 0.92);
     }
   }
 }
 
-// Wobbuffet saliendo de una caja, en la Guarida Rocket (x0: dónde empieza ese dibujo en la capa).
-// dibujo: 0 la caja cerrada, 1 se asoma (la coronilla y los ojos), 2 medio fuera (ya con la boca),
-// 3 y 4 fuera del todo con los dos brazos arriba, meneándose a un lado y al otro, y con la cola
-// asomando por el lado de la caja.
-// Dibujado píxel a píxel a partir de cómo es (nada copiado ni de IA): cuerpo azul de una pieza con
-// la coronilla redonda, ojos cerrados en «> <», una bocaza abierta con el borde de arriba en
-// zigzag y la lengua rosa, brazos planos y largos, y la cola negra con dos ojos con pupila.
-const WOBBU = {
-  contorno: "#1c4470", cuerpo: "#58b2ea", luz: "#9cd8fb", sombra: "#3a8cca",
-  ojo: "#15202e", boca: "#5a1222", garganta: "#8e2a3c", lengua: "#ec8299"
-};
-
-// El dibujo de Wobbuffet: un mapa «dx,fila» → color, con dx desde el centro (el cuerpo va de -9 a
-// 8) y fila desde la coronilla (las negativas, los brazos que suben por encima de la cabeza)
-function figuraWobbuffet(brazos) {
-  const figura = new Map();
-  const poner = (dx, fila, color) => figura.set(`${dx},${fila}`, color);
-  const hay = (dx, fila) => figura.has(`${dx},${fila}`);
-
-  // Los brazos, detrás del cuerpo: del hombro salen hacia fuera, suben rectos y la mano se dobla
-  // hacia la cabeza (aletas planas y anchas, de 5). El derecho es el izquierdo en espejo.
-  if (brazos) {
-    const brazo = [[-9, 17], [-10, 16], [-11, 15], [-12, 14], [-13, 13], [-14, 12], [-14, 11], [-14, 10], [-14, 9],
-      [-14, 8], [-14, 7], [-14, 6], [-14, 5], [-14, 4], [-14, 3], [-13, 2], [-13, 1], [-12, 0], [-11, -1], [-10, -2]];
-    for (const [dx, fila] of brazo) {
-      for (const k of [-2, -1, 0, 1, 2]) {
-        poner(dx + k, fila, WOBBU.cuerpo);
-        poner(-1 - (dx + k), fila, WOBBU.cuerpo);
-      }
-    }
+// Las nubes de día de los tejidos: esponjosas, blancas (nubeEsponjosa, con su costura por bola)
+function nubesEsponjosasDeDia(l, azar) {
+  for (let i = 0; i < 4; i++) {
+    const cx = Math.floor((i * l.ancho) / 4 + 8 + azar() * 30);
+    const base = 16 + Math.floor(azar() * 14);
+    nubeEsponjosa(l, cx, base, 8 + Math.floor(azar() * 6), ["#ffffff", "#eef4fb", "#cfdff0"]);
   }
-  // El cuerpo: la coronilla redonda y luego recto (lo de abajo queda dentro de la caja)
-  const MEDIO = [4, 6, 7, 8, 8, 9];
-  for (let fila = 0; fila < 34; fila++) {
-    const m = MEDIO[fila] || 9;
-    for (let dx = -m; dx < m; dx++) poner(dx, fila, WOBBU.cuerpo);
-  }
-  // El contorno: todo lo que da al vacío (lo de abajo del todo queda dentro de la caja)
-  const borde = [];
-  for (const clave of figura.keys()) {
-    const [dx, fila] = clave.split(",").map(Number);
-    if (!hay(dx - 1, fila) || !hay(dx + 1, fila) || !hay(dx, fila - 1) || !hay(dx, fila + 1)) borde.push([dx, fila]);
-  }
-  // Luz a la izquierda y sombra a la derecha (dos píxeles por dentro del contorno)
-  for (const clave of figura.keys()) {
-    const [dx, fila] = clave.split(",").map(Number);
-    const izquierda = !hay(dx - 1, fila) || !hay(dx - 2, fila);
-    const derecha = !hay(dx + 1, fila) || !hay(dx + 2, fila);
-    if (izquierda && fila < 26) poner(dx, fila, WOBBU.luz);
-    else if (derecha) poner(dx, fila, WOBBU.sombra);
-  }
-  for (const [dx, fila] of borde) poner(dx, fila, WOBBU.contorno);
-  // Un brillo en la coronilla
-  for (const [dx, fila] of [[-4, 2], [-3, 2], [-5, 3], [-4, 3]]) poner(dx, fila, WOBBU.luz);
-
-  // Los ojos cerrados: «>» y «<» de 4×5
-  const OJO = ["k...", ".kk.", "...k", ".kk.", "k..."];
-  OJO.forEach((filaOjo, f) => [...filaOjo].forEach((c, i) => {
-    if (c !== "k") return;
-    poner(-6 + i, 6 + f, WOBBU.ojo);   // el izquierdo, «>»
-    poner(5 - i, 6 + f, WOBBU.ojo);    // el derecho, «<» (en espejo)
-  }));
-
-  // La bocaza: arriba en zigzag (los «dientes» son del color del cuerpo), oscura por dentro, roja
-  // hacia abajo y la lengua rosa al fondo
-  const BOCA = [3, 5, 5, 6, 6, 6, 5, 5, 4, 2];   // medio ancho de cada fila, desde la fila 12
-  BOCA.forEach((m, f) => {
-    for (let dx = -m; dx < m; dx++) {
-      if (f === 0 && (dx + 10) % 2) continue;                     // el zigzag de arriba
-      const centro = Math.abs(dx + 0.5) < m - 1;
-      let color = WOBBU.boca;
-      if (f >= 3 && centro) color = WOBBU.garganta;
-      if (f >= 6 && Math.abs(dx + 0.5) < m - 1.5) color = WOBBU.lengua;
-      if (f === BOCA.length - 1) color = WOBBU.boca;
-      poner(dx, 12 + f, color);
-    }
-  });
-  return figura;
 }
 
-function pintarWobbuffet(l, x0, dibujo) {
-  const [cx, boca] = [x0 + 133, 47]; // el centro de la caja y su borde de arriba
-  const a = 0.97;
-  const fuera = [0, 9, 20, 31, 31][dibujo];
-  const desvio = dibujo === 3 ? -1 : dibujo === 4 ? 1 : 0;
-  const top = boca - fuera;
-  if (fuera) {
-    // Al menearse, la cabeza y los brazos se ladean un píxel y lo de abajo se queda
-    for (const [clave, color] of figuraWobbuffet(dibujo >= 3)) {
-      const [dx, fila] = clave.split(",").map(Number);
-      const y = top + fila;
-      if (y >= boca) continue;   // lo que queda dentro de la caja
-      l.poner(cx + dx + (fila < 18 ? desvio : 0), y, color, a);
-    }
-    if (dibujo >= 3) {
-      // La cola, negra y con sus dos ojos con pupila, asomando por el lado de la caja
-      mapa(l, cx + 12, boca + 2 - (dibujo - 3), [
-        "..aaaa..",
-        ".aaaaaaa",
-        "aawwawwa",
-        "aawkawka",
-        ".aaaaaaa",
-        "..aaaa.."
-      ], { a: "#24242c", w: "#ffffff", k: "#000000" }, a);
-    }
-  }
-  // La caja, delante (tapa lo que queda dentro)
-  rect(l, cx - 12, boca, 24, 15, "#8a5a30", a);
-  rect(l, cx - 12, boca, 24, 1, fuera ? "#3a2412" : "#b07a44", a);
-  rect(l, cx - 12, boca + 7, 24, 1, "#6a4424", a);
-  rect(l, cx + 11, boca, 1, 15, "#6a4424", a);
-  mapa(l, cx - 2, boca + 2, ["##.", "#.#", "##.", "#.#"], { "#": "#a01820" }, a);
-  // La tapa: cerrada, levantada sobre la cabeza o apoyada a un lado
-  if (dibujo === 0) rect(l, cx - 13, boca - 2, 26, 2, "#b07a44", a);
-  else if (dibujo === 1) rect(l, cx - 11, top - 2, 24, 2, "#b07a44", a);
-  else for (let k = 0; k < 16; k++) rect(l, cx - 14 - Math.floor(k / 3), boca + 14 - k, 2, 1, k % 4 ? "#b07a44" : "#8a5a30", a);
+// Wobbuffet de pegatina, en la Guarida Rocket (2026-12-03, pedido: el PNG de Wobbuffet de verdad
+// pasado a bordado, como una pegatina pegada encima, que aparece y se menea). Es su sprite de
+// Pokémon Negro y Blanco, el de PokeAPI (PokeAPI/sprites, acreditado en legal.html; de Nintendo y
+// Game Freak), reducido al 78 % (pedido: algo más pequeño; 36 × 40) mirando de no perder los ojos ni
+// la boca. El contorno de fuera (negro y azul oscuro) no se pinta: lo hace el bordado, del color de
+// cada pieza.
+const SPRITE_WOBBUFFET = [
+  "...............nnnnnn...............",
+  ".kkkn.......nnnbbbbbcnnnn...........",
+  "kddddn.....nbbbbbbbbbbcccn..........",
+  "kddddn....nbbbbbbbbbbbbcccn.........",
+  "kddddn...kbkbbbbbbbbbbnccccn........",
+  "nddddn..kckkkbbbbbbbbkbcccccn.......",
+  "nddddn..kbbbbbbbbbbkkkkccccccn......",
+  "nddddn.kcbbbbbbbbbbbbccccccccan.....",
+  "nddddn.kccbkbbbbbkbbccccccnncan.....",
+  ".ndddnkkccnkkkrkkrkckkccccanaaan....",
+  ".naddakccccnrrrrrrrkkcnccdanaaan....",
+  ".naaaanccccnrrrrrrrrkccccaaanaak....",
+  "..naaaaccccnrppoooopkcccaaaakaak....",
+  "..naaaaccccnppoooookkcccaaaakkk.....",
+  "...kaaaaccccnooooookcccaaaaak.......",
+  "....kanacccccnooookcccaaaaaak.......",
+  ".....kkaacccccnnnkcccaaaaaaan.......",
+  "......kaaadccccccccaaaaaaaaaan......",
+  ".......kaaaaaccccdaaaaakkaaaaan.....",
+  ".......kaaaaaaaaaaaaaaaaakaaaaan....",
+  ".......kaaaaaaaaaaaaaaaaaakaaaaan...",
+  "........kaaaaaaaaaaaaaaaaakaaaaan...",
+  "........kaaaaaaaaaaaaaaaanncaaaan...",
+  "........kaaaaaaaaaaaaaaknccccaan....",
+  "........kkaaaaaaaaaaaaakccccaak.....",
+  ".........kaaaaaaaaaaaaakaccaak......",
+  ".........kaaaaaaaaaaaaakkkkkk.......",
+  "..........naaaaaaaaaaaak............",
+  "..........naaaaaaaaaaakk............",
+  "...........naaaaaaaaaakk............",
+  "...........naaaaaaaaaakkkk...ggggg..",
+  "...........naaaaaaaaaakkggkkgwhhwwg.",
+  "............kaaaaaaaaaaggnnhhhhwgwhg",
+  ".........kkkaaaaaaaaakaanaakggghwggk",
+  "........kccnaaaaaaaaaankaaakkkkgggkk",
+  ".......ncccaaaaaaaaaaaackaak...kkk..",
+  ".......nacaaankkkkknaaccckk.........",
+  ".......naaak.......kaaccck..........",
+  "........kkk.........kaaak...........",
+  ".....................kkk............"
+];
+const COLORES_WOBBUFFET = {
+  a: "#3194ee", b: "#a4deff", c: "#73bdf6", d: "#52acee", n: "#20528b", k: "#101010",
+  r: "#a41000", p: "#de5200", o: "#ff8b00", g: "#525252", h: "#838383", w: "#ffffff"
+};
+const ALTO_WOBBUFFET = SPRITE_WOBBUFFET.length;
+
+// La pegatina de Wobbuffet, de pie con los pies en «abajo» y centrada en cx, ladeada «lado» píxeles
+// (para menearse): la cabeza y los brazos, de una pieza, y las piernas cada vez menos
+function pintarPegatinaWobbuffet(l, cx, abajo, lado) {
+  const [x0, y0] = [cx - SPRITE_WOBBUFFET[0].length / 2, abajo - (ALTO_WOBBUFFET - 1)];
+  const hay = (x, y) => ((SPRITE_WOBBUFFET[y] || "")[x] || ".") !== ".";
+  pegatina(l, (t) => SPRITE_WOBBUFFET.forEach((fila, y) => [...fila].forEach((c, x) => {
+    if (c === ".") return;
+    const fuera = !hay(x - 1, y) || !hay(x + 1, y) || !hay(x, y - 1) || !hay(x, y + 1);
+    if (fuera && (c === "k" || c === "n")) return;
+    t.poner(x0 + x, y0 + y, COLORES_WOBBUFFET[c]);
+  })), (y) => {
+    const fila = y - y0;
+    return fila < 25 ? lado : lado * Math.max(0, (ALTO_WOBBUFFET - fila) / (ALTO_WOBBUFFET - 25));
+  });
 }
 
 // Un fantasmita de sábana: cabeza redonda, ojos, boquita y el borde de abajo ondulado; un poco
@@ -631,7 +612,8 @@ function florCerezo(l, cx, cy, r, giro = 0) {
 
 // Una rama florida que entra por una esquina (dibujada para la de arriba a la derecha; espejoX y
 // espejoY le dan la vuelta para las otras): la rama con ramitas, flores grandes y pequeñas y capullos
-function esquinaFlorida(l, azar, espejoX, espejoY) {
+// (tam: lo que ocupa la rama; el lienzo, más grande, para que las flores de las puntas no se corten)
+function esquinaFlorida(l, azar, espejoX, espejoY, [w, h] = [l.ancho, l.alto]) {
   const lienzoEspejo = { ...l, poner: (x, y, c, a) => l.poner(espejoX ? l.ancho - 1 - x : x, espejoY ? l.alto - 1 - y : y, c, a) };
   const e = lienzoEspejo;
   const [W0, H0] = [l.ancho, l.alto];
@@ -653,8 +635,8 @@ function esquinaFlorida(l, azar, espejoX, espejoY) {
       if (k % 6 === 3) flores.push([x + Math.round((azar() - 0.5) * 6), y + (azar() < 0.5 ? -3 : 4), 2 + Math.floor(azar() * 3)]);
     }
   };
-  trazo(W0 + 2, -2, Math.round(W0 * 0.12), Math.round(H0 * 0.45), 3, true);
-  trazo(W0 - 4, Math.round(H0 * 0.1), Math.round(W0 * 0.55), Math.round(H0 * 0.85), 2, false);
+  trazo(W0 + 2, -2, W0 - w + Math.round(w * 0.12), Math.round(h * 0.45), 3, true);
+  trazo(W0 - 4, Math.round(h * 0.1), W0 - w + Math.round(w * 0.55), Math.round(h * 0.85), 2, false);
   flores.sort((uno, otro) => uno[2] - otro[2]);
   for (const [x, y, r] of flores) {
     if (r <= 2 && azar() < 0.35) {
@@ -1156,8 +1138,11 @@ function hojaOval(l, x, y, largo, angulo, [oscuro, medio, claro]) {
 
 // Una rama con hojas que entra por la esquina de arriba a la derecha y, en algunas ramitas, frutos
 // (fruto(l, x, y, azar)); hojas: dos juegos de colores que se alternan
-function esquinaFrondosa(l, azar, { hojas, fruto, rama = ["#7a5a3a", "#5a3e26"] }) {
-  const [W0, H0] = [l.ancho, l.alto];
+// (tam: lo que ocupa la rama, [ancho, alto]; el lienzo, más grande: si no, las hojas de las puntas
+// se cortaban en seco contra su borde)
+function esquinaFrondosa(l, azar, { hojas, fruto, rama = ["#7a5a3a", "#5a3e26"], tam = [l.ancho, l.alto] }) {
+  const [W0] = [l.ancho];
+  const [w, h] = tam;
   const sitios = [];
   const frutos = [];
   const trazo = (x0, y0, x1, y1, grueso) => {
@@ -1174,8 +1159,8 @@ function esquinaFrondosa(l, azar, { hojas, fruto, rama = ["#7a5a3a", "#5a3e26"] 
     }
     sitios.push([Math.round(x1), Math.round(y1), angulo, 8]);
   };
-  trazo(W0 + 2, -2, Math.round(W0 * 0.15), Math.round(H0 * 0.42), 3);
-  trazo(W0 - 4, Math.round(H0 * 0.12), Math.round(W0 * 0.55), Math.round(H0 * 0.85), 2);
+  trazo(W0 + 2, -2, W0 - w + Math.round(w * 0.15), Math.round(h * 0.42), 3);
+  trazo(W0 - 4, Math.round(h * 0.12), W0 - w + Math.round(w * 0.55), Math.round(h * 0.85), 2);
   sitios.forEach(([x, y, angulo, largo], i) => hojaOval(l, x, y, largo, angulo, hojas[i % hojas.length]));
   for (const [x, y] of frutos) fruto(l, x, y, azar);
 }
@@ -1223,6 +1208,12 @@ function cristal(l, x, base, alto, ancho, inclina, [oscuro, medio, claro]) {
     for (let j = -w; j <= w; j++) l.poner(cx + j, base - k, j < -w / 3 ? claro : j <= w / 3 ? medio : oscuro);
   }
   l.poner(Math.round(x + inclina * (alto - 2)), base - alto + 2, "#ffffff");
+  const eje = [];
+  for (let k = 1; k < alto - 3; k++) {
+    const w = Math.max(0, Math.round(Math.min(ancho, ((alto - k) * ancho) / Math.max(1, ancho * 1.6))));
+    if (w >= 2) eje.push([Math.round(x + inclina * k), base - k]);
+  }
+  coserEje(l, eje);
 }
 
 // Un racimo de cristales con su resplandor (escala: 1, el normal)
@@ -1239,6 +1230,9 @@ function estalactita(l, x, y0, largo, ancho, [oscuro, medio, claro]) {
     const w = Math.round(ancho * (1 - k / largo) ** 0.8);
     for (let j = -w; j <= w; j++) l.poner(x + j, y0 + k, j < -w / 2 ? claro : j <= w / 3 ? medio : oscuro);
   }
+  const eje = [];
+  for (let k = 1; k < largo - 2; k++) if (Math.round(ancho * (1 - k / largo) ** 0.8) >= 2) eje.push([x, y0 + k]);
+  coserEje(l, eje);
 }
 
 // Un cactus de brazos (saguaro), de pie en base, con costillas y espinas
@@ -1375,8 +1369,10 @@ const ciclo = (n, k, desfase = 0) => Array.from({ length: n }, (_, i) => [i / n,
 //   que se desplaza en una vuelta de la animación, [derecha, abajo] (un múltiplo de su tamaño, para
 //   que no se note el salto al volver a empezar), o una función del momento (0…1) si no va recto.
 
-// Lo que hace Wobbuffet en la Guarida Rocket a lo largo de la vuelta (dibujos de pintarWobbuffet)
-const WOBBUFFET = secuencia([[0, 0], [0.2, 1], [0.25, 2], [0.3, 3], [0.38, 4], [0.46, 3], [0.54, 4], [0.62, 3], [0.7, 4], [0.78, 2], [0.83, 1], [0.88, 0]], 256);
+// Lo que hace la pegatina de Wobbuffet en la Guarida Rocket a lo largo de la vuelta: [desde, dibujo]
+// (0 recta; 1 y 2, meneándose a un lado y al otro). Está siempre (pedido: antes aparecía y se iba)
+const WOBBUFFET = [[0, 0], [0.3, 1], [0.35, 2], [0.4, 1], [0.45, 2], [0.5, 0], [0.8, 1], [0.85, 2], [0.9, 0]];
+const LADEOS_WOBBUFFET = [0, -2, 2];
 
 // La tragaperras que se pone en marcha en el Casino: quieta, baja la palanca, los rodillos giran y
 // sale el premio (dibujos de pantallaTragaperras)
@@ -1392,6 +1388,220 @@ const CURACION = [[0, 0], [0.12, 1], [0.18, 2], [0.24, 3], [0.3, 4], [0.36, 5], 
 // Momentos repartidos por la vuelta (para lo que se mueve en curva: flotar, mecerse)
 const repartidos = (n) => Array.from({ length: n + 1 }, (_, i) => i / n);
 
+// Tejidos (2026-12-02: los sencillos de la Tienda, con «tejido» (su tela)), a juego con el estilo
+// Parches de la web. Dos cosas:
+//   · La tela: el punto de media (las «uves» del jersey) en la capa de más abajo, justo encima del
+//     cielo, y suave (si no, en pequeño no se lee lo que va encima).
+//   · Lo de encima, bordado pieza a pieza (bordarDibujo, al pintar cada capa): ver abajo.
+//   · Cada fondo, su tela («tejido: "media"»...), para que no sean todos iguales:
+//       media: punto de media (las uves del jersey)     arroz: punto de arroz (bultitos al tresbolillo)
+//       canale: canalé (costillas de arriba abajo)      acolchado: rombos cosidos, como un edredón
+//       cesta: tejido de cesta (tiras que se cruzan)    lino: tafetán fino
+//       espiga: espiguilla (rayitas en uve tumbada)     canutillo: rayas tumbadas, como el mar
+//       gofre: cuadritos en relieve (piqué de gofre)    ochos: trenzas de jersey
+//       fieltro: motas sueltas, como el tapete             sarga: rayitas en diagonal
+//       panal: celdillas                                  jaspeado: hebras sueltas, de grano grueso
+//       (Eeveelutions: con una de grano fino no se veía el brillo de trama que sube del suelo)
+//     W y w: luz; K y k: sombra; «.»: nada.
+const PATRON_ACOLCHADO = Array.from({ length: 8 }, (_, y) => Array.from({ length: 8 }, (_, x) => {
+  const enRaya = (x + y) % 8 === 0 || (x - y + 8) % 8 === 0;
+  if (enRaya) return x % 2 ? "." : "W";
+  return (x + y) % 8 === 1 || (x - y + 8) % 8 === 7 ? "k" : ".";
+}).join(""));
+// Espiga: rayitas en diagonal, a un lado hacia abajo y al otro hacia arriba
+const PATRON_ESPIGA = Array.from({ length: 4 }, (_, y) => Array.from({ length: 8 }, (_, x) => {
+  const v = x < 4 ? vuelta(x - y, 4) : vuelta(x + y, 4);
+  return v === 0 ? "W" : v === 2 ? "k" : ".";
+}).join(""));
+const TELAS = {
+  media: ["wW..Kk", ".wWKk.", "k.WK.k", "Kk..kK"],
+  arroz: ["Wk..", "kK..", "..Wk", "..kK"],
+  canale: ["Ww.K", "Ww.K", "w..k"],
+  acolchado: PATRON_ACOLCHADO,
+  cesta: ["WwwwWkWk", "kkkKwkwk", "WwwwWkWk", "kkkKwKwK", "WkWkWwww", "wkwkkkkK", "WkWkWwww", "wKwKkkkK"],
+  lino: ["W.w.", ".k.K"],
+  espiga: PATRON_ESPIGA,
+  canutillo: ["wWWw....", "........", "....kKKk", "........"],
+  gofre: ["w.w.w.", "......", "w....k", "......", "w....k", ".k.k.k"],
+  ochos: ["k.W..W.k", "k..WW..k", "k..wW..k", "k.W..W.k", "kW....Wk", "kw....wk"],
+  fieltro: ["w...k...", "..k...w.", ".w....k.", "....w...", "k.....w.", "...k....", ".w...k..", "......wk"],
+  sarga: ["W.k.", ".W.k", "k.W.", ".k.W"],
+  panal: ["..Ww..", ".k..W.", "k....w", "k....W", ".k..w.", "..kK.."],
+  jaspeado: ["Ww.......k", "..........", "....kK....", "..........", ".......Ww.", "..........", "..Kk......", ".........."]
+};
+const LUZ_PUNTO = { W: ["#ffffff", 0.13], w: ["#ffffff", 0.06], K: ["#000000", 0.12], k: ["#000000", 0.06] };
+
+// Bordar un dibujo: cada pieza maciza (lo casi opaco; lo medio transparente, como el estampado, se
+// queda impreso en la tela) con
+//   · puntadas de satén: rayas en diagonal un poco más claras y más oscuras por dentro;
+//   · un contorno de hilo por fuera, de su color más oscuro;
+//   · costura de puntos clara por dentro: la que apunta cada pieza al pintarse (poner(x, y, COSER): cada
+//     bola de una nube, el eje de un cristal o de una estalactita...); lejos de esas, una a
+//     dos píxeles del borde en las piezas gruesas (en las pequeñas no cabe);
+//   · y debajo, una sombrita: el bordado abulta sobre la tela.
+//   (sinCostura: la capa, sin la costura de siempre; solo la que apunte ella. hilo: [color, cuánto] de
+//   la costura, si no va la de siempre: más oscura en las cajas de madera de la Guarida Rocket, azul
+//   claro en la nieve. contornoClaro: el color del contorno de las piezas muy claras, si no es su
+//   color oscurecido, que en lo blanco sale gris: azul claro en la nieve)
+//   cortes: los lados del lienzo que caen en el borde de la tarjeta (cortesDe). Lo que toca uno sigue
+//   por fuera (la arena, la hierba, una Poké Ball cortada): ahí no termina la pieza, así que no lleva
+//   costura (2026-12-03, pedido: era una raya recta de puntos que no seguía el contorno de nada)
+function bordarDibujo(datos, costuras, ancho, alto, { envolverX = false, envolverY = false, sinCostura = false, hilo = null, contornoClaro = null, cortes = {} } = {}) {
+  const MACIZO = 200;
+  const dentro = (x, y) => {
+    if (envolverX) x = vuelta(x, ancho); else if (x < 0 || x >= ancho) return null;
+    if (envolverY) y = vuelta(y, alto); else if (y < 0 || y >= alto) return null;
+    return (y * ancho + x) * 4;
+  };
+  const macizo = (x, y) => {
+    if (!envolverX && (x < 0 || x >= ancho)) {
+      if (!cortes[x < 0 ? "izquierda" : "derecha"]) return false;
+      x = x < 0 ? 0 : ancho - 1;
+    }
+    if (!envolverY && (y < 0 || y >= alto)) {
+      if (!cortes[y < 0 ? "arriba" : "abajo"]) return false;
+      y = y < 0 ? 0 : alto - 1;
+    }
+    return datos[dentro(x, y) + 3] >= MACIZO;
+  };
+  // Distancia (a pasos) hasta lo que no es macizo
+  const lejos = new Int16Array(ancho * alto);
+  let cola = [];
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+    if (!macizo(x, y)) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !macizo(x + dx, y + dy))) { lejos[y * ancho + x] = 1; cola.push([x, y]); }
+  }
+  while (cola.length) {
+    const siguiente = [];
+    for (const [x, y] of cola) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const i = dentro(x + dx, y + dy);
+      if (i === null || datos[i + 3] < MACIZO) continue;
+      const k = i / 4;
+      if (!lejos[k]) { lejos[k] = lejos[(dentro(x, y)) / 4] + 1; siguiente.push([(x + dx + ancho) % ancho, (y + dy + alto) % alto]); }
+    }
+    cola = siguiente;
+  }
+  const cercaDeCostura = new Uint8Array(ancho * alto);
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+    if (!costuras[y * ancho + x]) continue;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const j = dentro(x + dx, y + dy);
+      if (j !== null) cercaDeCostura[j / 4] = 1;
+    }
+  }
+  const antes = datos.slice();
+  const mezcla = (i, hacia, cuanto) => { for (let c = 0; c < 3; c++) datos[i + c] = Math.round(antes[i + c] + (hacia - antes[i + c]) * cuanto); };
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+    const i = (y * ancho + x) * 4;
+    const d = lejos[y * ancho + x];
+    if (d) {
+      // Costura: a 3 del borde, solo donde la pieza es gruesa (algo a 4 o más justo al lado)
+      const gruesa = d === 3 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+        const j = dentro(x + dx, y + dy);
+        return j !== null && lejos[j / 4] >= 4;
+      });
+      // (en las piezas muy claras, el hilo de la costura, más oscuro: si no, no se ve; en las muy
+      // oscuras, como las rocas de Magma, apenas más claro: si no, destaca demasiado)
+      const luz = 0.3 * antes[i] + 0.59 * antes[i + 1] + 0.11 * antes[i + 2];
+      const coser = costuras[y * ancho + x] || (gruesa && !sinCostura && !cercaDeCostura[y * ancho + x] && (x + y) % 2 === 0);
+      if (coser && hilo) for (let c = 0; c < 3; c++) datos[i + c] = Math.round(antes[i + c] + (rgb(hilo[0])[c] - antes[i + c]) * hilo[1]);
+      else if (coser) mezcla(i, luz > 200 ? 0 : 255, luz > 200 ? 0.3 : luz < 90 ? 0.2 : 0.55);
+      else if (d >= 2) {
+        const raya = vuelta(x - y, 3);
+        if (raya === 0) mezcla(i, 255, 0.16);
+        else if (raya === 1) mezcla(i, 0, 0.08);
+      }
+      continue;
+    }
+    // Fuera de la pieza: el contorno (del color de la pieza de al lado, más oscuro) y la sombra debajo
+    const vecina = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => dentro(x + dx, y + dy)).find((j) => j !== null && antes[j + 3] >= MACIZO);
+    if (vecina !== undefined && antes[i + 3] < MACIZO) {
+      const clara = 0.3 * antes[vecina] + 0.59 * antes[vecina + 1] + 0.11 * antes[vecina + 2] > 200;
+      for (let c = 0; c < 3; c++) datos[i + c] = contornoClaro && clara ? rgb(contornoClaro)[c] : Math.round(antes[vecina + c] * 0.55);
+      datos[i + 3] = 255;
+      continue;
+    }
+    const arriba = dentro(x, y - 1);
+    const arriba2 = dentro(x, y - 2);
+    if (arriba !== null && arriba2 !== null && antes[i + 3] === 0 && antes[arriba + 3] === 0 && antes[arriba2 + 3] >= MACIZO) {
+      datos.set([0, 0, 0, 60], i);
+    }
+  }
+}
+
+const HILO_OSCURO = ["#000000", 0.35];
+
+// Los lados del lienzo de una capa que caen en el borde de la tarjeta (los de su sitio, pegados al
+// borde; en las que se repiten, ese lado da la vuelta y no cuenta). sigue: lados que se dan por
+// cortados aunque no toquen el borde (lo tapa algo, como la franja del Centro Pokémon)
+function cortesDe(capa) {
+  const { x = 0, y = 0, lado = "izquierda", desde = "arriba" } = capa.sitio;
+  const sigue = capa.sigue || [];
+  return {
+    arriba: (desde === "arriba" && y <= 0) || sigue.includes("arriba"),
+    abajo: (desde === "abajo" && y <= 0) || sigue.includes("abajo"),
+    izquierda: (lado === "izquierda" && x <= 0) || sigue.includes("izquierda"),
+    derecha: (lado === "derecha" && x <= 0) || sigue.includes("derecha")
+  };
+}
+
+// Una pegatina (2026-12-03, pedido): lo que pinte «dibujar» (en un lienzo aparte), bordado, con el
+// borde blanco de pegatina alrededor y una sombrita debajo. ladeo(y): cuántos píxeles se corre cada
+// fila, ya bordada (para menearse sin deformar la cara). La capa va con sinBordar: se borda aquí.
+function pegatina(l, dibujar, ladeo = () => 0) {
+  const t = lienzo(l.ancho, l.alto, false, false, true);
+  dibujar(t);
+  bordarDibujo(t.datos, t.costuras, t.ancho, t.alto);
+  const { ancho, alto } = l;
+  const pieza = new Uint8Array(ancho * alto * 4);
+  for (let y = 0; y < alto; y++) {
+    const corre = Math.round(ladeo(y));
+    for (let x = 0; x < ancho; x++) {
+      const i = (y * ancho + x - corre) * 4;
+      if (x - corre >= 0 && x - corre < ancho && t.datos[i + 3] >= 200) pieza.set(t.datos.subarray(i, i + 4), (y * ancho + x) * 4);
+    }
+  }
+  const hay = (x, y) => x >= 0 && y >= 0 && x < ancho && y < alto && pieza[(y * ancho + x) * 4 + 3] > 0;
+  // El borde blanco: hasta 2,5 píxeles de la pieza
+  const papel = new Uint8Array(ancho * alto);
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+    let cerca = hay(x, y);
+    for (let dy = -2; dy <= 2 && !cerca; dy++) for (let dx = -2; dx <= 2 && !cerca; dx++) cerca = dx * dx + dy * dy <= 6.5 && hay(x + dx, y + dy);
+    papel[y * ancho + x] = cerca ? 1 : 0;
+  }
+  const enPapel = (x, y) => x >= 0 && y >= 0 && x < ancho && y < alto && papel[y * ancho + x];
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+    const i = (y * ancho + x) * 4;
+    if (hay(x, y)) l.poner(x, y, `#${[...pieza.subarray(i, i + 3)].map((c) => c.toString(16).padStart(2, "0")).join("")}`);
+    else if (enPapel(x, y)) l.poner(x, y, "#ffffff");
+    else if (enPapel(x - 1, y - 2)) l.poner(x, y, "#000000", 0.35);
+  }
+}
+
+// Las dos rocas de «Magma», cada una en su capa (cual: "lejos", "cerca" o nada, solo el tope de la de
+// cerca): siempre del mismo azar, para que casen las tres capas
+function montesMagma(l, cual) {
+  const azar = azarFijo("magma-montes");
+  const nada = { ancho: l.ancho, alto: l.alto, poner() {} };
+  monte(cual === "lejos" ? l : nada, azar, { base: 26, alto: 18, ondas: [[2, 0.3], [5, 0.2], [13, 0.06]], color: "#5a3028", claro: "#74402f", a: 1 });
+  return monte(cual === "cerca" ? l : nada, azar, { base: 36, alto: 14, ondas: [[3, 0.3], [7, 0.15], [17, 0.06]], color: "#2e1a18", claro: "#4a2a22", a: 1 });
+}
+
+const CAPA_PUNTO = "punto";
+// (fuerza: cuánto se marca; 1, lo normal)
+const capaDeTela = (tela, fuerza = 1) => {
+  const patron = TELAS[tela];
+  if (!patron) throw new Error(`No hay tela «${tela}»`);
+  return {
+    nombre: CAPA_PUNTO, ancho: patron[0].length, alto: patron.length, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+    pintar(l) {
+      patron.forEach((fila, y) => [...fila].forEach((c, x) => {
+        if (LUZ_PUNTO[c]) l.poner(x, y, LUZ_PUNTO[c][0], LUZ_PUNTO[c][1] * fuerza);
+      }));
+    }
+  };
+};
+
 const TIENDA = {
   // ----- Los sencillos: diseños para la tarjeta, no paisajes (estampado, esquinas y bordes) -----
 
@@ -1399,6 +1609,7 @@ const TIENDA = {
   hierba: {
     comentario: "Otoño: un diseño para la tarjeta: crema con hojas de colores esparcidas por todo el fondo, una guirnalda de hojas colgando arriba, montones de hojas por abajo, una calabaza y bellotas en las esquinas de abajo",
     cielo: "linear-gradient(160deg, #fff4e0, #ffe2c0 55%, #f8cc9c)",
+    tejido: "media",
     capas: [
       ...esquinas(72, 46, (l, azar) => {
         montonDeHojas(l, azar, l.ancho - 30, l.alto, 30, 14);
@@ -1457,9 +1668,10 @@ const TIENDA = {
 
   bosque: {
     comentario: "Bosque: verde salvia con un estampado de hojitas; ramas con hojas (y bellotas) que entran por las esquinas de arriba, helechos y setas en las de abajo, una hiedra arriba de la que caen lianas y, abajo, musgo con setas, helechos y hierbas de punta a punta",
+    tejido: "canale",
     cielo: "linear-gradient(160deg, #e2f2da, #c8e6c0 55%, #acd6a6)",
     capas: [
-      ...esquinas(76, 50, (l, azar, abajo) => {
+      ...esquinas(92, 64, (l, azar, abajo) => {
         const hojas = [["#2e6e34", "#3e8a42", "#7cc070"], ["#3e8a3a", "#58a84a", "#a0dc80"], ["#5a8a2a", "#78aa3a", "#c0e07a"]];
         if (abajo) {
           const [W0, H0] = [l.ancho, l.alto];
@@ -1471,6 +1683,7 @@ const TIENDA = {
         } else {
           esquinaFrondosa(l, azar, {
             hojas,
+            tam: [76, 50],
             fruto(l, x, y) {
               mapa(l, x - 2, y, [".ccc.", "ccccc", ".bbb.", ".bbb.", "..b.."], { c: "#8a5a2a", b: "#c8884a" }, 1);
             }
@@ -1511,6 +1724,7 @@ const TIENDA = {
 
   cueva: {
     comentario: "Cueva: piedra lila con un estampado de bloques de roca; racimos de cristales que brillan en las esquinas de abajo, estalactitas y cristales colgando en las de arriba, estalactitas por el borde de arriba y piedras abajo",
+    tejido: "acolchado",
     cielo: "linear-gradient(160deg, #aaa6c8, #908cb2 55%, #7a76a0)",
     capas: [
       ...esquinas(72, 50, (l, azar, abajo) => {
@@ -1522,6 +1736,7 @@ const TIENDA = {
           for (let x = W0 - 60; x < W0; x++) {
             const alto = Math.round(4 + Math.max(0, (x - (W0 - 60)) / 6) + Math.sin(x / 3) * 1.5);
             for (let y = H0 - alto; y < H0; y++) l.poner(x, y, y === H0 - alto ? piedra[2] : (x + y) % 5 ? piedra[1] : piedra[0]);
+            if (alto >= 6 && (x % 4) < 2) l.poner(x, H0 - alto + 2, COSER);
           }
           racimoCristales(l, W0 - 16, H0 - 6, 1.3, amatista);
           racimoCristales(l, W0 - 40, H0 - 3, 0.8, turquesa);
@@ -1569,6 +1784,7 @@ const TIENDA = {
   atardecer: {
     comentario: "Atardecer: un sol grande a medio esconder en el mar, cerca del centro, con su reflejo y pájaros; un solo islote con dos palmeras a su derecha; nubes largas y el mar",
     cielo: "linear-gradient(to top, #ff9d55, #ee6f5c 30%, #9a4f9a 65%, #4a3478)",
+    tejido: "canutillo",
     capas: [{
       // El horizonte, 26 píxeles por encima de abajo (como en el mar)
       nombre: "islote", ancho: 90, alto: 70, repetir: "no", sitio: { x: 105, lado: "centro", y: 0, desde: "abajo" },
@@ -1585,7 +1801,8 @@ const TIENDA = {
         for (let y = horizonte + 2; y < horizonte + 8; y++) for (let x = 10; x <= 80; x++) if ((x + y * 2) % 4 < 2) l.poner(x, y, "#3a2050", 0.5);
       }
     }, {
-      nombre: "sol", ancho: 120, alto: 82, repetir: "no", sitio: { x: -20, lado: "centro", y: 0, desde: "abajo" },
+      // (bordado sin costura: con ella no quedaba bien, 2026-12-03)
+      nombre: "sol", ancho: 120, alto: 82, repetir: "no", sitio: { x: -20, lado: "centro", y: 0, desde: "abajo" }, sinCostura: true,
       pintar(l) {
         const [cx, horizonte, r] = [60, l.alto - 26, 27];
         for (let y = 0; y < horizonte; y++) {
@@ -1608,29 +1825,38 @@ const TIENDA = {
     }, {
       nombre: "nubes", ancho: 256, alto: 20, repetir: "x", sitio: { y: 40, desde: "abajo" },
       pintar(l, azar) {
+        // Nubes largas bordadas: de 1 a 3 de grueso (más en el medio), la panza encendida por el sol
+        // y una costura a lo largo
         for (let i = 0; i < 5; i++) {
           const x = i * 52 + Math.floor(azar() * 20);
-          const y = 3 + Math.floor(azar() * 13);
+          const y = 3 + Math.floor(azar() * 12);
           const largo = 24 + Math.floor(azar() * 26);
           for (let k = 0; k < largo; k++) {
-            const grueso = k < 4 || k > largo - 5 ? 1 : 2;
-            for (let g = 0; g < grueso; g++) l.poner(x + k, y + g, g === grueso - 1 ? "#ffb890" : "#b07aa0", 0.5);
+            const punta = Math.min(k, largo - 1 - k);
+            const grueso = punta < 3 ? 1 : punta < 7 ? 2 : 3;
+            const arriba = 3 - grueso;
+            for (let g = 0; g < grueso; g++) l.poner(x + k, y + arriba + g, g === grueso - 1 ? "#ffb890" : "#b07aa0");
           }
+          coserEje(l, Array.from({ length: Math.max(0, largo - 16) }, (_, k) => [x + 8 + k, y + 1]));
         }
       }
     }, {
       // El horizonte, 20 píxeles por debajo de lo alto de la capa
       nombre: "mar", ancho: 256, alto: 46, repetir: "x", sitio: { y: 0, desde: "abajo" },
       pintar(l, azar) {
-        const tonos = ["#e08a7a", "#9a5a8a", "#5a3a78", "#3a2a60"];
+        // Bordado: macizo (los tonos de antes, ya mezclados con el cielo), con olas cosidas
+        const tonos = ["#ee9270", "#c86e7c", "#9a5a7c", "#6e4672"];
         for (let y = 20; y < l.alto; y++) {
           const t = ((y - 20) / (l.alto - 21)) * (tonos.length - 1);
           for (let x = 0; x < l.ancho; x++) {
             const i = Math.min(tonos.length - 1, Math.floor(t + umbral(x, y) - 0.5));
-            l.poner(x, y, tonos[Math.max(0, i)], 0.6);
+            l.poner(x, y, tonos[Math.max(0, i)]);
           }
         }
         for (let i = 0; i < 40; i++) rect(l, Math.floor(azar() * l.ancho), 22 + Math.floor(azar() * 22), 2 + Math.floor(azar() * 3), 1, "#ffb890", 0.65);
+        for (const [base, fase] of [[27, 0], [34, 2], [41, 5]]) {
+          coserEje(l, Array.from({ length: l.ancho }, (_, x) => [x, base + Math.round(Math.sin(((x + fase * 8) * 2 * Math.PI) / 32))]));
+        }
       }
     }]
   },
@@ -1638,12 +1864,14 @@ const TIENDA = {
   magma: {
     comentario: "Magma: roca oscura agrietada con la lava brillando por las grietas, un río de lava con burbujas y brasas en el aire",
     cielo: "linear-gradient(to top, #d9521f, #8a2716 40%, #3d1713 80%, #2a1210)",
+    tejido: "espiga",
+    // Bordado: la roca de lejos, la de cerca y la lava, cada una en su capa (así cada una es su pieza,
+    // con su contorno); las dos rocas, del mismo azar en las tres capas (la lava sigue el tope de la de cerca)
     capas: [{
-      nombre: "roca", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      nombre: "lava", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
       pintar(l, azar) {
-        monte(l, azar, { base: 26, alto: 18, ondas: [[2, 0.3], [5, 0.2], [13, 0.06]], color: "#4e2c26", claro: "#6a3a2e", a: 0.45 });
-        const tope = monte(l, azar, { base: 36, alto: 14, ondas: [[3, 0.3], [7, 0.15], [17, 0.06]], color: "#2e1a18", claro: "#4a2a22", a: 0.85 });
-        // Las grietas: primero el resplandor, luego la lava
+        const tope = montesMagma(l, null);
+        // Las grietas: primero el resplandor, luego la lava (de dos de ancho: un hilo)
         const puntos = [];
         for (let i = 0; i < 9; i++) {
           let x = Math.floor((i * l.ancho) / 9 + azar() * 20);
@@ -1655,28 +1883,38 @@ const TIENDA = {
           }
         }
         for (const [x, y] of puntos) brillo(l, x, y, 3, "#ff5a1a", 0.5, 0.5);
-        puntos.forEach(([x, y], i) => l.poner(x, y, i % 3 ? "#ff7a2a" : "#ffd060", 0.95));
+        puntos.forEach(([x, y], i) => {
+          l.poner(x, y, i % 3 ? "#ff7a2a" : "#ffd060");
+          l.poner(x + 1, y, "#ff7a2a");
+        });
         for (let x = 0; x < l.ancho; x++) {
           const top = 43 + Math.round(Math.sin((x * 2 * Math.PI) / 32) * 1.2);
           for (let y = top; y < l.alto; y++) {
             const caliente = (y - top) / 6 + umbral(x, y) - 0.5;
-            l.poner(x, y, y === top ? "#ffe8a0" : caliente > 0.5 ? "#ff8a2a" : "#ffc040", 0.85);
+            l.poner(x, y, y === top ? "#ffe8a0" : caliente > 0.5 ? "#ff8a2a" : "#ffc040");
           }
-          if ((x * 7) % 23 === 0) l.poner(x, top + 2, "#6a2a1a", 0.85);
+          if ((x * 7) % 23 === 0) l.poner(x, top + 2, "#6a2a1a");
         }
         for (const x of [34, 90, 170, 214]) {
-          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.poner(x + dx, 46 + dy, "#ffe8a0", 0.9);
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.poner(x + dx, 46 + dy, "#ffe8a0");
         }
       }
     }, {
+      nombre: "roca", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      pintar(l) { montesMagma(l, "cerca"); }
+    }, {
+      nombre: "roca-lejos", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      pintar(l) { montesMagma(l, "lejos"); }
+    }, {
       nombre: "brasas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" },
       pintar(l, azar) {
+        // Puntos de hilo (macizos: bordados)
         for (let i = 0; i < 18; i++) {
           const x = Math.floor(azar() * 96);
           const y = Math.floor(azar() * 96);
           const c = ["#ffb040", "#ff7a2a", "#ffe080"][i % 3];
-          l.poner(x, y, c, 0.75);
-          if (i % 3 === 0) l.poner(x, y + 1, "#ff5a1a", 0.55);
+          l.poner(x, y, c);
+          if (i % 3 === 0) l.poner(x, y + 1, "#ff5a1a");
         }
       }
     }]
@@ -1713,6 +1951,7 @@ const TIENDA = {
     return {
       comentario: "Surf: tres filas de olas que avanzan, cada una a su velocidad (las de delante, más deprisa y con espuma), y dos peces que saltan fuera del agua por turnos y vuelven a meterse",
       cieloDeDia: true,
+      tejido: "gofre",
       animacion: [
         { nombre: "olas", eje: "x", duracion: 12, pasos: 128 },
         {
@@ -1723,21 +1962,23 @@ const TIENDA = {
       ],
       capas: [{
         nombre: "delante", ancho: 128, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" }, mueve: [384, 0],
-        pintar(l) { olas(l, { base: 11, alto: 8, crestas: 1, color: "#2a7cb8", claro: "#4aa2d8", espuma: "#f2fbff", a: 0.78 }); }
+        // (bordado, 2026-12-03: las olas y el mar, macizos, con los colores de antes ya mezclados con el
+        // cielo; cada fila de olas, su pieza con su contorno)
+        pintar(l) { olas(l, { base: 11, alto: 8, crestas: 1, color: "#3484c0", claro: "#56a8dc", espuma: "#f2fbff", a: 1 }); }
       }, ...peces.map(({ capa }) => capa), {
         nombre: "medio", ancho: 128, alto: 12, repetir: "x", sitio: { y: 12, desde: "abajo" }, mueve: [256, 0],
-        pintar(l) { olas(l, { base: 8, alto: 5, crestas: 2, color: "#3a90c8", claro: "#62b4e2", espuma: "#e6f7ff", a: 0.62 }); }
+        pintar(l) { olas(l, { base: 8, alto: 5, crestas: 2, color: "#5aa6da", claro: "#76c0ed", espuma: "#e6f7ff", a: 1 }); }
       }, {
         nombre: "lejos", ancho: 128, alto: 10, repetir: "x", sitio: { y: 22, desde: "abajo" }, mueve: [128, 0],
-        pintar(l) { olas(l, { base: 7, alto: 3, crestas: 4, color: "#5aaad8", claro: "#86c6ea", espuma: "#d8f2ff", a: 0.48 }); }
+        pintar(l) { olas(l, { base: 7, alto: 3, crestas: 4, color: "#7ec2ee", claro: "#9ad2f6", espuma: "#e8f8ff", a: 1 }); }
       }, {
-        nombre: "mar", ancho: 256, alto: 36, repetir: "x", sitio: { y: 0, desde: "abajo" },
+        nombre: "mar", ancho: 256, alto: 36, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
         pintar(l, azar) {
-          const tonos = ["#9ad4f2", "#6ab8e6", "#4aa2d8"];
+          const tonos = ["#a2d8fa", "#8ccaf4", "#78bcec"];
           for (let y = 0; y < l.alto; y++) {
             for (let x = 0; x < l.ancho; x++) {
               const i = Math.floor((y / l.alto) * 2.6 + umbral(x, y) - 0.5);
-              l.poner(x, y, tonos[Math.max(0, Math.min(2, i))], 0.38);
+              l.poner(x, y, tonos[Math.max(0, Math.min(2, i))]);
             }
           }
           for (let i = 0; i < 30; i++) rect(l, Math.floor(azar() * l.ancho), Math.floor(azar() * 14), 2, 1, "#ffffff", 0.6);
@@ -1748,8 +1989,11 @@ const TIENDA = {
 
   nieve: {
     comentario: "Nevada: copos que caen (los grandes, más deprisa y de lado: están más cerca), montes y pinos nevados que no se repiten en la portada (la tira mide 512), una cabaña con la luz encendida y un muñeco de nieve, cada uno una vez",
+    tejido: "ochos",
     cielo: "linear-gradient(to bottom, #4f73ad, #7d9fcf 55%, #a9c4e6)",
     animacion: { duracion: 12, pasos: 128 },
+    // (lo blanco, con el contorno azul claro: gris no pegaba)
+    contornoClaro: "#9db4d6",
     capas: [{
       nombre: "copos-cerca", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" }, mueve: [128, 256],
       pintar(l, azar) {
@@ -1789,19 +2033,27 @@ const TIENDA = {
         for (const [x, y] of [[3, 8], [2, 7], [1, 7], [11, 8], [12, 7], [13, 6]]) l.poner(x, y, "#6a4a30");
         for (const y of [9, 11]) l.poner(7, y, "#2a2a34");
       }
-    }, {
-      nombre: "paisaje", ancho: 512, alto: 40, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l, azar) {
-        monte(l, azar, { base: 22, alto: 12, ondas: [[2, 0.3], [3, 0.2], [7, 0.1]], color: "#c8d8ea", claro: "#e6eff8", a: 0.45 });
-        // Pinos en grupos (bosquecillos y claros), de alturas distintas
-        for (let x = 0; x < l.ancho; x += 6 + Math.floor(azar() * 10)) {
-          if (Math.sin((x * 2 * Math.PI * 3) / l.ancho + 1) < -0.35) continue;
-          pino(l, x, 30 + Math.floor(azar() * 4), 7 + Math.floor(azar() * 11), ["#2e4e4c", "#3e6662", "#ffffff"], 0.72, true);
+    },
+      // El paisaje en tres capas (2026-12-03: los pinos, medio transparentes, no se bordaban y parecían
+      // pixel art): la nieve de delante (su costura, de hilo azul claro: la gris no pegaba), los pinos,
+      // macizos (los colores de antes ya mezclados con lo de detrás), cada uno su pieza y cosido por el
+      // medio, y los montes de detrás, de lejos (sin bordar)
+      ...["paisaje", "pinos", "montes"].map((parte) => ({
+        nombre: parte, ancho: 512, alto: 40, repetir: "x", sitio: { y: 0, desde: "abajo" },
+        ...(parte === "paisaje" ? { hilo: ["#6f93c6", 0.45] } : {}),
+        pintar(l) {
+          const azar = azarFijo("tienda-nieve-paisaje"); // (el mismo para las tres: así casan)
+          const de = (cual) => (cual === parte ? l : { ...l, poner() {} });
+          monte(de("montes"), azar, { base: 22, alto: 12, ondas: [[2, 0.3], [3, 0.2], [7, 0.1]], color: "#c8d8ea", claro: "#e6eff8", a: 0.45 });
+          // Pinos en grupos (bosquecillos y claros), de alturas distintas
+          for (let x = 0; x < l.ancho; x += 6 + Math.floor(azar() * 10)) {
+            if (Math.sin((x * 2 * Math.PI * 3) / l.ancho + 1) < -0.35) continue;
+            pino(de("pinos"), x, 30 + Math.floor(azar() * 4), 7 + Math.floor(azar() * 11), ["#537076", "#5f8186", "#eaf0f7"], 1, true, true);
+          }
+          monte(de("paisaje"), azar, { base: 37, alto: 7, ondas: [[3, 0.3], [5, 0.15], [11, 0.06]], color: "#eef4fa", claro: "#ffffff", a: 0.85 });
+          for (let i = 0; i < 40; i++) de("paisaje").poner(Math.floor(azar() * l.ancho), 36 + Math.floor(azar() * 4), "#b8cce4", 0.9);
         }
-        monte(l, azar, { base: 37, alto: 7, ondas: [[3, 0.3], [5, 0.15], [11, 0.06]], color: "#eef4fa", claro: "#ffffff", a: 0.85 });
-        for (let i = 0; i < 40; i++) l.poner(Math.floor(azar() * l.ancho), 36 + Math.floor(azar() * 4), "#b8cce4", 0.9);
-      }
-    }, {
+      })), {
       nombre: "copos-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, mueve: [0, 128],
       pintar(l, azar) {
         for (let i = 0; i < 14; i++) copo(l, Math.floor(azar() * 64), Math.floor(azar() * 64), i % 5 ? 0 : 1, 0.6);
@@ -1812,6 +2064,7 @@ const TIENDA = {
   noche: {
     comentario: "Noche estrellada: un diseño para la tarjeta: azul de noche con estrellitas y constelaciones, la luna creciente entre nubes en la esquina de arriba, estrellas que cuelgan de hilos por arriba, nubes en las demás esquinas y un borde de nubes abajo",
     cielo: "linear-gradient(160deg, #3c4ca2, #303a8a 55%, #282c70)",
+    tejido: "arroz",
     capas: [
       ...esquinas(72, 50, (l) => {
         lunaCreciente(l, l.ancho - 22, 18, 12);
@@ -1843,10 +2096,13 @@ const TIENDA = {
         }
       }
     }, {
-      nombre: "nubes-abajo", ancho: 256, alto: 12, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      nombre: "nubes-abajo", ancho: 256, alto: 22, repetir: "x", sitio: { y: 0, desde: "abajo" },
       pintar(l, azar) {
-        for (let x = 6; x < l.ancho; x += 18 + Math.floor(azar() * 8)) nubeEsponjosa(l, x, 9, 6 + Math.floor(azar() * 3), NUBES_DE_NOCHE);
-        rect(l, 0, 10, l.ancho, 2, NUBES_DE_NOCHE[2]);
+        // Detrás, nubes pequeñas y más arriba; delante, más grandes, montadas sobre ellas y entre sí.
+        // De tamaños y huecos distintos (sin repetirse) y sin pasar del alto de la capa
+        for (let x = 4; x < l.ancho; x += 22 + Math.floor(azar() * 16)) nubeEsponjosa(l, x, 15 + Math.floor(azar() * 3), 5 + Math.floor(azar() * 4), NUBES_DE_NOCHE);
+        for (let x = 10; x < l.ancho - 6; x += 11 + Math.floor(azar() * 7)) nubeEsponjosa(l, x, 20, 7 + Math.floor(azar() * 4), NUBES_DE_NOCHE);
+        rect(l, 0, 20, l.ancho, 2, NUBES_DE_NOCHE[2]);
       }
     }, {
       nombre: "constelaciones", ancho: 200, alto: 150, repetir: "xy", sitio: { x: 60, y: 30, desde: "arriba" },
@@ -1929,6 +2185,7 @@ const TIENDA = {
     });
     return {
       comentario: "Casino: un diseño para la tarjeta: tapete verde con los palos de la baraja, un marco de bombillas que se persiguen alrededor, una mano de cartas que se reparte y se recoge en la mesa, naipes en abanico, fichas y dados en las esquinas y una tragaperras que de vez en cuando se pone en marcha y da premio",
+      tejido: "fieltro",
       cielo: "linear-gradient(160deg, #2e9a5e, #23824c 55%, #1a6a3e)",
       // Las bombillas avanzan una cada 0,45 s; la tragaperras, como dice JUGADA
       animacion: { duracion: 7.2, paradas: [0, ...saltos(16), ...JUGADA.paradas, ...MANO.paradas, 1] },
@@ -1984,13 +2241,28 @@ const TIENDA = {
     comentario: "Aurora: dos cortinas de luz (verde y violeta) que ondean una contra otra sobre montañas nevadas, con su reflejo en un lago helado",
     cielo: "linear-gradient(to bottom, #0f1a3c, #12304a 60%, #173e48)",
     animacion: { duracion: 24, pasos: 256 },
+    // En tejido, con su dibujo de siempre (2026-12-03: los intentos de rehacerlo no gustaron): la tela,
+    // suave, y los montes con el lago, una pieza bordada (casi tan transparente como antes, 0,82, para
+    // que la aurora se siga viendo a través), con la costura de hilo verde aurora y el contorno de la
+    // nieve azulado. Los pinos, en su capa y sin bordar, como siempre (sobre el satén del monte se
+    // perdían)
+    tejido: "sarga",
+    fuerzaTela: 0.6,
     capas: [{
-      nombre: "paisaje", ancho: 256, alto: 40, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l, azar) {
-        monte(l, azar, { base: 28, alto: 20, ondas: [[2, 0.35], [5, 0.12]], color: "#1a2444", claro: "#26345c", a: 0.72, hasta: 31, nieve: 18 });
+      nombre: "pinos", ancho: 256, alto: 40, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        const azar = azarFijo("tienda-aurora-paisaje"); // (el de «paisaje»: así caen donde siempre)
+        monte({ ...l, poner() {} }, azar, { base: 28, alto: 20, ondas: [[2, 0.35], [5, 0.12]], a: 1 });
         for (let i = 0; i < 16; i++) pino(l, Math.floor((i * l.ancho) / 16 + azar() * 10), 30, 6 + Math.floor(azar() * 6), ["#0a1424", "#101c30", "#101c30"], 0.85);
-        rect(l, 0, 31, l.ancho, 9, "#0e1e32", 0.7);
-        rect(l, 0, 31, l.ancho, 1, "#3a5a78", 0.7);
+      }
+    }, {
+      nombre: "paisaje", ancho: 256, alto: 40, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      hilo: ["#5ee8b0", 0.3], contornoClaro: "#7088a8",
+      pintar(l, azar) {
+        monte(l, azar, { base: 28, alto: 20, ondas: [[2, 0.35], [5, 0.12]], color: "#1a2444", claro: "#26345c", a: 0.82, hasta: 31, nieve: 18 });
+        for (let i = 0; i < 16; i++) [azar(), azar()]; // (los pinos van en su capa: aquí solo se gasta su azar)
+        rect(l, 0, 31, l.ancho, 9, "#0e1e32", 0.82);
+        rect(l, 0, 31, l.ancho, 1, "#3a5a78", 0.82);
         const fase = azar() * 6;
         for (let x = 0; x < l.ancho; x++) {
           const fuerza = 0.5 + 0.5 * Math.sin((x * 2 * Math.PI * 3) / l.ancho + fase);
@@ -2014,6 +2286,7 @@ const TIENDA = {
 
   desierto: {
     comentario: "Desierto: arena con un estampado de ondas, un sol que asoma por la esquina de arriba con sus rayos, cactus, piedras y una calavera en las de abajo y una duna por el borde de abajo",
+    tejido: "cesta",
     cielo: "linear-gradient(160deg, #fff0c8, #fbdca0 55%, #f2c880)",
     capas: [{
       nombre: "sol", ancho: 70, alto: 50, repetir: "no", sitio: { x: 0, lado: "derecha", y: 0, desde: "arriba" },
@@ -2071,9 +2344,10 @@ const TIENDA = {
 
   bayas: {
     comentario: "Huerto de bayas: un mantel de picnic de cuadros, ramas con hojas y bayas de colores en las esquinas de arriba y abajo a la izquierda, una cesta llena de bayas abajo a la derecha y un borde de puntilla arriba",
+    tejido: "lino",
     cielo: "linear-gradient(160deg, #fffaf2, #fff0de 60%, #ffe4cc)",
     capas: [
-      ...esquinas(76, 50, (l, azar, abajo) => {
+      ...esquinas(92, 64, (l, azar, abajo) => {
         if (abajo) {
           cestaDeBayas(l, l.ancho - 26, l.alto - 2, azar);
           for (let k = 0; k < 3; k++) baya(l, l.ancho - 54 - k * 7, l.alto - 4, 3, COLORES_BAYA[(k + 2) % COLORES_BAYA.length]);
@@ -2082,12 +2356,14 @@ const TIENDA = {
         }
         esquinaFrondosa(l, azar, {
           hojas: [["#2e7424", "#4a9a34", "#a0dc80"], ["#3e8a3a", "#5cb844", "#b4e890"]],
+          tam: [76, 50],
           fruto(l, x, y, azar) { baya(l, x, y + 2, 3, COLORES_BAYA[Math.floor(azar() * COLORES_BAYA.length)]); }
         });
       }, ["arriba-derecha", "arriba-izquierda", "abajo-derecha"]),
-      ...esquinas(76, 50, (l, azar) => {
+      ...esquinas(92, 64, (l, azar) => {
         esquinaFrondosa(espejado(l, false, true), azar, {
           hojas: [["#2e7424", "#4a9a34", "#a0dc80"], ["#3e8a3a", "#5cb844", "#b4e890"]],
+          tam: [76, 50],
           fruto(e, x, y, azar) { baya(l, x, l.alto - 1 - y + 2, 3, COLORES_BAYA[Math.floor(azar() * COLORES_BAYA.length)]); }
         });
       }, ["abajo-izquierda"]), {
@@ -2118,6 +2394,7 @@ const TIENDA = {
 
   eevee: {
     comentario: "Eeveelutions: un paisaje con un tramo para cada una (agua, rayo, fuego, sol, luna, hoja, hielo y hada) que va girando despacio; encima, su piedra u objeto sube y baja con un efecto de su tipo, y unas huellas de Eevee lo cruzan",
+    tejido: "jaspeado",
     cielo: "linear-gradient(to bottom, #e9a96a, #f4cf98 60%, #f0d9b0)",
     // A cada paso (1/8 s) el paisaje avanza un píxel y las piezas, además, pasan al dibujo
     // siguiente: en su capa hay 8 dibujos uno al lado del otro (256 × 8) y cada paso se desplaza
@@ -2134,14 +2411,14 @@ const TIENDA = {
           hoja: ["...##", "..###", ".###.", "###..", "#...."],
           hielo: ["#.#.#", ".###.", "##.##", ".###.", "#.#.#"]
         };
-        const piedra = (cx, cy, [color, claro, borde], simbolo, tinta, fuerza) => {
+        // (sin su orilla oscura: el contorno se lo pone el bordado; con las dos, quedaba un aro muy oscuro)
+        const piedra = (cx, cy, [color, claro], simbolo, tinta, fuerza) => {
           brillo(l, cx, cy, 11, claro, fuerza, 0.35);
           const dentro = (p, q) => (p / 4.6) ** 2 + (q / 5.6) ** 2 <= 1;
           for (let dy = -6; dy <= 6; dy++) {
             for (let dx = -5; dx <= 5; dx++) {
               if (!dentro(dx, dy)) continue;
-              const orilla = !dentro(dx - 1, dy) || !dentro(dx + 1, dy) || !dentro(dx, dy - 1) || !dentro(dx, dy + 1);
-              l.poner(cx + dx, cy + dy, orilla ? borde : dx + dy < -3 ? claro : color, 0.95);
+              l.poner(cx + dx, cy + dy, dx + dy < -3 ? claro : color, 0.95);
             }
           }
           mapa(l, cx - 2, cy - 2, SIMBOLOS_PIEDRA[simbolo], { "#": tinta }, 0.95);
@@ -2159,7 +2436,7 @@ const TIENDA = {
           // Agua: gotas que caen a los lados
           let cx = x0 + 16;
           let cy = alto(0);
-          piedra(cx, cy, ["#3a7ad8", "#8ac0ff", "#1c3a7a"], "agua", "#d8f0ff", fuerza);
+          piedra(cx, cy, ["#3a7ad8", "#8ac0ff"], "agua", "#d8f0ff", fuerza);
           for (const [dx, desfase] of [[-8, 0], [7, 6]]) {
             const y = cy - 4 + ((f * 2 + desfase) % 14);
             l.poner(cx + dx, y, "#d8f0ff", 0.85);
@@ -2169,7 +2446,7 @@ const TIENDA = {
           // Rayo: chispas en zigzag que saltan de un lado a otro
           cx = x0 + 48;
           cy = alto(1);
-          piedra(cx, cy, ["#7ac040", "#c8f080", "#2e5a1a"], "rayo", "#fff060", fuerza);
+          piedra(cx, cy, ["#7ac040", "#c8f080"], "rayo", "#fff060", fuerza);
           if (f % 2 === 0) {
             mapa(l, cx - 9, cy - 7 + (f % 4), CHISPA, { "#": "#fff060" }, 0.95);
             mapa(l, cx + 7, cy + 1, CHISPA, { "#": "#ffffff" }, 0.95);
@@ -2181,7 +2458,7 @@ const TIENDA = {
           // Fuego: una llama encima que baila
           cx = x0 + 80;
           cy = alto(2);
-          piedra(cx, cy, ["#e86a2a", "#ffb070", "#7a2a10"], "fuego", "#ffe060", fuerza);
+          piedra(cx, cy, ["#e86a2a", "#ffb070"], "fuego", "#ffe060", fuerza);
           mapa(l, cx - 2, cy - 11, f % 2 ? ["..a..", ".aa..", ".aba.", "abbba"] : ["..a..", "..aa.", ".aba.", "abbba"], { a: "#ff7a2a", b: "#ffe060" }, 0.92);
 
           // Sol (Espeon): los rayos se turnan, rectos y en diagonal
@@ -2213,7 +2490,7 @@ const TIENDA = {
           // Hoja: dos hojitas que dan vueltas alrededor
           cx = x0 + 176;
           cy = alto(5);
-          piedra(cx, cy, ["#3a9a3a", "#8ad080", "#1a4a1a"], "hoja", "#c8f0a0", fuerza);
+          piedra(cx, cy, ["#3a9a3a", "#8ad080"], "hoja", "#c8f0a0", fuerza);
           for (const giro of [0, Math.PI]) {
             const hx = cx + Math.round(Math.cos(fase + giro) * 9);
             const hy = cy + Math.round(Math.sin(fase + giro) * 5);
@@ -2223,7 +2500,7 @@ const TIENDA = {
           // Hielo: destellos que aparecen alrededor
           cx = x0 + 208;
           cy = alto(6);
-          piedra(cx, cy, ["#7ad0e8", "#d8f8ff", "#2a6a8a"], "hielo", "#ffffff", fuerza);
+          piedra(cx, cy, ["#7ad0e8", "#d8f8ff"], "hielo", "#ffffff", fuerza);
           const [sx, sy] = [[-9, -6], [8, -3], [-7, 6], [9, 7]][f % 4];
           mapa(l, cx + sx - 1, cy + sy - 1, DESTELLO, { a: "#9ae8ff", b: "#ffffff" }, 0.95);
 
@@ -2244,7 +2521,8 @@ const TIENDA = {
         }
       }
     }, {
-      nombre: "tramos", ancho: 256, alto: 64, repetir: "x", sitio: { y: 0, desde: "abajo" }, mueve: [2048, 0],
+      // (sin costura: eran dos rayas rectas, arriba y abajo)
+      nombre: "tramos", ancho: 256, alto: 64, repetir: "x", sitio: { y: 0, desde: "abajo" }, mueve: [2048, 0], sinCostura: true,
       pintar(l, azar) {
         const TRAMOS = [
           { cielo: "#4fa3e0", suelo: ["#3a86c8", "#2a6aa8"], pieza: "agua" },
@@ -2266,7 +2544,7 @@ const TIENDA = {
         // El cielo de cada tramo, cada vez más denso hacia abajo, y el suelo
         for (let x = 0; x < l.ancho; x++) {
           const top = 48 + Math.round(Math.sin((x * 2 * Math.PI * 3) / l.ancho) * 1.5);
-          for (let y = 6; y < top; y++) if (umbral(x, y) < 0.32 * ((y - 6) / (top - 6)) ** 1.5) l.poner(x, y, tramoDe(x, y).cielo, 0.3);
+          for (let y = 6; y < top; y++) if (umbral(x, y) < 0.32 * ((y - 6) / (top - 6)) ** 1.5) l.poner(x, y, tramoDe(x, y).cielo, 0.42);
           for (let y = top; y < l.alto; y++) {
             const tramo = tramoDe(x, y);
             l.poner(x, y, y === top ? tramo.cielo : (y - top) / 8 + umbral(x, y) - 0.5 > 0.5 ? tramo.suelo[1] : tramo.suelo[0], 0.82);
@@ -2301,6 +2579,7 @@ const TIENDA = {
 
   espacio: {
     comentario: "Espacio exterior: nebulosas de colores que pasan despacio, estrellas que titilan, un planeta con anillos y otros tres pequeños (en el centro y a la derecha: a la izquierda va la foto), estrellas fugaces, un cohete que cruza y el suelo de una luna con cráteres",
+    tejido: "arroz",
     cielo: "linear-gradient(160deg, #2c1660, #1e1c56 50%, #10304e)",
     // Una sola vuelta de 32 s: las estrellas cambian de dibujo cada 1,3 s, la nebulosa se desliza,
     // el cohete cruza de izquierda a derecha (meciéndose) y las fugaces pasan cada una en su momento
@@ -2436,13 +2715,15 @@ const TIENDA = {
   rocket: (() => {
     // Estampado, no una habitación: chapa con la R, franjas de peligro arriba y abajo, alarmas que
     // parpadean en las esquinas de arriba, cajas en las de abajo y, a la derecha del centro (a la
-    // izquierda va la foto), Wobbuffet saliendo de su caja (un dibujo por momento, como dice WOBBUFFET)
-    const dibujoEn = (t) => Math.round(-WOBBUFFET.mueve(t)[0] / 256);
-    const wobbuffets = Array.from({ length: 5 }, (_, dibujo) => {
+    // izquierda va la foto), la pegatina de Wobbuffet, de pie sobre el suelo (un dibujo por momento,
+    // como dice WOBBUFFET; de entrada, la recta)
+    const dibujoEn = (t) => WOBBUFFET.reduce((dibujo, [desde, cual]) => (t + 1e-6 >= desde ? cual : dibujo), 0);
+    const wobbuffets = LADEOS_WOBBUFFET.map((lado, dibujo) => {
       const capa = {
-        nombre: `wobbuffet-${dibujo}`, ancho: 56, alto: 72, repetir: "no", recortar: true, sitio: { x: 50, lado: "centro", y: -1, desde: "abajo" },
-        apartada: dibujo > 0,
-        pintar(l) { pintarWobbuffet(l, 28 - 133, dibujo); }
+        // (el borde blanco de abajo, un pelín metido en el suelo: la franja de abajo mide 8)
+        nombre: `wobbuffet-${dibujo}`, ancho: 56, alto: 56, repetir: "no", recortar: true, sitio: { x: 58, lado: "centro", y: -2, desde: "abajo" },
+        apartada: dibujo > 0, sinBordar: true,
+        pintar(l) { pintarPegatinaWobbuffet(l, 28, 44, lado); }
       };
       capa.mueve = (t) => [0, dibujoEn(t) === dibujo ? -apartadaDe(capa) : lejos(capa) - apartadaDe(capa)];
       return capa;
@@ -2454,19 +2735,22 @@ const TIENDA = {
       pintar(l) { alarma(l, 16, encendida); }
     })));
     return {
-      comentario: "Guarida Rocket: un diseño para la tarjeta: chapa con la R, franjas de peligro arriba y abajo, alarmas rojas que parpadean en las esquinas de arriba, cajas y un barril en las de abajo y, a la derecha del centro, Wobbuffet, que sale de su caja, saluda meneándose y se vuelve a meter",
+      comentario: "Guarida Rocket: un diseño para la tarjeta: chapa con la R, franjas de peligro arriba y abajo, alarmas rojas que parpadean en las esquinas de arriba, cajas y un barril en las de abajo y, a la derecha del centro, Wobbuffet de pegatina, de pie sobre el suelo, que se menea de vez en cuando",
       cielo: "linear-gradient(160deg, #5a2a36, #3a3240 55%, #2c2a34)",
-      animacion: { duracion: 4.8, paradas: [0, ...saltos(8), ...WOBBUFFET.paradas, 1] },
+      tejido: "gofre",
+      animacion: { duracion: 4.8, paradas: [0, ...saltos(8), ...WOBBUFFET.slice(1).flatMap(([desde]) => [desde - 0.0001, desde]), 1] },
+      // (las cajas, cada una su pieza: la de arriba, con un píxel de hueco; y su costura, de hilo más
+      // oscuro: la clara sobre la madera destacaba demasiado)
       capas: [...wobbuffets, ...alarmas,
         ...esquinas(60, 44, (l) => {
           cajaRocket(l, l.ancho - 22, l.alto - 21);
           cajaRocket(l, l.ancho - 39, l.alto - 21);
-          cajaRocket(l, l.ancho - 30, l.alto - 34);
-        }, ["abajo-derecha"]),
+          cajaRocket(l, l.ancho - 30, l.alto - 35);
+        }, ["abajo-derecha"]).map((capa) => ({ ...capa, hilo: HILO_OSCURO })),
         ...esquinas(60, 44, (l) => {
           cajaRocket(l, l.ancho - 26, l.alto - 21);
           barril(l, l.ancho - 36, l.alto - 8);
-        }, ["abajo-izquierda"]), {
+        }, ["abajo-izquierda"]).map((capa) => ({ ...capa, hilo: HILO_OSCURO })), {
           // Una tubería bajo la franja de arriba, con válvulas y relojes de presión de vez en cuando
           nombre: "tuberia", ancho: 512, alto: 10, repetir: "x", sitio: { y: 8, desde: "arriba" },
           pintar(l, azar) {
@@ -2526,11 +2810,15 @@ const TIENDA = {
 
   cementerio: {
     comentario: "Cementerio: lápidas (con flores en alguna), un árbol seco, una verja, la luna llena, niebla que pasa y fantasmitas que flotan",
-    cielo: "linear-gradient(to bottom, #48307e, #352d62 55%, #282645)",
+    // (2026-12-03: la tela, más suave, y el cielo con menos salto de un tono a otro: con el canalé tan
+    // marcado, el cambio se notaba mucho)
+    tejido: "canale",
+    fuerzaTela: 0.5,
+    cielo: "linear-gradient(to bottom, #45307a, #3a2e68 55%, #2e2a54)",
     // Dos animaciones: de lado, despacio (los fantasmas, unos a un lado y otros al otro, y la
     // niebla), y arriba y abajo, más deprisa (los fantasmas flotando)
     animacion: [
-      { nombre: "deriva", eje: "x", duracion: 60, mueve: { "fantasmas-cerca": [256, 0], "fantasmas-lejos": [-256, 0], niebla: [448, 0] } },
+      { nombre: "deriva", eje: "x", duracion: 60, mueve: { "fantasmas-cerca": [256, 0], "fantasmas-lejos": [-256, 0], niebla: [512, 0] } },
       {
         nombre: "flota", eje: "y", duracion: 4, paradas: Array.from({ length: 17 }, (_, i) => i / 16),
         mueve: { "fantasmas-cerca": (t) => [0, Math.sin(2 * Math.PI * t) * 3], "fantasmas-lejos": (t) => [0, Math.cos(2 * Math.PI * t) * 2.5] }
@@ -2543,12 +2831,20 @@ const TIENDA = {
       nombre: "fantasmas-lejos", ancho: 256, alto: 40, repetir: "x", sitio: { y: 26, desde: "abajo" },
       pintar(l) { for (const [x, y] of [[104, 14], [226, 6]]) fantasma(l, x, y, 0.55); }
     }, {
-      nombre: "niebla", ancho: 64, alto: 18, repetir: "x", sitio: { y: 4, desde: "abajo" },
-      pintar(l) {
-        for (let y = 0; y < 18; y++) {
-          for (let x = 0; x < 64; x++) {
-            const densidad = 0.4 * (1 - Math.abs(y - 9) / 9) * (0.6 + 0.4 * Math.sin((x * 2 * Math.PI) / 64));
-            if (umbral(x, y) < densidad) l.poner(x, y, "#c8c4dc", 0.32);
+      // La niebla, por todo (2026-12-03, pedido: como la nebulosa de «Espacio exterior»; antes eran dos
+      // franjas, por el suelo y algo más arriba, y lo de arriba se quedaba sin niebla): bancos grandes
+      // y deshilachados que pasan despacio; la tesela da la vuelta también a lo alto
+      nombre: "niebla", ancho: 256, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+      pintar(l, azar) {
+        const fases = Array.from({ length: 6 }, () => azar() * Math.PI * 2);
+        const s = (x, kx, f) => Math.sin((2 * Math.PI * kx * x) / 256 + f);
+        const t = (y, ky, f) => Math.sin((2 * Math.PI * ky * y) / 128 + f);
+        for (let y = 0; y < l.alto; y++) {
+          for (let x = 0; x < l.ancho; x++) {
+            const n = s(x, 2, fases[0]) * t(y, 1, fases[1]) * 0.6 + s(x, 5, fases[2]) * t(y, 3, fases[3]) * 0.3 + Math.sin((2 * Math.PI * (9 * x / 256 + 2 * y / 128)) + fases[4]) * 0.12 - 0.08;
+            const densidad = Math.max(0, n) * 0.75;
+            if (umbral(x, y) < densidad) l.poner(x, y, "#d4d0e8", 0.3);
+            else if (umbral(x, y) < densidad * 2) l.poner(x, y, "#a8a2cc", 0.2);
           }
         }
       }
@@ -2564,10 +2860,10 @@ const TIENDA = {
       pintar(l, azar) {
         // La verja del fondo
         for (let x = 0; x < l.ancho; x++) {
-          for (const y of [30, 38]) l.poner(x, y, "#1e1e2a", 0.6);
+          for (const y of [30, 38]) l.poner(x, y, "#1e1e2a", 0.42);
           if (x % 4 === 0) {
-            rect(l, x, 27, 1, 16, "#1e1e2a", 0.6);
-            l.poner(x, 26, "#2e2e3e", 0.6);
+            rect(l, x, 27, 1, 16, "#1e1e2a", 0.42);
+            l.poner(x, 26, "#2e2e3e", 0.42);
           }
         }
         const tope = monte(l, azar, { base: 46, alto: 10, ondas: [[1, 0.3], [3, 0.15]], color: "#2e3e30", claro: "#3e5040", a: 0.8 });
@@ -2624,6 +2920,7 @@ const TIENDA = {
 
   marino: {
     comentario: "Fondo marino: luz que ondea arriba, algas, corales, una estrella de mar, un cofre, peces que pasan y burbujas que suben",
+    tejido: "panal",
     cielo: "linear-gradient(to bottom, #2c98c8, #1d6aa0 50%, #12457a)",
     animacion: { duracion: 16, pasos: 256 },
     capas: [{
@@ -2658,7 +2955,45 @@ const TIENDA = {
         }
       }
     }, {
-      nombre: "arrecife", ancho: 256, alto: 58, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      // Rocas, corales, la estrella de mar, conchas y el cofre, cada uno su pieza (2026-12-03: con la
+      // arena eran una sola, y la costura de la arena los atravesaba a todos)
+      nombre: "arrecife-cosas", ancho: 256, alto: 58, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      pintar(l) {
+        // Rocas
+        for (const [x, r] of [[60, 6], [200, 7]]) {
+          disco(l, x, 52, r, "#4a6a8a", 1);
+          disco(l, x - 2, 50, r - 2, "#6a8aa8", 1);
+        }
+        // Corales que se ramifican
+        const coral = (x, y, largo, dx, color) => {
+          for (let k = 0; k < largo; k++) {
+            x += dx * (k % 3 === 0 ? 1 : 0);
+            l.poner(x, y - k, color, 1);
+            l.poner(x + 1, y - k, color, 1);
+            if (k === Math.floor(largo / 2) && largo > 4) coral(x, y - k, Math.floor(largo * 0.6), -dx || 1, color);
+          }
+          l.poner(x, y - largo, "#ffffff", 0.6);
+        };
+        for (const [x, color] of [[48, "#ff7aa0"], [88, "#ff9a50"], [136, "#c87aff"], [188, "#ff7aa0"], [222, "#ff9a50"]]) {
+          coral(x, 50, 12, -1, color);
+          coral(x + 3, 50, 9, 1, color);
+        }
+        // Una estrella de mar, conchas y un cofre
+        mapa(l, 100, 52, ["..a..", "aaaaa", ".aaa.", "a...a"], { a: "#ff8a3a" }, 1);
+        mapa(l, 150, 54, [".aa.", "abba"], { a: "#ffd8e0", b: "#e8a8b8" }, 1);
+        mapa(l, 244, 46, [
+          ".bbbbbbbb.",
+          "baaaaaaaab",
+          "bbbbybbbbb",
+          "baaaaaaaab",
+          "baaaaaaaab",
+          "bbbbbbbbbb"
+        ], { a: "#8a5a30", b: "#5a3a1a", y: "#f0c040" }, 1);
+        for (const [x, y] of [[243, 45], [254, 44]]) l.poner(x, y, "#ffe080", 0.9);
+      }
+    }, {
+      // La arena, sin costura (una raya recta que no seguía nada), con las algas detrás
+      nombre: "arena", archivo: "arrecife", ancho: 256, alto: 58, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
       pintar(l, azar) {
         // Algas largas que ondean
         for (const x of [20, 34, 112, 160, 172, 236]) {
@@ -2671,37 +3006,6 @@ const TIENDA = {
         }
         monte(l, azar, { base: 50, alto: 6, ondas: [[2, 0.3], [5, 0.15]], color: "#e6d29a", claro: "#f6e6b8", a: 0.8 });
         for (let i = 0; i < 40; i++) rect(l, Math.floor(azar() * l.ancho), 50 + Math.floor(azar() * 8), 2, 1, "#c8b07a", 0.8);
-        // Rocas
-        for (const [x, r] of [[60, 6], [200, 7]]) {
-          disco(l, x, 52, r, "#4a6a8a", 0.85);
-          disco(l, x - 2, 50, r - 2, "#6a8aa8", 0.85);
-        }
-        // Corales que se ramifican
-        const coral = (x, y, largo, dx, color) => {
-          for (let k = 0; k < largo; k++) {
-            x += dx * (k % 3 === 0 ? 1 : 0);
-            l.poner(x, y - k, color, 0.92);
-            l.poner(x + 1, y - k, color, 0.92);
-            if (k === Math.floor(largo / 2) && largo > 4) coral(x, y - k, Math.floor(largo * 0.6), -dx || 1, color);
-          }
-          l.poner(x, y - largo, "#ffffff", 0.6);
-        };
-        for (const [x, color] of [[48, "#ff7aa0"], [88, "#ff9a50"], [136, "#c87aff"], [188, "#ff7aa0"], [222, "#ff9a50"]]) {
-          coral(x, 50, 12, -1, color);
-          coral(x + 3, 50, 9, 1, color);
-        }
-        // Una estrella de mar, conchas y un cofre
-        mapa(l, 100, 52, ["..a..", "aaaaa", ".aaa.", "a...a"], { a: "#ff8a3a" }, 0.95);
-        mapa(l, 150, 54, [".aa.", "abba"], { a: "#ffd8e0", b: "#e8a8b8" }, 0.95);
-        mapa(l, 244, 46, [
-          ".bbbbbbbb.",
-          "baaaaaaaab",
-          "bbbbybbbbb",
-          "baaaaaaaab",
-          "baaaaaaaab",
-          "bbbbbbbbbb"
-        ], { a: "#8a5a30", b: "#5a3a1a", y: "#f0c040" }, 0.92);
-        for (const [x, y] of [[243, 45], [254, 44]]) l.poner(x, y, "#ffe080", 0.9);
       }
     }]
   },
@@ -2755,6 +3059,7 @@ const TIENDA = {
     };
     return {
       comentario: "Feria: un diseño para la tarjeta: crema con confeti, banderines de colores que se mecen arriba, una noria que gira a la derecha del centro y, a su izquierda, una montaña rusa con su vagoneta que sube y baja, una carpa de rayas y un ramo de globos en las esquinas de abajo, globitos que suben y un borde de césped",
+      tejido: "cesta",
       cielo: "linear-gradient(160deg, #fff6dc, #ffe6c4 55%, #ffd4b0)",
       animacion: { duracion: 12, paradas: [0, ...saltos(TRAMOS), 1] },
       capas: [...banderines, ...norias, vagoneta, {
@@ -2762,7 +3067,7 @@ const TIENDA = {
         pintar(l) { montanaRusa(l); }
       },
         ...esquinas(56, 44, (l) => { carpa(l, l.ancho - 24, l.alto - 6); }, ["abajo-derecha"]),
-        ...esquinas(56, 44, (l) => { ramoDeGlobos(l, l.ancho - 18, l.alto - 6); }, ["abajo-izquierda"]), {
+        ...esquinas(56, 48, (l) => { ramoDeGlobos(l, l.ancho - 18, l.alto - 6); }, ["abajo-izquierda"]), {
           nombre: "globitos", ancho: 96, alto: 128, repetir: "xy", sitio: { x: 40, y: 0, desde: "arriba" },
           mueve: (t) => [0, -128 * t],
           pintar(l) {
@@ -2796,6 +3101,7 @@ const TIENDA = {
 
   pompas: {
     comentario: "Pompas de jabón: pompas tornasoladas que suben bamboleándose (las grandes, más deprisa: están más cerca) sobre un jardín con valla blanca y nubes de algodón",
+    tejido: "sarga",
     cielo: "linear-gradient(to bottom, #9fd2ff, #c6e3ff 45%, #f4dcf4 80%, #ffe4ec)",
     animacion: [
       { nombre: "sube", eje: "y", duracion: 16, pasos: 128, mueve: { "pompas-cerca": [0, -256], "pompas-lejos": [0, -128] } },
@@ -2814,30 +3120,37 @@ const TIENDA = {
       pintar(l, azar) {
         for (let i = 0; i < 9; i++) pompa(l, Math.floor(azar() * 96), Math.floor(azar() * 96), 1 + (i % 3), 0.6);
       }
-    }, {
-      nombre: "jardin", ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l, azar) {
-        monte(l, azar, { base: 14, alto: 8, ondas: [[2, 0.3], [5, 0.12]], color: "#b4e6c4", claro: "#d2f4dc", a: 1 });
-        for (let i = 0; i < 6; i++) arbol(l, Math.floor((i * l.ancho) / 6 + azar() * 20), 15, 7 + Math.floor(azar() * 3), ["#8ccfa0", "#a8e0b6", "#d4f6de"], 1);
-        // La valla blanca
-        for (let x = 0; x < l.ancho; x++) {
-          for (const y of [18, 21]) l.poner(x, y, x % 6 === 1 ? "#dde4ee" : "#ffffff");
-          if (x % 6 === 0) {
-            rect(l, x, 16, 2, 9, "#ffffff");
-            rect(l, x + 1, 17, 1, 8, "#dde4ee");
-            l.poner(x, 15, "#ffffff");
+    },
+      // El jardín, en dos capas (2026-12-03: en una sola, árboles y césped eran una pieza con un
+      // contorno común): los árboles, cada uno su pieza, y el césped con la valla, sin costura
+      ...["arboles", "cesped"].map((parte) => ({
+        nombre: parte, ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: parte === "cesped",
+        pintar(l) {
+          const azar = azarFijo("tienda-pompas-jardin"); // (el mismo para las tres: así casan)
+          const de = (cual) => (cual === parte ? l : { ...l, poner() {} });
+          monte(de("cesped"), azar, { base: 14, alto: 8, ondas: [[2, 0.3], [5, 0.12]], color: "#b4e6c4", claro: "#d2f4dc", a: 1 });
+          for (let i = 0; i < 6; i++) arbol(de("arboles"), Math.floor((i * l.ancho) / 6 + azar() * 20), 15, 7 + Math.floor(azar() * 3), ["#8ccfa0", "#a8e0b6", "#d4f6de"], 1);
+          // La valla blanca
+          const valla = de("cesped");
+          for (let x = 0; x < l.ancho; x++) {
+            for (const y of [18, 21]) valla.poner(x, y, x % 6 === 1 ? "#dde4ee" : "#ffffff");
+            if (x % 6 === 0) {
+              rect(valla, x, 16, 2, 8, "#ffffff");
+              rect(valla, x + 1, 17, 1, 7, "#dde4ee");
+              valla.poner(x, 15, "#ffffff");
+            }
+          }
+          const cesped = de("cesped");
+          suelo(cesped, 24, ["#a6e4ae", "#8ed89a", "#78c888"], 1);
+          for (let i = 0; i < 26; i++) {
+            const x = Math.floor(azar() * l.ancho);
+            const y = 25 + Math.floor(azar() * 4);
+            const flor = ["#ffffff", "#ffd6ec", "#fff2a0", "#d8c8ff"][i % 4];
+            for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) cesped.poner(x + dx, y + dy, flor);
+            cesped.poner(x, y, "#ffd23a");
           }
         }
-        suelo(l, 24, ["#a6e4ae", "#8ed89a", "#78c888"], 1);
-        for (let i = 0; i < 26; i++) {
-          const x = Math.floor(azar() * l.ancho);
-          const y = 25 + Math.floor(azar() * 4);
-          const flor = ["#ffffff", "#ffd6ec", "#fff2a0", "#d8c8ff"][i % 4];
-          for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) l.poner(x + dx, y + dy, flor);
-          l.poner(x, y, "#ffd23a");
-        }
-      }
-    }, {
+      })), {
       nombre: "nubes", ancho: 256, alto: 36, repetir: "x", sitio: { y: 2, desde: "arriba" },
       pintar(l) {
         for (const [cx, base, ancho] of [[34, 24, 14], [124, 30, 9], [200, 22, 15]]) nubeEsponjosa(l, cx, base, ancho, ["#ffffff", "#f6f2ff", "#e2daf6"]);
@@ -2847,6 +3160,7 @@ const TIENDA = {
 
   cerezos: {
     comentario: "Cerezos en flor: no es un paisaje, es un diseño para la tarjeta: rosa con un estampado de florecitas, ramas floridas que entran por las cuatro esquinas, flores sueltas por arriba y pétalos caídos abajo, y pétalos que caen meciéndose con el viento",
+    tejido: "media",
     cielo: "linear-gradient(160deg, #ffe8f0, #ffd4e3 55%, #fbc0d6)",
     animacion: [
       { nombre: "cae", eje: "y", duracion: 16, pasos: 128, mueve: { "petalos-cerca": [0, 256], "petalos-lejos": [0, 128] } },
@@ -2865,9 +3179,9 @@ const TIENDA = {
       }
     },
     ...[["arriba-derecha", false, false], ["arriba-izquierda", true, false], ["abajo-derecha", false, true], ["abajo-izquierda", true, true]].map(([nombre, espejoX, espejoY]) => ({
-      nombre: `esquina-${nombre}`, ancho: 84, alto: 52, repetir: "no", recortar: true,
+      nombre: `esquina-${nombre}`, ancho: 96, alto: 64, repetir: "no", recortar: true,
       sitio: { x: 0, lado: espejoX ? "izquierda" : "derecha", y: 0, desde: espejoY ? "abajo" : "arriba" },
-      pintar(l, azar) { esquinaFlorida(l, azar, espejoX, espejoY); }
+      pintar(l, azar) { esquinaFlorida(l, azar, espejoX, espejoY, [84, 52]); }
     })), {
       nombre: "petalos-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { x: 17, y: 9, desde: "arriba" },
       pintar(l, azar) {
@@ -2928,6 +3242,7 @@ const TIENDA = {
 
   girasoles: {
     comentario: "Girasoles: un campo de girasoles de lejos a cerca, abejas (cinco, a varias alturas) que pasan zumbando y nubes que van despacio",
+    tejido: "espiga",
     cielo: "linear-gradient(to bottom, #62b6f4, #9fd6fb 50%, #fff0c2)",
     animacion: [
       { nombre: "vuelo", eje: "x", duracion: 48, pasos: 512, mueve: { abejas: [512, 0], nubes: [-256, 0] } },
@@ -2942,7 +3257,15 @@ const TIENDA = {
         }
       }
     }, {
-      nombre: "nubes", ancho: 256, alto: 36, repetir: "x", sitio: { y: 2, desde: "arriba" }, pintar: nubesDeDia
+      // Contadas desde abajo (2026-12-03: desde arriba, en las tarjetas bajas caían encima del campo):
+      // siempre por encima de la loma (la base, a 54-60 del suelo de la tarjeta)
+      nombre: "nubes", ancho: 256, alto: 40, repetir: "x", sitio: { y: 51, desde: "abajo" },
+      pintar(l, azar) {
+        for (let i = 0; i < 4; i++) {
+          const cx = Math.floor((i * l.ancho) / 4 + 8 + azar() * 30);
+          nubeEsponjosa(l, cx, 30 + Math.floor(azar() * 7), 8 + Math.floor(azar() * 6), ["#ffffff", "#eef4fb", "#cfdff0"]);
+        }
+      }
     }, {
       nombre: "campo", ancho: 256, alto: 72, repetir: "x", sitio: { y: 0, desde: "abajo" },
       pintar(l, azar) {
@@ -2967,6 +3290,7 @@ const TIENDA = {
 
   playa: {
     comentario: "Playa tropical: el mar turquesa con destellos que titilan, olas que lamen la orilla, el sol en medio, arena blanca con dos sombrillas, un castillo, una pelota y dos palmeras (cada cosa una vez, en su sitio: en la portada, que es ancha, no se repiten), gaviotas que pasan y un cangrejo que va de lado",
+    tejido: "canutillo",
     cielo: "linear-gradient(to bottom, #48b0f0, #86d0fa 55%, #cdeffd)",
     animacion: [
       {
@@ -2986,7 +3310,9 @@ const TIENDA = {
       nombre: "gaviotas", ancho: 256, alto: 22, repetir: "x", sitio: { y: 6, desde: "arriba" },
       pintar(l) { for (const [x, y] of [[30, 4], [44, 10], [150, 2], [212, 13]]) gaviota(l, x, y, 0.95); }
     }, {
-      nombre: "sol", ancho: 40, alto: 40, repetir: "no", sitio: { x: 0, lado: "centro", y: 0, desde: "arriba" },
+      // (contado desde abajo, 2026-12-03: siempre un poco por encima del horizonte; desde arriba, en la
+      // fila de amigos, que es baja, caía en medio del mar)
+      nombre: "sol", ancho: 40, alto: 40, repetir: "no", sitio: { x: 0, lado: "centro", y: 38, desde: "abajo" }, sinCostura: true,
       pintar(l) {
         brillo(l, 20, 20, 19, "#fff8d0", 0.6, 0.55);
         disco(l, 20, 20, 8, "#ffe680", 1);
@@ -3086,6 +3412,7 @@ const TIENDA = {
 
   globos: {
     comentario: "Globos aerostáticos: cinco globos de gajos que suben y bajan sobre un mar de nubes que pasa (las de cerca, más deprisa), un trozo de arcoíris que sale de las nubes y una bandada a lo lejos",
+    tejido: "acolchado",
     cielo: "linear-gradient(to bottom, #7cc2f4, #b4dcfa 45%, #fbe4dc 85%, #ffd8c4)",
     animacion: [
       { nombre: "viento", eje: "x", duracion: 48, pasos: 512, mueve: { "nubes-cerca": [-512, 0], "nubes-medio": [-256, 0], "nubes-lejos": [-128, 0], bandada: [256, 0] } },
@@ -3118,12 +3445,10 @@ const TIENDA = {
       nombre: "globo-morado", ancho: 14, alto: 19, repetir: "no", sitio: { x: 20, lado: "centro", y: 6, desde: "arriba" },
       pintar(l) { globo(l, 7, 1, 5, ["#a07aff", "#7050d0", "#ffe066", "#d8b040"], 0.9); }
     }, {
+      // Las de cerca, grandes: bultos que siguen hasta abajo del todo, sin base plana (2026-12-03:
+      // con una fila de bultos y una franja lisa debajo parecían nubes encima de un rectángulo)
       nombre: "nubes-cerca", ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l, azar) {
-        for (let x = 0; x < l.ancho; x += 26) nubeEsponjosa(l, x + Math.floor(azar() * 6), 20, 11 + Math.floor(azar() * 4), ["#ffffff", "#fbf6fa", "#e8deea"]);
-        rect(l, 0, 22, l.ancho, 8, "#f6eef4");
-        for (let x = 0; x < l.ancho; x++) if (umbral(x, 22) < 0.5) l.poner(x, 22, "#e8deea");
-      }
+      pintar(l, azar) { nubesDeDelante(l, azar, 9, ["#ffffff", "#fbf6fa", "#e8deea"]); }
     }, {
       nombre: "nubes-medio", ancho: 256, alto: 36, repetir: "x", sitio: { y: 10, desde: "abajo" },
       pintar(l, azar) {
@@ -3166,10 +3491,12 @@ const TIENDA = {
     }));
     return {
       comentario: "Centro Pokémon: un diseño para la tarjeta: rosa con Poké Balls y cruces, las franjas del Centro arriba y abajo, macetas y pociones en las esquinas y, a la derecha del centro, la enfermera tras el mostrador con la máquina que va cargando las seis Poké Balls y las hace brillar, y media Poké Ball grande detrás",
+      tejido: "ochos",
       cielo: "linear-gradient(160deg, #fff3f6, #ffe2ea 55%, #ffd4e0)",
       animacion: [turnos(8, [{ capas: maquinas, pasos: CURACION }])],
       capas: [...maquinas, {
         // Encima de la franja de abajo (no la tapa) y bajo: la enfermera, de cintura para arriba
+        // (de pegatina no quedaba bien: 2026-12-03)
         nombre: "mostrador", ancho: 120, alto: 40, repetir: "no", sitio: { x: CENTRO, lado: "centro", y: 6, desde: "abajo" },
         pintar(l) {
           enfermera(l, 48, 2);
@@ -3183,7 +3510,8 @@ const TIENDA = {
           rect(l, 112, 30, 1, 10, "#d8ccd6");
         }
       }, {
-        nombre: "pokeball", ancho: 56, alto: 36, repetir: "no", sitio: { x: CENTRO - 12, lado: "centro", y: 5, desde: "arriba" },
+        // (sigue por arriba, por debajo de la franja: su costura no se corta ahí)
+        nombre: "pokeball", ancho: 56, alto: 36, repetir: "no", sitio: { x: CENTRO - 12, lado: "centro", y: 5, desde: "arriba" }, sigue: ["arriba"],
         pintar(l) {
           const [cx, cy, r] = [28, 10, 24];
           for (let y = -r; y <= r; y++) {
@@ -3292,6 +3620,59 @@ function nubeEsponjosa(l, cx, base, ancho, [claro, medio, sombra], a = 1, semill
     l.poner(x, base + 1, sombra, a);
     l.poner(x, base, umbral(x, base) < 0.5 ? sombra : medio, a);
   }
+  coserBolas(l, bolas.map(([x, y, r]) => [x - 0.5, y - 0.5, r - 0.5]), 2.2);
+}
+
+// Una fila de nubes de delante, en las que se ve más trozo de nube: bultos grandes de tamaños
+// distintos con el tope hacia «arriba» y que siguen hasta abajo (y más allá: el borde de la tarjeta
+// los corta), cada uno con su luz, su sombra y su costura; detrás, otros más bajos que tapan los huecos
+function nubesDeDelante(l, azar, arriba, [claro, medio, sombra]) {
+  const bolas = [];
+  for (let x = 0; x < l.ancho; x += 13 + Math.floor(azar() * 6)) {
+    const r = 9 + Math.floor(azar() * 5);
+    bolas.push([x + Math.floor(azar() * 4), arriba + r - Math.floor(azar() * 4), r]);
+  }
+  // (las de los huecos, primero: quedan detrás)
+  const huecos = bolas.map(([x, y, r], i) => {
+    const [x2] = bolas[(i + 1) % bolas.length];
+    const medio2 = i + 1 < bolas.length ? (x + x2) / 2 : (x + x2 + l.ancho) / 2;
+    return [Math.round(medio2), y + 6, r];
+  });
+  const todas = [...huecos, ...bolas];
+  for (const [x, y, r] of todas) {
+    disco(l, x, y, r, sombra);
+    disco(l, x - 1, y - 1, r - 1, medio);
+    disco(l, x - 2, y - 2, r - 3, claro);
+  }
+  // (con las de al otro lado de la vuelta, para saber qué trozo de cada una queda tapado)
+  coserBolas(l, todas.flatMap(([x, y, r]) => [-l.ancho, 0, l.ancho].map((dx) => [x + dx - 0.5, y - 0.5, r - 0.5])), 2.2);
+}
+
+// La costura de unas bolas que se montan (nubes, rocas): cada una, un arco a «dentro» píxeles de su
+// borde, a trozos de dos puntadas, solo por donde no queda dentro de otra; las pequeñas, sin costura
+function coserBolas(l, bolas, dentro) {
+  const hechas = new Set();
+  bolas.forEach(([x, y, r], i) => {
+    const rr = r - dentro;
+    if (rr < 2) return;
+    const n = Math.ceil(2 * Math.PI * rr * 1.5);
+    let paso = 0;
+    for (let k = 0; k < n; k++) {
+      const ang = (2 * Math.PI * k) / n;
+      const [px, py] = [Math.round(x + Math.cos(ang) * rr), Math.round(y + Math.sin(ang) * rr)];
+      const clave = `${px},${py}`;
+      if (hechas.has(clave)) continue;
+      hechas.add(clave);
+      paso++;
+      if (bolas.some(([ox, oy, or], j) => j !== i && Math.hypot(px - ox, py - oy) < or - dentro + 0.5)) continue;
+      if (paso % 4 < 2) l.poner(px, py, COSER);
+    }
+  });
+}
+
+// Una costura por el medio de una pieza alargada: puntos de dos en dos entre (x0, y0) y (x1, y1)
+function coserEje(l, puntos) {
+  puntos.forEach(([x, y], k) => { if (k % 4 < 2) l.poner(x, y, COSER); });
 }
 
 // Un destello de cuatro puntas (grande: con las puntas largas)
@@ -3305,22 +3686,33 @@ function destello(l, x, y, [color, centro], grande = false, a = 1) {
 // otra abajo con su motivo (dibujada para la de arriba; la de abajo es la misma dada la vuelta), cosas
 // suyas que suben o caen sin parar (burbujas, brasas, hojas...) (ni el Pokémon ni símbolos: solo su color y sus cosas).
 const BANDA_EEVEE = 10;
-function eeveeEstampado({ comentario, cielo, estampado, banda, particula, sube = true }) {
+// (2026-12-03, en tejido como los de la Tienda, pedido: cada uno su tela, TELA_EEVEE; las bandas,
+// bordadas, sin costura: una raya recta a lo largo no gustó en «Eeveelutions»)
+const TELA_EEVEE = {
+  eevee: "ochos", vaporeon: "canutillo", jolteon: "espiga", flareon: "fieltro", espeon: "sarga",
+  umbreon: "arroz", leafeon: "canale", glaceon: "panal", sylveon: "acolchado"
+};
+// (las partículas, sin bordar: tan pequeñas, con contorno quedaban pesadas; menos si particulasBordadas,
+// como las burbujas de Vaporeon)
+function eeveeEstampado({ comentario, cielo, estampado, banda, particula, sube = true, particulasBordadas = false, contornoClaro, altoBanda = BANDA_EEVEE }) {
   return {
     comentario,
     cielo,
+    contornoClaro,
     animacion: { duracion: 16, pasos: 128, mueve: { particulas: [0, sube ? -256 : 256] } },
     capas: [
-      { nombre: "banda-arriba", archivo: "banda", ancho: 256, alto: BANDA_EEVEE, repetir: "x", sitio: { y: 0, desde: "arriba" }, pintar: banda },
+      { nombre: "banda-arriba", archivo: "banda", ancho: 256, alto: altoBanda, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true, pintar: banda },
       {
-        nombre: "banda-abajo", ancho: 256, alto: BANDA_EEVEE, repetir: "x", sitio: { y: 0, desde: "abajo" },
+        nombre: "banda-abajo", ancho: 256, alto: altoBanda, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
         pintar: (l, azar) => banda(espejado(l, false, true), azar)
       },
-      { nombre: "particulas", ancho: 128, alto: 128, repetir: "xy", sitio: { x: 20, y: 0, desde: "arriba" }, pintar: particula },
+      { nombre: "particulas", ancho: 128, alto: 128, repetir: "xy", sitio: { x: 20, y: 0, desde: "arriba" }, sinBordar: !particulasBordadas, pintar: particula },
       { nombre: "estampado", ancho: 32, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" }, pintar: estampado }
     ]
   };
 }
+// (la tela de cada uno, por su id)
+const conTelaDeEevee = (lista) => Object.fromEntries(Object.entries(lista).map(([id, fondo]) => [id, { ...fondo, tejido: TELA_EEVEE[id] }]));
 
 // Unas cuantas cosas sueltas por la tesela de las partículas (dibujar(l, x, y, i))
 function esparcir(l, azar, n, dibujar) {
@@ -3329,29 +3721,44 @@ function esparcir(l, azar, n, dibujar) {
 
 const EEVEE = {
   eevee: eeveeEstampado({
-    comentario: "Eevee: crema con huellas, bandas de pelo pardo con el collar de pelusa crema, motas de pelusa que suben y Eevee",
+    comentario: "Eevee: crema con huellas, bandas de pelo pardo con el collar de pelusa crema, copitos de pelusa que suben y Eevee",
     cielo: "linear-gradient(160deg, #fff4e2, #f8e2c6 55%, #f0cea8)",
+    contornoClaro: "#c09060", // (el contorno de la pelusa, tostado: gris no se distinguía del fondo)
     estampado(l) {
       for (const [x, y, color, a] of [[6, 8, "#c89a6a", 0.35], [22, 24, "#ffffff", 0.6]]) {
         rect(l, x, y + 2, 3, 2, color, a);
         for (const [dx, dy] of [[-1, 0], [1, -1], [3, 0]]) l.poner(x + dx, y + dy, color, a);
       }
     },
+    // (2026-12-03: antes, el collar eran circulitos sueltos, que no recordaban a Eevee) El pelo pardo
+    // con mechones y, colgando, el collar de pelusa crema: mechones en punta, de largos distintos, unos
+    // encima de otros, como el de su cuello
+    // (más alta que las de los demás: 14, para que los mechones cuelguen)
+    altoBanda: 14,
     banda(l, azar) {
       rect(l, 0, 0, l.ancho, 5, "#a8703a");
       rect(l, 0, 0, l.ancho, 1, "#7a4e26");
-      for (let x = 0; x < l.ancho; x += 6) {
-        const r = 2 + (azar() < 0.3 ? 1 : 0);
-        disco(l, x + 3, 5, r, "#f6e6c8");
-        l.poner(x + 2, 4, "#ffffff");
+      for (let x = 0; x < l.ancho; x += 3) rect(l, x + (x % 2), 1 + (x % 9 ? 1 : 2), 1, 2, "#8a5a2e");
+      // Los mechones: anchos arriba y en punta abajo, uno largo y otro corto, la luz a la izquierda
+      for (let x = 0, n = 0; x < l.ancho; x += 7, n++) {
+        const largo = (n % 2 ? 6 : 8) + Math.floor(azar() * 2);
+        for (let k = 0; k < largo; k++) {
+          const t = k / largo;
+          const media = Math.max(0, Math.round(4 * (1 - t * t)));
+          for (let dx = -media; dx <= media; dx++) {
+            l.poner(x + 3 + dx, 4 + k, k >= largo - 2 && dx === 0 ? "#ffffff" : dx < -1 ? "#fff4e0" : dx > 1 ? "#e6c89c" : "#f8e6c8");
+          }
+        }
       }
     },
+    // Copitos de pelusa que suben: una bolita esponjosa con su mechón
     particula(l, azar) {
-      esparcir(l, azar, 7, (l, x, y, i) => {
-        l.poner(x, y, "#fffaf0", 0.9);
-        if (i % 2) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) l.poner(x + dx, y + dy, "#f6e6c8", 0.6);
+      esparcir(l, azar, 6, (l, x, y, i) => {
+        mapa(l, x - 2, y - 2, i % 2 ? [".aa.", "abaa", "aaac", ".cc."] : ["..a..", ".aaa.", "abaac", ".acc."], { a: "#fff4e2", b: "#ffffff", c: "#e8cca4" }, 1);
+        l.poner(x + (i % 2 ? 2 : 1), y - 3, "#fff4e2", 1);
       });
-    }
+    },
+    particulasBordadas: true
   }),
 
   vaporeon: eeveeEstampado({
@@ -3370,7 +3777,8 @@ const EEVEE = {
     },
     particula(l, azar) {
       esparcir(l, azar, 6, (l, x, y, i) => pompa(l, x, y, 1 + (i % 3), 0.8));
-    }
+    },
+    particulasBordadas: true
   }),
 
   jolteon: eeveeEstampado({
@@ -3391,13 +3799,14 @@ const EEVEE = {
       }
       rect(l, 0, 0, l.ancho, 1, "#b88a10");
     },
+    // Rayitos que caen (2026-12-03: antes, chispitas que casi no se veían)
     particula(l, azar) {
-      esparcir(l, azar, 6, (l, x, y) => {
-        destello(l, x, y, ["#fff280", "#ffffff"], false, 0.9);
-        l.poner(x + 2, y + 2, "#ffe040", 0.8);
+      esparcir(l, azar, 6, (l, x, y, i) => {
+        mapa(l, x - 2, y - 3, i % 2 ? ["..aa", ".ab.", "aaaa", ".ba.", "aa..", "a..."] : ["aa..", ".ba.", "aaaa", ".ab.", "..aa", "...a"], { a: "#ffd820", b: "#fff8c0" }, 1);
       });
     },
-    sube: false
+    sube: false,
+    particulasBordadas: true
   }),
 
   flareon: eeveeEstampado({
@@ -3415,12 +3824,13 @@ const EEVEE = {
         for (let k = 4; k < Math.min(BANDA_EEVEE, largo + 2); k++) l.poner(x, k, k > largo ? "#ffe066" : k > largo - 2 ? "#ffa030" : "#f06a2a");
       }
     },
+    // Llamitas que suben (2026-12-03: antes, brasas de un píxel que casi no se veían)
     particula(l, azar) {
       esparcir(l, azar, 8, (l, x, y, i) => {
-        l.poner(x, y, i % 2 ? "#ffd23a" : "#ff7a2a", 0.9);
-        if (i % 3 === 0) l.poner(x, y + 1, "#ff9a3a", 0.6);
+        mapa(l, x - 2, y - 3, i % 2 ? ["..a..", ".aa..", ".aba.", "abcba", ".aba."] : ["..a..", "..aa.", ".aba.", "abcba", ".aba."], { a: "#f05a24", b: "#ffa030", c: "#ffe066" }, 1);
       });
-    }
+    },
+    particulasBordadas: true
   }),
 
   espeon: eeveeEstampado({
@@ -3439,9 +3849,13 @@ const EEVEE = {
         mapa(l, x - 2, 1, ["..a..", ".aba.", "aabaa", ".aaa.", "..a.."], { a: "#e8283a", b: "#ffb0b8" }, 1);
       }
     },
+    // Gemas que suben, como la de su frente (2026-12-03: antes, motitas que casi no se veían)
     particula(l, azar) {
-      esparcir(l, azar, 6, (l, x, y, i) => (i % 2 ? estrellita(l, x, y, 1, "#ffffff", 0.85) : l.poner(x, y, "#f0c8ff", 0.9)));
-    }
+      esparcir(l, azar, 6, (l, x, y, i) => {
+        mapa(l, x - 2, y - 2, ["..a..", ".aba.", "abbca", ".aca.", "..a.."], i % 2 ? { a: "#e8283a", b: "#ffb0b8", c: "#b81828" } : { a: "#b07ae0", b: "#ecd4ff", c: "#8a52c0" }, 1);
+      });
+    },
+    particulasBordadas: true
   }),
 
   umbreon: eeveeEstampado({
@@ -3471,8 +3885,8 @@ const EEVEE = {
   leafeon: eeveeEstampado({
     comentario: "Leafeon: verde claro con hojitas, bandas de enredadera, hojas que caen y Leafeon",
     cielo: "linear-gradient(160deg, #f2fbe2, #d8f0b8 55%, #bce496)",
+    // (sin la hojita que había: hacía una fila de hojas por el medio, pedido)
     estampado(l) {
-      hojaOval(l, 6, 10, 5, -0.7, ["#5a9a3a", "#7cbc4a", "#c0e890"]);
       for (const [x, y] of [[22, 22], [24, 6]]) l.poner(x, y, "#ffffff", 0.5);
     },
     banda(l, azar) {
@@ -3483,15 +3897,18 @@ const EEVEE = {
         hojaOval(l, x, y + 1, 5, Math.PI / 2 + (x % 12 < 6 ? 0.6 : -0.6), [["#3e7a2a", "#5aa03a", "#a6dc78"], ["#5a9a3a", "#7cbc4a", "#c0e890"]][x % 2]);
       }
     },
+    // Hojas que caen (2026-12-03: más y más grandes, bordadas; se veían poco)
     particula(l, azar) {
-      esparcir(l, azar, 5, (l, x, y, i) => hojaOval(l, x, y, 4, i * 1.3, [["#5a9a3a", "#7cbc4a", "#c0e890"], ["#c8a020", "#e8c040", "#fff0a0"]][i % 2]));
+      esparcir(l, azar, 8, (l, x, y, i) => hojaOval(l, x, y, 7, i * 1.3, [["#4a8a2a", "#6cb040", "#c0e890"], ["#b89018", "#e0b830", "#fff0a0"]][i % 2]));
     },
-    sube: false
+    sube: false,
+    particulasBordadas: true
   }),
 
   glaceon: eeveeEstampado({
     comentario: "Glaceon: azul hielo con copos y rombos, bandas con carámbanos (arriba cuelgan; abajo, cristales que suben), nieve que cae y Glaceon",
     cielo: "linear-gradient(160deg, #f0fbff, #d0eef8 55%, #a8dcf0)",
+    contornoClaro: "#7fb8d8", // (el contorno del hielo, azul: gris quedaba sucio)
     estampado(l) {
       copo(l, 8, 8, 2, 0.6);
       mapa(l, 22, 20, [".a.", "aba", ".a."], { a: "#7ac0e0", b: "#ffffff" }, 0.55);
@@ -3507,10 +3924,14 @@ const EEVEE = {
         }
       }
     },
+    // Copos de nieve que caen, grandes (2026-12-03: antes, puntitos que casi no se veían)
     particula(l, azar) {
-      esparcir(l, azar, 7, (l, x, y, i) => copo(l, x, y, i % 3, 0.9));
+      esparcir(l, azar, 6, (l, x, y) => {
+        mapa(l, x - 2, y - 2, [".a.a.", "aabaa", ".bcb.", "aabaa", ".a.a."], { a: "#ffffff", b: "#e2f4ff", c: "#b8e0f6" }, 1);
+      });
     },
-    sube: false
+    sube: false,
+    particulasBordadas: true
   }),
 
   sylveon: eeveeEstampado({
@@ -3528,9 +3949,12 @@ const EEVEE = {
         mapa(l, x - 4, 1, ["aa...aa", "abaaaba", "aaacaaa", "abaaaba", "aa...aa"], { a: "#ffffff", b: "#5ab0e8", c: "#5ab0e8" }, 1);
       }
     },
+    // Corazones que suben: grandes, rosas y con su brillo, bordados (2026-12-03: eran como los del
+    // estampado y no se distinguían)
     particula(l, azar) {
-      esparcir(l, azar, 5, (l, x, y, i) => mapa(l, x, y, [".a.a.", "aaaaa", ".aaa.", "..a.."], { a: i % 2 ? "#ff8ab8" : "#ffffff" }, 0.9));
-    }
+      esparcir(l, azar, 6, (l, x, y, i) => mapa(l, x - 3, y - 3, [".aa.aa.", "abbaaaa", "abaaaaa", "aaaaaac", ".aaaac.", "..aac..", "...a..."], i % 2 ? { a: "#ff6aa8", b: "#ffd0e4", c: "#d8407e" } : { a: "#ff9ac4", b: "#ffffff", c: "#e8689c" }, 1));
+    },
+    particulasBordadas: true
   })
 };
 
@@ -3871,11 +4295,12 @@ const deGrupo = (grupo, lista, conGrupo = true) => Object.entries(lista).map(([i
   ...fondo,
   id: conGrupo ? `${grupo}-${id}` : id,
   cielo: fondo.cielo || (fondo.cieloDeDia ? CIELO_DE_DIA : null),
-  capas: [...fondo.capas, ...(fondo.cieloDeDia ? [NUBES_DE_DIA] : [])]
+  // (los tejidos, con su tela de punto debajo de todo)
+  capas: [...fondo.capas, ...(fondo.cieloDeDia ? [fondo.tejido ? NUBES_DE_DIA_TEJIDO : NUBES_DE_DIA] : []), ...(fondo.tejido ? [capaDeTela(fondo.tejido, fondo.fuerzaTela)] : [])]
     .map((capa) => ({ ...capa, archivo: `${grupo}-${id}-${capa.archivo || capa.nombre}` }))
 }));
 
-const FONDOS = [...deGrupo("metal", METAL, false), ...deGrupo("region", REGIONES), ...deGrupo("eevee", EEVEE), ...deGrupo("tienda", TIENDA)];
+const FONDOS = [...deGrupo("metal", METAL, false), ...deGrupo("region", REGIONES), ...deGrupo("eevee", conTelaDeEevee(EEVEE)), ...deGrupo("tienda", TIENDA)];
 for (const fondo of FONDOS) if (!fondo.cielo) throw new Error(`${fondo.id}: le falta el cielo`);
 
 // Cada capa, pintada una vez (dos capas pueden usar el mismo dibujo: las bombillas del casino)
@@ -3883,11 +4308,36 @@ const dibujos = new Map();
 for (const fondo of FONDOS) {
   for (const capa of fondo.capas) {
     if (!capa.pintar) continue;
-    const l = lienzo(capa.ancho, capa.alto, capa.repetir === "xy" || capa.repetir === "y", !capa.recortar && capa.repetir !== "y");
+    const l = lienzo(capa.ancho, capa.alto, capa.repetir === "xy" || capa.repetir === "y", !capa.recortar && capa.repetir !== "y", Boolean(fondo.tejido));
     capa.pintar(l, azarFijo(capa.archivo));
+    if (fondo.tejido && capa.nombre !== CAPA_PUNTO && !capa.sinBordar) {
+      bordarDibujo(l.datos, l.costuras, capa.ancho, capa.alto, {
+        envolverX: !capa.recortar && (capa.repetir === "x" || capa.repetir === "xy"), envolverY: capa.repetir === "xy" || capa.repetir === "y",
+        sinCostura: capa.sinCostura, hilo: capa.hilo, contornoClaro: capa.contornoClaro || fondo.contornoClaro, cortes: cortesDe(capa)
+      });
+    }
+    // Las esquinas (recortar): si algo toca el borde de dentro (el que da al centro de la tarjeta), ahí
+    // se corta en seco. Aviso, para darle más sitio
+    if (capa.recortar && capa.nombre.startsWith("esquina")) {
+      const tocan = [];
+      const opaco = (x, y) => l.datos[(y * capa.ancho + x) * 4 + 3] > 40;
+      const xDentro = capa.sitio.lado === "derecha" ? 0 : capa.ancho - 1;
+      const yDentro = capa.sitio.desde === "abajo" ? 0 : capa.alto - 1;
+      for (let y = 0; y < capa.alto; y++) if (opaco(xDentro, y)) { tocan.push("lado"); break; }
+      for (let x = 0; x < capa.ancho; x++) if (opaco(x, yDentro)) { tocan.push(capa.sitio.desde === "abajo" ? "arriba" : "abajo"); break; }
+      if (tocan.length) console.log(`Aviso: ${capa.archivo} se corta por ${tocan.join(" y ")}`);
+    }
     dibujos.set(capa.archivo, l.datos);
     writeFileSync(join(CARPETA, `${capa.archivo}.png`), png(capa.ancho, capa.alto, l.datos));
   }
+}
+// La tela de los fondos de tipo (esos son de CSS: css/amigos.css, .fondo-tipo; 2026-12-03, en tejido
+// como los demás, pedido): el punto de media, el mismo para los dieciocho, debajo del mosaico del icono
+{
+  const capa = capaDeTela("media");
+  const l = lienzo(capa.ancho, capa.alto, true, true);
+  capa.pintar(l);
+  writeFileSync(join(CARPETA, "tipo-punto.png"), png(capa.ancho, capa.alto, l.datos));
 }
 console.log(`${dibujos.size} dibujos en ${CARPETA}`);
 for (const archivo of readdirSync(CARPETA)) {

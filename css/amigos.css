@@ -183,9 +183,20 @@
 .logro-premio.fondo-tipo,
 .tienda-muestra.fondo-tipo {
   isolation: isolate; /* el mosaico (z-index -1) queda encima del fondo y debajo del contenido */
+  /* Encima del color, la tela de punto (2026-12-03, en tejido como los demás fondos: la genera
+     herramientas/generar-fondos-pixel.mjs), a un píxel por píxel, como los de pixel art aquí */
   background-image:
+    url("../img/fondos/tipo-punto.png"),
     radial-gradient(ellipse at 50% 0%, color-mix(in srgb, color-mix(in srgb, var(--color-tipo) 60%, white) 40%, transparent), transparent 70%),
     linear-gradient(160deg, color-mix(in srgb, var(--color-tipo) 74%, #1c1a19), color-mix(in srgb, var(--color-tipo) 44%, #1c1a19));
+  background-size: 6px 4px, auto, auto;
+  image-rendering: pixelated;
+}
+
+/* (sin pasarlo a lo de dentro ni al mosaico del icono, que es un SVG) */
+:where(.fondo-tipo) *,
+:is(.perfil-fondo, .lleva-fondo, .logro-premio, .tienda-muestra).fondo-tipo::before {
+  image-rendering: auto;
 }
 
 .perfil-fondo.fondo-tipo::before,
