@@ -13,6 +13,8 @@ export const CLAVE_RULETAS = "poketeams-ruletas-v1";
 // precio en Pokédólares. al: cuándo se ve: «cae» (al salir el resultado) o «gira» (mientras da vueltas) y al caer
 export const EFECTOS_RULETA = [
   { id: "efecto-confeti", es: "Confeti", en: "Confetti", precio: 250, al: "cae" },
+  { id: "efecto-burbujas", es: "Burbujas", en: "Bubbles", precio: 350, al: "cae" },
+  { id: "efecto-monedas", es: "Lluvia de monedas", en: "Coin shower", precio: 550, al: "cae" },
   { id: "efecto-estrellas", es: "Lluvia de estrellas", en: "Star shower", precio: 300, al: "cae" },
   { id: "efecto-pokeballs", es: "Lluvia de Poké Balls", en: "Poké Ball rain", precio: 400, al: "cae" },
   { id: "efecto-chispas", es: "Chispas", en: "Sparks", precio: 450, al: "gira" },
@@ -54,7 +56,15 @@ function lienzoSobre(zona) {
   });
   canvas.width = Math.round((caja.width + margen * 2) * escala);
   canvas.height = Math.round((caja.height + margen * 2) * escala);
-  document.body.appendChild(canvas);
+  // Dentro de una ventana (p. ej. editar perfil), en ella: si no, quedaría debajo y no se vería. Si la ventana
+  // mueve lo «fixed» (con transform), se corrige con lo que se ha desviado.
+  const ventana = zona.closest("dialog[open]");
+  (ventana || document.body).appendChild(canvas);
+  if (ventana) {
+    const puesto = canvas.getBoundingClientRect();
+    canvas.style.left = `${caja.left - margen - (puesto.left - (caja.left - margen))}px`;
+    canvas.style.top = `${caja.top - margen - (puesto.top - (caja.top - margen))}px`;
+  }
   const ctx = canvas.getContext("2d");
   ctx.scale(escala, escala);
   return { canvas, ctx, ancho: caja.width + margen * 2, alto: caja.height + margen * 2, centro: { x: margen + caja.width / 2, y: margen + caja.height / 2 }, radio: Math.min(caja.width, caja.height) / 2 };
@@ -229,6 +239,122 @@ function fuegos(zona) {
   }, 4500, () => quedan > 0);
 }
 
+// Burbujas que suben desde abajo, se mecen y explotan (un aro que se abre) al acabar su vida
+function burbuja(ctx, r) {
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(170, 225, 255, 0.18)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(220, 245, 255, 0.85)";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-r * 0.35, -r * 0.35, r * 0.28, Math.PI, Math.PI * 1.5);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.lineWidth = Math.max(1.2, r * 0.14);
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function burbujas(zona) {
+  const l = lienzoSobre(zona);
+  const particulas = Array.from({ length: 45 }, () => ({
+    x: l.centro.x + (Math.random() - 0.5) * l.radio * 2.4,
+    y: l.centro.y + l.radio + 40 + Math.random() * 120,
+    vx: 0,
+    vy: -90 - Math.random() * 110,
+    giro: Math.random() * 6,
+    vgiro: 2 + Math.random() * 2,
+    r: 5 + Math.random() * 11,
+    vida: 1.6 + Math.random() * 1.8,
+    explota: 0
+  }));
+  animar(l, particulas, (p, dt) => {
+    if (p.vida > 0) {
+      p.giro += p.vgiro * dt;
+      p.x += Math.sin(p.giro) * 30 * dt;
+      p.y += p.vy * dt;
+      p.vida -= dt;
+      return true;
+    }
+    p.explota += dt * 5;
+    return p.explota < 1;
+  }, (ctx, p) => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.explota > 0) {
+      // Al explotar: unas gotitas que salen hacia fuera
+      ctx.globalAlpha = 1 - p.explota;
+      ctx.fillStyle = "rgba(220, 245, 255, 0.95)";
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * p.r * (1 + p.explota), Math.sin(a) * p.r * (1 + p.explota), 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else burbuja(ctx, p.r);
+    ctx.restore();
+  }, 4500);
+}
+
+// Monedas doradas que saltan del centro y caen girando (se ven de canto al dar la vuelta)
+function moneda(ctx, r, giro) {
+  const ancho = Math.max(0.12, Math.abs(Math.cos(giro)));
+  ctx.scale(ancho, 1);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#c9961a";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffd23f";
+  ctx.fill();
+  ctx.strokeStyle = "#fff3a6";
+  ctx.lineWidth = r * 0.14;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.25, -r * 0.4);
+  ctx.lineTo(-r * 0.25, r * 0.4);
+  ctx.moveTo(r * 0.25, -r * 0.4);
+  ctx.lineTo(r * 0.25, r * 0.4);
+  ctx.stroke();
+}
+
+function monedas(zona) {
+  const l = lienzoSobre(zona);
+  const particulas = Array.from({ length: 40 }, (_, i) => {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+    const v = 380 + Math.random() * 420;
+    return { x: l.centro.x, y: l.centro.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, giro: Math.random() * 6, vgiro: 6 + Math.random() * 8, r: 7 + Math.random() * 4, vida: 2.4 + Math.random(), sale: i * 0.02 };
+  });
+  const suelo = l.alto - 20;
+  animar(l, particulas, (p, dt) => {
+    if (p.sale > 0) {
+      p.sale -= dt;
+      return true;
+    }
+    p.vy += 900 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.giro += p.vgiro * dt;
+    if (p.y > suelo - p.r && p.vy > 0) {
+      p.y = suelo - p.r;
+      p.vy *= -0.35;
+      p.vx *= 0.6;
+    }
+    p.vida -= dt;
+    return p.vida > 0;
+  }, (ctx, p) => {
+    if (p.sale > 0) return;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.globalAlpha = Math.min(1, p.vida * 1.5);
+    ctx.shadowColor = "#ffe14d";
+    ctx.shadowBlur = 6;
+    moneda(ctx, p.r, p.giro);
+    ctx.restore();
+  }, 4200);
+}
+
 // Chispas que saltan del borde de arriba (donde está la flecha) mientras gira, y un chisporroteo al caer
 function chispas(zona, { mientras = null } = {}) {
   const l = lienzoSobre(zona);
@@ -293,6 +419,8 @@ export function lanzarEfecto(id, momento, { zona, marco = null, mientras = null 
   else if (id === "efecto-estrellas") estrellas(zona);
   else if (id === "efecto-pokeballs") pokeballs(zona);
   else if (id === "efecto-fuegos") fuegos(zona);
+  else if (id === "efecto-burbujas") burbujas(zona);
+  else if (id === "efecto-monedas") monedas(zona);
 }
 
 // Una muestra para la Tienda (en su tarjeta, sobre «zona»)
@@ -333,7 +461,13 @@ export const DISENOS_RULETA = [
     forma: { aro: "estrellado", luz: "estrella" } },
   { id: "ruleta-neon", es: "Neón", en: "Neon", precio: 500,
     colores: ["#ff2bd6", "#00f0ff", "#7dff3a", "#ffe600", "#ff6a00", "#8a5cff"], aro: "#120a24", filo: "#00f0ff", luces: "#ff2bd6" , puntero: "#00f0ff",
-    forma: { aro: "neon", luz: "rombo" } }
+    forma: { aro: "neon", luz: "rombo" } },
+  { id: "ruleta-trueno", es: "Tormenta eléctrica", en: "Thunderstorm", precio: 650,
+    colores: ["#ffd60a", "#2b2d5c", "#ffea70", "#3a3f8f", "#ffc300", "#1f2147"], aro: "#15163a", filo: "#ffe14d", luces: "#fff6a8" , puntero: "#ffd60a",
+    forma: { aro: "rayos", luz: "rayo" } },
+  { id: "ruleta-planta", es: "Enredadera", en: "Overgrowth", precio: 650,
+    colores: ["#3f9e3a", "#a8d86a", "#2f7d32", "#cfe8a0", "#5bb84a", "#8bc34a"], aro: "#4a3220", filo: "#7cc44f", luces: "#ffb3d1" , puntero: "#3f9e3a",
+    forma: { aro: "enredadera", luz: "hoja" } }
 ];
 
 const CLASICA = { colores: ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#e84393", "#d35400"], aro: "#3a2418", filo: "#c9963f", luces: "" };
@@ -457,6 +591,24 @@ function decoradoSVG(id) {
     return Array.from({ length: 7 }, () => {
       const [x, y] = fuera();
       return pokeballSVG(x, y, 3.5 + azar() * 2.5, azar() * 360);
+    }).join("");
+  }
+  if (id === "efecto-burbujas") {
+    return Array.from({ length: 11 }, () => {
+      const [x, y] = fuera();
+      const r = 2.5 + azar() * 4;
+      return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="rgba(170,225,255,0.25)" stroke="#d6f2ff" stroke-width="0.8"/>
+        <path d="M${f(x - r * 0.6)} ${f(y - r * 0.1)}A${f(r * 0.6)} ${f(r * 0.6)} 0 0 1 ${f(x - r * 0.1)} ${f(y - r * 0.6)}" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>`;
+    }).join("");
+  }
+  if (id === "efecto-monedas") {
+    return Array.from({ length: 9 }, () => {
+      const [x, y] = fuera();
+      const r = 3 + azar() * 2;
+      const ancho = 0.35 + azar() * 0.65;
+      return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(ancho)} 1)">
+        <circle r="${f(r)}" fill="#c9961a"/><circle r="${f(r * 0.78)}" fill="#ffd23f"/>
+        <path d="M${f(-r * 0.25)} ${f(-r * 0.4)}V${f(r * 0.4)}M${f(r * 0.25)} ${f(-r * 0.4)}V${f(r * 0.4)}" stroke="#fff3a6" stroke-width="${f(r * 0.16)}"/></g>`;
     }).join("");
   }
   if (id === "efecto-chispas") {

@@ -1987,7 +1987,9 @@ export function iniciar() {
   dialogoDenuncia = document.querySelector("#dialogo-foro-denuncia");
   dialogoUsuario = document.querySelector("#dialogo-foro-usuario");
 
-  barra.querySelector(".foro-nuevo").innerHTML = `${icono("mas")} ${t("Nuevo hilo")}`;
+  barra.querySelector(".foro-nuevo").innerHTML = `${icono("mas")} <span class="foro-nuevo-texto">${t("Nuevo hilo")}</span>`;
+  // (en el móvil solo sale el «+»: css/movil.css)
+  barra.querySelector(".foro-nuevo").setAttribute("aria-label", t("Nuevo hilo"));
   barra.querySelector(".foro-actualizar").innerHTML = icono("refrescar");
   barra.querySelector(".foro-buscar-caja").insertAdjacentHTML("afterbegin", icono("lupa"));
   construirFiltros();

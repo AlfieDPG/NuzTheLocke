@@ -1112,7 +1112,7 @@
   transition: none;
 }
 
-/* Fuego y Hielo: el aro se mueve (js/comun/formas-ruleta.js): tres fotogramas que se turnan */
+/* Fuego, Hielo y Tormenta eléctrica: el aro se mueve (js/comun/formas-ruleta.js): tres fotogramas que se turnan */
 .ruleta-fotograma {
   animation: ruleta-fotograma 0.45s steps(1) infinite;
 }
@@ -1123,6 +1123,43 @@
 .ruleta-escarcha .ruleta-fotograma { animation-duration: 1.8s; }
 .ruleta-escarcha .ruleta-fotograma.f1 { animation-delay: -0.6s; }
 .ruleta-escarcha .ruleta-fotograma.f2 { animation-delay: -1.2s; }
+
+/* Los rayos, más rápidos: chisporrotean */
+.ruleta-rayos .ruleta-fotograma { animation-duration: 0.3s; }
+.ruleta-rayos .ruleta-fotograma.f1 { animation-delay: -0.1s; }
+.ruleta-rayos .ruleta-fotograma.f2 { animation-delay: -0.2s; }
+
+/* Enredadera: las hojas se mecen, las lianas que cuelgan se balancean y las flores se abren y cierran,
+   cada una sobre su base (el 0 0 de su dibujo) */
+.ruleta-mece,
+.ruleta-cuelga,
+.ruleta-florece {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-mece 2.4s ease-in-out infinite alternate;
+}
+
+.ruleta-cuelga { animation-name: ruleta-cuelga; animation-duration: 3.2s; }
+.ruleta-florece { animation-name: ruleta-florece; animation-duration: 2.8s; }
+
+@keyframes ruleta-mece {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+
+@keyframes ruleta-cuelga {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+@keyframes ruleta-florece {
+  from { transform: scale(0.55); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-mece, .ruleta-cuelga, .ruleta-florece { animation: none; }
+}
 
 @keyframes ruleta-fotograma {
   0% { opacity: 1; }

@@ -12,6 +12,7 @@ import { icono } from "./comun/iconos.js";
 import { t } from "./comun/idioma.js";
 import { irA } from "./navegacion.js";
 import { abrirCapa, cerrarCapa } from "./comun/atras.js";
+import { deslizarElegidos } from "./comun/deslizadores.js";
 
 export const ES_MOVIL = matchMedia("(max-width: 760px)");
 
@@ -71,7 +72,7 @@ function marcar() {
 
 // Las pestañas de cuaderno van en una fila que se desplaza de lado (css/movil.css): la elegida, a la vista
 function centrarPestanas(fila, suave = false) {
-  const activa = fila.querySelector(":scope > button.activa");
+  const activa = fila.querySelector(":scope > button:is(.activa, .elegido)");
   if (!activa || fila.scrollWidth <= fila.clientWidth) return;
   const izquierda = activa.offsetLeft - (fila.clientWidth - activa.offsetWidth) / 2;
   fila.scrollTo({ left: Math.max(0, izquierda), behavior: suave ? "smooth" : "auto" });
@@ -79,10 +80,202 @@ function centrarPestanas(fila, suave = false) {
 
 function centrarTodas() {
   if (!ES_MOVIL.matches) return;
-  for (const fila of document.querySelectorAll("main > section:not([hidden]) .selector-regiones")) centrarPestanas(fila);
+  for (const fila of document.querySelectorAll("main > section:not([hidden]) :is(.selector-regiones, .selector-juegos)")) centrarPestanas(fila);
+}
+
+// ---------- Lista → detalle (2026-12-08) ----------
+// En el móvil, las secciones de «lista y lo elegido al lado» (Amigos, Pokédex, Logros...) enseñan una
+// cosa cada vez, como las apps: primero la lista; al tocar algo, lo elegido ocupa la pantalla con un
+// botón «‹ Volver» arriba (el gesto o botón «Atrás» del móvil hace lo mismo, js/comun/atras.js).
+// El cuerpo lleva la clase .con-detalle mientras se ve lo elegido; qué se esconde lo dice css/movil.css.
+// El botón va delante del detalle, fuera de él: así no se lo lleva un repintado del detalle.
+const detalles = new Set();
+
+export function crearDetalle(cuerpo, detalle, titulo) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "movil-volver";
+  boton.innerHTML = `${icono("atras")}<span>${titulo}</span>`;
+  cuerpo.insertBefore(boton, detalle);
+
+  let bajadoLista = 0;
+  const abierta = () => cuerpo.classList.contains("con-detalle");
+  const capaDetalle = {
+    abierta: () => abierta() && cuerpo.offsetParent !== null,
+    cerrar: () => {
+      cerrar();
+      return true;
+    }
+  };
+
+  function abrir() {
+    if (!ES_MOVIL.matches) return;
+    if (!abierta()) {
+      bajadoLista = scrollY;
+      cuerpo.classList.add("con-detalle");
+      abrirCapa(capaDetalle);
+    }
+    scrollTo({ top: 0, behavior: "instant" });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      detalle.animate([{ opacity: 0, transform: "translateX(1rem)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
+    }
+  }
+
+  function cerrar() {
+    if (!abierta()) return;
+    cuerpo.classList.remove("con-detalle");
+    cerrarCapa(capaDetalle);
+    requestAnimationFrame(() => scrollTo({ top: bajadoLista, behavior: "instant" }));
+  }
+
+  boton.addEventListener("click", cerrar);
+  const control = { abrir, cerrar, abierta, cuerpo };
+  detalles.add(control);
+  return control;
+}
+
+// ---------- Pestañas de paneles (2026-12-08) ----------
+// Donde en el ordenador hay dos paneles a la vez (un locke y su actividad, un reto y su clasificación...),
+// en el móvil se enseña uno y se cambia con unas pestañas: un surco con el parche de la elegida que se
+// desliza (js/comun/deslizadores.js), como los filtros de Logros. La sección lleva data-ver-movil con la
+// elegida; qué se esconde lo dice css/movil.css. Solo se ven en el móvil.
+export function crearPestanas(seccion, antesDe, opciones, alCambiar) {
+  const fila = document.createElement("div");
+  fila.className = "movil-pestanas";
+  fila.setAttribute("role", "group");
+  fila.innerHTML = opciones
+    .map((opcion) => `<button type="button" data-ver="${opcion.id}">${opcion.icono ? icono(opcion.icono) : ""}<span>${opcion.nombre}</span></button>`)
+    .join("");
+  antesDe.before(fila);
+
+  function elegir(id) {
+    seccion.dataset.verMovil = id;
+    for (const boton of fila.querySelectorAll("button")) {
+      const es = boton.dataset.ver === id;
+      boton.classList.toggle("elegido", es);
+      boton.setAttribute("aria-pressed", String(es));
+    }
+    requestAnimationFrame(() => deslizarElegidos(seccion, ".movil-pestanas"));
+  }
+
+  fila.addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-ver]");
+    if (!boton || boton.classList.contains("elegido")) return;
+    elegir(boton.dataset.ver);
+    scrollTo({ top: 0, behavior: "instant" });
+    if (alCambiar) alCambiar(boton.dataset.ver);
+  });
+  // Si se pintó sin verse (sección escondida) o cambia la letra, el parche a su sitio
+  new ResizeObserver(() => deslizarElegidos(seccion, ".movil-pestanas")).observe(fila);
+  elegir(opciones[0].id);
+  return { elegir, fila };
+}
+
+// Al cambiar de sección o pasar a pantalla ancha, los detalles que ya no se ven, cerrados
+function cerrarDetallesOcultos(todos = false) {
+  for (const control of detalles) {
+    if (control.abierta() && (todos || control.cuerpo.offsetParent === null)) control.cerrar();
+  }
+}
+
+// ---------- Arrastrar una ventana hacia abajo para cerrarla ----------
+// En el móvil las ventanas son hojas que suben desde abajo (css/movil.css). Se pueden bajar con el
+// dedo desde su parte de arriba (la cabecera), si lo que se desplaza dentro está arriba del todo.
+// Al soltar: si ha bajado bastante (o deprisa), se cierra como al pulsar fuera (un «cancel» que la
+// ventana puede parar, js/main.js); si no, vuelve a su sitio.
+const ZONA_ARRASTRE = 5; // rem desde arriba de la ventana
+
+function seDesplazaArriba(desde, ventana) {
+  for (let nodo = desde; nodo && nodo !== ventana; nodo = nodo.parentElement) {
+    if (nodo.scrollHeight > nodo.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(nodo).overflowY)) {
+      if (nodo.scrollTop > 0) return false;
+    }
+  }
+  return true;
+}
+
+function arrastrarVentanas() {
+  let ventana = null;
+  let y0 = 0;
+  let x0 = 0;
+  let t0 = 0;
+  let bajado = 0;
+  let activo = false;
+
+  const soltar = (cerrar) => {
+    const v = ventana;
+    ventana = null;
+    activo = false;
+    if (!v) return;
+    v.style.transition = "transform 0.2s ease-out";
+    if (cerrar) {
+      v.style.transform = "translateY(100%)";
+      setTimeout(() => {
+        if (v.open) v.close();
+        v.style.transform = "";
+        v.style.transition = "";
+        v.classList.remove("arrastrando");
+      }, 190);
+    } else {
+      v.style.transform = "";
+      setTimeout(() => {
+        v.style.transition = "";
+        v.classList.remove("arrastrando");
+      }, 210);
+    }
+  };
+
+  document.addEventListener("touchstart", (e) => {
+    ventana = null;
+    if (!ES_MOVIL.matches || e.touches.length !== 1) return;
+    const v = e.target.closest("dialog[open]");
+    if (!v || v.classList.contains("foro-visor") || !v.matches(":modal")) return;
+    if (e.target.closest("input, textarea, select, [contenteditable], [draggable='true']")) return;
+    const toque = e.touches[0];
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (toque.clientY - v.getBoundingClientRect().top > ZONA_ARRASTRE * rem) return;
+    if (!seDesplazaArriba(e.target, v)) return;
+    ventana = v;
+    y0 = toque.clientY;
+    x0 = toque.clientX;
+    t0 = performance.now();
+    bajado = 0;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!ventana) return;
+    const toque = e.touches[0];
+    const dy = toque.clientY - y0;
+    const dx = toque.clientX - x0;
+    if (!activo) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > dy) return void (ventana = null);
+      if (dy < 8) return;
+      activo = true;
+      ventana.classList.add("arrastrando");
+      ventana.style.transition = "none";
+    }
+    e.preventDefault();
+    bajado = Math.max(0, dy);
+    ventana.style.transform = `translateY(${bajado}px)`;
+  }, { passive: false });
+
+  const alSoltar = () => {
+    if (!ventana) return;
+    if (!activo) return void (ventana = null);
+    const deprisa = bajado / Math.max(1, performance.now() - t0) > 0.6;
+    const cerrar = bajado > Math.min(140, ventana.offsetHeight * 0.3) || (deprisa && bajado > 50);
+    if (!cerrar) return soltar(false);
+    // Como al pulsar fuera: la ventana puede negarse (obligatorias, cambios sin guardar...)
+    const cancelar = new Event("cancel", { cancelable: true });
+    soltar(ventana.dispatchEvent(cancelar) && ventana.open);
+  };
+  document.addEventListener("touchend", alSoltar);
+  document.addEventListener("touchcancel", () => soltar(false));
 }
 
 export function iniciarMovil() {
+  arrastrarVentanas();
+
   for (const boton of barra.querySelectorAll("[data-icono]")) {
     const texto = boton === botonMas ? t("menu|Más") : boton.textContent.trim();
     boton.innerHTML = `${icono(boton.dataset.icono)}<span>${texto}</span>`;
@@ -107,6 +300,7 @@ export function iniciarMovil() {
   new MutationObserver(() => {
     marcar();
     requestAnimationFrame(centrarTodas);
+    requestAnimationFrame(() => cerrarDetallesOcultos());
   }).observe(menu, { subtree: true, attributes: true, attributeFilter: ["class"] });
   // (Inicio no está en el menú: también al cambiar la dirección, y al cargar la página)
   addEventListener("popstate", () => requestAnimationFrame(centrarTodas));
@@ -114,7 +308,7 @@ export function iniciarMovil() {
 
   document.addEventListener("click", (e) => {
     if (!ES_MOVIL.matches) return;
-    const pestana = e.target.closest(".selector-regiones > button");
+    const pestana = e.target.closest(":is(.selector-regiones, .selector-juegos) > button");
     // (la fila se suele volver a pintar al cambiar de pestaña: se buscan otra vez)
     if (pestana) setTimeout(centrarTodas, 60);
   });
@@ -122,6 +316,8 @@ export function iniciarMovil() {
 
   // Al pasar a pantalla ancha, nada de hoja
   ES_MOVIL.addEventListener("change", () => {
-    if (!ES_MOVIL.matches) cerrarHoja();
+    if (ES_MOVIL.matches) return;
+    cerrarHoja();
+    cerrarDetallesOcultos(true);
   });
 }

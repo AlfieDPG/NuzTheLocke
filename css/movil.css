@@ -8,7 +8,9 @@
    El ordenador no cambia nada: todo va dentro de la media query, salvo esconder la barra de abajo. */
 
 .barra-movil,
-.hoja-fondo {
+.hoja-fondo,
+.movil-pestanas,
+.movil-volver {
   display: none;
 }
 
@@ -18,6 +20,37 @@
     --alto-abajo: 3.7rem;
     --alto-pie: 3rem;
     --hueco-abajo: calc(var(--alto-abajo) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ---------- Tamaño de todo (2026-12-08) ----------
+     En el ordenador el tamaño base sale de la ventana (css/base.css: min(1.72vh, 1.3vw)); en un móvil
+     eso da 5 px y se quedaba en el mínimo, 12 px: todo salía un 25 % más pequeño que en cualquier app.
+     Aquí, ~16 px en un móvil normal (390 px), algo menos en los estrechos y algo más en los grandes. */
+  html {
+    font-size: clamp(14px, 4.1vw, 17px);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Tocar no deja el recuadro azul del navegador ni espera al doble toque (zoom) */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :is(button, a, label, summary, select, [role="button"], [data-vista]) {
+    touch-action: manipulation;
+  }
+
+  /* Las casillas de texto, a 16 px como mínimo: con menos, el iPhone se acerca solo al tocarlas y la
+     página se queda descolocada */
+  :root :is(input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], input[type="url"], input[type="date"], textarea, select):not(#_) {
+    font-size: max(16px, 1em);
+  }
+
+  /* Los desplegables, en una línea (con «…» si no cabe): partidos en dos se salían de su caja */
+  select {
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   /* Con la hoja abierta, lo de detrás no se mueve */
@@ -406,7 +439,7 @@
      Sin la columna del número, los tipos uno encima del otro, los títulos cortos (PS, At., ...) y
      la flecha de ordenar solo en la columna ordenada. */
   .tabla-pokedex {
-    font-size: 0.78rem;
+    font-size: 0.74rem;
   }
 
   .tabla-pokedex .col-numero {
@@ -414,19 +447,20 @@
   }
 
   .tabla-pokedex .col-foto {
-    width: 2.3rem;
+    width: 2.1rem;
   }
 
   .tabla-pokedex .pokedex-foto {
-    width: 2rem;
-    height: 2rem;
+    width: 1.85rem;
+    height: 1.85rem;
   }
 
   .tabla-pokedex .col-nombre {
     width: auto;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
 
   .tabla-pokedex .col-tipos {
@@ -443,18 +477,18 @@
   }
 
   .tabla-pokedex .col-dato {
-    width: 1.95rem;
+    width: 1.6rem;
     padding-inline: 0 !important;
   }
 
   .tabla-pokedex .col-total {
-    width: 2.3rem;
-    font-size: 0.82rem;
+    width: 2.05rem;
+    font-size: 0.78rem;
   }
 
   .tabla-pokedex thead button {
     padding-inline: 0 !important;
-    font-size: 0.72rem;
+    font-size: 0.66rem;
   }
 
   .tabla-pokedex .titulo-largo {
@@ -554,5 +588,520 @@
 
   .ruleta-resultado {
     min-height: 0;
+  }
+}
+
+/* ---------- Ventanas: hojas que suben desde abajo (2026-12-08) ----------
+   En el móvil toda ventana (dialog) ocupa el ancho entero, sube desde abajo y se pega al borde de
+   abajo, con las esquinas de arriba redondas, como en las apps. Se cierra tocando fuera (js/main.js)
+   o arrastrándola hacia abajo desde arriba (js/movil.js). Las de cada sección tienen su ancho con
+   ids: por eso el :not(#a):not(#b):not(#c), para ganarles a todas. El visor de imágenes del foro
+   sigue a pantalla completa. */
+@media (max-width: 760px) {
+  :root dialog:not(.foro-visor):not(#a):not(#b):not(#c) {
+    --alto-libre: calc(2.6rem + env(safe-area-inset-top, 0px));
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - var(--alto-libre));
+    margin: 0;
+    border-radius: 1.3rem 1.3rem 0 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    animation: ventana-sube 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  /* Las Parches: el mismo hueco hasta la costura por los cuatro lados, también abajo (más la zona
+     de la raya del iPhone) */
+  :root dialog.ventana-parche:not(#a):not(#b):not(#c) {
+    padding-bottom: calc(2 * var(--hueco-ventana) + var(--costura-ventana) + env(safe-area-inset-bottom, 0px));
+  }
+
+  :root dialog.ventana-parche:not(#a):not(#b):not(#c)::after {
+    bottom: calc(var(--hueco-ventana) + env(safe-area-inset-bottom, 0px));
+    border-radius: calc(1.3rem - var(--hueco-ventana)) calc(1.3rem - var(--hueco-ventana)) 0.45rem 0.45rem;
+  }
+
+  /* Mientras se arrastra (js/movil.js), sin la animación de entrada */
+  :root dialog.arrastrando:not(#a):not(#b):not(#c) {
+    animation: none;
+  }
+
+  @keyframes ventana-sube {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  dialog:not(.foro-visor)::backdrop {
+    animation: hoja-fondo 0.25s ease-out;
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  :root dialog:not(#a):not(#b):not(#c) {
+    animation: none;
+  }
+}
+
+/* ---------- Las secciones, como una app (2026-12-08) ---------- */
+@media (max-width: 760px) {
+  /* «‹ Volver» de lista → detalle (js/movil.js crearDetalle): un botón neutro con reborde y canto,
+     solo mientras se ve lo elegido */
+  .movil-volver {
+    display: none;
+  }
+
+  .con-detalle > .movil-volver {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    justify-self: start;
+    gap: 0.35rem;
+    width: fit-content;
+    height: 2.6rem;
+    margin: 0 0 0.75rem;
+    padding: 0.1rem 1rem 0 0.7rem;
+    border: none;
+    border-radius: 0.8rem;
+    background: var(--t-control);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+    color: var(--t-texto-fuerte);
+    font-family: var(--letra-titulos);
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .con-detalle > .movil-volver .icono {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: -0.1rem;
+  }
+
+  .con-detalle > .movil-volver:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  }
+
+  /* ---------- Inicio: la cabecera en dos filas (el saludo no cabía al lado de todo) ---------- */
+  .inicio-cabecera {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem 0.8rem;
+  }
+
+  .inicio-cabecera .inicio-logo {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .inicio-cabecera .inicio-saludo {
+    margin-right: 0;
+  }
+
+  .inicio-cabecera .inicio-resumen {
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.85rem;
+  }
+
+  .inicio-cabecera .inicio-resumen b {
+    font-size: 1.05rem;
+  }
+
+  .inicio-cabecera .inicio-usuarios b {
+    font-size: 1.7rem;
+  }
+
+  .inicio-cabecera :is(.inicio-avisos, .inicio-donar) {
+    grid-column: 1 / -1;
+    order: 5;
+    justify-self: start;
+  }
+
+  /* ---------- Lockes: la invitación, el texto arriba y los botones debajo ---------- */
+  #vista-lockes .locke-invitacion {
+    flex-wrap: wrap;
+  }
+
+  #vista-lockes .locke-invitacion p {
+    flex: 1 1 calc(100% - 4rem);
+  }
+
+  #vista-lockes .locke-invitacion .locke-invitacion-no {
+    margin-left: auto;
+  }
+
+  /* ---------- Amigos: la lista; al tocar a alguien, su perfil (con «‹ Amigos») ---------- */
+  #vista-amigos .amigos-cuerpo:not(.con-detalle) > .amigos-ficha,
+  #vista-amigos .amigos-cuerpo.con-detalle > :is(.amigos-columna, .seccion-titulo) {
+    display: none;
+  }
+
+  /* Una columna: lo que se esconde no deja hueco (con la rejilla quedaban sus filas y sus huecos) */
+  #vista-amigos .amigos-cuerpo:not(#_) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  #vista-amigos .amigos-cuerpo > .movil-volver {
+    margin-bottom: 0;
+  }
+
+  /* La lista entera, sin caja con su propio desplazamiento: baja la página */
+  #vista-amigos .amigos-lista:not(#_) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* ---------- Rutas y Level caps: regiones y juegos, cada uno en una fila que se desplaza de lado
+     (js/movil.js centra la elegida) ---------- */
+  :is(#vista-rutas, #vista-levelcaps) :is(.selector-juego > .selector-regiones:first-child, .rutas-juegos > .selector-juegos):not(#_) {
+    flex-wrap: nowrap;
+    width: auto;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  :is(#vista-rutas, #vista-levelcaps) :is(.selector-juego > .selector-regiones:first-child, .rutas-juegos > .selector-juegos):not(#_)::-webkit-scrollbar {
+    display: none;
+  }
+
+  :is(#vista-rutas, #vista-levelcaps) :is(.selector-juego > .selector-regiones:first-child, .rutas-juegos > .selector-juegos):not(#_) button {
+    flex: none;
+  }
+
+  /* ---------- Logros: el índice, en una columna; al tocar una categoría, su página (con «‹ Logros»)
+     ---------- */
+  #vista-logros:not(.con-detalle) .logros-pagina,
+  #vista-logros.con-detalle > :is(.seccion-titulo, .logros-cabecera),
+  #vista-logros.con-detalle .logros-indice {
+    display: none;
+  }
+
+  #vista-logros .logros-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #vista-logros .logros-indice-lista:not(#_) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* En la lista no hay nada elegido a la vista: sin el parche de la elegida */
+  #vista-logros:not(.con-detalle) .logros-indice-lista::before {
+    display: none;
+  }
+
+  #vista-logros:not(.con-detalle) .logros-cat.elegido:not(#_) {
+    color: inherit;
+  }
+
+  /* Las cuatro medallas de nivel, en una fila */
+  #vista-logros .logros-niveles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: 1 1 100%;
+    gap: 0.35rem;
+  }
+
+  #vista-logros .logros-nivel:not(#_) {
+    min-width: 0;
+    padding-inline: 0.2rem;
+  }
+
+  /* ---------- Inicio: «Hoy» en una columna (retos, racha, saldo...), cada parte en su fila con el
+     botón a la derecha ---------- */
+  #vista-inicio .inicio-hoy:not(#_) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #vista-inicio .inicio-hoy-parte:not(#_) {
+    border-left: none;
+    border-top: 1px solid rgba(var(--t-tinte), 0.1);
+    padding-block: 0.7rem;
+  }
+
+  #vista-inicio .inicio-hoy-parte:first-child:not(#_) {
+    border-top: none;
+  }
+
+  /* ---------- Foro: «Nuevo hilo», buscar y actualizar en una fila; los tipos, en una fila que se
+     desplaza; los dos desplegables, uno al lado del otro ---------- */
+  #vista-foro .barra-foro:not([hidden]):not(#_) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+
+  /* Buscar a lo ancho; a su derecha, actualizar y «Nuevo hilo» */
+  #vista-foro .barra-foro > .foro-buscar-caja {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  #vista-foro .barra-foro > .foro-actualizar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #vista-foro .barra-foro > .foro-nuevo:not(#_) {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 0;
+    padding-inline: 0.85rem;
+  }
+
+  /* «Nuevo hilo», solo con el «+» (el nombre va en su aria-label): así cabe la casilla de buscar */
+  #vista-foro .foro-nuevo-texto {
+    display: none;
+  }
+
+  #vista-foro .barra-foro > :is(.foro-filtros, .foro-aviso) {
+    grid-column: 1 / -1;
+  }
+
+  #vista-foro .barra-foro .foro-buscar-caja {
+    min-width: 0;
+  }
+
+  #vista-foro .foro-tipos:not(#_) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  #vista-foro .foro-tipos:not(#_)::-webkit-scrollbar {
+    display: none;
+  }
+
+  #vista-foro .foro-tipos button {
+    flex: none;
+  }
+
+  #vista-foro .foro-filtros-fila:not(#_) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  #vista-foro .foro-filtros-fila > .foro-abiertos {
+    grid-column: 1 / -1;
+  }
+
+  #vista-foro .foro-filtros-fila select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* ---------- Tienda: lo tuyo, las cuatro cuentas en una fila y «Personalizar» debajo ---------- */
+  #vista-tienda .tp-lo-tuyo:not(#_) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    height: auto;
+    row-gap: 0.5rem;
+    padding: 0.6rem;
+  }
+
+  #vista-tienda .tp-lo-tuyo .tp-ir-personalizar {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  /* ---------- Overlays: dos por fila; los huecos libres con alto (sin overlays se quedaban en una
+     raya) ---------- */
+  #vista-overlays .ov-rejilla:not(#_) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  #vista-overlays .ov-hueco:not(#_) {
+    min-height: 7.5rem;
+  }
+
+  /* ---------- Pestañas de paneles (js/movil.js crearPestanas): un surco a todo el ancho con el parche
+     de la elegida que se desliza (como los filtros de Logros) ---------- */
+  .movil-pestanas {
+    position: relative;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.25rem;
+    margin: 0 0 0.85rem;
+    padding: 0.3rem;
+    border-radius: 0.95rem;
+    background: var(--t-hundido);
+    box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  }
+
+  .movil-pestanas::before {
+    --pestana: rgb(var(--color-vista));
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--ancho, 0);
+    height: var(--alto, 0);
+    border-radius: 0.7rem;
+    background: var(--pestana);
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+    outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+    outline-offset: -5px;
+    transform: translate(var(--x, 0), var(--y, 0));
+    pointer-events: none;
+  }
+
+  .movil-pestanas.desliza::before {
+    transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+  }
+
+  .movil-pestanas button {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 0;
+    height: 2.5rem;
+    padding: 3px 0.6rem 0;
+    border: none;
+    border-radius: 0.7rem;
+    background: transparent;
+    color: var(--t-gris-2);
+    font-family: var(--letra-titulos);
+    font-size: 0.95rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .movil-pestanas button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .movil-pestanas button .icono {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: -3px;
+  }
+
+  .movil-pestanas button.elegido {
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
+  :root[data-tema="claro"] .movil-pestanas button.elegido {
+    color: var(--t-tinta);
+    text-shadow: none;
+  }
+
+  /* ---------- Un locke abierto: «Partida | Actividad y chat» ---------- */
+  #vista-lockes.con-locke > .movil-pestanas {
+    display: grid;
+  }
+
+  #vista-lockes.con-locke[data-ver-movil="panel"] .versus-lista,
+  #vista-lockes.con-locke:not([data-ver-movil="panel"]) .locke-panel {
+    display: none;
+  }
+
+  /* La actividad y el chat, del alto de lo que queda de pantalla: la casilla del chat, justo encima de
+     la barra de abajo */
+  #vista-lockes.con-locke .locke-panel:not(#_) {
+    height: calc(100dvh - var(--alto-arriba) - env(safe-area-inset-top, 0px) - var(--hueco-abajo) - 10.4rem);
+    min-height: 20rem;
+    margin-top: 0;
+  }
+
+  /* La cabecera del locke: el nombre a todo el ancho y los botones (Terminar, editar...) debajo */
+  #vista-lockes .locke > .locke-cabecera {
+    flex-wrap: wrap;
+  }
+
+  #vista-lockes .locke > .locke-cabecera > .locke-titular {
+    flex: 1 1 100%;
+  }
+
+  /* ---------- Combates: de los huecos vacíos de cada lista, solo el primero ---------- */
+  #vista-lucha .lt-hueco ~ .lt-hueco {
+    display: none;
+  }
+
+  #vista-lucha .lt-hueco-duelo:not(#_) {
+    height: 6rem;
+  }
+
+  /* ---------- Juegos: la cartilla; al tocar un reto, el reto y su clasificación (con «‹ Juegos») ---------- */
+  #vista-juegos:not(.con-detalle) :is(.retos-juego, .retos-lado),
+  #vista-juegos.con-detalle :is(.seccion-titulo, .retos-cartilla) {
+    display: none;
+  }
+
+  /* ---------- Tienda: Ofertas / Fondos / Marcos / Títulos / Ruleta, en una fila que se desplaza ---------- */
+  #vista-tienda .tp-segmentos:not(#_) {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  #vista-tienda .tp-segmentos:not(#_)::-webkit-scrollbar {
+    display: none;
+  }
+
+  #vista-tienda .tp-segmentos button:not(#_) {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  #vista-tienda .tp-estante-cabeza {
+    flex-wrap: wrap;
+  }
+
+  /* ---------- Ruleta: cada opción, más apretada a la derecha para que se lea su nombre ---------- */
+  #vista-ruleta .ruleta-opcion:not(#_) {
+    gap: 0.3rem;
+  }
+
+  #vista-ruleta .ruleta-casillas:not(#_) {
+    width: 6.5rem;
+    padding: 0.25rem;
+  }
+
+  #vista-ruleta .ruleta-casillas .ruleta-separar:not(#_) {
+    width: 1.5rem;
+    margin-left: 0;
+  }
+
+  #vista-ruleta .ruleta-prob:not(#_) {
+    width: 2.2rem;
+    font-size: 0.78rem;
+  }
+
+  #vista-ruleta .ruleta-quitar:not(#_) {
+    padding: 0.3rem 0.2rem;
+  }
+
+  #vista-ruleta .ruleta-cabecera-lista:not(#_) {
+    grid-template-columns: minmax(0, 1fr) 6.5rem 2.2rem 1.6rem;
+    gap: 0.3rem;
+  }
+
+  #vista-ruleta .ruleta-opcion .ruleta-texto:not(#_) {
+    min-width: 0;
+    padding-inline: 0.5rem;
+  }
+
+  /* ---------- Perfiles (Amigos y tu ventana): de las filas vacías de cada lista (lockes, jugados
+     juntos, en marcha...), solo la primera: en el móvil todo va en una columna y bajaban sin fin ---------- */
+  .amigo-fila-hueco.hueco-vacio ~ .amigo-fila-hueco.hueco-vacio {
+    display: none;
   }
 }

@@ -1,4 +1,4 @@
-// Lo común de los retos tipo test (grito.js, evolucion.js, intruso.js): unas cuantas rondas, cada una con
+// Lo común de los retos tipo test (grito.js, evolucion.js, intruso.js, region.js): unas cuantas rondas, cada una con
 // una pregunta y cuatro Pokémon para elegir. Al responder se marca la buena (y la tuya, si no
 // lo era) y al poco se pasa a la siguiente. Al final, la lista de todas las rondas.
 //

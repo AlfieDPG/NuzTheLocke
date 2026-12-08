@@ -60,6 +60,7 @@ import { confirmar, avisar } from "../comun/ventanas.js";
 import { campoNumero } from "../comun/numero.js";
 import { caraDePokemon } from "../comun/elegir-equipo.js";
 import { t, LOCALE } from "../comun/idioma.js";
+import { crearPestanas } from "../movil.js";
 
 let seccion = null;
 let lista = null;
@@ -68,6 +69,7 @@ let dialogo = null;
 let botonNuevo = null;
 let botonVolver = null; // «Lockes» (volver a la lista): en la barra, en el sitio de «Nuevo locke», con un locke abierto
 let barra = null;      // la barra de arriba (el nombre, Nuevo locke, aviso, pestañas, vista)
+let pestanasMovil = null; // «Partida | Actividad y chat» del móvil
 let panelLocke = null; // el panel de la derecha de un locke abierto (js/versus/panel.js)
 
 const VIDAS_POR_DEFECTO = 10;
@@ -742,6 +744,7 @@ const capaLocke = {
 
 function abrirLocke(id) {
   if (!lockePorId(id)) return;
+  if (id !== abiertoId && pestanasMovil) pestanasMovil.elegir("partida");
   abiertoId = id;
   abrirCapa(capaLocke);
   pintar();
@@ -1557,6 +1560,11 @@ export function iniciar() {
   panelLocke.hidden = true;
   columnas.append(panelLocke);
   montarPanel(panelLocke);
+  // En el móvil, el locke abierto y su actividad y chat no caben a la vez: dos pestañas (js/movil.js)
+  pestanasMovil = crearPestanas(seccion, columnas, [
+    { id: "partida", nombre: t("Partida"), icono: "espadas" },
+    { id: "panel", nombre: t("Actividad y chat"), icono: "mensaje" }
+  ]);
   aviso = seccion.querySelector(".versus-aviso");
   // Pestañas «En marcha / Terminados», a la izquierda del botón de cómo verlos
   pestanas = document.createElement("div");

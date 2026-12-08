@@ -341,6 +341,8 @@ export default {
   "Acierta los 6 de «¿De qué tipo es?».": "Get all 6 right in “What type is it?”.",
   "Nada se te escapa": "Nothing gets past you",
   "Encuentra los 5 intrusos de «El intruso».": "Find all 5 in “Odd one out”.",
+  "Profesor de geografía": "Geography professor",
+  "Acierta las 6 de «¿De qué región es?».": "Get all 6 right in “Which region is it from?”.",
   "Líder derrotado": "Leader defeated",
   "Gana un «Locke del día».": "Win a “Locke of the day”.",
   "Azote de líderes": "Leader slayer",

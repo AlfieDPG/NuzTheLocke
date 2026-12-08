@@ -200,8 +200,8 @@ const TEMAS = [
       },
       {
         es: "¿Qué son los retos del día?", en: "What are the daily challenges?",
-        res: `En «Juegos» hay nueve retos (adivinar la silueta, por pistas, gritos, tipos, el intruso, el locke del día...). Son los mismos para todo el mundo y cambian cada día a medianoche (hora de España). Cada uno da Pokédólares según lo bien que lo hagas, y jugar días seguidos da un extra. La clasificación es solo con tus amigos, por semana o de siempre.`,
-        ren: `In “Games” there are nine challenges (guess the silhouette, by clues, cries, types, the odd one out, the locke of the day...). They're the same for everyone and change every day at midnight (Spanish time). Each one gives Pokédollars depending on how well you do, and playing on consecutive days gives a bonus. The leaderboard is only with your friends, weekly or all-time.`
+        res: `En «Juegos» hay diez retos (adivinar la silueta, por pistas, gritos, tipos, el intruso, regiones, el locke del día...). Son los mismos para todo el mundo y cambian cada día a medianoche (hora de España). Cada uno da Pokédólares según lo bien que lo hagas, y jugar días seguidos da un extra. La clasificación es solo con tus amigos, por semana o de siempre.`,
+        ren: `In “Games” there are ten challenges (guess the silhouette, by clues, cries, types, the odd one out, regions, the locke of the day...). They're the same for everyone and change every day at midnight (Spanish time). Each one gives Pokédollars depending on how well you do, and playing on consecutive days gives a bonus. The leaderboard is only with your friends, weekly or all-time.`
       },
       {
         es: "¿Para qué sirven los Pokédólares?", en: "What are Pokédollars for?",

@@ -17,6 +17,7 @@ import { t, LOCALE, enIngles } from "../comun/idioma.js";
 import { icono } from "../comun/iconos.js";
 import { activarMenuMas } from "../comun/menu-mas.js";
 import { irA, prepararSeccion } from "../navegacion.js";
+import { abrirCapa, cerrarCapa } from "../comun/atras.js";
 
 // "valor" es lo que se usa para ordenar. La columna de la foto no lo tiene, así que no se ordena.
 // "corto": el título que se ve (con la ficha al lado no caben los largos, que van en el «title»)
@@ -492,6 +493,7 @@ function elegir(clave, conRaton) {
   if (estrecha.matches) {
     vista.classList.add("con-ficha");
     document.documentElement.classList.add("pokedex-ficha-abierta");
+    abrirCapa(capaFicha);
   } else if (!conRaton) {
     // Desde la línea evolutiva o con las flechas: que la fila se vea
     filas.get(clave).scrollIntoView({ block: "nearest" });
@@ -499,9 +501,20 @@ function elegir(clave, conRaton) {
   mostrarFicha(p);
 }
 
+// En pantallas estrechas la ficha tapa la tabla: «Atrás» (o el gesto de volver del móvil) la cierra
+// y vuelve a la tabla, en vez de irse de la sección (js/comun/atras.js)
+const capaFicha = {
+  abierta: () => vista.classList.contains("con-ficha") && !vista.hidden,
+  cerrar: () => {
+    cerrarFicha();
+    return true;
+  }
+};
+
 function cerrarFicha() {
   vista.classList.remove("con-ficha");
   document.documentElement.classList.remove("pokedex-ficha-abierta");
+  cerrarCapa(capaFicha);
 }
 
 // Escape cierra la ficha cuando va por encima

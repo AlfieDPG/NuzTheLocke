@@ -34,6 +34,7 @@ import { misLockes, estadoDe as estadoEnLocke, puestosDe, puestoFinal, alCambiar
 import { confirmar } from "../comun/ventanas.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { t, LOCALE } from "../comun/idioma.js";
+import { crearDetalle, ES_MOVIL } from "../movil.js";
 
 let seccion = null;
 let lista = null;
@@ -978,11 +979,15 @@ function ajustarAlto() {
   lista.style.height = `${Math.max(46 * 16, innerHeight - arriba - huecoAbajo())}px`;
 }
 
+// En el móvil, el amigo elegido ocupa la pantalla y «‹ Amigos» vuelve a la lista (js/movil.js)
+let detalleMovil = null;
+
 function elegirAmigo(uid) {
+  if (detalleMovil) detalleMovil.abrir();
   if (uid === elegido) return;
   elegido = uid;
   pintarAmigos();
-  if (matchMedia("(max-width: 900px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!ES_MOVIL.matches && matchMedia("(max-width: 900px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function recargar() {
@@ -1770,6 +1775,7 @@ export function iniciar() {
   lista = seccion.querySelector(".amigos-cuerpo");
   columna = seccion.querySelector(".amigos-lista");
   panel = seccion.querySelector(".amigos-ficha");
+  detalleMovil = crearDetalle(lista, panel, t("Amigos"));
   activarArrastre();
   botonSolicitudes = seccion.querySelector(".amigos-solicitudes-boton");
   ventanaSolicitudes = seccion.querySelector(".amigos-pop");

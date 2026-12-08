@@ -333,6 +333,10 @@ export default {
   "Tres de los cuatro tienen algo en común: un tipo, una debilidad, el color, la generación, el grupo huevo... Elige el que no.":
     "Three of the four have something in common: a type, a weakness, their colour, generation, Egg Group... Pick the one that doesn't.",
   "¿Cuál es el intruso?": "Which one is the odd one out?",
+  "¿De qué región es?": "Which region is it from?",
+  "Elige el Pokémon que salió por primera vez en esa región.": "Pick the Pokémon that first appeared in that region.",
+  "¿Cuál es de {region}?": "Which one is from {region}?",
+  "Teselia": "Unova",
   "Los otros tres son de tipo {tipo}.": "The other three are {tipo} type.",
   "Los otros tres son de la generación {n}.": "The other three are from generation {n}.",
   "Los otros tres son legendarios o singulares.": "The other three are legendary or mythical.",

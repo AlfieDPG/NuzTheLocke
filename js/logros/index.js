@@ -12,6 +12,7 @@ import { FONDOS, claseFondo, estiloFondo } from "../comun/fondos.js";
 import { FICHAS_POR_NIVEL, MARCOS } from "../comun/fichas.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
+import { crearDetalle } from "../movil.js";
 
 const vista = document.getElementById("vista-logros");
 const cabecera = vista.querySelector(".logros-cabecera");
@@ -23,6 +24,7 @@ const FILTROS = [
   { id: "pendientes", nombre: t("Por conseguir") }
 ];
 let filtroActual = "todos";
+let detalleMovil = null;
 let categoriaActual = "todas"; // la categoría que se ve a la derecha, o "todas"
 let filas = [];
 let vuelta = 0; // para quedarse solo con el último cálculo si se piden varios seguidos
@@ -187,6 +189,8 @@ function recalcular() {
 export function iniciar() {
   // El nombre de la sección, arriba a la izquierda (css/layout.css)
   vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("trofeo")} ${t("Logros")}</h2>`);
+  // En el móvil, el índice primero; al tocar una categoría, su página con «‹ Logros» (js/movil.js)
+  detalleMovil = crearDetalle(vista, lista, t("Logros"));
   // Una categoría del índice, o todos / conseguidos / por conseguir
   lista.addEventListener("click", (e) => {
     const boton = e.target.closest("[data-filtro]");
@@ -199,6 +203,7 @@ export function iniciar() {
     if (!categoria) return;
     categoriaActual = categoria.dataset.categoria;
     pintar();
+    detalleMovil.abrir();
   });
 
   alCambiarMiPerfil(recalcular);

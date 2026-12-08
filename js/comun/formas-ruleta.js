@@ -4,11 +4,11 @@
 // de las bombillas y el botón del centro. Todo en las medidas de la ruleta de verdad (viewBox -100 -100 200
 // 200: aro hasta 99, filo en 86.5, bombillas en 92.7, casillas hasta 84). La miniatura usa lo mismo, a escala.
 //
-//   forma.aro:    liso, doble, feston, pomos, cristal, llamas, estrellado, neon
-//   forma.luz:    bola, estrella, corazon, copo, llama, rombo, clavo
+//   forma.aro:    liso, doble, feston, pomos, cristal, llamas, estrellado, neon, rayos, enredadera
+//   forma.luz:    bola, estrella, corazon, copo, llama, rombo, clavo, rayo, hoja
 //   el centro: siempre el logo de la web, con los colores de cada diseño (CENTROS, abajo)
 //
-// Llamas y cristal se mueven: tres fotogramas que se turnan (.ruleta-fotograma, css/ruleta.css). En la
+// Llamas, cristal y rayos se mueven (la enredadera, suave: ver su caso): tres fotogramas que se turnan (.ruleta-fotograma, css/ruleta.css). En la
 // miniatura, quietos ({ quieto: true }: solo el primero).
 //
 // Para uno nuevo: se añade su caso aquí y se pone en su diseño.
@@ -109,6 +109,73 @@ export function aroSVG(diseno, { quieto = false } = {}) {
     }).join("");
     return `${liso}${estrellas}${filoDentro}`;
   }
+  if (forma === "enredadera") {
+    // Un tronco de madera con una liana que lo rodea y otras cuatro que cuelgan por abajo (en las esquinas del
+    // dibujo, fuera de la rueda). Las hojas se mecen, las lianas colgantes se balancean y las flores se abren y
+    // cierran, suave (css/ruleta.css: .ruleta-mece, .ruleta-cuelga, .ruleta-florece). Todo dentro del dibujo
+    // (de -100 a 100): en el aro, base + largo de cada hoja ≤ 99, gire lo que gire.
+    // mueve(clase, retraso, dibujo): el dibujo con su animación (quieto, tal cual)
+    const mueve = (clase, retraso, dibujo) => (quieto ? dibujo : `<g class="${clase}" style="animation-delay: ${f(-retraso)}s">${dibujo}</g>`);
+    const formaHoja = (tam, color) => `<path d="M0 0C${f(tam * 0.55)} ${f(-tam * 0.35)} ${f(tam * 0.45)} ${f(-tam * 0.9)} 0 ${f(-tam * 1.25)}C${f(-tam * 0.45)} ${f(-tam * 0.9)} ${f(-tam * 0.55)} ${f(-tam * 0.35)} 0 0Z" fill="${color}" stroke="#1f4d1c" stroke-width="0.5"/>`;
+    const verde = (i) => (i % 3 ? "#5bb84a" : "#8bc34a");
+    const formaFlor = (r) => `${Array.from({ length: 5 }, (_, i) => {
+      const [px, py] = enAngulo(i * 72, r);
+      return `<circle cx="${f(px)}" cy="${f(py)}" r="${f(r * 0.75)}" fill="#ff8fbf"/>`;
+    }).join("")}<circle r="${f(r * 0.6)}" fill="#ffe14d"/>`;
+    // La liana del aro: una onda que entra y sale
+    const n = 12;
+    let liana = `M${p(0, 94.5)}`;
+    for (let i = 0; i < n; i++) {
+      const a0 = (i * 360) / n;
+      const a1 = ((i + 1) * 360) / n;
+      liana += `Q${p(a0 + (a1 - a0) * 0.25, i % 2 ? 91.5 : 97.5)} ${p((a0 + a1) / 2, 94.5)}Q${p(a0 + (a1 - a0) * 0.75, i % 2 ? 97.5 : 91.5)} ${p(a1, 94.5)}`;
+    }
+    const hojas = Array.from({ length: 24 }, (_, i) => {
+      const grados = i * 15 + 4;
+      const [x, y] = enAngulo(grados, 92);
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(grados + (i % 2 ? 70 : -70))})">${mueve("ruleta-mece", i * 0.37, formaHoja(5.6, verde(i)))}</g>`;
+    }).join("");
+    const flores = Array.from({ length: 6 }, (_, k) => {
+      const [x, y] = enAngulo(k * 60 + 30, 93.5);
+      return `<g transform="translate(${f(x)} ${f(y)})">${mueve("ruleta-florece", k * 0.55, formaFlor(2.8))}</g>`;
+    }).join("");
+    // Las que cuelgan: desde el aro, recta hacia abajo hasta y = 92 (con la última hoja, 98)
+    const colgantes = [118, 140, 220, 242].map((grados, k) => {
+      const [x, y] = enAngulo(grados, 96);
+      const largo = 92 - y;
+      const tallo = `M0 0C${f(2.5)} ${f(largo * 0.3)} ${f(-2.5)} ${f(largo * 0.65)} 0 ${f(largo)}`;
+      const lado = Array.from({ length: Math.floor(largo / 7) }, (_, i) => {
+        const ly = 5 + i * 7;
+        return `<g transform="translate(0 ${f(ly)}) rotate(${i % 2 ? 125 : -125})">${formaHoja(4.4, verde(i + k))}</g>`;
+      }).join("");
+      const punta = `<g transform="translate(0 ${f(largo)}) rotate(180)">${formaHoja(4.4, "#8bc34a")}</g>`;
+      return `<g transform="translate(${f(x)} ${f(y)})">${mueve("ruleta-cuelga", k * 0.8, `<path d="${tallo}" fill="none" stroke="#2f7d32" stroke-width="1.6" stroke-linecap="round"/>${lado}${punta}`)}</g>`;
+    }).join("");
+    return `${colgantes}<circle r="99" fill="${aro}" stroke="#2e1d12" stroke-width="1.4"/>
+      <circle r="88.5" fill="none" stroke="#6b4a2f" stroke-width="0.8" stroke-dasharray="9 4 3 6" opacity="0.7"/>
+      <path d="${liana}Z" fill="none" stroke="#2f7d32" stroke-width="2.4" stroke-linecap="round"/>
+      ${hojas}${flores}${filoDentro}`;
+  }
+  if (forma === "rayos") {
+    // Rayos que recorren el aro en zigzag y saltan a otro sitio en cada fotograma, con chispas hacia fuera
+    const rayos = (fot) => Array.from({ length: 5 }, (_, k) => {
+      const desde = k * 72 + fot * 29 + 14 * Math.sin(k * 3.1 + fot);
+      const tramos = 7;
+      const puntos = Array.from({ length: tramos + 1 }, (_, i) => {
+        const salto = Math.sin(i * 2.7 + k * 1.3 + fot * 4.1);
+        return p(desde + i * 5.5, i % 2 ? 91 + 2 * salto : 96.5 + 2 * salto);
+      }).join(" ");
+      const [x, y] = enAngulo(desde + tramos * 2.75, 100);
+      const [x2, y2] = enAngulo(desde + tramos * 2.75 + 3 * Math.sin(k + fot), 106);
+      return `<polyline points="${puntos}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round" opacity="0.55"/>
+        <polyline points="${puntos}" fill="none" stroke="${filo}" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M${f(x)} ${f(y)}L${f(x2)} ${f(y2)}" stroke="${filo}" stroke-width="1.1" stroke-linecap="round"/>`;
+    }).join("");
+    const brillo = `style="filter: drop-shadow(0 0 2px ${filo})"`;
+    return `<circle r="99" fill="${aro}" stroke="${filo}" stroke-width="1.2"/>
+      <circle r="94" fill="none" stroke="#3a3f8f" stroke-width="5" opacity="0.6"/>
+      <g ${brillo}>${fotogramas(rayos, quieto, "ruleta-rayos")}</g>${filoDentro}`;
+  }
   if (forma === "neon") {
     // Tubos de luz
     const brillo = `style="filter: drop-shadow(0 0 2.5px ${filo})"`;
@@ -130,6 +197,8 @@ function formaLuz(forma, r) {
     return `<path d="M0 ${f(s * 2)}C${f(-s * 3.2)} ${f(-s * 0.2)} ${f(-s * 1.4)} ${f(-s * 2.6)} 0 ${f(-s * 0.9)}C${f(s * 1.4)} ${f(-s * 2.6)} ${f(s * 3.2)} ${f(-s * 0.2)} 0 ${f(s * 2)}Z"/>`;
   }
   if (forma === "llama") return `<path d="M0 ${f(-r * 1.6)}C${f(r * 0.9)} ${f(-r * 0.4)} ${f(r * 1.1)} ${f(r * 0.4)} 0 ${f(r * 1.1)}C${f(-r * 1.1)} ${f(r * 0.4)} ${f(-r * 0.9)} ${f(-r * 0.4)} 0 ${f(-r * 1.6)}Z"/>`;
+  if (forma === "hoja") return `<path d="M0 ${f(r * 1.4)}C${f(r * 1.3)} ${f(r * 0.4)} ${f(r * 1.1)} ${f(-r * 0.9)} 0 ${f(-r * 1.5)}C${f(-r * 1.1)} ${f(-r * 0.9)} ${f(-r * 1.3)} ${f(r * 0.4)} 0 ${f(r * 1.4)}Z"/>`;
+  if (forma === "rayo") return `<polygon points="${f(r * 0.35)} ${f(-r * 1.6)} ${f(-r * 0.85)} ${f(r * 0.2)} ${f(-r * 0.05)} ${f(r * 0.2)} ${f(-r * 0.4)} ${f(r * 1.6)} ${f(r * 0.85)} ${f(-r * 0.25)} ${f(r * 0.05)} ${f(-r * 0.25)}"/>`;
   if (forma === "rombo") return `<polygon points="0 ${f(-r * 1.4)} ${f(r * 0.85)} 0 0 ${f(r * 1.4)} ${f(-r * 0.85)} 0"/>`;
   if (forma === "clavo") return `<rect x="${f(-r * 0.9)}" y="${f(-r * 0.9)}" width="${f(r * 1.8)}" height="${f(r * 1.8)}" rx="${f(r * 0.4)}"/>`;
   return `<circle r="${f(r)}"/>`;
@@ -183,6 +252,14 @@ const CENTROS = {
   "ruleta-neon": {
     fondo: "radial-gradient(circle, #1d1238, #120a24 70%)", borde: "#00f0ff", relleno: "#120a24",
     arriba: "#ff2bd6", abajo: "#00f0ff", cruz: "#ffffff", brillo: true
+  },
+  "ruleta-planta": {
+    fondo: "radial-gradient(circle at 40% 35%, #6b4a2f, #4a3220 70%, #2e1d12)", borde: "#2e1d12", relleno: "#4a3220",
+    arriba: ["#5bb84a", "#a8d86a"], abajo: "#cfe8a0", cruz: "#ff8fbf"
+  },
+  "ruleta-trueno": {
+    fondo: "radial-gradient(circle at 40% 35%, #3a3f8f, #1f2147 70%, #15163a)", borde: "#0b0c22", relleno: "#1f2147",
+    arriba: ["#ffd60a", "#ffea70"], abajo: "#fff6a8", cruz: "#ffffff", brillo: true
   }
 };
 

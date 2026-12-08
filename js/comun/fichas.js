@@ -407,10 +407,10 @@ export function porPrecio(lista) {
 export const ARTICULOS = [...FONDOS_TIENDA, ...MARCOS.filter((marco) => marco.precio), ...TITULOS, ...EFECTOS_RULETA, ...DISENOS_RULETA];
 
 // ---------- Ofertas del día ----------
-// Cada día, OFERTAS_DEL_DIA artículos de cada clase (fondos, marcos y títulos) al azar con un DESCUENTO: los
-// mismos para todos (la semilla es el día) y cambian a medianoche. Se paga lo de hoy y eso es lo que queda
-// apuntado en «compras».
-export const OFERTAS_DEL_DIA = 4;
+// Cada día, unos cuantos artículos de cada clase al azar con un DESCUENTO: los mismos para todos (la semilla es
+// el día) y cambian a medianoche. Se paga lo de hoy y eso es lo que queda apuntado en «compras». Fondos 4,
+// marcos 3, títulos 3 y ruleta 2 (hay pocos): 12, las dos filas del estante.
+const OFERTAS_POR_CLASE = [4, 3, 3, 2];
 export const DESCUENTO = 0.25;
 
 let ofertasCalculadas = { dia: "", ids: [] };
@@ -420,9 +420,10 @@ export function ofertasDeHoy() {
   if (ofertasCalculadas.dia === dia) return ofertasCalculadas.ids;
   const azar = azarDelDia(`${dia}|tienda`);
   const ids = [];
-  for (const clase of [FONDOS_TIENDA, MARCOS.filter((marco) => marco.precio), TITULOS]) {
+  const clases = [FONDOS_TIENDA, MARCOS.filter((marco) => marco.precio), TITULOS, [...DISENOS_RULETA, ...EFECTOS_RULETA]];
+  for (const [n, clase] of clases.entries()) {
     const quedan = clase.slice();
-    for (let i = 0; i < OFERTAS_DEL_DIA && quedan.length; i++) ids.push(quedan.splice(Math.floor(azar() * quedan.length), 1)[0].id);
+    for (let i = 0; i < OFERTAS_POR_CLASE[n] && quedan.length; i++) ids.push(quedan.splice(Math.floor(azar() * quedan.length), 1)[0].id);
   }
   ofertasCalculadas = { dia, ids };
   return ids;

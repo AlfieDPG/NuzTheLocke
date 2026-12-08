@@ -3,10 +3,10 @@
 //
 // Tres columnas que llegan hasta abajo de la pantalla en el ordenador (en pantallas más estrechas, dos
 // o una; css/juegos.css, «A toda la altura»):
-//   · Izquierda, la cartilla de hoy: los nueve retos, con un sello «+N» en los ya hechos y un
+//   · Izquierda, la cartilla de hoy: los diez retos, con un sello «+N» en los ya hechos y un
 //     hueco de puntos en los que faltan; encima, la racha de la semana (los días jugados).
 //   · En medio, el reto elegido (js/juegos/silueta.js, pistas.js, eficaz.js, masomenos.js,
-//     grito.js, evolucion.js, tipos.js, intruso.js y locke.js; lo común en js/juegos/comun.js).
+//     grito.js, evolucion.js, tipos.js, intruso.js, region.js y locke.js; lo común en js/juegos/comun.js).
 //   · Derecha, la clasificación con tus amigos (esta semana o siempre) y cómo les ha ido en el
 //     reto que tienes abierto (siempre a la vista: solo dice los Pokédólares, no destripa nada).
 //
@@ -36,8 +36,10 @@ import { montarGrito } from "./grito.js";
 import { montarEvolucion } from "./evolucion.js";
 import { montarTipos } from "./tipos.js";
 import { montarIntruso } from "./intruso.js";
+import { montarRegion } from "./region.js";
 import { JUEGOS_AMIGOS, montarAmigos, activarAmigos, pendientesDe } from "./amigos.js";
 import { alCambiarJuntos, partidaJuntos, nombreJuegoJuntos } from "../comun/juntos.js";
+import { crearDetalle, ES_MOVIL } from "../movil.js";
 
 // Los juegos con amigos van en la cartilla como «amigos:quien»...
 const esDeAmigos = (id) => String(id || "").startsWith("amigos:");
@@ -59,6 +61,7 @@ const JUEGOS = [
   { id: "evolucion", nombre: t("¿En qué evoluciona?"), icono: "intercambiar", maximo: 96, montar: montarEvolucion },
   { id: "tipos", nombre: t("¿De qué tipo es?"), icono: "etiqueta", maximo: 96, montar: montarTipos },
   { id: "intruso", nombre: t("El intruso"), icono: "cuadricula", maximo: 100, montar: montarIntruso },
+  { id: "region", nombre: t("¿De qué región es?"), icono: "mapa", maximo: 96, montar: montarRegion },
   { id: "locke", nombre: t("Locke del día"), icono: "espadas", maximo: 120, montar: montarLocke }
 ];
 let reto = null;
@@ -185,13 +188,18 @@ async function pintarReto() {
   pintarAmigosHoy();
 }
 
+// En el móvil, la cartilla primero; al tocar un reto, el reto (con su clasificación debajo) ocupa la
+// pantalla y «‹ Juegos» vuelve a la cartilla (js/movil.js)
+let detalleMovil = null;
+
 function elegirReto(id) {
+  if (detalleMovil) detalleMovil.abrir();
   if (id === reto) return;
   reto = id;
   pintarCartilla();
   pintarReto();
-  // En el móvil el reto está debajo de la cartilla: se baja hasta él
-  if (matchMedia("(max-width: 1000px)").matches) {
+  // En pantallas medianas el reto está debajo de la cartilla: se baja hasta él
+  if (!ES_MOVIL.matches && matchMedia("(max-width: 1000px)").matches) {
     cuerpo.querySelector(".retos-juego").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
@@ -449,11 +457,13 @@ export function abrirPartidaJuntos(id) {
   reto = `amigos:${partida.juego}`;
   partidaPedida = partida.estado === "reto" ? "" : id;
   pintarTodo();
+  if (detalleMovil) detalleMovil.abrir();
 }
 
 export function iniciar() {
   // El nombre de la sección, arriba a la izquierda (css/layout.css)
   vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("mando")} ${t("Juegos")}</h2>`);
+  detalleMovil = crearDetalle(vista, cuerpo, t("Juegos"));
   activarAmigos(cuerpo);
   // Al cambiar de ancho, los parches de lo elegido, a su sitio
   new ResizeObserver(() => deslizarElegidos(cuerpo, ".cartilla-retos, .segmentos-juegos")).observe(cuerpo);

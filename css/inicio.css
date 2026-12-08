@@ -1264,7 +1264,7 @@
 .inicio-hoy-texto strong { overflow: hidden; font-family: var(--letra-titulos); font-size: 1.02rem; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Los sellos de los retos de hoy */
-.inicio-hoy-sellos { display: grid; grid-template-columns: repeat(9, 0.82rem); gap: 0.2rem; }
+.inicio-hoy-sellos { display: grid; grid-auto-flow: column; grid-auto-columns: 0.82rem; gap: 0.2rem; }
 .inicio-hoy-sellos span { width: 0.82rem; height: 0.82rem; box-sizing: border-box; border: 2px dashed rgba(var(--t-tinte), 0.28); border-radius: 50%; }
 .inicio-hoy-sellos span.ok { border: 2px solid rgb(110, 205, 124); background: rgba(110, 205, 124, 0.35); }
 
