@@ -21,7 +21,7 @@ import { medallasDelLocke } from "../comun/medallas.js";
 import { nombreJuegoJugado } from "../comun/campo-juego.js";
 import { partidaDe, cajasMuertosDe, alGuardarPartida } from "../partida/partidas.js";
 import { cargarPokedex } from "../pokedex/datos.js";
-import { enIngles, t } from "../comun/idioma.js";
+import { enIngles, idioma, t, delJuego } from "../comun/idioma.js";
 
 const COLECCION = "overlays";
 const CADA = 6000;           // ms mínimos entre dos escrituras de los datos de un overlay
@@ -85,7 +85,7 @@ export async function crearOverlay(overlay) {
     alto: overlay.alto,
     capas: overlay.capas || [],
     idLocke: overlay.idLocke || "",
-    idioma: enIngles ? "en" : "es",
+    idioma,
     datos: overlay.idLocke ? datosDelLocke(overlay.idLocke) : null,
     creado: ahora,
     actualizado: ahora
@@ -98,7 +98,7 @@ export async function crearOverlay(overlay) {
 // cambios: nombre, ancho, alto, capas, idLocke
 export async function guardarOverlay(id, cambios) {
   const { bd, fn } = acceso();
-  const documento = { ...cambios, idioma: enIngles ? "en" : "es", actualizado: Date.now() };
+  const documento = { ...cambios, idioma, actualizado: Date.now() };
   if ("idLocke" in cambios) {
     documento.datos = cambios.idLocke ? datosDelLocke(cambios.idLocke) : null;
     recordar(recordados().map((cada) => (cada.id === id ? { id, idLocke: cambios.idLocke } : cada)));
@@ -146,7 +146,7 @@ function tiposDe(p) {
 }
 
 function nombreDeEspecie(p) {
-  if (enIngles) return p.nombreEn || p.en || p.nombre || p.es || "";
+  if (enIngles) return delJuego(p.nombreEn || p.en) || p.nombre || p.es || "";
   return p.nombre || p.es || "";
 }
 
@@ -177,7 +177,7 @@ export function datosDelLocke(idLocke) {
     : 0;
 
   const caidos = muertosDe(locke, uid).map((muerto) => {
-    const salida = { id: muerto.especie, especie: (enIngles && muerto.en) || muerto.nombre || "", mote: muerto.mote || "" };
+    const salida = { id: muerto.especie, especie: (enIngles && delJuego(muerto.en)) || muerto.nombre || "", mote: muerto.mote || "" };
     for (const campo of ["idForma", "formaPMD", "imagenForma"]) if (muerto[campo]) salida[campo] = muerto[campo];
     return salida;
   });

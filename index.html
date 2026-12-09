@@ -988,7 +988,8 @@
       </div>
       <div class="dialogo-botones">
         <button type="button" class="boton-gris ov-nuevo-cancelar">Cancelar</button>
-        <button type="submit" class="boton-seccion ov-nuevo-ok">Crear</button>
+        <button type="button" class="boton-gris ov-nuevo-atras" hidden>Atrás</button>
+        <button type="submit" class="boton-seccion ov-nuevo-ok">Siguiente</button>
       </div>
     </form>
   </dialog>
@@ -1428,12 +1429,15 @@
         <button data-daltonico="si" role="radio">Sí</button>
       </div>
     </div>
-    <div class="ajustes-fila">
+    <div class="ajustes-fila ajustes-idioma">
       <span class="ajustes-nombre">Idioma</span>
       <!-- Cada idioma, escrito en su idioma: no se traduce -->
       <div class="ajustes-opciones" role="radiogroup" aria-label="Idioma" data-no-traducir>
         <button data-idioma="es" role="radio" lang="es">Español</button>
         <button data-idioma="en" role="radio" lang="en">English</button>
+        <button data-idioma="fr" role="radio" lang="fr">Français</button>
+        <button data-idioma="it" role="radio" lang="it">Italiano</button>
+        <button data-idioma="pt" role="radio" lang="pt">Português</button>
       </div>
     </div>
     </div>

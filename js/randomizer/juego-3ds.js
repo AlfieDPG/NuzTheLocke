@@ -422,6 +422,7 @@ function leerEspecies(garcDatos, garcEvo, perfil) {
       habilidades: [d[24], d[25] === d[24] ? 0 : d[25], d[26]],
       objetos: [u16(d, 12), u16(d, 14), 0],
       genero: d[18],
+      captura: d[8], capturaOriginal: d[8],
       mt: d.slice(40, 54),
       tutor: leerCompatTutor(d, perfil),
       evoluciones,
@@ -900,11 +901,25 @@ export function escribirBW2(sesion, datos) {
     d[24] = e.habilidades[0];
     d[25] = e.habilidades[1] || e.habilidades[0];
     d[26] = e.habilidades[2];
+    d[8] = e.captura;
     poner16(d, 12, e.objetos[0]);
     poner16(d, 14, e.objetos[1]);
     if (e.mt && e.mt.length === 14) d.set(e.mt, 40);
     if (perfil.base.tutores) escribirCompatTutor(d, e.tutor, perfil);
     if (d.some((v, i) => v !== antes[i])) nuevosDatos[id] = d;
+  }
+  // Captura más fácil: sus otras formas (las de Alola, por ejemplo), igual de fáciles
+  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
+    const e = datos.especies[id];
+    const d = garcs.datos.archivos[id];
+    if (!e || e.captura === e.capturaOriginal || d[0x20] < 2 || !u16(d, 0x1c)) continue;
+    for (let k = 0; k < d[0x20] - 1; k++) {
+      const i = u16(d, 0x1c) + k;
+      const forma = nuevosDatos[i] || (garcs.datos.archivos[i] && garcs.datos.archivos[i].slice());
+      if (!forma || i >= garcs.datos.archivos.length - 1) continue;
+      forma[8] = Math.max(forma[8], e.captura);
+      nuevosDatos[i] = forma;
+    }
   }
   if (Object.keys(nuevosDatos).length) {
     // El último archivo es la suma de todos los demás: se actualiza también

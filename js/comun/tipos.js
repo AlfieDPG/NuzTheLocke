@@ -1,4 +1,4 @@
-import { enIngles } from "./idioma.js";
+import { idioma } from "./idioma.js";
 
 export const coloresTipo = {
   normal: "#a8a77a", fire: "#ee8130", water: "#6390f0", electric: "#f7d02c",
@@ -21,8 +21,27 @@ export const TIPOS_EN = Object.fromEntries(
   Object.keys(TIPOS_ES).map((tipo) => [tipo, tipo.charAt(0).toUpperCase() + tipo.slice(1)])
 );
 
+// Los nombres oficiales en francés e italiano; en portugués, los que usa la comunidad (los juegos no están en portugués)
+export const TIPOS_OTROS = {
+  fr: {
+    normal: "Normal", fire: "Feu", water: "Eau", electric: "Électrik", grass: "Plante", ice: "Glace", fighting: "Combat",
+    poison: "Poison", ground: "Sol", flying: "Vol", psychic: "Psy", bug: "Insecte", rock: "Roche", ghost: "Spectre",
+    dragon: "Dragon", dark: "Ténèbres", steel: "Acier", fairy: "Fée"
+  },
+  it: {
+    normal: "Normale", fire: "Fuoco", water: "Acqua", electric: "Elettro", grass: "Erba", ice: "Ghiaccio", fighting: "Lotta",
+    poison: "Veleno", ground: "Terra", flying: "Volante", psychic: "Psico", bug: "Coleottero", rock: "Roccia", ghost: "Spettro",
+    dragon: "Drago", dark: "Buio", steel: "Acciaio", fairy: "Folletto"
+  },
+  pt: {
+    normal: "Normal", fire: "Fogo", water: "Água", electric: "Elétrico", grass: "Planta", ice: "Gelo", fighting: "Lutador",
+    poison: "Venenoso", ground: "Terrestre", flying: "Voador", psychic: "Psíquico", bug: "Inseto", rock: "Pedra", ghost: "Fantasma",
+    dragon: "Dragão", dark: "Sombrio", steel: "Aço", fairy: "Fada"
+  }
+};
+
 // Para enseñar: en el idioma de la web (el nombre viene de cuando solo había español)
-export const tiposEs = enIngles ? TIPOS_EN : TIPOS_ES;
+export const tiposEs = idioma === "es" ? TIPOS_ES : TIPOS_OTROS[idioma] || TIPOS_EN;
 
 // Copia en la propia web de los de duiker101/pokemon-type-svg-icons (pesan 1 KB cada uno
 // y así no hay que ir a GitHub a por ellos). Tiene que ser una dirección completa: va en

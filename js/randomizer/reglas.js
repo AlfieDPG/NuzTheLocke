@@ -24,9 +24,13 @@ export const REGLAS_VACIAS = {
   iniciales: { modo: "no", rivalInicial: true, elegidas: [0, 0, 0] },
   estaticos: { modo: "no", totems: "no", aliados: "no", aura: "no" },
   intercambios: { modo: "no", objetos: false, ivs: false },
-  movimientos: { generacion: 0 },
-  // deSuTipo: más fácil que sean de sus tipos («tipo» %); si no, todos igual de probables
-  ataques: { modo: "no", deSuTipo: false, tipo: 50, inicio: 0, orden: false },
+  // azar: potencia, precisión y tipo de los ataques al azar (cada cosa, si está marcada)
+  movimientos: { generacion: 0, azar: false, potencia: true, precision: true, tipo: true },
+  // deSuTipo: más fácil que sean de sus tipos («tipo» %); si no, todos igual de probables. sinMalos: sin los
+  // que no sirven en un locke (también en las MT y los tutores al azar)
+  ataques: { modo: "no", deSuTipo: false, tipo: 50, inicio: 0, orden: false, sinMalos: false },
+  // minimo: 0 (como en el juego), 1 (más fácil), 2 (mucho más fácil) o 3 (la máxima)
+  captura: { minimo: 0 },
   entrenadores: {
     // extras y objetos: a quién, cualquiera de «lideres», «rivales» y «normales» (vacío: a nadie)
     modo: "no", sinLegendarios: true, lideresTipo: false, extras: [], cuantos: 1, objetos: [], evolucionados: false,
@@ -84,7 +88,7 @@ export function hayAlgo(reglas) {
 // Qué apartados cambian, en palabras: «estadísticas, tipos, entrenadores»
 const NOMBRES_APARTADOS = {
   stats: "estadísticas", tipos: "tipos", habilidades: "habilidades", evoluciones: "evoluciones", iniciales: "iniciales",
-  estaticos: "estáticos", intercambios: "intercambios", movimientos: "datos de los ataques", ataques: "ataques que aprenden",
+  estaticos: "estáticos", intercambios: "intercambios", movimientos: "datos de los ataques", ataques: "ataques que aprenden", captura: "captura",
   entrenadores: "entrenadores", salvajes: "salvajes", mt: "MT", tutores: "tutores", objetos: "objetos", varios: "varios"
 };
 

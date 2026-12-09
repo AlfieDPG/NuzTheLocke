@@ -2362,6 +2362,19 @@ button.lockedia-poke:hover {
   box-shadow: inset 3px 0 0 rgb(var(--color-vista));
 }
 
+/* Cuántos huevos faltan para el shiny asegurado */
+.coleccion-garantia {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--t-gris-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.coleccion-garantia .logro-barra span {
+  background: #e6b422;
+}
+
 .coleccion-cuenta {
   color: var(--t-gris-2);
 }
@@ -4806,6 +4819,20 @@ img.con-marco.con-marco {
 .siluetas-repaso small .icono { width: 0.8rem; height: 0.8rem; }
 .siluetas-repaso small.bien { color: var(--t-bien); }
 .siluetas-repaso small.mal { color: var(--t-gris); }
+
+/* Contrarreloj de tipos y Grito a dos (js/juegos/amigos-carrera.js): como el duelo de siluetas */
+.carrera .eficaz-reloj { margin-bottom: 0; }
+.carrera .eficaz-rival { justify-content: center; min-height: 6rem; }
+.siluetas-opcion.carrera-tipo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  box-shadow: inset 5px 0 0 var(--color-tipo);
+}
+.siluetas-opcion.carrera-tipo .icono-tipo { width: 1rem; height: 1rem; background: var(--color-tipo); }
+.carrera-grito { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.siluetas-repaso .eficaz-tipo { margin-top: 0.15rem; }
 
 /* Dibuja ese Pokémon */
 .dibujo-lienzo.mio { cursor: crosshair; box-shadow: 0 0 0 3px rgba(var(--color-vista), 0.7); }

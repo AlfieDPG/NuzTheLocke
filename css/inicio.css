@@ -106,6 +106,62 @@
   color: var(--t-texto);
 }
 
+/* Solo el administrador: cuántos están conectados ahora (a la izquierda de los usuarios), con sus caras.
+   El número, centrado sobre la palabra; al pulsar, la lista entera */
+.inicio-conectados {
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--t-gris-2);
+  cursor: pointer;
+}
+
+.inicio-conectados:disabled {
+  cursor: default;
+}
+
+.inicio-conectados b {
+  color: color-mix(in srgb, var(--t-bien) var(--t-vivo), black);
+}
+
+.inicio-conectados-caras {
+  display: flex;
+  margin-top: 0.35rem;
+  padding-left: 0.35rem;
+}
+
+.inicio-conectados-caras:empty {
+  display: none;
+}
+
+.inicio-conectados-caras .inicio-cara {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-left: -0.35rem;
+  border-color: var(--t-fondo);
+  font-size: 0.7rem;
+}
+
+/* La ventana con todos los conectados */
+.conectados-lista {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conectados-lista li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+}
+
 /* Apoyar la web (Ko-fi), junto a los usuarios: discreto, con el corazón latiendo al pasar */
 .inicio-donar {
   display: inline-flex;

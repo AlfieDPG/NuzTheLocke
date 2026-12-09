@@ -206,5 +206,15 @@ export default {
   "No se han encontrado las MT.": "The TMs weren't found.",
   "No se han encontrado los tutores.": "The tutors weren't found.",
   "No se conocen las tiendas de esta versión.": "This version's shops aren't known.",
-  "No se ha encontrado la rutina del texto.": "The text routine wasn't found."
+  "No se ha encontrado la rutina del texto.": "The text routine wasn't found.",
+  // Captura, ataques malos y datos de los ataques al azar
+  "Captura": "Catching",
+  "captura": "catch rates",
+  "Más fácil": "Easier",
+  "Mucho más fácil": "Much easier",
+  "Máxima": "Maximum",
+  "Banear ataques malos": "Ban bad moves",
+  "Sube el ratio de captura de los Pokémon que lo tienen bajo, para que cueste menos atraparlos:\n\n· Más fácil: como mínimo, 100 (los legendarios, 50).\n· Mucho más fácil: como mínimo, 190 (los legendarios, 95).\n· Máxima: todos con 255, como un Caterpie.\n\nLos que ya eran fáciles de capturar no cambian.": "Raises the catch rate of Pokémon that have a low one, so they are easier to catch:\n\n· Easier: at least 100 (legendaries, 50).\n· Much easier: at least 190 (legendaries, 95).\n· Maximum: all at 255, like a Caterpie.\n\nPokémon that were already easy to catch don't change.",
+  "Cambia al azar la potencia, la precisión y el tipo de los ataques (lo que marques).\n\n· Potencia: entre 40 y 120, y alguna vez hasta 150. En los de varios golpes, repartida entre ellos.\n· Precisión: la mitad de las veces, 100 %; si no, entre 60 % y 95 %.\n· Tipo: cualquiera de los del juego.\n\nLos de potencia fija o variable, los que nunca fallan y Forcejeo no cambian.": "Randomizes the power, accuracy and type of moves (whatever you tick).\n\n· Power: between 40 and 120, and sometimes up to 150. Multi-hit moves split it among their hits.\n· Accuracy: half the time 100%; otherwise between 60% and 95%.\n· Type: any of the game's types.\n\nMoves with fixed or variable power, moves that never miss and Struggle don't change.",
+  "Los ataques al azar (los que aprenden, los de las MT y los de los tutores) nunca son de los que no sirven en un locke:\n\n· Los que no hacen nada: Salpicadura, Celebración, Teletransporte, Manos Juntas…\n· Los que solo valen en combates dobles: Refuerzo, Señuelo, Polvo Ira, Cede Paso…\n· Los que piden algo que casi nunca pasa: Ronquido, Come Sueños, Escupir, Tragar, Última Baza, Eructo…\n· Los que debilitan al que los usa: Autodestrucción, Explosión, Legado, Deseo Cura, Danza Lunar, Sacrificio. En un locke, eso es perderlo.": "Random moves (level-up, TMs and tutors) are never ones that are useless in a locke:\n\n· Moves that do nothing: Splash, Celebrate, Teleport, Hold Hands…\n· Moves that only work in double battles: Helping Hand, Follow Me, Rage Powder, After You…\n· Moves that need something that hardly ever happens: Snore, Dream Eater, Spit Up, Swallow, Last Resort, Belch…\n· Moves that make the user faint: Self-Destruct, Explosion, Memento, Healing Wish, Lunar Dance, Final Gambit. In a locke, that means losing it."
 };

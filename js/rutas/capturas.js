@@ -14,7 +14,7 @@ import { icono } from "../comun/iconos.js";
 import { cargarDatos, datos } from "../comun/datos.js";
 import { activarAutocompletado, iconoPokemon } from "../comun/autocompletado.js";
 import { obtenerVariedades, etiquetaForma } from "../comun/formas.js";
-import { t, enIngles, nombre as nombreDe } from "../comun/idioma.js";
+import { t, enIngles, nombre as nombreDe, delJuego } from "../comun/idioma.js";
 import { elegirForma, datosDeForma } from "../comun/elegir-forma.js";
 import { imagenConRespaldo, urlsRetrato } from "../comun/imagenes.js";
 
@@ -55,7 +55,7 @@ function retrato(captura, clase) {
 // La especie (con su forma) en el idioma de la web: «nombre» va en español y «en», en inglés
 // (las apuntadas antes de haber inglés, solo en español)
 function especieDe(captura) {
-  return (enIngles && captura.en) || captura.nombre;
+  return (enIngles && delJuego(captura.en)) || captura.nombre;
 }
 
 export function plantillaCaptura(idJuego, clave) {

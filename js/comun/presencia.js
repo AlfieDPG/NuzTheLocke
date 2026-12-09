@@ -141,11 +141,53 @@ function dejarDeEscucharAmigos() {
   presencias.clear();
 }
 
+// ---------- Todos los conectados (solo el administrador) ----------
+//
+// El administrador ve en «Inicio» quién tiene la web abierta ahora mismo. Las reglas solo le dejan a él
+// leer la lista entera de presencia/: las MAX_TODOS marcas más recientes, y aquí se quitan las viejas.
+
+const MAX_TODOS = 60;
+let todos = [];              // [{ uid, visto (ms), conectado }]
+let dejarTodos = null;
+let uidTodos = "";           // de quién es la sesión con la que se escucha
+
+export function conectadosAhora() {
+  return todos.filter((cada) => cada.conectado && Date.now() - cada.visto < LIMITE).map((cada) => cada.uid);
+}
+
+export function escucharTodosLosConectados() {
+  const acceso = baseDeDatos();
+  if (dejarTodos || !acceso || !usuarioActual()) return;
+  const { bd, fn } = acceso;
+  uidTodos = usuarioActual().uid;
+  dejarTodos = fn.onSnapshot(
+    fn.query(fn.collection(bd, "presencia"), fn.orderBy("visto", "desc"), fn.limit(MAX_TODOS)),
+    (instantanea) => {
+      todos = instantanea.docs.map((documento) => {
+        const datos = documento.data({ serverTimestamps: "estimate" });
+        return { uid: documento.id, visto: datos.visto ? datos.visto.toMillis() : 0, conectado: Boolean(datos.conectado) };
+      });
+      avisar();
+    },
+    (error) => {
+      console.error("No se ha podido leer quién está conectado", error);
+      dejarTodos = null;
+    }
+  );
+}
+
+function dejarDeEscucharTodos() {
+  if (dejarTodos) dejarTodos();
+  dejarTodos = null;
+  todos = [];
+}
+
 // ---------- Arranque ----------
 
 export function iniciarPresencia() {
   alCambiarSesion((usuario) => {
     dejarDeEscucharAmigos();
+    if (!usuario || usuario.uid !== uidTodos) dejarDeEscucharTodos();
     if (usuario) {
       empezarAApuntar();
       escucharAmigos();

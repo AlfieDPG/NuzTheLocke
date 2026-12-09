@@ -35,7 +35,9 @@ const NOMBRES = {
   quien: () => t("¿Quién es quién?"),
   cromos: () => t("Cromos de estadísticas"),
   siluetas: () => t("Duelo de siluetas"),
-  dibujo: () => t("Dibuja ese Pokémon")
+  dibujo: () => t("Dibuja ese Pokémon"),
+  eficaz: () => t("Contrarreloj de tipos"),
+  grito: () => t("Grito a dos")
 };
 
 export function nombreJuegoJuntos(juego) {

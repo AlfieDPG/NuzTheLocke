@@ -570,5 +570,18 @@ export default {
   "Melocotón": "Peach",
   "Agua": "Aqua",
   "Cobalto": "Cobalt",
-  "Ciruela": "Plum"
+  "Ciruela": "Plum",
+  // Con amigos: Contrarreloj de tipos y Grito a dos
+  "Contrarreloj de tipos": "Type time attack",
+  "Grito a dos": "Cry duel",
+  "Los mismos rivales para los dos y {n} segundos para cada uno: elige el tipo de ataque que más daño le hace a cada rival. Jugáis a la vez: gana quien más acierte.":
+    "The same opponents for both of you and {n} seconds each: pick the move type that deals the most damage to each one. You play at the same time: whoever gets more right wins.",
+  "Los mismos 10 gritos para los dos, con cuatro nombres para elegir. Jugáis a la vez: gana quien más acierte y, si empatáis, quien haya tardado menos.":
+    "The same 10 cries for both of you, with four names to choose from. You play at the same time: whoever gets more right wins and, on a tie, whoever was faster.",
+  "Rival {n}": "Opponent {n}",
+  "Grito {n} de {total}": "Cry {n} of {total}",
+  "fin": "done",
+  "Shiny asegurado en {n} huevos": "Guaranteed shiny in {n} eggs",
+  "¡El próximo huevo, shiny seguro!": "Next egg: guaranteed shiny!",
+  "Un shiny asegurado como mucho cada {n} huevos; y a partir de {m} huevos sin shiny, cada uno tiene más probabilidad de serlo.": "A guaranteed shiny at least every {n} eggs; and after {m} eggs without a shiny, each one is more likely to be shiny."
 };

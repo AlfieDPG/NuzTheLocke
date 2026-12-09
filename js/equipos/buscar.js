@@ -9,11 +9,12 @@
 // Lo de la partida (y lo de leerla) se carga solo al abrir la ventana: pesa bastante.
 
 import { reemplazarEquipo, hayCambiosSinGuardar } from "./estado.js";
-import { analizarPokemon, buscarEquipos, palabraNota, mejorEvolucion } from "./analisis.js";
+import { analizarPokemon, buscarEquipos, palabraNota, mejorEvolucion, alternativasEn } from "./analisis.js";
 import { cargarContexto, mostrarAnalisis, colorNota, recordarMochila, iconoPotencial } from "./analizar.js";
 import { STATS, NATURALEZAS, entrenoDe, statsFinales } from "./entreno.js";
 import { misLockes } from "../comun/lockes.js";
 import { generacionDeJuego } from "../comun/juegos.js";
+import { evolucionesAlAzar } from "./evoluciones-juego.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { pedirJSON, URL_API } from "../comun/api.js";
 import { coloresTipo, tiposEs, iconoTipo } from "../comun/tipos.js";
@@ -45,7 +46,8 @@ const cuerpo = dialogo.querySelector(".buscar-cuerpo");
 // candidatos (analizados con los ajustes, de más a menos nota), conDetalle,
 // hayArchivo (vinculado pero sin permiso), mochila, contexto (el del análisis),
 // estados: Map(candidato -> "fijo" | "fuera"), elegido (el de la ficha de la derecha),
-// resultados: [{ miembros, nota }] | null }
+// resultados: [{ miembros, nota }] | null, alternativas: { propuesta, hueco, lista } | null (las
+// que se ven para cambiar uno de un equipo propuesto) }
 let actual = null;
 let alUsar = () => {};
 let alUsarFuera = () => {}; // lo de quien la abrió desde fuera de «Crear equipo» (abrirBuscar)
@@ -110,10 +112,11 @@ async function cargarLocke(locke, lockes, pedir = false) {
     hayArchivo: !caja.conDetalle && (await hayVinculo(locke.id)),
     mochila: caja.mochila,
     maquinas: caja.maquinas,
-    contexto: { ...contexto, gen: generacionDeJuego(locke.juego) },
+    contexto: { ...contexto, gen: generacionDeJuego(locke.juego), juego: locke.juego || null, evolucionesAzar: evolucionesAlAzar(locke) },
     estados: new Map(),
     elegido: null,
-    resultados: null
+    resultados: null,
+    alternativas: null
   };
   analizarCaja();
   pintar();
@@ -161,6 +164,7 @@ function analizarCaja() {
     m.potencialNivel = !actual.ajustes.mismoNivel && (m.original.entreno.nivel || 1) <= masAlto - 5 && m.nota >= sexto;
   }
   actual.resultados = null;
+  actual.alternativas = null;
 }
 
 function cambiarAjuste(id, valor) {
@@ -212,9 +216,12 @@ function ficha(m, i) {
 // Uno de un equipo propuesto: también abre su ficha
 // m: uno de los candidatos o, con la cláusula de objetos, su análisis sin objeto (m.conObjeto: el
 // candidato)
-function miniatura(m, fijos) {
+// En la esquina, el botón para ver con quién se podría cambiar (no en los fijos: esos los has
+// elegido tú). propuesta y hueco: dónde está
+function miniatura(m, fijos, propuesta, hueco) {
   const suyo = m.conObjeto || m;
   const i = actual.candidatos.indexOf(suyo);
+  const abiertas = actual.alternativas && actual.alternativas.propuesta === propuesta && actual.alternativas.hueco === hueco;
   const sinObjeto = m.conObjeto
     ? `<span class="buscar-ficha-datos" title="${escaparHTML(t("Otro del equipo lleva {objeto}: con la cláusula de objetos, este va sin él", { objeto: nombre(suyo.poke.objeto) }))}">${t("Sin {objeto}", { objeto: escaparHTML(nombre(suyo.poke.objeto)) })}</span>`
     : "";
@@ -228,7 +235,37 @@ function miniatura(m, fijos) {
         ${sinObjeto}
         ${fijos.has(suyo) ? `<span class="buscar-marca">${icono("candado")}</span>` : ""}
       </button>
+      ${fijos.has(suyo) ? "" : `<button type="button" class="buscar-alternar ${abiertas ? "activo" : ""}" data-alternar="${propuesta}:${hueco}" aria-pressed="${abiertas}"
+        title="${escaparHTML(t("Alternativas a {nombre}", { nombre: nombreDe(m.poke) }))}">${icono("intercambiar")}</button>`}
     </li>`;
+}
+
+// Debajo de un equipo propuesto: con quién se podría cambiar uno (los que mejor ocupan su hueco),
+// con la nota que tendría el equipo; pulsando uno, se cambia
+function pintarAlternativas(r, i) {
+  const abiertas = actual.alternativas;
+  if (!abiertas || abiertas.propuesta !== i) return "";
+  const sale = r.miembros[abiertas.hueco];
+  const filas = abiertas.lista.map((alt, k) => {
+    const diferencia = Math.round(alt.nota) - Math.round(r.nota);
+    return `
+      <li>
+        <button type="button" class="buscar-mini" data-cambiar="${k}" title="${escaparHTML(t("Cambiar a {sale} por {entra}", { sale: nombreDe(sale.poke), entra: nombreDe(alt.m.poke) }))}">
+          ${imagenConRespaldo(urlsRetrato(alt.m.poke), `class="buscar-retrato" alt="" draggable="false"`)}
+          <span class="buscar-ficha-nombre">${escaparHTML(nombreDe(alt.m.poke))}</span>
+          <span class="buscar-ficha-datos">${t("Nv. {nivel}", { nivel: (alt.m.original || alt.m.poke).entreno.nivel })}</span>
+          <span class="buscar-alternativa-nota"><b style="color:${colorNota(alt.nota)}">${Math.round(alt.nota)}</b>
+            <small class="${diferencia < 0 ? "baja" : diferencia > 0 ? "sube" : ""}">${diferencia > 0 ? "+" : ""}${diferencia}</small></span>
+        </button>
+      </li>`;
+  }).join("");
+  return `
+    <div class="buscar-alternativas">
+      <h4>${t("En lugar de {nombre}", { nombre: escaparHTML(nombreDe(sale.poke)) })}</h4>
+      ${filas
+        ? `<ul class="buscar-alternativas-lista">${filas}</ul>`
+        : `<p class="analisis-mensaje">${t("No queda nadie en la caja que pueda ocupar su hueco.")}</p>`}
+    </div>`;
 }
 
 function propuesta(r, i) {
@@ -239,11 +276,12 @@ function propuesta(r, i) {
         <span class="analisis-nota-numero" style="color:${colorNota(r.nota)}">${Math.round(r.nota)}</span>
         <span class="analisis-nota-palabra">${palabraNota(r.nota)}</span>
       </div>
-      <ul class="buscar-propuesta-pokemon">${r.miembros.map((m) => miniatura(m, fijos)).join("")}</ul>
+      <ul class="buscar-propuesta-pokemon">${r.miembros.map((m, j) => miniatura(m, fijos, i, j)).join("")}</ul>
       <div class="buscar-propuesta-botones">
         <button type="button" class="boton-gris" data-ver="${i}">${icono("estadisticas")} ${t("Ver análisis")}</button>
         <button type="button" data-usar="${i}" class="boton-seccion">${t("Usar este equipo")}</button>
       </div>
+      ${pintarAlternativas(r, i)}
     </li>`;
 }
 
@@ -457,6 +495,30 @@ async function marcar(m, estado) {
     actual.estados.set(m, estado);
   }
   actual.resultados = null; // ya no valen
+  actual.alternativas = null;
+  pintar();
+}
+
+// Las alternativas a uno de un equipo propuesto (el mismo botón otra vez las cierra)
+function verAlternativas(propuesta, hueco) {
+  const abiertas = actual.alternativas;
+  if (abiertas && abiertas.propuesta === propuesta && abiertas.hueco === hueco) {
+    actual.alternativas = null;
+  } else {
+    const r = actual.resultados[propuesta];
+    const libres = actual.candidatos.filter((m) => actual.estados.get(m) !== "fuera");
+    const lista = alternativasEn(r.miembros, hueco, libres, { clausulaObjetos: Boolean(actual.ajustes.clausulaObjetos) });
+    actual.alternativas = { propuesta, hueco, lista };
+  }
+  pintar();
+}
+
+// Cambia uno del equipo propuesto por la alternativa k (la propuesta se queda en su sitio)
+function cambiarPorAlternativa(k) {
+  const { propuesta, lista } = actual.alternativas;
+  const alt = lista[k];
+  actual.resultados[propuesta] = { miembros: alt.miembros, nota: alt.nota };
+  actual.alternativas = null;
   pintar();
 }
 
@@ -468,6 +530,7 @@ async function buscar(boton) {
   const fijos = actual.candidatos.filter((m) => actual.estados.get(m) === "fijo");
   const libres = actual.candidatos.filter((m) => !actual.estados.get(m));
   actual.resultados = buscarEquipos(fijos, libres, { clausulaObjetos: Boolean(actual.ajustes.clausulaObjetos) });
+  actual.alternativas = null;
   pintar();
   cuerpo.querySelector(".buscar-resultados").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -491,7 +554,11 @@ async function usar(r, boton) {
     await prepararConversion();
     const { pokemon, problemas } = await pokemonDePaste(pasteDeEquipo(r.miembros.map((m) => m.poke.partida)));
     reemplazarEquipo(pokemon, actual.locke.nombre, null);
-    if (actual.mochila) recordarMochila(actual.mochila, actual.locke.nombre, actual.maquinas, !actual.maquinas && Boolean(actual.locke.randomizer));
+    if (actual.mochila) {
+      recordarMochila(actual.mochila, actual.locke.nombre, actual.maquinas, !actual.maquinas && Boolean(actual.locke.randomizer), {
+        juego: actual.contexto.juego, evolucionesAzar: actual.contexto.evolucionesAzar
+      });
+    }
     dialogo.close();
     alUsar(problemas);
     alUsarFuera();
@@ -529,6 +596,10 @@ export function iniciarBuscar(alAlUsar) {
     else if (boton.dataset.fijar !== undefined) marcar(candidato("fijar"), "fijo");
     else if (boton.dataset.fuera !== undefined) marcar(candidato("fuera"), "fuera");
     else if (boton.dataset.cerrarFicha !== undefined) verFicha(null);
+    else if (boton.dataset.alternar !== undefined) {
+      const [propuesta, hueco] = boton.dataset.alternar.split(":").map(Number);
+      verAlternativas(propuesta, hueco);
+    } else if (boton.dataset.cambiar !== undefined) cambiarPorAlternativa(Number(boton.dataset.cambiar));
     else if (boton.matches(".buscar-buscar")) buscar(boton);
     else if (boton.matches(".buscar-leer")) {
       cargarLocke(actual.locke, actual.lockes, true).catch((error) => {
@@ -539,8 +610,9 @@ export function iniciarBuscar(alAlUsar) {
       const r = actual.resultados[Number(boton.dataset.ver)];
       mostrarAnalisis(r.miembros, actual.mochila ? {
         objetos: actual.mochila, nombre: actual.locke.nombre, maquinas: actual.maquinas,
-        sinTablaMT: !actual.maquinas && Boolean(actual.locke.randomizer)
-      } : null, {
+        sinTablaMT: !actual.maquinas && Boolean(actual.locke.randomizer),
+        juego: actual.contexto.juego, evolucionesAzar: actual.contexto.evolucionesAzar
+      } : { objetos: null, juego: actual.contexto.juego, evolucionesAzar: actual.contexto.evolucionesAzar }, {
         clausulaObjetos: Boolean(actual.ajustes.clausulaObjetos)
       });
     } else if (boton.dataset.usar !== undefined) usar(actual.resultados[Number(boton.dataset.usar)], boton);

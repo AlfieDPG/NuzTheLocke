@@ -56,7 +56,7 @@ import {
 } from "./ajustes.js";
 import { abrirMenu, cerrarMenu } from "./menu.js";
 import { portadaDe, resumenDe, olvidarResumen, colorDeVersion } from "./portadas.js";
-import { t, enIngles, LOCALE, nombre as nombreEnIdioma } from "../comun/idioma.js";
+import { t, enIngles, LOCALE, nombre as nombreEnIdioma, delJuego, conDecimal } from "../comun/idioma.js";
 
 const vista = document.getElementById("vista-jugar");
 const barra = vista.querySelector(".jugar-barra");
@@ -445,7 +445,7 @@ const nivelDePs = (p) => {
   return { parte, clase: parte > 50 ? "bien" : parte > 20 ? "casi" : "mal" };
 };
 
-const nombreDe = (p) => p.mote || (enIngles ? p.en || p.nombre : p.nombre);
+const nombreDe = (p) => p.mote || (enIngles ? delJuego(p.en) || p.nombre : p.nombre);
 
 // Siempre los 6 huecos del equipo: los que no tienen Pokémon, con borde de puntos
 const seisHuecos = (equipo, pintar, vacio) => Array.from({ length: 6 }, (_, i) => (equipo[i] ? pintar(equipo[i]) : vacio)).join("");
@@ -917,7 +917,7 @@ function pintarControles() {
   const ajustes = misAjustes();
   const boton = (clase, dibujo, texto, { activo = false, soloIcono = false } = {}) =>
     `<button class="${clase} ${activo ? "activo" : ""}" title="${texto}" aria-label="${texto}" aria-pressed="${activo}">${icono(dibujo)}${soloIcono ? "" : `<span>${texto}</span>`}</button>`;
-  const velocidad = String(ajustes.velocidad).replace(".", enIngles ? "." : ",");
+  const velocidad = conDecimal(ajustes.velocidad);
   // Si ya existe la barra de volumen, no se toca (se estaría arrastrando)
   const volumen = controles.querySelector(".jugar-volumen input");
   if (volumen && document.activeElement === volumen) return;
@@ -1339,7 +1339,7 @@ function vigilarDebilitados(equipo) {
 async function avisarDebilitado(crudo) {
   const [p] = (await convertirPartida({ juego: partida.juego, gen: GEN_DE[partida.juego], equipo: [crudo], cajas: [] })).equipo;
   if (!partida) return;
-  const nombre = p.mote ? `${p.mote} (${enIngles ? p.en || p.nombre : p.nombre})` : enIngles ? p.en || p.nombre : p.nombre;
+  const nombre = p.mote ? `${p.mote} (${enIngles ? delJuego(p.en) || p.nombre : p.nombre})` : enIngles ? delJuego(p.en) || p.nombre : p.nombre;
   partida.avisos.unshift({
     tipo: "muerto",
     llave: p.llave,
@@ -1506,7 +1506,7 @@ function aplicarMando() {
   }
 }
 
-const textoVelocidad = (v) => `×${String(v).replace(".", enIngles ? "." : ",")}`;
+const textoVelocidad = (v) => `×${conDecimal(v)}`;
 
 function abrirVelocidades(boton) {
   const { velocidad } = misAjustes();

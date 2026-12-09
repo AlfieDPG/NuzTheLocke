@@ -12,16 +12,28 @@
 //                        tope de cuántas medallas llevas (TOPES_LIBRES)
 // tramo: "..."        -> título que sale en la lista antes de ese combate (como «Alto Mando»)
 
-import { TEXTOS_EN } from "./textos-en.js";
+import { TEXTOS_EN, TEXTOS_OTROS } from "./textos-en.js";
 import { LUGARES_EN } from "../rutas/lugares-en.js";
-import { enIngles } from "../comun/idioma.js";
+import { enIngles, idioma } from "../comun/idioma.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { CLAVE_AJUSTES } from "../comun/claves-ajustes.js";
 
 // Un nombre, lugar, etiqueta o apartado de un combate en el idioma de la web. Se guarda y se
 // compara en español (las marcas, los retratos). Los escritos a mano salen tal cual.
 export function textoDeCombate(texto) {
-  return (enIngles && texto && (TEXTOS_EN[texto] || LUGARES_EN[texto])) || texto;
+  if (!enIngles || !texto) return texto;
+  const otros = TEXTOS_OTROS[idioma];
+  if (otros) {
+    if (otros[texto]) return otros[texto];
+    const gimnasio = /^Gimnasio( \d+)?$/.exec(texto);
+    if (gimnasio) return otros.gimnasio + (gimnasio[1] || "");
+  }
+  return TEXTOS_EN[texto] || LUGARES_EN[texto] || texto;
+}
+
+// La etiqueta como se enseña (con las campeonas, «Campeona»)
+export function etiquetaDe(c) {
+  return textoDeCombate(c.mujer && c.etiqueta === "Campeón" ? "Campeona" : c.etiqueta);
 }
 
 // Identifica el combate aunque se añadan otros a la lista más adelante.
@@ -34,6 +46,8 @@ export function claveCombate(c) {
 const gim = (n, nombre, lugar, nivel) => ({ tipo: "gimnasio", etiqueta: `Gimnasio ${n}`, nombre, lugar, nivel });
 const am = (nombre, nivel, extra = {}) => ({ tipo: "alto-mando", etiqueta: "Alto Mando", nombre, nivel, ...extra });
 const campeon = (nombre, nivel, extra = {}) => ({ tipo: "campeon", etiqueta: "Campeón", nombre, nivel, ...extra });
+// Una campeona: la etiqueta guardada sigue siendo «Campeón» (va en la clave de las marcas), pero se enseña «Campeona»
+const campeona = (nombre, nivel, extra = {}) => campeon(nombre, nivel, { mujer: true, ...extra });
 const historia = (etiqueta, nombre, nivel, extra = {}) => ({ tipo: "historia", etiqueta, nombre, nivel, ...extra });
 const prueba = (etiqueta, nombre, nivel) => ({ tipo: "prueba", etiqueta, nombre, nivel });
 const extra = (etiqueta, nombre, nivel, lugar) => ({ tipo: "extra", etiqueta, nombre, nivel, lugar });
@@ -55,7 +69,7 @@ const COMBATES_DP = [
   gim(7, "Inverna", "Ciudad Puntaneva", 42),
   gim(8, "Lectro", "Ciudad Marina", 49),
   am("Alecrán", 57), am("Gaia", 59), am("Fausto", 61), am("Delos", 63),
-  campeon("Cintia", 66)
+  campeona("Cintia", 66)
 ];
 
 // ---------- Juegos ----------
@@ -179,7 +193,7 @@ const DATOS = [
       gim(7, "Inverna", "Ciudad Puntaneva", 44),
       gim(8, "Lectro", "Ciudad Marina", 50),
       am("Alecrán", 53), am("Gaia", 55), am("Fausto", 57), am("Delos", 59),
-      campeon("Cintia", 62)
+      campeona("Cintia", 62)
     ]
   },
   {
@@ -211,7 +225,7 @@ const DATOS = [
       gim(7, "Lirio", "Ciudad Caolín", 48),
       gim(8, "Ciprián", "Ciudad Marga", 51),
       am("Anís", 58), am("Lotto", 58), am("Catleya", 58), am("Marshal", 58),
-      campeon("Iris", 59)
+      campeona("Iris", 59)
     ]
   },
   {
@@ -226,7 +240,7 @@ const DATOS = [
       gim(7, "Ástrid", "Ciudad Fluxus", 48),
       gim(8, "Édel", "Ciudad Fractal", 59),
       am("Malva", 65), am("Tileo", 65), am("Narciso", 65), am("Drácena", 65),
-      campeon("Dianta", 68)
+      campeona("Dianta", 68)
     ]
   },
   {

@@ -3,7 +3,7 @@ import { esPropio, descripcionPropia } from "./propios.js";
 import { pedirJSON, URL_API } from "./api.js";
 import { etiquetaForma, obtenerVariedades, formaDeTipo } from "./formas.js";
 import { indicePMD } from "./formas-pmd.js";
-import { t, enIngles } from "./idioma.js";
+import { t, enIngles, idioma as idiomaWeb } from "./idioma.js";
 import { TIPOS_EN } from "./tipos.js";
 
 const URL_SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
@@ -32,9 +32,17 @@ function obtenerSpriteIcono(p) {
   return gen8 || gen7 || p.sprites.front_default;
 }
 
-// La de un ataque: en español (si no hay, la de inglés) o en inglés
+// En qué idiomas se buscan los textos de PokeAPI, por orden: el de la web y, si no lo hay, el inglés
+// (PokeAPI no tiene portugués)
+const IDIOMAS_TEXTOS = idiomaWeb === "es" ? ["es", "en"] : idiomaWeb === "fr" || idiomaWeb === "it" ? [idiomaWeb, "en"] : ["en"];
+
+// La de un ataque: en español (si no hay, la de inglés) o en inglés (en francés e italiano, la suya si la hay)
 function extraerDescripcion(m, idioma = "es") {
   const limpio = (texto) => (texto || "").replace(/[\n\f\r]+/g, " ").trim();
+  if (idioma !== "es" && idioma !== "en") {
+    const suyos = (m.flavor_text_entries || []).filter((e) => e.language.name === idioma);
+    if (suyos.length) return limpio(suyos[suyos.length - 1].flavor_text);
+  }
   if (idioma === "es") {
     const es = (m.flavor_text_entries || []).find((e) => e.language.name === "es");
     if (es) return limpio(es.flavor_text);
@@ -50,11 +58,11 @@ function extraerDescripcion(m, idioma = "es") {
 }
 
 // Las descripciones de habilidades y objetos se guardan en el equipo, cada idioma en su campo
-export const CAMPO_DESCRIPCION = enIngles ? "descripcionEn" : "descripcion";
+export const CAMPO_DESCRIPCION = idiomaWeb === "es" ? "descripcion" : `descripcion${idiomaWeb[0].toUpperCase()}${idiomaWeb.slice(1)}`;
 
 // Texto más reciente de una lista de PokeAPI (objetos usan «text»; el resto, «flavor_text»).
 // En el idioma de la web; si no lo hay (objetos y habilidades muy nuevos), en inglés.
-function textoReciente(entradas, idiomas = enIngles ? ["en"] : ["es", "en"]) {
+function textoReciente(entradas, idiomas = IDIOMAS_TEXTOS) {
   for (const idioma of idiomas) {
     const textos = (entradas || []).filter((e) => e.language.name === idioma);
     const ultima = textos[textos.length - 1];
@@ -123,7 +131,7 @@ async function descripcionShowdown(nombreIngles) {
 
 export async function descripcionObjeto(objeto) {
   const entradas = (await pedirJSON(`${URL_API}item/${objeto.id}`)).flavor_text_entries;
-  if (enIngles) return textoReciente(entradas, ["en"]) || descripcionShowdown(objeto.en);
+  if (enIngles) return textoReciente(entradas) || descripcionShowdown(objeto.en);
   return (
     textoReciente(entradas, ["es"]) ||
     (await descripcionWikidex(objeto.en)) ||
@@ -135,7 +143,7 @@ export async function descripcionObjeto(objeto) {
 // La descripción de un ataque en el idioma de la web (para los guardados antes de tenerla)
 export async function descripcionAtaque(id) {
   if (esPropio(id)) return descripcionPropia(datos && datos.ataques, id);
-  return extraerDescripcion(await pedirJSON(`${URL_API}move/${id}`), enIngles ? "en" : "es");
+  return extraerDescripcion(await pedirJSON(`${URL_API}move/${id}`), IDIOMAS_TEXTOS[0]);
 }
 
 // Se guardan en español; para enseñarlas, t(categoria)
@@ -343,6 +351,8 @@ export async function ataqueDesdeAPI(entrada) {
     pp: ppMax,
     descripcion: extraerDescripcion(m),
     descripcionEn: extraerDescripcion(m, "en"),
+    // En francés, italiano o portugués, también en el suyo (o en inglés, si PokeAPI no lo tiene)
+    ...(idiomaWeb === "es" || idiomaWeb === "en" ? {} : { [CAMPO_DESCRIPCION]: extraerDescripcion(m, IDIOMAS_TEXTOS[0]) }),
     ...datosCombate(m)
   };
 }

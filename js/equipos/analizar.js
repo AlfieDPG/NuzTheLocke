@@ -15,6 +15,8 @@ import { coloresTipo, tiposEs, iconoTipo } from "../comun/tipos.js";
 import { imagenConRespaldo, urlsRetrato, urlsIconoObjeto } from "../comun/imagenes.js";
 import { escaparHTML } from "../comun/tooltip.js";
 import { t, nombre, LOCALE } from "../comun/idioma.js";
+import { generacionDeJuego } from "../comun/juegos.js";
+import { formasRegionales } from "./evoluciones-juego.js";
 
 const dialogo = document.getElementById("dialogo-analisis");
 const cuerpo = dialogo.querySelector(".analisis-cuerpo");
@@ -31,8 +33,17 @@ let mostrado = null;
 let mochilaRecordada = null;
 
 // maquinas: las MT de la mochila con lo que enseñan en su ROM randomizada (js/equipos/caja.js) o null
-export function recordarMochila(objetos, nombreLocke, maquinas = null, sinTablaMT = false) {
-  mochilaRecordada = { objetos, nombre: nombreLocke, maquinas, sinTablaMT };
+// juego: el del locke (para no recomendar evoluciones que allí no hay); evolucionesAzar: su
+// randomizer les cambia las evoluciones
+export function recordarMochila(objetos, nombreLocke, maquinas = null, sinTablaMT = false, { juego = null, evolucionesAzar = false } = {}) {
+  mochilaRecordada = { objetos, nombre: nombreLocke, maquinas, sinTablaMT, juego, evolucionesAzar };
+}
+
+// El contexto del análisis con el juego de la partida de la que sale el equipo (si se sabe)
+async function contextoCon(mochila) {
+  const base = await cargarContexto();
+  const juego = (mochila && mochila.juego) || null;
+  return { ...base, juego, gen: generacionDeJuego(juego), evolucionesAzar: Boolean(mochila && mochila.evolucionesAzar) };
 }
 
 const URL_NOTAS = new URL("../../datos/habilidades.json", import.meta.url);
@@ -64,8 +75,8 @@ export function cargarContexto() {
     // filas: la Pokédex, para ver lo que ganaría cada uno al evolucionar (mejorEvolucion)
     contexto = Promise.all([cargarAtaques(), json(URL_NOTAS), json(URL_FAMILIAS), cargarPokedex().catch(() => [])])
       .then(([ataques, notas, familias, pokedex]) => {
-        const filas = new Map(pokedex.map((fila) => [fila.clave, { id: fila.clave, es: fila.nombre, en: nombreDeFila(fila, "en"), tipos: fila.tipos || [], bases: fila.bases }]));
-        contextoListo = { ataques, notas, familias, filas };
+        const filas = new Map(pokedex.map((fila) => [fila.clave, { id: fila.clave, numero: fila.numero, es: fila.nombre, en: nombreDeFila(fila, "en"), tipos: fila.tipos || [], bases: fila.bases }]));
+        contextoListo = { ataques, notas, familias, filas, formas: formasRegionales(filas), juego: null, gen: null };
         return contextoListo;
       });
     contexto.catch(() => (contexto = null));
@@ -94,8 +105,10 @@ async function abrirAnalisis() {
       await Promise.all(sinStats.map(async (p) => (p.stats = await obtenerStats(p))));
       guardarEquipo();
     }
-    const contexto = await cargarContexto();
-    mostrarAnalisis(equipo.map((p) => analizarPokemon(p, contexto)), mochilaRecordada);
+    const contexto = await contextoCon(mochilaRecordada);
+    const miembros = equipo.map((p) => analizarPokemon(p, contexto));
+    for (const m of miembros) m.evolucion = mejorEvolucion(m, contexto);
+    mostrarAnalisis(miembros, mochilaRecordada);
   } catch (error) {
     console.error(error);
     mensaje(t("No he podido analizar el equipo. Revisa tu conexión y vuelve a probar."));
@@ -124,6 +137,26 @@ function objetosHabituales() {
 
 const decimal = (n) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 
+// «Paz Mental por un ataque especial de tipo Fuego» (o por la MT que tienes, o quitarlo)
+function cambioDeAtaque(c) {
+  const quita = `<b>${escaparHTML(nombre(c.quita))}</b>`;
+  if (c.maquina) {
+    const { ataque, nombre: mt } = c.maquina;
+    return t("{quita} por {mt} ({ataque})", {
+      quita, mt: `<b>${escaparHTML(mt ? nombre(mt) : t("la MT"))}</b>`,
+      ataque: `<b class="mejora-tipo" style="--color-tipo:${coloresTipo[ataque.tipo] || "#888"}">${escaparHTML(nombre(ataque))}</b>`
+    });
+  }
+  if (c.tipo) {
+    return t("{quita} por un ataque {clase} de tipo {tipo}", {
+      quita,
+      clase: c.clase === "fisico" ? t("ataque|físico") : t("ataque|especial"),
+      tipo: `<b class="mejora-tipo" style="--color-tipo:${coloresTipo[c.tipo]}">${iconoTipo(c.tipo)}${tiposEs[c.tipo]}</b>`
+    });
+  }
+  return t("{quita} por otro ataque", { quita });
+}
+
 // Una fila: el retrato de quién, qué cambiar (con el icono del objeto o del tipo) y lo que sube
 // su nota (grande) y la del equipo (pequeño)
 function filaMejora(s) {
@@ -132,6 +165,8 @@ function filaMejora(s) {
     const icono = imagenConRespaldo(urlsIconoObjeto(s.objeto.en), `class="mejora-icono" alt="" data-quitar-si-falla`);
     const datosObjeto = { objeto: `<b>${icono}${escaparHTML(nombre(s.objeto))}</b>` };
     texto = s.mochila ? t("Ponle {objeto} (lo tienes en la mochila)", datosObjeto) : t("Ponle {objeto}, si lo tienes", datosObjeto);
+    // Con un objeto Elección o el Chaleco, sus ataques de estado no sirven: en su lugar, ataques
+    if (s.cambia && s.cambia.length) texto += ` ${t("y cambia {cambios}", { cambios: s.cambia.map(cambioDeAtaque).join(", ") })}`;
   } else if (s.que === "evolucion") {
     texto = t("Evoluciónalo a {especie}", { especie: `<b>${escaparHTML(nombre(s.evolucion))}</b>` });
   } else if (s.que === "mt") {
@@ -175,11 +210,11 @@ async function pintarMejoras(miembros, mochila, opciones = {}) {
   try {
     const maquinas = (mochila && mochila.maquinas) || null;
     // Las MT que mejoran sus ataques salen siempre (hasta MAX_MT), aunque suban menos que un objeto
-    const todas = sugerirMejoras(miembros, await cargarContexto(), mochila ? mochila.objetos : objetosHabituales(), { ...opciones, maquinas });
+    const todas = sugerirMejoras(miembros, await contextoCon(mochila), (mochila && mochila.objetos) || objetosHabituales(), { ...opciones, maquinas });
     const mts = todas.filter((s) => s.que === "mt").slice(0, MAX_MT);
     const lista = [...mts, ...todas.filter((s) => !mts.includes(s))].slice(0, MAX_MEJORAS).sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
     if (!mostrado || mostrado.miembros !== miembros) return; // mientras, se ha abierto otro
-    const deDonde = mochila
+    const deDonde = mochila && mochila.objetos
       ? t("Los objetos, de la mochila de «{locke}».", { locke: escaparHTML(mochila.nombre) })
       : t("Sin la mochila de la partida, los objetos habituales.");
     const deAtaques = maquinas

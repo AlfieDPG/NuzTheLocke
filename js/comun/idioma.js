@@ -1,8 +1,12 @@
-// Idiomas de la web: español (en el que está escrito todo) e inglés.
+// Idiomas de la web: español (en el que está escrito todo), inglés, francés, italiano y portugués.
 //
 // La clave de cada texto es el propio texto en español: t("Crear equipo") da «Create team»
 // en inglés y el mismo texto en español, así el código se sigue leyendo igual. Las
 // traducciones están en js/idiomas/en/ (un archivo por sección) y solo se descargan en inglés.
+// Francés, italiano y portugués (js/idiomas/fr/, it/, pt/) van encima del inglés: lo que les
+// falte sale en inglés. Los datos de los juegos (nombres de Pokémon, ataques...) van en inglés
+// fuera del español («enIngles»); en francés e italiano, con sus nombres oficiales encima
+// (datos/nombres-fr.json e -it.json, de herramientas/generar-nombres-idiomas.mjs).
 //
 //   · Huecos: t("Hola, {nombre}", { nombre }) → «Hello, Ana». En el diccionario van igual.
 //   · Contexto: si una palabra se traduce distinto según dónde (cambiar → «change» o
@@ -32,30 +36,66 @@ function elegido() {
   }
 }
 
+export const IDIOMAS = ["es", "en", "fr", "it", "pt"];
+
 function delNavegador() {
   // Fuera del navegador (las pruebas con Node), español
   if (!TRADUCCION_COMPLETA || typeof document === "undefined") return "es";
   const idiomas = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
-  return idiomas.some((cada) => /^es\b/i.test(cada || "")) ? "es" : "en";
+  for (const cada of idiomas) {
+    const corto = String(cada || "").slice(0, 2).toLowerCase();
+    if (IDIOMAS.includes(corto)) return corto;
+  }
+  return "en";
 }
 
-export const IDIOMAS = ["es", "en"];
 export const idioma = IDIOMAS.includes(elegido()) ? elegido() : delNavegador();
-export const enIngles = idioma === "en";
+// Fuera del español, los datos de los juegos en inglés (y lo que sea «en inglés o en español»)
+export const enIngles = idioma !== "es";
 
 // Para Intl y localeCompare: fechas, números y orden alfabético en el idioma de la web
-export const LOCALE = enIngles ? "en-GB" : "es-ES";
+export const LOCALE = { es: "es-ES", en: "en-GB", fr: "fr-FR", it: "it-IT", pt: "pt-BR" }[idioma];
+
+// Un número con decimales escrito a mano («1.5» -> «1,5» salvo en inglés)
+export const conDecimal = (numero) => String(numero).replace(".", idioma === "en" ? "." : ",");
 
 const normalizar = (texto) => String(texto).replace(/\s+/g, " ").trim();
 
+// Cada idioma, su carpeta (escritas a mano: así las encuentra también el empaquetador)
+const DICCIONARIOS = {
+  fr: () => import("../idiomas/fr/index.js"),
+  it: () => import("../idiomas/it/index.js"),
+  pt: () => import("../idiomas/pt/index.js")
+};
+
 let diccionario = null;
+let nombresPropios = null; // en francés e italiano: nombre en inglés -> el suyo
 if (enIngles) {
   try {
-    const { default: textos } = await import("../idiomas/en/index.js");
-    diccionario = new Map(Object.entries(textos).map(([es, en]) => [normalizar(es), en]));
+    const [{ default: ingles }, propio] = await Promise.all([
+      import("../idiomas/en/index.js"),
+      DICCIONARIOS[idioma] ? DICCIONARIOS[idioma]().catch((error) => console.error("No se ha podido cargar el idioma", error)) : null
+    ]);
+    const textos = { ...ingles, ...((propio && propio.default) || {}) };
+    diccionario = new Map(Object.entries(textos).map(([es, traducido]) => [normalizar(es), traducido]));
   } catch (error) {
     console.error("No se ha podido cargar el inglés", error);
   }
+  if (idioma === "fr" || idioma === "it") {
+    try {
+      const respuesta = await fetch(new URL(`../../datos/nombres-${idioma}.json`, import.meta.url));
+      nombresPropios = new Map(Object.entries(await respuesta.json()));
+    } catch (error) {
+      console.error("No se han podido cargar los nombres del idioma", error);
+    }
+  }
+}
+
+// Un nombre de los juegos que está en inglés (Pokémon, ataque, habilidad, objeto), en el idioma de la web:
+// en francés e italiano, el oficial; si no lo hay, tal cual
+export function delJuego(ingles) {
+  if (!ingles || !nombresPropios) return ingles || "";
+  return nombresPropios.get(ingles) || ingles;
 }
 
 const sinTraducir = new Set();
@@ -89,7 +129,7 @@ export function segunIdioma(es, en) {
 // la web. Si le falta el inglés (copias antiguas), el español.
 export function nombre(cosa) {
   if (!cosa) return "";
-  return (enIngles && cosa.en) || cosa.es || cosa.en || "";
+  return (enIngles && cosa.en && delJuego(cosa.en)) || cosa.es || cosa.en || "";
 }
 
 // ---------- Lo que ya está escrito en la página ----------
@@ -127,7 +167,7 @@ export function traducirPagina(raiz = document.body) {
 }
 
 if (diccionario) {
-  document.documentElement.lang = "en";
+  document.documentElement.lang = idioma;
   const descripcion = document.querySelector('meta[name="description"]');
   if (descripcion) descripcion.content = t(descripcion.content);
   traducirPagina();

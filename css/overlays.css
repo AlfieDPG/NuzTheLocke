@@ -1497,8 +1497,8 @@
   padding-top: 2px;
 }
 
-/* El tamaño: un selector en su surco; el parche de lo elegido se desliza (js/comun/deslizadores.js) */
-.dialogo-overlay .ov-tamanos {
+/* Los selectores de la ventana (pasos, pantallas, cámara, tamaño): en su surco; el parche de lo elegido se desliza (js/comun/deslizadores.js) */
+.dialogo-overlay .ov-surco {
   position: relative;
   gap: 0.25rem;
   width: fit-content;
@@ -1510,7 +1510,7 @@
   box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
-.dialogo-overlay .ov-tamanos::before {
+.dialogo-overlay .ov-surco::before {
   --pestana: rgb(var(--color-vista));
   content: "";
   position: absolute;
@@ -1527,17 +1527,17 @@
   pointer-events: none;
 }
 
-.dialogo-overlay .ov-tamanos.desliza::before {
+.dialogo-overlay .ov-surco.desliza::before {
   transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialogo-overlay .ov-tamanos.desliza::before {
+  .dialogo-overlay .ov-surco.desliza::before {
     transition: none;
   }
 }
 
-.dialogo-overlay .ov-tamanos button {
+.dialogo-overlay .ov-surco button {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -1551,18 +1551,18 @@
   font-weight: 800;
 }
 
-.dialogo-overlay .ov-tamanos button:hover:not(.elegido) {
+.dialogo-overlay .ov-surco button:hover:not(.elegido) {
   color: var(--t-texto);
 }
 
-.dialogo-overlay .ov-tamanos button.elegido {
+.dialogo-overlay .ov-surco button.elegido {
   border: none;
   background: transparent;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-:root[data-tema="claro"] .dialogo-overlay .ov-tamanos button.elegido {
+:root[data-tema="claro"] .dialogo-overlay .ov-surco button.elegido {
   color: var(--t-tinta);
   text-shadow: none;
 }
@@ -1640,4 +1640,110 @@
   width: 1rem;
   height: 1rem;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* ---- Tus overlays: los 6 huecos llenan todo el alto que hay, haya overlays o no ---- */
+@media (min-width: 1001px) {
+  #vista-overlays .ov-lista:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 0.5rem - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
+    min-height: 30rem;
+  }
+
+  #vista-overlays .ov-rejilla {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+  }
+
+  #vista-overlays .ov-tarjeta {
+    min-height: 0;
+  }
+
+  /* La miniatura, lo que quede de alto (el overlay cabe dentro sin deformarse) */
+  #vista-overlays .ov-miniatura {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 1000px) {
+  #vista-overlays .ov-hueco {
+    aspect-ratio: 16 / 12;
+  }
+}
+
+/* ---- Nuevo overlay: tres pasos (Datos, Diseño, Tema), cada uno con su pestaña ---- */
+.dialogo-overlay .ov-surco {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.dialogo-overlay .ov-surco button {
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.dialogo-overlay .ov-surco button .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.dialogo-overlay .ov-etapas {
+  margin-bottom: 1rem;
+}
+
+/* Todas las páginas miden lo mismo: la ventana no cambia de tamaño al pasar de una a otra */
+.dialogo-overlay .ov-nuevo-pagina {
+  min-height: 28.5rem;
+}
+
+.dialogo-overlay .ov-nuevo-fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.dialogo-overlay .ov-nuevo-fila .etiqueta-campo {
+  margin-top: 0.5rem;
+}
+
+.dialogo-overlay .ov-disenos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dialogo-overlay .ov-temas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dialogo-overlay .ov-plantilla span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialogo-overlay .ov-nuevo-atras .icono,
+.dialogo-overlay .ov-nuevo-ok .icono {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 600px) {
+  .dialogo-overlay .ov-nuevo-fila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialogo-overlay .ov-temas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dialogo-overlay .ov-nuevo-pagina {
+    min-height: 0;
+  }
 }

@@ -1,6 +1,6 @@
 import { pedirJSON, URL_API } from "./api.js";
 import { tiposEs, TIPOS_ES, TIPOS_EN } from "./tipos.js";
-import { t, enIngles } from "./idioma.js";
+import { t, idioma as idiomaWeb } from "./idioma.js";
 
 // ---------- Formas de tipo: Arceus (tablas) y Silvally (memorias) ----------
 //
@@ -165,10 +165,11 @@ export function nombreOpcionForma(slug, especie) {
 
 // "persian-alola" + "persian" -> "Alola". En el idioma de la web; con idioma "es", siempre
 // en español (lo que se guarda en el equipo, ver pokemon.js).
-export function etiquetaForma(slug, especie, idioma = enIngles ? "en" : "es") {
-  const ingles = idioma === "en";
+export function etiquetaForma(slug, especie, idioma = idiomaWeb) {
+  // Las formas, en inglés fuera del español; los tipos, en el idioma que toque
+  const ingles = idioma !== "es";
   const deTipo = formaDeTipo(slug);
-  if (deTipo) return (ingles ? TIPOS_EN : TIPOS_ES)[deTipo.tipo];
+  if (deTipo) return (idioma === "es" ? TIPOS_ES : idioma === "en" ? TIPOS_EN : tiposEs)[deTipo.tipo];
 
   const variedad = ingles ? NOMBRES_VARIEDAD_EN : NOMBRES_VARIEDAD;
   const forma = ingles ? NOMBRES_FORMA_EN : NOMBRES_FORMA;

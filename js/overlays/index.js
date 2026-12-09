@@ -17,10 +17,12 @@ import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
 import { deslizarElegidos, olvidarDeslizadores } from "../comun/deslizadores.js";
 import { misLockes, lockePorId, alCambiarLockes } from "../comun/lockes.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
-import { t, enIngles } from "../comun/idioma.js";
+import { t, enIngles, idioma } from "../comun/idioma.js";
 import { alGuardarPartida } from "../partida/partidas.js";
 import { crearPintor, pintarOverlay, prepararFuentes, overlayEnPNG, esperarImagenes } from "./pintar.js";
-import { TIPOS, NOMBRES_OPCION, PLANTILLAS, TAMANOS, MAX_CAPAS, capaNueva, idNuevo, datosDeEjemplo } from "./capas.js";
+import { TIPOS, NOMBRES_OPCION, TAMANOS, MAX_CAPAS, capaNueva, idNuevo, datosDeEjemplo } from "./capas.js";
+import { DISENOS, claveDiseno } from "./disenos.js";
+import { TEMAS, aplicarTema } from "./temas.js";
 import {
   misOverlays, crearOverlay, guardarOverlay, borrarOverlay, enlaceDe, datosDelLocke, tamanoDe, MAX_TAMANO,
   iniciarDirectoOverlays, ponerAlDia
@@ -166,7 +168,7 @@ function pintarLista() {
       const overlay = overlays.find((cada) => cada.id === tarjeta.dataset.id);
       const canvas = tarjeta.querySelector("canvas");
       if (overlay && canvas) {
-        const miniatura = crearPintor(canvas);
+        const miniatura = crearPintor(canvas, { muestras: true });
         miniatura.pintar(overlay, overlay.datos && overlay.datos.equipo && overlay.datos.equipo.length ? overlay.datos : datosParaVer(overlay));
         esperarImagenes().then(() => miniatura.soltar());
       }
@@ -175,88 +177,160 @@ function pintarLista() {
 }
 
 // ---------- Nuevo overlay ----------
+//
+// Tres pasos, con su pestaña cada uno (se puede volver a cualquiera): 1, el nombre, el locke, cuántas
+// pantallas (una: GBA...; dos: DS, 3DS), si lleva cámara y el tamaño; 2, uno de los cuatro diseños de esa
+// combinación (./disenos.js); 3, el tema bordado (./temas.js). Los diseños son apaisados: aquí no hay
+// tamaño vertical (en el editor, sí).
 
-let nuevo = { plantilla: "abajo", tamano: 0 };
+const PASOS = ["Datos", "Diseño", "Tema"];
+const TAMANOS_NUEVO = TAMANOS.filter((tamano) => tamano.ancho > tamano.alto);
+let nuevo = null;
+
+const disenosDeNuevo = () => DISENOS[claveDiseno(nuevo.pantallas, nuevo.camara)];
+
+function capasDeNuevo(diseno = nuevo.diseno, tema = nuevo.tema) {
+  return aplicarTema(disenosDeNuevo()[diseno].capas(), tema);
+}
+
+// Unos botones en su surco, con el parche de lo elegido que se desliza (js/comun/deslizadores.js)
+function surco(dato, opciones, elegido, clase = "") {
+  return `<div class="ov-surco ${clase}">${opciones.map(([valor, texto]) => `<button type="button" data-${dato}="${valor}" class="${String(valor) === String(elegido) ? "elegido" : ""}">${texto}</button>`).join("")}</div>`;
+}
+
+// Lo escrito en el paso 1 (antes de cambiar de paso, que lo vuelve a pintar)
+function recogerNuevo() {
+  const nombre = dialogoNuevo.querySelector(".ov-nuevo-nombre");
+  const locke = dialogoNuevo.querySelector(".ov-nuevo-locke");
+  if (nombre) nuevo.nombre = nombre.value;
+  if (locke) nuevo.idLocke = locke.value;
+}
+
+function pintarMuestras() {
+  const pintar = () => {
+    if (!dialogoNuevo.open) return;
+    for (const boton of dialogoNuevo.querySelectorAll("[data-diseno], [data-tema]")) {
+      const capas = boton.dataset.diseno !== undefined ? capasDeNuevo(Number(boton.dataset.diseno)) : capasDeNuevo(nuevo.diseno, boton.dataset.tema);
+      pintarOverlay(boton.querySelector("canvas").getContext("2d"), { ancho: 1920, alto: 1080, capas, idioma }, datosDeEjemplo(), { muestras: true });
+    }
+  };
+  prepararFuentes().then(() => {
+    pintar();
+    // Las imágenes llegan luego: se repintan
+    esperarImagenes().then(pintar);
+  });
+}
 
 function pintarNuevo() {
-  const lockes = lockesParaElegir();
-  dialogoNuevo.querySelector(".ov-nuevo-cuerpo").innerHTML = `
-    <label>${t("Nombre")}
-      <input class="ov-nuevo-nombre" maxlength="80" value="${escaparHTML(nuevo.nombre || t("Mi overlay"))}">
-    </label>
-    <label>${t("Locke")}
-      <select class="ov-nuevo-locke">
-        <option value="">${t("Sin locke")}</option>
-        ${lockes.map((locke) => `<option value="${escaparHTML(locke.id)}" ${locke.id === nuevo.idLocke ? "selected" : ""}>${escaparHTML(locke.nombre || t("Locke"))}</option>`).join("")}
-      </select>
-    </label>
-    <span class="etiqueta-campo">${t("Tamaño")}</span>
-    <div class="ov-opciones ov-tamanos">
-      ${TAMANOS.map((tamano, i) => `<button type="button" data-tamano="${i}" class="${nuevo.tamano === i ? "elegido" : ""}">${tamano.ancho} × ${tamano.alto}${tamano.alto > tamano.ancho ? ` · ${t("vertical")}` : ""}</button>`).join("")}
-    </div>
-    <span class="etiqueta-campo">${t("Para empezar")}</span>
-    <div class="ov-plantillas">
-      ${Object.entries(PLANTILLAS).map(([id, plantilla]) => `
-        <button type="button" class="ov-plantilla ${nuevo.plantilla === id ? "elegido" : ""}" data-plantilla="${id}">
-          <canvas width="384" height="216"></canvas>
-          <span>${t(plantilla.nombre)}</span>
-        </button>`).join("")}
-    </div>`;
-  deslizarElegidos(dialogoNuevo, ".ov-tamanos");
-  prepararFuentes().then(() => {
-    for (const boton of dialogoNuevo.querySelectorAll(".ov-plantilla")) {
-      const canvas = boton.querySelector("canvas");
-      pintarOverlay(canvas.getContext("2d"), { ancho: 1920, alto: 1080, capas: PLANTILLAS[boton.dataset.plantilla].capas() }, datosDeEjemplo());
-    }
-    // Las imágenes llegan luego: se repintan
-    esperarImagenes().then(() => {
-      if (!dialogoNuevo.open) return;
-      for (const boton of dialogoNuevo.querySelectorAll(".ov-plantilla")) {
-        pintarOverlay(boton.querySelector("canvas").getContext("2d"), { ancho: 1920, alto: 1080, capas: PLANTILLAS[boton.dataset.plantilla].capas() }, datosDeEjemplo());
-      }
-    });
-  });
+  const cuerpo = dialogoNuevo.querySelector(".ov-nuevo-cuerpo");
+  const etapas = surco("paso", PASOS.map((nombre, i) => [i, `${i + 1} · ${escaparHTML(t(nombre))}`]), nuevo.paso, "ov-etapas");
+  let pagina = "";
+  if (nuevo.paso === 0) {
+    const lockes = lockesParaElegir();
+    pagina = `
+      <div class="ov-nuevo-fila">
+        <label>${t("Nombre")}
+          <input class="ov-nuevo-nombre" maxlength="80" value="${escaparHTML(nuevo.nombre)}">
+        </label>
+        <label>${t("Locke")}
+          <select class="ov-nuevo-locke">
+            <option value="">${t("Sin locke")}</option>
+            ${lockes.map((locke) => `<option value="${escaparHTML(locke.id)}" ${locke.id === nuevo.idLocke ? "selected" : ""}>${escaparHTML(locke.nombre || t("Locke"))}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+      <div class="ov-nuevo-fila">
+        <div>
+          <span class="etiqueta-campo">${t("Pantallas")}</span>
+          ${surco("pantallas", [[1, `${icono("consola")} ${t("1 pantalla")}`], [2, `${icono("consola")} ${t("2 pantallas")}`]], nuevo.pantallas)}
+        </div>
+        <div>
+          <span class="etiqueta-campo">${t("Cámara")}</span>
+          ${surco("camara", [["si", `${icono("camara")} ${t("Con cámara")}`], ["no", t("Sin cámara")]], nuevo.camara ? "si" : "no")}
+        </div>
+      </div>
+      <span class="etiqueta-campo">${t("Tamaño")}</span>
+      ${surco("tamano", TAMANOS_NUEVO.map((tamano, i) => [i, `${tamano.ancho} × ${tamano.alto}`]), nuevo.tamano)}`;
+  } else if (nuevo.paso === 1) {
+    pagina = `
+      <div class="ov-plantillas ov-disenos">
+        ${disenosDeNuevo().map((diseno, i) => `
+          <button type="button" class="ov-plantilla ${nuevo.diseno === i ? "elegido" : ""}" data-diseno="${i}">
+            <canvas width="384" height="216"></canvas>
+            <span>${escaparHTML(t(diseno.nombre))}</span>
+          </button>`).join("")}
+      </div>`;
+  } else {
+    pagina = `
+      <div class="ov-plantillas ov-temas">
+        ${Object.entries(TEMAS).map(([id, tema]) => `
+          <button type="button" class="ov-plantilla ${nuevo.tema === id ? "elegido" : ""}" data-tema="${id}">
+            <canvas width="384" height="216"></canvas>
+            <span>${escaparHTML(t(tema.nombre))}</span>
+          </button>`).join("")}
+      </div>`;
+  }
+  cuerpo.innerHTML = `${etapas}<div class="ov-nuevo-pagina">${pagina}</div>`;
+  const atras = dialogoNuevo.querySelector(".ov-nuevo-atras");
+  atras.hidden = nuevo.paso === 0;
+  atras.innerHTML = `${icono("atras")} ${t("Atrás")}`;
+  dialogoNuevo.querySelector(".ov-nuevo-cancelar").textContent = t("Cancelar");
+  dialogoNuevo.querySelector(".ov-nuevo-ok").innerHTML = nuevo.paso < PASOS.length - 1 ? `${t("Siguiente")} ${icono("adelante")}` : `${icono("mas")} ${t("Crear")}`;
+  deslizarElegidos(dialogoNuevo, ".ov-surco");
+  if (nuevo.paso > 0) pintarMuestras();
 }
 
 function abrirNuevo() {
   if ((overlays || []).length >= MAX_OVERLAYS) return;
   const lockes = lockesParaElegir();
-  nuevo = { plantilla: "abajo", tamano: 0, nombre: t("Mi overlay"), idLocke: lockes.length === 1 ? lockes[0].id : "" };
+  nuevo = { paso: 0, nombre: t("Mi overlay"), idLocke: lockes.length === 1 ? lockes[0].id : "", pantallas: 1, camara: true, tamano: 0, diseno: 0, tema: "basico" };
   dialogoNuevo.querySelector(".ov-nuevo-error").textContent = "";
   olvidarDeslizadores(dialogoNuevo);
   pintarNuevo();
   dialogoNuevo.showModal();
-  deslizarElegidos(dialogoNuevo, ".ov-tamanos");
+  deslizarElegidos(dialogoNuevo, ".ov-surco");
 }
 
-// Las plantillas están hechas para 1920 × 1080: a otro tamaño, se escalan
-function capasDePlantilla(id, ancho, alto) {
-  const capas = PLANTILLAS[id].capas();
+function irAPaso(paso) {
+  recogerNuevo();
+  nuevo.paso = Math.max(0, Math.min(PASOS.length - 1, paso));
+  pintarNuevo();
+  const desliza = dialogoNuevo.querySelector(".ventana-desliza");
+  if (desliza) desliza.scrollTop = 0;
+}
+
+// Los diseños están hechos para 1920 × 1080: a otro tamaño, se escalan
+function escalarCapas(capas, ancho, alto) {
   const ex = ancho / 1920;
   const ey = alto / 1080;
   if (ex === 1 && ey === 1) return capas;
   const e = Math.min(ex, ey);
+  const menos = (valor, minimo) => (valor ? Math.max(minimo, redondo(valor * e)) : valor);
   return capas.map((capa) => ({
     ...capa,
     x: redondo(capa.x * ex),
     y: redondo(capa.y * ey),
     an: Math.max(10, redondo(capa.an * ex)),
     al: Math.max(10, redondo(capa.al * ey)),
-    tamano: capa.tamano ? Math.max(6, redondo(capa.tamano * e)) : capa.tamano
+    tamano: menos(capa.tamano, 6),
+    grosor: menos(capa.grosor, 2),
+    radio: menos(capa.radio, 0),
+    separacion: menos(capa.separacion, 0)
   }));
 }
 
 async function crearDesdeDialogo() {
-  const tamano = TAMANOS[nuevo.tamano] || TAMANOS[0];
+  recogerNuevo();
+  const tamano = TAMANOS_NUEVO[nuevo.tamano] || TAMANOS_NUEVO[0];
   const boton = dialogoNuevo.querySelector(".ov-nuevo-ok");
   boton.disabled = true;
   try {
     const overlay = await crearOverlay({
-      nombre: (dialogoNuevo.querySelector(".ov-nuevo-nombre").value || "").trim().slice(0, 80) || t("Mi overlay"),
+      nombre: (nuevo.nombre || "").trim().slice(0, 80) || t("Mi overlay"),
       ancho: tamano.ancho,
       alto: tamano.alto,
-      idLocke: dialogoNuevo.querySelector(".ov-nuevo-locke").value,
-      capas: capasDePlantilla(nuevo.plantilla, tamano.ancho, tamano.alto)
+      idLocke: nuevo.idLocke,
+      capas: escalarCapas(capasDeNuevo(), tamano.ancho, tamano.alto)
     });
     overlays = [overlay, ...(overlays || [])];
     if (overlay.idLocke) {
@@ -362,7 +436,7 @@ function pintarEditor() {
       <aside class="ov-derecha ov-caja"><div class="ov-derecha-desliza ventana-desliza"></div></aside>
     </div>`;
   if (pintor) pintor.soltar();
-  pintor = crearPintor(vistaEditor.querySelector(".ov-lienzo canvas"));
+  pintor = crearPintor(vistaEditor.querySelector(".ov-lienzo canvas"), { muestras: true });
   prepararFuentes().then(() => abierto && repintar());
   repintar();
   pintarCapas();
@@ -391,7 +465,7 @@ function escala() {
 
 function repintar() {
   if (!abierto || !pintor) return;
-  pintor.pintar({ ...abierto, idioma: enIngles ? "en" : "es" }, datosActuales());
+  pintor.pintar({ ...abierto, idioma }, datosActuales());
   pintarSeleccion();
 }
 
@@ -500,6 +574,12 @@ function pintarPanel() {
             ${["cuadros", "oscuro", "claro", "verde"].map((fondo) => `<button type="button" data-fondo="${fondo}" class="fondo-${fondo} ${fondoVista === fondo ? "elegido" : ""}" title="${escaparHTML(t({ cuadros: "Transparente", oscuro: "Oscuro", claro: "Claro", verde: "Croma" }[fondo]))}"></button>`).join("")}
           </span>
         </span>
+        <label class="ov-campo">${t("Tema")}
+          <select class="ov-tema">
+            <option value="" selected disabled>${t("Cambiar tema")}</option>
+            ${Object.entries(TEMAS).map(([id, tema]) => `<option value="${id}">${escaparHTML(t(tema.nombre))}</option>`).join("")}
+          </select>
+        </label>
         <div class="ov-campo ov-campo-si"><span>${t("Datos de ejemplo")}</span>${interruptor('data-ejemplo="1"', conEjemplo || !abierto.idLocke, abierto.idLocke ? "" : "disabled")}</div>
       </div>`;
     return;
@@ -924,7 +1004,7 @@ async function descargarPNG() {
   const boton = vistaEditor.querySelector(".ov-png");
   boton.disabled = true;
   try {
-    const blob = await overlayEnPNG({ ...abierto, idioma: enIngles ? "en" : "es" }, datosActuales());
+    const blob = await overlayEnPNG({ ...abierto, idioma }, datosActuales());
     const enlace = document.createElement("a");
     enlace.href = URL.createObjectURL(blob);
     enlace.download = `${(abierto.nombre || "overlay").replace(/[\\/:*?"<>|]+/g, "").trim() || "overlay"}.png`;
@@ -1073,6 +1153,15 @@ function activarEditor() {
   vistaEditor.addEventListener("change", (e) => {
     if (e.target.matches("[data-prop]")) return alCambiarCampo(e.target, true);
     if (e.target.matches(".ov-archivo-entrada")) return ponerImagenDeArchivo(e.target.files && e.target.files[0]);
+    // Un tema: sus colores y su adorno, a todas las capas a la vez (un solo paso para deshacer)
+    if (e.target.matches(".ov-tema")) {
+      if (!TEMAS[e.target.value]) return undefined;
+      const antes = instantanea();
+      abierto.capas = aplicarTema(abierto.capas, e.target.value);
+      apuntarCambio(antes);
+      repintar();
+      return pintarPanel();
+    }
     if (e.target.matches(".ov-tamano")) {
       const tamano = TAMANOS[Number(e.target.value)];
       if (!tamano) return undefined;
@@ -1180,23 +1269,32 @@ function activarLista() {
 
 function activarDialogos() {
   dialogoNuevo.addEventListener("click", (e) => {
-    const tamano = e.target.closest("[data-tamano]");
-    const plantilla = e.target.closest("[data-plantilla]");
-    if (tamano || plantilla) {
-      nuevo.nombre = dialogoNuevo.querySelector(".ov-nuevo-nombre").value;
-      nuevo.idLocke = dialogoNuevo.querySelector(".ov-nuevo-locke").value;
-      if (tamano) nuevo.tamano = Number(tamano.dataset.tamano);
-      if (plantilla) nuevo.plantilla = plantilla.dataset.plantilla;
-      for (const boton of dialogoNuevo.querySelectorAll("[data-tamano]")) boton.classList.toggle("elegido", Number(boton.dataset.tamano) === nuevo.tamano);
-      deslizarElegidos(dialogoNuevo, ".ov-tamanos");
-      for (const boton of dialogoNuevo.querySelectorAll("[data-plantilla]")) boton.classList.toggle("elegido", boton.dataset.plantilla === nuevo.plantilla);
-      return;
+    const boton = e.target.closest("[data-paso], [data-pantallas], [data-camara], [data-tamano], [data-diseno], [data-tema]");
+    if (boton) {
+      const d = boton.dataset;
+      if (d.paso !== undefined) return irAPaso(Number(d.paso));
+      recogerNuevo();
+      if (d.pantallas !== undefined) nuevo.pantallas = Number(d.pantallas);
+      if (d.camara !== undefined) nuevo.camara = d.camara === "si";
+      if (d.tamano !== undefined) nuevo.tamano = Number(d.tamano);
+      if (d.diseno !== undefined) nuevo.diseno = Number(d.diseno);
+      if (d.tema !== undefined) nuevo.tema = d.tema;
+      for (const cada of dialogoNuevo.querySelectorAll(".ov-surco button, .ov-plantilla")) {
+        const [clave] = Object.keys(cada.dataset);
+        const elegido = { pantallas: nuevo.pantallas, camara: nuevo.camara ? "si" : "no", tamano: nuevo.tamano, diseno: nuevo.diseno, tema: nuevo.tema, paso: nuevo.paso }[clave];
+        cada.classList.toggle("elegido", String(elegido) === cada.dataset[clave]);
+      }
+      deslizarElegidos(dialogoNuevo, ".ov-surco");
+      return undefined;
     }
+    if (e.target.closest(".ov-nuevo-atras")) return irAPaso(nuevo.paso - 1);
     if (e.target.closest(".ov-nuevo-cancelar")) dialogoNuevo.close();
+    return undefined;
   });
   dialogoNuevo.querySelector("form").addEventListener("submit", (e) => {
     e.preventDefault();
-    crearDesdeDialogo();
+    if (nuevo.paso < PASOS.length - 1) irAPaso(nuevo.paso + 1);
+    else crearDesdeDialogo();
   });
 
   dialogoObs.addEventListener("click", async (e) => {

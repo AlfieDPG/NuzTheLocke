@@ -96,6 +96,7 @@ function leerEspecies(narcs) {
       habilidades: [d[24], d[25], d[26]],
       objetos: [u16(d, 12), u16(d, 14), u16(d, 16)],
       genero: d[18],
+      captura: d[8], capturaOriginal: d[8],
       mt: d.slice(40, 53),
       tutor: d.length >= 76 ? d.slice(60, 76) : new Uint8Array(0),
       evoluciones,
@@ -457,6 +458,14 @@ function escribirEspecies(narcs, especies) {
     d[7] = TIPOS.indexOf(e.tipos[1] || e.tipos[0]);
     e.habilidades.forEach((h, k) => (d[24 + k] = h));
     e.objetos.forEach((o, k) => poner16(d, 12 + k * 2, o));
+    d[8] = e.captura;
+    // Captura más fácil: sus otras formas (sus datos van detrás de todas las especies), igual de fáciles
+    if (e.captura !== e.capturaOriginal && d[32] > 1 && u16(d, 28)) {
+      for (let k = 0; k < d[32] - 1; k++) {
+        const forma = narcs.datos.archivos[u16(d, 28) + k];
+        if (forma) forma[8] = Math.max(forma[8], e.captura);
+      }
+    }
     d.set(e.mt, 40);
     if (e.tutor.length && d.length >= 76) d.set(e.tutor, 60);
     const v = narcs.evoluciones.archivos[e.id];

@@ -20,14 +20,17 @@
 // Las líneas «|split|p1» van seguidas de dos versiones de la siguiente: la de ese jugador (con sus
 // PS exactos) y la de todos (en la 1.ª-3.ª gen, en porcentaje). Se coge la propia para mi lado.
 
-import { t, enIngles } from "../comun/idioma.js";
+import { t, enIngles, idioma, delJuego } from "../comun/idioma.js";
 import { datos, buscarPorNombreIngles } from "../comun/datos.js";
 import { tiposEs } from "../comun/tipos.js";
 
 // ---------- Nombres ----------
 
 function traducido(lista, nombre) {
-  if (!nombre || !datos || enIngles) return nombre || "";
+  if (!nombre) return "";
+  // Fuera del español, el del motor (en inglés) o, en francés e italiano, el oficial
+  if (enIngles) return delJuego(nombre);
+  if (!datos) return nombre;
   const entrada = buscarPorNombreIngles(datos[lista] || [], nombre);
   return (entrada && entrada.es) || nombre;
 }
@@ -36,14 +39,33 @@ export const nombreAtaque = (nombre) => traducido("ataques", nombre);
 export const nombreHabilidad = (nombre) => traducido("habilidades", nombre);
 export const nombreObjeto = (nombre) => traducido("objetos", nombre);
 
-const ESTADISTICAS = enIngles
-  ? { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" }
-  : { atk: "el Ataque", def: "la Defensa", spa: "el Ataque Especial", spd: "la Defensa Especial", spe: "la Velocidad", accuracy: "la Precisión", evasion: "la Evasión" };
+// Las estadísticas en una frase, con su artículo («¡el Ataque de Pikachu ha subido!»), en cada idioma
+const ESTADISTICAS = {
+  es: { atk: "el Ataque", def: "la Defensa", spa: "el Ataque Especial", spd: "la Defensa Especial", spe: "la Velocidad", accuracy: "la Precisión", evasion: "la Evasión" },
+  en: { atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed", accuracy: "accuracy", evasion: "evasiveness" },
+  fr: { atk: "l'Attaque", def: "la Défense", spa: "l'Attaque Spéciale", spd: "la Défense Spéciale", spe: "la Vitesse", accuracy: "la Précision", evasion: "l'Esquive" },
+  it: { atk: "l'Attacco", def: "la Difesa", spa: "l'Attacco Speciale", spd: "la Difesa Speciale", spe: "la Velocità", accuracy: "la Precisione", evasion: "l'Elusione" },
+  pt: { atk: "o Ataque", def: "a Defesa", spa: "o Ataque Especial", spd: "a Defesa Especial", spe: "a Velocidade", accuracy: "a Precisão", evasion: "a Evasão" }
+}[idioma];
 
 // Para las chapitas de la pantalla («Atq +1»)
-export const ESTADISTICAS_CORTAS = enIngles
-  ? { atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe", accuracy: "Acc", evasion: "Eva" }
-  : { atk: "Atq", def: "Def", spa: "AtE", spd: "DfE", spe: "Vel", accuracy: "Pre", evasion: "Eva" };
+export const ESTADISTICAS_CORTAS = {
+  es: { atk: "Atq", def: "Def", spa: "AtE", spd: "DfE", spe: "Vel", accuracy: "Pre", evasion: "Eva" },
+  en: { atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe", accuracy: "Acc", evasion: "Eva" },
+  fr: { atk: "Att", def: "Déf", spa: "AtS", spd: "DéS", spe: "Vit", accuracy: "Pré", evasion: "Esq" },
+  it: { atk: "Att", def: "Dif", spa: "AtS", spd: "DiS", spe: "Vel", accuracy: "Pre", evasion: "Elu" },
+  pt: { atk: "Ata", def: "Def", spa: "AtE", spd: "DeE", spe: "Vel", accuracy: "Pre", evasion: "Eva" }
+}[idioma];
+
+// El Pokémon del rival en una frase («el Gyarados rival»), y con «de» y «a» («del Gyarados rival»,
+// «al Gyarados rival»); deMio y aMio, lo que va delante del tuyo («de Pikachu»)
+const RIVAL = {
+  es: { solo: (n) => `el ${n} rival`, de: (n) => `del ${n} rival`, a: (n) => `al ${n} rival`, deMio: "de ", aMio: "a " },
+  en: { solo: (n) => `the opposing ${n}`, de: (n) => `the opposing ${n}`, a: (n) => `the opposing ${n}`, deMio: "", aMio: "" },
+  fr: { solo: (n) => `le ${n} adverse`, de: (n) => `du ${n} adverse`, a: (n) => `au ${n} adverse`, deMio: "de ", aMio: "à " },
+  it: { solo: (n) => `il ${n} avversario`, de: (n) => `del ${n} avversario`, a: (n) => `al ${n} avversario`, deMio: "di ", aMio: "a " },
+  pt: { solo: (n) => `o ${n} adversário`, de: (n) => `do ${n} adversário`, a: (n) => `ao ${n} adversário`, deMio: "de ", aMio: "a " }
+}[idioma];
 
 export const ESTADOS = {
   brn: { corto: t("QUE"), largo: t("quemado") },
@@ -73,10 +95,11 @@ export const NOMBRE_CLIMA = {
 
 // ---------- Leer el protocolo ----------
 
-// «p2a: Gyarados» -> { lado: "p2", nombre: "Gyarados" }
+// «p2a: Gyarados» -> { lado: "p2", nombre: "Gyarados", slot: 0 } (slot: su sitio en el campo; en los
+// dobles, «p2b» es el 1)
 function quien(ident) {
-  const m = /^(p[12])[a-c]?: ?(.*)$/.exec(ident || "");
-  return m ? { lado: m[1], nombre: m[2] } : null;
+  const m = /^(p[12])([a-c]?): ?(.*)$/.exec(ident || "");
+  return m ? { lado: m[1], nombre: m[3], slot: m[2] ? "abc".indexOf(m[2]) : 0 } : null;
 }
 
 // «61/138 par» -> { ps: 61, psMax: 138, estado: "par" }; «0 fnt» -> debilitado
@@ -144,10 +167,10 @@ export function crearLector({ miLado, nombreRival }) {
   const pokemonM = (p) => marcar(p.nombre, p.lado === miLado ? "mio" : "suyo");
 
   // Nombre de un Pokémon en una frase: el tuyo, tal cual; el del rival, «el Gyarados rival»
-  const nombre = (p) => (pokemonM(p), p.lado === miLado ? p.nombre : enIngles ? `the opposing ${p.nombre}` : `el ${p.nombre} rival`);
+  const nombre = (p) => (pokemonM(p), p.lado === miLado ? p.nombre : RIVAL.solo(p.nombre));
   // «de» y «a» con su contracción («del Gyarados rival», «al Gyarados rival»)
-  const de = (p) => (p.lado !== miLado && !enIngles ? `del ${pokemonM(p)} rival` : `${enIngles ? "" : "de "}${nombre(p)}`);
-  const a = (p) => (p.lado !== miLado && !enIngles ? `al ${pokemonM(p)} rival` : `${enIngles ? "" : "a "}${nombre(p)}`);
+  const de = (p) => (p.lado !== miLado ? RIVAL.de(pokemonM(p)) : `${RIVAL.deMio}${nombre(p)}`);
+  const a = (p) => (p.lado !== miLado ? RIVAL.a(pokemonM(p)) : `${RIVAL.aMio}${nombre(p)}`);
   const jugador = (lado) => (lado === miLado ? t("Tú") : nombreRival || t("El rival"));
   const huecos = (p, extra = {}) => ({ p: nombre(p), de_p: de(p), a_p: a(p), ...extra });
 
@@ -279,7 +302,9 @@ export function crearLector({ miLado, nombreRival }) {
       case "move": {
         const objetivo = quien(args[2]);
         return {
-          tipo: "ataque", lado: p.lado, nombre: p.nombre, ataque: args[1], objetivo: objetivo && objetivo.lado,
+          tipo: "ataque", lado: p.lado, nombre: p.nombre, ataque: args[1], objetivo: objetivo && objetivo.lado, objetivoSlot: objetivo ? objetivo.slot : 0,
+          // Los que dan a varios a la vez (en los dobles): «[spread] p2a,p2b»
+          varios: kw.spread !== undefined,
           // Los que llama otro ataque (Metrónomo, Danza Caos...) o que siguen solos (Enfado) no gastan PP
           gastaPP: !kw.from,
           texto: texto("¡{p} usó {ataque}!", p, { ataque: ataqueM(args[1]) })
@@ -468,6 +493,10 @@ export function crearLector({ miLado, nombreRival }) {
         return { tipo: "mensaje", texto: texto("{p} está cogiendo fuerzas.", p) };
       case "-mustrecharge":
         return null;
+      // En los dobles, Cambio Banda (y parecidos): el Pokémon pasa al otro sitio de su lado
+      case "swap":
+        if (!p) return null;
+        return { tipo: "sitio", lado: p.lado, nombre: p.nombre, destino: Number(args[1]) || 0, texto: kw.from ? texto("¡{p} ha cambiado de sitio!", p) : "" };
       case "turn":
         return { tipo: "turno", n: Number(args[0]) || 0 };
       case "win":
@@ -495,6 +524,11 @@ export function crearLector({ miLado, nombreRival }) {
           marcas = [];
           const suceso = leerLinea(linea);
           if (suceso && suceso.texto && marcas.length) suceso.marcas = marcas;
+          // Su sitio en el campo (en los dobles hay dos de cada lado)
+          if (suceso && suceso.lado && !("slot" in suceso)) {
+            const p = quien(partir(linea).args[0]);
+            if (p && p.lado === suceso.lado && (suceso.nombre === undefined || p.nombre === suceso.nombre)) suceso.slot = p.slot;
+          }
           if (suceso) sucesos.push(suceso);
           const revela = revelado(linea);
           if (revela) sucesos.push(revela);

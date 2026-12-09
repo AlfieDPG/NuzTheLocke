@@ -24,7 +24,7 @@ import {
   estaEliminado, REACCIONES, reaccionar
 } from "../comun/lockes.js";
 import { confirmar } from "../comun/ventanas.js";
-import { t, LOCALE, enIngles, nombre as nombreDe } from "../comun/idioma.js";
+import { t, LOCALE, enIngles, nombre as nombreDe, delJuego } from "../comun/idioma.js";
 
 let dialogoCementerio = null;
 let dialogoMuerte = null;
@@ -49,7 +49,7 @@ export function retratoMuerto(muerto, clase = "") {
 
 // El nombre se guarda en español («nombre») y en inglés («en», los apuntados desde que hay inglés)
 function especieMuerto(muerto) {
-  return (enIngles && muerto.en) || muerto.nombre;
+  return (enIngles && delJuego(muerto.en)) || muerto.nombre;
 }
 
 export function nombreMuerto(muerto) {

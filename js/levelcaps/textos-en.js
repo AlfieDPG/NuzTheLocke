@@ -26,6 +26,7 @@ export const TEXTOS_EN = {
   "Alto Mando":"Elite Four",
   "Azul":"Blue",
   "Campeón":"Champion",
+  "Campeona":"Champion",
   "Koga y Sachiko":"Koga & Janine",
   "Museo de Ciudad Plateada":"Pewter Museum of Science",
   "Líderes de otras regiones":"Leaders from other regions",
@@ -191,4 +192,12 @@ export const TEXTOS_EN = {
   "Paul":"Hop",
   "Berto":"Bede",
   "Lionel":"Leon"
+};
+
+// Francés, italiano y portugués: solo las etiquetas genéricas (los nombres y lugares, en inglés).
+// «Gimnasio n» sale de «gimnasio».
+export const TEXTOS_OTROS = {
+  fr: { gimnasio: "Arène", "Alto Mando": "Conseil 4", "Campeón": "Maître", "Campeona": "Maîtresse", "Liga Pokémon": "Ligue Pokémon", "Después de la Liga": "Après la Ligue", "Líderes de otras regiones": "Champions d'autres régions" },
+  it: { gimnasio: "Palestra", "Alto Mando": "Superquattro", "Campeón": "Campione", "Campeona": "Campionessa", "Liga Pokémon": "Lega Pokémon", "Después de la Liga": "Dopo la Lega", "Líderes de otras regiones": "Capipalestra di altre regioni" },
+  pt: { gimnasio: "Ginásio", "Alto Mando": "Elite dos Quatro", "Campeón": "Campeão", "Campeona": "Campeã", "Liga Pokémon": "Liga Pokémon", "Después de la Liga": "Depois da Liga", "Líderes de otras regiones": "Líderes de outras regiões" }
 };

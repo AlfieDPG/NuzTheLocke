@@ -10,6 +10,7 @@
 //                            Mundo Misterioso y, si lo tienes shiny, en shiny o no)
 //                            recientes: [{ id, shiny }] los últimos nuevos (MAX_RECIENTES)
 //                            destacados: [id] los que eliges enseñar en tu perfil (MAX_DESTACADOS)
+//                            sinShiny: huevos abiertos desde el último shiny (para la garantía)
 //                            (el perfil enseña los destacados o, si no hay, los recientes)
 //                            (aparte del perfil: así los amigos no se bajan la colección entera
 //                            cada vez que cambia algo de tu perfil)
@@ -28,6 +29,11 @@ export const PRECIO_HUEVO = 100;
 export const PRECIO_DIEZ = 900; // diez de golpe: uno sale gratis
 export const DEVOLUCION = { normal: 25, shiny: 75 };
 export const PROB_SHINY = 50;   // 1 de cada 50
+// Garantía, como en los gacha: el huevo GARANTIA_SHINY sin shiny lo es seguro, y desde el
+// SUBE_SHINY + 1 cada uno tiene un poco más de probabilidad (SUBIDA_SHINY más por huevo)
+export const GARANTIA_SHINY = 50;
+export const SUBE_SHINY = 40;
+const SUBIDA_SHINY = 0.06;
 export const MAX_RECIENTES = 12;
 export const MAX_DESTACADOS = 6;
 
@@ -82,7 +88,8 @@ export function escucharColeccion() {
 function deDocumento(datos) {
   return {
     especies: datos.especies || {}, shiny: datos.shiny || {}, aspecto: datos.aspecto || {},
-    recientes: datos.recientes || [], destacados: datos.destacados || []
+    recientes: datos.recientes || [], destacados: datos.destacados || [],
+    sinShiny: Number.isInteger(datos.sinShiny) ? datos.sinShiny : 0
   };
 }
 
@@ -174,6 +181,17 @@ function sortear(especies) {
   return especies[especies.length - 1];
 }
 
+// Probabilidad de shiny del huevo número «n» desde el último shiny (el primero, 1)
+function probabilidadShiny(n) {
+  if (n >= GARANTIA_SHINY) return 1;
+  return 1 / PROB_SHINY + Math.max(0, n - SUBE_SHINY) * SUBIDA_SHINY;
+}
+
+// Cuántos huevos faltan para el shiny asegurado (contando ese)
+export function faltanParaShiny(coleccion) {
+  return Math.max(1, GARANTIA_SHINY - (coleccion ? coleccion.sinShiny : 0));
+}
+
 // Abre «cuantos» huevos (1 o 10). especies: las de js/juegos/comun.js (cargarEspecies).
 // Devuelve [{ especie, shiny, nuevo, devuelve }] o lanza un Error con el motivo.
 export async function abrirHuevos(cuantos, especies) {
@@ -186,9 +204,12 @@ export async function abrirHuevos(cuantos, especies) {
 
   const tengo = { especies: { ...mia.especies }, shiny: { ...mia.shiny } };
   const resultados = [];
+  let sinShiny = mia.sinShiny;
   for (let i = 0; i < cuantos; i++) {
     const especie = sortear(especies);
-    const shiny = azar() < 1 / PROB_SHINY;
+    sinShiny++;
+    const shiny = azar() < probabilidadShiny(sinShiny);
+    if (shiny) sinShiny = 0;
     const grupo = shiny ? "shiny" : "especies";
     const nuevo = !tengo[grupo][especie.id];
     tengo[grupo][especie.id] = (tengo[grupo][especie.id] || 0) + 1;
@@ -211,7 +232,7 @@ export async function abrirHuevos(cuantos, especies) {
   const recientes = [...nuevos, ...mia.recientes.filter((cada) => !nuevos.some((n) => n.id === cada.id && n.shiny === cada.shiny))].slice(0, MAX_RECIENTES);
   // Solo los grupos en los que ha salido algo: con merge, un mapa vacío no suma nada, sustituye al
   // que hay (sin un shiny, se borrarían todos los shiny de antes)
-  const datos = { recientes };
+  const datos = { recientes, sinShiny };
   for (const grupo of ["especies", "shiny"]) {
     const veces = suma(grupo);
     if (Object.keys(veces).length) datos[grupo] = veces;

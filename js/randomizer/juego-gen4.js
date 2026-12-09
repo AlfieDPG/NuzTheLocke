@@ -377,6 +377,7 @@ function leerEspecies(narcs) {
       habilidades: [d[22], d[23], 0],
       objetos: [u16(d, 12), u16(d, 14), 0],
       genero: d[16],
+      captura: d[8], capturaOriginal: d[8],
       mt: d.slice(28, 41),
       tutor: new Uint8Array(0),
       evoluciones,
@@ -857,6 +858,7 @@ function escribirEspecies(narcs, especies) {
     [0, 1, 2, 4, 5, 3].forEach((pos, k) => (d[pos] = e.stats[k]));
     d[6] = numeroDeTipo(e.tipos[0]);
     d[7] = numeroDeTipo(e.tipos[1] || e.tipos[0]);
+    d[8] = e.captura;
     d[22] = e.habilidades[0];
     d[23] = e.habilidades[1];
     poner16(d, 12, e.objetos[0]);

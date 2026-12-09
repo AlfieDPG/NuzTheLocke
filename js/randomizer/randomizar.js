@@ -43,6 +43,25 @@ const ATAQUES_MALOS = new Set([165, 621, ...rango(622, 658), ...rango(695, 703),
 // Mismodestino, Canto Mortal, Legado, Deseo Cura y Danza Lunar) y Huida: en el primer combate (la inicial, a nivel 5) y
 // en los que el juego hace a su manera (perfil.primerosCombates), el juego se queda a medias si acaba antes de tiempo
 const ATAQUES_FIN = new Set([18, 46, 100, 120, 153, 194, 195, 262, 361, 461]);
+// «Banear ataques malos»: los que no sirven en un locke. Los que no hacen nada (Salpicadura, Celebración, Teletransporte...),
+// los que solo valen en dobles (Refuerzo, Señuelo, Cede Paso...), los que piden algo que casi nunca se da (Ronquido, Come
+// Sueños, Escupir, Última Baza, Eructo...) y los que debilitan al que los usa (Autodestrucción, Explosión, Legado, Deseo
+// Cura, Danza Lunar, Sacrificio, Bruma Explosiva): en un locke, eso es perderlo
+const ATAQUES_INUTILES = new Set([
+  100, 117, 120, 138, 150, 153, 171, 173, 193, 255, 256, 262, 266, 270, 316, 357, 361, 363, 387, 445, 461, 476, 485, 495,
+  502, 511, 515, 516, 562, 597, 603, 606, 607, 671, 689, 752, 777, 802, 811
+]);
+// Datos de los ataques al azar: los de varios golpes (su potencia, repartida entre los golpes que dan de media), los de
+// fulminar (Guillotina, Perforador, Fisura, Frío Polar: su precisión no se toca) y Forcejeo (no se toca nada)
+const GOLPES = new Map([
+  ...[3, 4, 31, 42, 131, 140, 154, 198, 292, 331, 333, 350, 541, 594, 799].map((id) => [id, 3]),
+  ...[24, 41, 155, 458, 530, 544, 742, 751, 814].map((id) => [id, 2]),
+  ...[167, 813, 818].map((id) => [id, 3])
+]);
+const FULMINAN = new Set([12, 32, 90, 329]);
+const FORCEJEO = 165;
+// Captura más fácil: el ratio de captura mínimo de cada nivel (los legendarios, la mitad, salvo con la máxima)
+const MINIMOS_CAPTURA = [0, 100, 190, 255];
 const HUIDA = 50;
 const NIVEL_INICIAL = 5;
 const PIEDRAS = [80, 81, 82, 83, 84, 85]; // Solar, Lunar, Fuego, Trueno, Agua, Hoja
@@ -470,11 +489,43 @@ function ataquesDeGeneracion(datos, modernos) {
   }
 }
 
+// Potencia, precisión y tipo al azar (cada cosa, si se pide). La potencia, de 40 a 120 de 5 en 5 y alguna vez más
+// (hasta 150); los de varios golpes, repartida entre ellos. La precisión: la mitad de las veces, 100; si no, de 60 a 95.
+// El tipo, cualquiera de los del juego. Los de potencia variable o fija (1 en el juego) y los que nunca fallan, sin tocar.
+function randomizarDatosAtaques(datos, reglas, azar) {
+  const { potencia, precision, tipo } = reglas.movimientos;
+  const tipos = [...new Set(todas(datos).flatMap((e) => e.tipos))];
+  for (const a of datos.ataques) {
+    if (!a || a.id === FORCEJEO || ATAQUES_MALOS.has(a.id)) continue;
+    if (potencia && a.potencia > 1) {
+      let nueva = 40 + azar.entero(17) * 5;
+      if (azar.numero() < 0.15) nueva += 10 + azar.entero(5) * 5;
+      const golpes = GOLPES.get(a.id) || 1;
+      a.potencia = Math.max(5, Math.min(250, Math.round(nueva / golpes / 5) * 5));
+    }
+    if (precision && a.precision > 0 && a.precision <= 100 && !FULMINAN.has(a.id)) {
+      a.precision = azar.numero() < 0.5 ? 100 : 60 + azar.entero(8) * 5;
+    }
+    if (tipo && tipos.length && tipos.includes(a.tipo)) a.tipo = azar.elegir(tipos);
+  }
+}
+
+// Captura más fácil: ningún Pokémon por debajo del mínimo (los legendarios, la mitad, salvo con la máxima)
+function capturaMasFacil(datos, nivel) {
+  const minimo = MINIMOS_CAPTURA[nivel] || 0;
+  for (const e of todas(datos)) {
+    if (typeof e.captura !== "number") continue;
+    const suyo = LEGENDARIOS.has(e.id) && nivel < MINIMOS_CAPTURA.length - 1 ? Math.round(minimo / 2) : minimo;
+    e.captura = Math.max(e.captura, suyo);
+  }
+}
+
 function ataquesPosibles(datos) {
   const porTipo = new Map();
   const sueltos = [];
   for (const a of datos.ataques) {
     if (!a || ATAQUES_MALOS.has(a.id) || (datos.perfil.ataquesNunca || []).includes(a.id)) continue;
+    if (datos.sinAtaquesInutiles && ATAQUES_INUTILES.has(a.id)) continue;
     sueltos.push(a);
     if (!porTipo.has(a.tipo)) porTipo.set(a.tipo, []);
     porTipo.get(a.tipo).push(a);
@@ -1006,10 +1057,15 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   };
 
   const r = reglas;
+  // Sin los ataques que no sirven: en lo que aprenden, las MT y los tutores al azar
+  datos.sinAtaquesInutiles = r.ataques.sinMalos;
   hacer("hierba en los pueblos", conHierba, () => {});
   // Primero lo que cambia a los Pokémon (las evoluciones, antes que los tipos y las habilidades,
   // que siguen a las familias)
   hacer("datos de los ataques", r.movimientos.generacion, () => ataquesDeGeneracion(datos, deGeneracion(datosObjetos, r.movimientos.generacion).ataques));
+  hacer("datos de los ataques al azar", r.movimientos.azar && (r.movimientos.potencia || r.movimientos.precision || r.movimientos.tipo), () =>
+    randomizarDatosAtaques(datos, reglas, azar("datos-ataques")));
+  hacer("captura más fácil", r.captura.minimo > 0, () => capturaMasFacil(datos, r.captura.minimo));
   hacer("estadísticas de otra generación", r.stats.generacion, () => statsDeGeneracion(datos, deGeneracion(datosObjetos, r.stats.generacion).stats));
   hacer("estadísticas", r.stats.modo !== "no", () => randomizarStats(datos, azar("stats")));
   hacer("evoluciones al azar", r.evoluciones.modo !== "no", () => randomizarEvolucionesAlAzar(datos, azar("evoluciones")));

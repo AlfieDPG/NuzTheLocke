@@ -189,6 +189,7 @@ function leerEspecies(personal, evoluciones) {
       tipos: [...new Set([TIPOS[p.type1], TIPOS[p.type2]])].filter(Boolean),
       habilidades: [p.tokusei1, p.tokusei2 === p.tokusei1 ? 0 : p.tokusei2, p.tokusei3],
       objetos: [p.item1, p.item2, p.item3], genero: p.sex,
+      captura: p.get_rate, capturaOriginal: p.get_rate,
       mt, tutor: new Uint8Array(0), evoluciones: evos, previa: 0
     };
   }
@@ -461,6 +462,16 @@ export function escribirBW2(sesion, datos) {
     p.tokusei2 = e.habilidades[1] || e.habilidades[0];
     p.tokusei3 = e.habilidades[2] || e.habilidades[0];
     [p.item1, p.item2, p.item3] = e.objetos;
+    if (typeof p.get_rate === "number" && typeof e.captura === "number") {
+      p.get_rate = e.captura;
+      // Captura más fácil: sus otras formas, igual de fáciles
+      if (e.captura !== e.capturaOriginal && p.form_max > 1 && p.form_index > 0) {
+        for (let k = 0; k < p.form_max - 1; k++) {
+          const forma = personal.Personal[p.form_index + k];
+          if (forma && typeof forma.get_rate === "number") forma.get_rate = Math.max(forma.get_rate, e.captura);
+        }
+      }
+    }
     ["machine1", "machine2", "machine3", "machine4"].forEach((campo, k) => {
       let m = p[campo];
       for (let bit = 0; bit < 32 && k * 32 + bit < 100; bit++) {

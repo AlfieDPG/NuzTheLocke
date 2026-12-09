@@ -4320,3 +4320,93 @@
   height: 14px;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
+
+/* ---------- Buscar equipo: alternativas a uno de un equipo propuesto (2026-12-09) ---------- */
+
+/* El botón ⇄ de cada uno (como los de fijar y dejar fuera de la caja), arriba a la izquierda */
+.buscar-propuesta-pokemon > li {
+  position: relative;
+}
+
+.buscar-alternar {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.35rem;
+  background: var(--t-control);
+  color: var(--t-gris);
+  cursor: pointer;
+}
+
+.buscar-alternar .icono {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.buscar-alternar:hover {
+  background: var(--t-control-2);
+  color: var(--t-texto);
+}
+
+.buscar-alternar.activo {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+/* Debajo del equipo, a todo su ancho: los que mejor ocupan ese hueco */
+.buscar-alternativas {
+  grid-column: 1 / -1;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(var(--t-tinte), 0.12);
+}
+
+.buscar-alternativas h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.buscar-alternativas-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.buscar-alternativas-lista .buscar-mini {
+  background: var(--t-control);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.25);
+}
+
+.buscar-alternativa-nota {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.buscar-alternativa-nota small {
+  color: var(--t-gris);
+}
+
+.buscar-alternativa-nota small.sube {
+  color: var(--t-bien);
+}
+
+.buscar-alternativa-nota small.baja {
+  color: var(--t-mal);
+}
+
+@media (max-width: 760px) {
+  .buscar-alternativas-lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

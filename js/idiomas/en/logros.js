@@ -84,7 +84,7 @@ export default {
   "Maestro Pokémon": "Pokémon Master",
   "Gana 25 lockes.": "Win 25 lockes.",
   "Intocable": "Untouchable",
-  "Gana un locke sin perder ni una vida.": "Win a locke without losing a single life.",
+  "Pásate la ROM de un locke sin perder ni una vida.": "Beat the ROM in a locke without losing a single life.",
   "Al límite": "On the edge",
   "Gana un locke con una sola vida.": "Win a locke with a single life.",
   "Luchador": "Fighter",

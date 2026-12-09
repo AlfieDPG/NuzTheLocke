@@ -17,7 +17,7 @@
 import { esEspeciePropia, imagenPropia } from "../comun/propios.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
-import { t, enIngles } from "../comun/idioma.js";
+import { t, enIngles, conDecimal } from "../comun/idioma.js";
 import { usuarioActual, hayNube } from "../comun/nube.js";
 import { claseMarcoDe, plantillaTituloDeUid, fondoVisual, fondoVisualDe, rgbDePerfil, saldo } from "../comun/fichas.js";
 import { amigosAceptados, perfilesDeAmigos, alCambiarPerfilesAmigos, miPerfil } from "../comun/perfiles.js";
@@ -118,7 +118,8 @@ function textoFormato(formato) {
   const gen = Number((/^gen(\d)/.exec(formato || "") || [])[1]) || 9;
   const variante = /bdsp/.test(formato || "") ? ` · ${t("DBPR")}` : "";
   const sinTera = /Terastal Clause/.test(formato || "") ? ` · ${t("sin tera")}` : "";
-  return `${t("{n} gen", { n: GEN_ORDINAL[gen] })}${variante}${sinTera}`;
+  const dobles = /^gen\ddoubles/.test(formato || "") ? ` · ${t("Dobles")}` : "";
+  return `${t("{n} gen", { n: GEN_ORDINAL[gen] })}${variante}${dobles}${sinTera}`;
 }
 
 function textoNivel(nivel) {
@@ -577,7 +578,9 @@ function formatoActual(motor) {
   if (torneo) return motor.formatoDe(torneo.reglas.gen, "", torneo.reglas.vistaPrevia !== false, torneo.reglas.tera !== false);
   const locke = retando.locke && lockePorId(retando.locke.id);
   const gen = locke && generacionDeJuego(locke.juego);
-  return gen ? motor.formatoDeJuego(locke.juego, gen, retando.vistaPrevia) : motor.formatoDe(retando.gen, "", retando.vistaPrevia, retando.tera);
+  return gen
+    ? motor.formatoDeJuego(locke.juego, gen, retando.vistaPrevia, retando.dobles)
+    : motor.formatoDe(retando.gen, "", retando.vistaPrevia, retando.tera, retando.dobles);
 }
 
 function textoProblema(problema) {
@@ -658,6 +661,11 @@ async function pintarRetar() {
         <button type="button" data-mirar="si" class="${retando.mirar ? "elegido" : ""}">${t("Amigos y los del torneo")}</button>
         <button type="button" data-mirar="no" class="${retando.mirar ? "" : "elegido"}">${t("Solo vosotros")}</button>
       </div>`) : [
+    (genFija ? generacionDeJuego(locke.juego) : retando.gen) >= motor.GEN_DOBLES ? campo(t("Combate"), `
+      <div class="lucha-retar-nivel">
+        <button type="button" data-dobles="no" class="${retando.dobles ? "" : "elegido"}">${t("Individual")}</button>
+        <button type="button" data-dobles="si" class="${retando.dobles ? "elegido" : ""}">${t("Dobles")}</button>
+      </div>`) : "",
     campo(t("Nivel"), `
       <div class="lucha-retar-nivel">
         <button type="button" data-nivel="tal" class="${nivel === "tal" ? "elegido" : ""}">${t("Niveles del equipo")}</button>
@@ -753,7 +761,7 @@ const NOMBRES_ESCENA = () => ({
 });
 
 async function abrirDialogoRetar(datos) {
-  retando = { modo: "retar", id: "", rival: "", locke: null, gen: 9, nivel: "tal", vistaPrevia: true, tiempo: false, mirar: true, apuesta: 0, tera: true, escena: "", equipo: null, ...datos };
+  retando = { modo: "retar", id: "", rival: "", locke: null, gen: 9, nivel: "tal", vistaPrevia: true, tiempo: false, mirar: true, apuesta: 0, tera: true, dobles: false, escena: "", equipo: null, ...datos };
   dialogoRetar.querySelector(".lucha-retar-error").textContent = "";
   if (!dialogoRetar.open) olvidarDeslizadores(dialogoRetar);
   try {
@@ -913,10 +921,55 @@ let abierto = null;
 const numeroDe = (lado) => (lado === "p1" ? 1 : 2);
 const otroLado = (lado) => (lado === "p1" ? "p2" : "p1");
 
+// Dobles: dos Pokémon de cada lado a la vez. Cada sitio del campo tiene su clave: «p1» en los
+// individuales; «p1a» y «p1b» en los dobles (como los llama el motor). Las fichas, los sprites y los
+// efectos (js/lucha/efectos.js) van por esa clave.
+const SLOTS = "ab";
+
+function sitio(lado, slot = 0) {
+  return abierto && abierto.dobles ? `${lado}${SLOTS[slot] || "a"}` : lado;
+}
+
+function sitiosDe(lado) {
+  return abierto && abierto.dobles ? [sitio(lado, 0), sitio(lado, 1)] : [lado];
+}
+
+const ladoDeSitio = (clave) => String(clave).slice(0, 2);
+const slotDeSitio = (clave) => Math.max(0, SLOTS.indexOf(String(clave)[2] || "a"));
+
+function activoEn(clave) {
+  const lado = abierto.vista[ladoDeSitio(clave)];
+  return (lado && lado.activos[slotDeSitio(clave)]) || null;
+}
+
+// El que está en el campo de un suceso ({ lado, nombre, slot }): en su sitio o, si se ha movido, donde esté
+function activoDelSuceso(ladoVista, p) {
+  if (!ladoVista || !p) return null;
+  const { activos } = ladoVista;
+  const enSuSitio = Number.isInteger(p.slot) ? activos[p.slot] : null;
+  if (enSuSitio && enSuSitio.nombre === p.nombre) return enSuSitio;
+  return activos.find((activo) => activo && activo.nombre === p.nombre) || null;
+}
+
+// La clave del sitio de un suceso (para animarlo donde está)
+function sitioDeSuceso(p) {
+  if (!p || !p.lado) return "";
+  if (!abierto.dobles) return p.lado;
+  const activo = activoDelSuceso(abierto.vista[p.lado], p);
+  const slot = activo ? abierto.vista[p.lado].activos.indexOf(activo) : Number.isInteger(p.slot) ? p.slot : 0;
+  return sitio(p.lado, slot);
+}
+
+const vivoEn = (clave) => {
+  const activo = activoEn(clave);
+  return Boolean(activo && !activo.debilitado);
+};
+
 function nuevaVista() {
-  // condiciones: púas, pantallas... de su lado ({ spikes: 2, reflect: 1 }); usados: mega, tera, zeta,
-  // dinamax (una vez por combate); conocidos: lo que se ha visto de cada uno (ataques, habilidad, objeto)
-  const lado = () => ({ activo: null, vistos: {}, condiciones: {}, usados: new Set(), conocidos: {} });
+  // activos: los que están en el campo, por su sitio (uno; dos en los dobles). condiciones: púas,
+  // pantallas... de su lado ({ spikes: 2, reflect: 1 }); usados: mega, tera, zeta, dinamax (una vez por
+  // combate); conocidos: lo que se ha visto de cada uno (ataques, habilidad, objeto)
+  const lado = () => ({ activos: [], vistos: {}, condiciones: {}, usados: new Set(), conocidos: {} });
   return { p1: lado(), p2: lado(), clima: "", campo: new Set(), turno: 0, ganador: null };
 }
 
@@ -1012,30 +1065,33 @@ function ajustarSprite(img) {
   const arena = img.closest(".lucha-arena");
   if (!arena || !img.naturalWidth) return;
   const enPrevia = Boolean(img.closest(".lucha-previa-sprite"));
-  const cerca = enPrevia ? (img.closest(".mio") ? 1 : 0.75) : img.closest(".lucha-lado.mio") ? 1.4 : 1;
+  // En los dobles, los tuyos algo menos grandes: son dos en la misma plataforma
+  const cercaMio = img.closest(".lucha-arena.dobles") ? 1.2 : 1.4;
+  const cerca = enPrevia ? (img.closest(".mio") ? 1 : 0.75) : img.closest(".lucha-lado.mio") ? cercaMio : 1;
   const escala = Math.max(1, Math.round((arena.clientWidth / ANCHO_REAL) * cerca * 2) / 2);
   img.style.width = `${img.naturalWidth * escala}px`;
 }
 
-function spriteDe(lado, forzar = false) {
-  const caja = vistaCombate.querySelector(`.lucha-sprite[data-lado="${lado}"]`);
+function spriteDe(clave, forzar = false) {
+  const caja = vistaCombate.querySelector(`.lucha-sprite[data-lado="${clave}"]`);
   if (!caja) return;
-  const { activo } = abierto.vista[lado];
+  const lado = ladoDeSitio(clave);
+  const activo = activoEn(clave);
   if (!activo) {
     caja.innerHTML = "";
     caja.dataset.clave = "";
     return;
   }
   const aspecto = aspectoDe(activo, lado);
-  const clave = `${activo.nombre}|${aspecto.num}|${aspecto.idForma}|${aspecto.shiny}`;
+  const quien = `${activo.nombre}|${aspecto.num}|${aspecto.idForma}|${aspecto.shiny}`;
   caja.classList.toggle("caido", activo.debilitado);
   caja.classList.toggle("tera", Boolean(activo.tera));
   caja.classList.toggle("dinamax", Boolean(activo.dinamax));
   const colorTera = coloresTipo[activo.tera] || "#7fd8ff";
   caja.style.setProperty("--tera", colorTera);
   if (activo.tera) caja.style.setProperty("--joya", `url("${abierto.modulos.urlJoya(colorTera)}")`);
-  if (caja.dataset.clave === clave && !forzar) return;
-  caja.dataset.clave = clave;
+  if (caja.dataset.clave === quien && !forzar) return;
+  caja.dataset.clave = quien;
   caja.innerHTML = imagenConRespaldo(urlsSprite(aspecto), `alt="${escaparHTML(activo.nombre)}" draggable="false"`);
 }
 
@@ -1044,10 +1100,10 @@ function spriteDe(lado, forzar = false) {
 function aplicarSuceso(suceso) {
   const vista = abierto.vista;
   const lado = suceso.lado && vista[suceso.lado];
-  const activo = lado && lado.activo && lado.activo.nombre === suceso.nombre ? lado.activo : null;
+  const activo = lado ? activoDelSuceso(lado, suceso) : null;
   switch (suceso.tipo) {
     case "cambio":
-      lado.activo = {
+      lado.activos[Number.isInteger(suceso.slot) ? suceso.slot : 0] = {
         nombre: suceso.nombre, especie: suceso.especie, nivel: suceso.nivel, genero: suceso.genero, shiny: suceso.shiny,
         ps: suceso.ps, psMax: suceso.psMax, estado: suceso.estado, cambios: {}, debilitado: false,
         posicion: abierto.combate.posicionDe(suceso.lado, suceso.nombre), tera: suceso.tera ? suceso.tera.toLowerCase() : ""
@@ -1072,8 +1128,15 @@ function aplicarSuceso(suceso) {
     case "forma":
       if (activo) activo.especie = suceso.especie;
       break;
+    // En los dobles, uno se pasa al otro sitio de su lado (y el que estaba allí, al suyo)
+    case "sitio": {
+      const desde = activo ? lado.activos.indexOf(activo) : -1;
+      const hasta = suceso.destino;
+      if (desde >= 0 && hasta !== desde && hasta >= 0 && hasta < 3) [lado.activos[desde], lado.activos[hasta]] = [lado.activos[hasta] || null, lado.activos[desde]];
+      break;
+    }
     case "transforma": {
-      const objetivo = suceso.objetivo && vista[suceso.objetivo.lado].activo;
+      const objetivo = suceso.objetivo && activoDelSuceso(vista[suceso.objetivo.lado], suceso.objetivo);
       if (activo && objetivo) {
         activo.transformado = formaDe(objetivo, suceso.objetivo.lado);
         activo.especieTransformado = objetivo.especie;
@@ -1144,7 +1207,7 @@ function aplicarSuceso(suceso) {
 
 function aplicarCambios(suceso) {
   const vista = abierto.vista;
-  const activoDe = (p) => p && vista[p.lado] && vista[p.lado].activo && vista[p.lado].activo.nombre === p.nombre ? vista[p.lado].activo : null;
+  const activoDe = (p) => (p && vista[p.lado] ? activoDelSuceso(vista[p.lado], p) : null);
   if (suceso.intercambio) {
     const a = activoDe(suceso.intercambio.a);
     const b = activoDe(suceso.intercambio.b);
@@ -1160,7 +1223,8 @@ function aplicarCambios(suceso) {
     return;
   }
   if (suceso.limpiar) {
-    for (const cual of suceso.todos ? ["p1", "p2"] : [suceso.lado]) if (vista[cual] && vista[cual].activo) vista[cual].activo.cambios = {};
+    const cuales = suceso.todos ? [...vista.p1.activos, ...vista.p2.activos] : [activoDe(suceso)];
+    for (const activo of cuales) if (activo) activo.cambios = {};
     return;
   }
   const activo = activoDe(suceso);
@@ -1197,11 +1261,12 @@ function textoPS(lado, ps, psMax) {
 
 // La ficha de un lado se pinta entera solo al salir otro Pokémon; lo demás se cambia dentro, para
 // que la barra de PS pueda bajar poco a poco.
-function fichaVacia(lado) {
-  const { activo } = abierto.vista[lado];
+function fichaVacia(clave) {
+  const lado = ladoDeSitio(clave);
+  const activo = activoEn(clave);
   const genero = activo.genero ? `<span class="lucha-genero ${activo.genero === "F" ? "hembra" : "macho"}">${icono(activo.genero === "F" ? "hembra" : "macho")}</span>` : "";
   return `
-    <div class="lucha-ficha ${lado === abierto.lado ? "mia" : "suya"}" data-bocadillo="pokemon:${lado}">
+    <div class="lucha-ficha ${lado === abierto.lado ? "mia" : "suya"}" data-bocadillo="pokemon:${clave}">
       ${retratoDe(lado, activo.posicion)}
       <div class="lucha-ficha-datos">
         <div class="lucha-ficha-nombre"><strong>${escaparHTML(activo.nombre)}</strong>${genero}<small>${t("Nv.")} ${activo.nivel}</small><span class="lucha-ficha-estado"></span></div>
@@ -1212,10 +1277,11 @@ function fichaVacia(lado) {
 }
 
 // Pone la barra y el número de PS. Con «animar», bajan (o suben) poco a poco; devuelve cuánto tarda.
-function ponerPS(lado, animar) {
-  const hueco = vistaCombate.querySelector(`.lucha-lado[data-lado="${lado}"] .lucha-ficha-hueco`);
+function ponerPS(clave, animar) {
+  const hueco = vistaCombate.querySelector(`.lucha-ficha-hueco[data-sitio="${clave}"]`);
   const ficha = hueco && hueco.querySelector(".lucha-ficha");
-  const { activo } = abierto.vista[lado];
+  const lado = ladoDeSitio(clave);
+  const activo = activoEn(clave);
   if (!ficha || !activo) return 0;
   const barra = ficha.querySelector(".lucha-ps");
   const relleno = barra.querySelector("span");
@@ -1249,14 +1315,14 @@ function ponerPS(lado, animar) {
   return duracion;
 }
 
-function pintarFicha(lado) {
-  const zona = vistaCombate.querySelector(`.lucha-lado[data-lado="${lado}"]`);
-  const hueco = zona.querySelector(".lucha-ficha-hueco");
-  const { activo } = abierto.vista[lado];
-  const clave = activo ? `${activo.nombre}|${activo.posicion}` : "";
-  if (hueco.dataset.clave !== clave) {
-    hueco.dataset.clave = clave;
-    hueco.innerHTML = activo ? fichaVacia(lado) : "";
+function pintarFicha(clave) {
+  const hueco = vistaCombate.querySelector(`.lucha-ficha-hueco[data-sitio="${clave}"]`);
+  if (!hueco) return;
+  const activo = activoEn(clave);
+  const quien = activo ? `${activo.nombre}|${activo.posicion}` : "";
+  if (hueco.dataset.clave !== quien) {
+    hueco.dataset.clave = quien;
+    hueco.innerHTML = activo ? fichaVacia(clave) : "";
   }
   if (!activo) return;
   const ficha = hueco.querySelector(".lucha-ficha");
@@ -1266,7 +1332,7 @@ function pintarFicha(lado) {
     .filter(([, valor]) => valor)
     .map(([stat, valor]) => `<span class="lucha-chip-cambio ${valor > 0 ? "sube" : "baja"}">${escaparHTML(abierto.modulos.ESTADISTICAS_CORTAS[stat] || stat)} ${valor > 0 ? "+" : ""}${valor}</span>`)
     .join("");
-  if (ficha.dataset.ps === undefined || !abierto.animandoPS) ponerPS(lado, false);
+  if (ficha.dataset.ps === undefined || !abierto.animandoPS) ponerPS(clave, false);
 }
 
 // Lo que hay en el lado de cada uno: púas, rocas, telaraña, pantallas, viento afín...
@@ -1319,7 +1385,7 @@ function pintarPrevia() {
   const capa = vistaCombate.querySelector(".lucha-previa-campo");
   if (!capa) return;
   const vista = abierto.vista;
-  const toca = abierto.lucha.vistaPrevia !== false && !vista.p1.activo && !vista.p2.activo && !vista.turno;
+  const toca = abierto.lucha.vistaPrevia !== false && !vista.p1.activos.some(Boolean) && !vista.p2.activos.some(Boolean) && !vista.turno;
   if (!toca) {
     if (capa.innerHTML) capa.innerHTML = "";
     return;
@@ -1348,8 +1414,10 @@ function pintarPrevia() {
 function pintarCampo({ sprites = false } = {}) {
   if (!abierto) return;
   for (const lado of ["p1", "p2"]) {
-    pintarFicha(lado);
-    spriteDe(lado, sprites);
+    for (const clave of sitiosDe(lado)) {
+      pintarFicha(clave);
+      spriteDe(clave, sprites);
+    }
     pintarTrampas(lado);
   }
   pintarEquipos();
@@ -1424,12 +1492,24 @@ function ponerMensaje(texto, marcas) {
 
 const COLOR_ESTADO = { brn: "#ff7a3d", par: "#f5d33b", slp: "#a0a6c8", frz: "#8fe0f5", psn: "#b45ad1", tox: "#8f2fb0" };
 
-function animar(lado, clase) {
-  const caja = vistaCombate.querySelector(`.lucha-sprite[data-lado="${lado}"]`);
+function animar(clave, clase) {
+  const caja = vistaCombate.querySelector(`.lucha-sprite[data-lado="${clave}"]`);
   if (!caja) return;
   caja.classList.remove(clase);
   void caja.offsetWidth; // para que vuelva a empezar si ya la tenía
   caja.classList.add(clase);
+}
+
+// Adónde va un ataque (claves de sitio). En los dobles, los que dan a varios van a todos los del otro lado.
+function objetivosDelAtaque(suceso) {
+  const otro = otroLado(suceso.lado);
+  if (!abierto.dobles) return [suceso.objetivo || otro];
+  if (suceso.varios) {
+    const vivos = sitiosDe(otro).filter(vivoEn);
+    if (vivos.length) return vivos;
+  }
+  if (suceso.objetivo) return [sitio(suceso.objetivo, suceso.objetivoSlot || 0)];
+  return [sitiosDe(otro).find(vivoEn) || sitio(otro, 0)];
 }
 
 // Pinta y anima un suceso ya aplicado. antes: los PS que tenía (para el número que flota).
@@ -1438,13 +1518,15 @@ async function animarSuceso(suceso, antes) {
   const { sonidos, grito } = modulos;
   if (suceso.texto) ponerMensaje(suceso.texto, suceso.marcas);
   const lado = suceso.lado;
-  const activo = lado && abierto.vista[lado].activo;
+  // donde: la clave de su sitio («p1»; en los dobles, «p1a» o «p1b»)
+  const donde = sitioDeSuceso(suceso);
+  const activo = lado ? activoDelSuceso(abierto.vista[lado], suceso) : null;
 
   // Protección y su familia: un escudo en pixel art, del color del ataque que lo ha puesto
   if (suceso.proteccion && lado) {
-    const ultimo = modulos.idEfecto((abierto.ultimoAtaque || {})[lado] || "");
+    const ultimo = modulos.idEfecto((abierto.ultimoAtaque || {})[donde] || "");
     const color = COLORES_ESCUDO[ultimo] || COLORES_ESCUDO[suceso.proteccion] || COLORES_ESCUDO.protect;
-    efectos.escudo(lado, modulos.urlEscudo(color));
+    efectos.escudo(donde, modulos.urlEscudo(color));
     sonidos.brillo();
     return esperar(950);
   }
@@ -1452,47 +1534,53 @@ async function animarSuceso(suceso, antes) {
   switch (suceso.tipo) {
     case "cambio": {
       pintarCampo();
-      animar(lado, "sale");
-      grito(aspectoDe(activo, lado).num);
+      animar(donde, "sale");
+      if (activo) grito(aspectoDe(activo, lado).num);
       return esperar(700);
     }
+    case "sitio":
+      pintarCampo();
+      animar(donde, "sale");
+      return esperar(suceso.texto ? 700 : 300);
     case "ataque": {
       abierto.fuerza = "normal";
-      abierto.ultimoAtaque = { ...(abierto.ultimoAtaque || {}), [lado]: suceso.ataque };
+      abierto.ultimoAtaque = { ...(abierto.ultimoAtaque || {}), [donde]: suceso.ataque };
       const ataque = dex().moves.get(suceso.ataque);
       const tipo = (ataque.type || "Normal").toLowerCase();
       efectos.rotulo(modulos.nombreAtaque(suceso.ataque), tipo);
       const aSiMismo = ["self", "allySide", "allies", "adjacentAllyOrSelf", "adjacentAlly"].includes(ataque.target);
       const contacto = Boolean(ataque.flags && ataque.flags.contact);
-      if (ataque.category === "Physical" && contacto && !aSiMismo) animar(lado, "ataca");
+      if (ataque.category === "Physical" && contacto && !aSiMismo) animar(donde, "ataca");
       await esperar(250);
-      await efectos.ataque({ lado, objetivo: suceso.objetivo || otroLado(lado), tipo, categoria: ataque.category, contacto, aSiMismo });
+      // A uno o, en los dobles, a los dos del otro lado a la vez (Terremoto, Surf...)
+      const objetivos = objetivosDelAtaque(suceso);
+      await Promise.all(objetivos.map((objetivo) => efectos.ataque({ lado: donde, objetivo, tipo, categoria: ataque.category, contacto, aSiMismo })));
       return esperar(150);
     }
     case "eficacia":
       abierto.fuerza = suceso.valor > 1 ? "muy" : suceso.valor > 0 ? "poco" : "nada";
-      if (suceso.valor === 0 && lado) efectos.numero(lado, t("Sin efecto"), "nada");
+      if (suceso.valor === 0 && lado) efectos.numero(donde, t("Sin efecto"), "nada");
       return esperar(650);
     case "critico":
       abierto.fuerza = "critico";
-      if (lado) efectos.numero(lado, t("¡Crítico!"), "critico");
+      if (lado) efectos.numero(donde, t("¡Crítico!"), "critico");
       return esperar(600);
     case "ps": {
       abierto.animandoPS = true;
-      pintarFicha(lado);
+      pintarFicha(donde);
       const psMax = (activo && activo.psMax) || 1;
       const cambio = antes == null ? 0 : suceso.ps - antes;
       if (cambio < 0) {
-        efectos.golpe(lado, suceso.danio && !suceso.texto ? abierto.fuerza || "normal" : "poco");
-        animar(lado, "golpeado");
-        efectos.numero(lado, `−${Math.max(1, Math.round((-cambio / psMax) * 100))} %`, "danio");
+        efectos.golpe(donde, suceso.danio && !suceso.texto ? abierto.fuerza || "normal" : "poco");
+        animar(donde, "golpeado");
+        efectos.numero(donde, `−${Math.max(1, Math.round((-cambio / psMax) * 100))} %`, "danio");
       } else if (cambio > 0) {
         sonidos.cura();
-        efectos.aura(lado, "#7be495", { anillos: 2 });
-        efectos.numero(lado, `+${Math.max(1, Math.round((cambio / psMax) * 100))} %`, "cura");
+        efectos.aura(donde, "#7be495", { anillos: 2 });
+        efectos.numero(donde, `+${Math.max(1, Math.round((cambio / psMax) * 100))} %`, "cura");
       }
       abierto.fuerza = "normal";
-      const duracion = ponerPS(lado, true);
+      const duracion = ponerPS(donde, true);
       await esperar(Math.max(duracion, suceso.texto ? 850 : 350));
       abierto.animandoPS = false;
       return undefined;
@@ -1503,20 +1591,19 @@ async function animarSuceso(suceso, antes) {
       pintarCampo();
       return esperar(900);
     case "estado":
-      pintarFicha(lado);
+      pintarFicha(donde);
       if (suceso.estado) {
         sonidos.estado();
-        efectos.aura(lado, COLOR_ESTADO[suceso.estado] || "#ffffff", { anillos: 2, sube: false });
+        efectos.aura(donde, COLOR_ESTADO[suceso.estado] || "#ffffff", { anillos: 2, sube: false });
       } else sonidos.cura();
       return esperar(800);
     case "cambios": {
-      pintarFicha("p1");
-      pintarFicha("p2");
+      for (const clave of [...sitiosDe("p1"), ...sitiosDe("p2")]) pintarFicha(clave);
       const sube = suceso.cuanto > 0 || suceso.intercambio || suceso.copia || suceso.quitarNegativos;
       if (suceso.cuanto || suceso.intercambio || suceso.copia || suceso.invertir || suceso.quitarNegativos || suceso.quitarPositivos) {
         if (sube) sonidos.sube();
         else sonidos.baja();
-        const quien = lado || (suceso.intercambio && suceso.intercambio.a.lado) || (suceso.copia && suceso.copia.a.lado);
+        const quien = donde || (suceso.intercambio && sitioDeSuceso(suceso.intercambio.a)) || (suceso.copia && sitioDeSuceso(suceso.copia.a));
         if (quien) efectos.flechas(quien, sube, modulos.urlFlecha(sube));
       }
       return esperar(suceso.texto ? 850 : 200);
@@ -1524,31 +1611,31 @@ async function animarSuceso(suceso, antes) {
     case "forma":
       sonidos.transformacion();
       pintarCampo();
-      animar(lado, "sale");
+      animar(donde, "sale");
       return esperar(400);
     case "mega":
     case "zeta":
-      efectos.destello(lado, suceso.tipo === "zeta" ? "#ffe066" : "#ffffff");
+      efectos.destello(donde, suceso.tipo === "zeta" ? "#ffe066" : "#ffffff");
       sonidos.brillo();
       return esperar(900);
     case "tera": {
       const color = coloresTipo[suceso.tera] || "#7fd8ff";
       sonidos.transformacion();
-      efectos.destello(lado, color);
-      efectos.cristales(lado, color);
+      efectos.destello(donde, color);
+      efectos.cristales(donde, color);
       pintarCampo();
       return esperar(1100);
     }
     case "dinamax":
       sonidos.transformacion();
-      if (suceso.activo) efectos.destello(lado, "#ff4f6d");
+      if (suceso.activo) efectos.destello(donde, "#ff4f6d");
       pintarCampo();
       return esperar(900);
     case "transforma":
       sonidos.transformacion();
-      efectos.destello(lado, "#d9b3ff");
+      efectos.destello(donde, "#d9b3ff");
       pintarCampo();
-      animar(lado, "sale");
+      animar(donde, "sale");
       return esperar(900);
     case "lado":
       sonidos.brillo();
@@ -1583,8 +1670,8 @@ async function reproducir() {
   pintarAcciones();
   while (yoMismo === abierto && abierto.cola.length) {
     const suceso = abierto.cola.shift();
-    const lado = suceso.lado && abierto.vista[suceso.lado];
-    const antes = suceso.tipo === "ps" && lado && lado.activo && lado.activo.nombre === suceso.nombre ? lado.activo.ps : null;
+    const previo = suceso.tipo === "ps" && suceso.lado ? activoDelSuceso(abierto.vista[suceso.lado], suceso) : null;
+    const antes = previo ? previo.ps : null;
     aplicarSuceso(suceso);
     if (abierto.rapido) continue;
     await animarSuceso(suceso, antes);
@@ -1836,6 +1923,7 @@ async function elegir(eleccion) {
   if (!combate.valida(lado, eleccion)) {
     avisar(t("Esa elección no se puede hacer ahora."));
     abierto.especial = "";
+    abierto.parcial = null;
     pintarAcciones();
     return;
   }
@@ -1856,6 +1944,7 @@ async function elegir(eleccion) {
     }
   } catch (error) {
     console.error(error);
+    if (abierto) abierto.parcial = null;
     avisar(t("No se ha podido mandar tu elección. Prueba de nuevo."));
   } finally {
     if (abierto && abierto.id === id) {
@@ -1870,25 +1959,58 @@ async function elegir(eleccion) {
 function textoEleccion(eleccion) {
   const peticion = abierto.combate.peticion(abierto.lado);
   if (!peticion) return null;
-  const [accion, numero = "", especial] = eleccion.split(" ");
-  const n = Number(numero) - 1;
+  // Dobles: «move 1 +2, switch 4», una por cada sitio
+  const partes = eleccion.split(",").map((parte) => parte.trim());
+  if (partes.length > 1) {
+    const textos = partes.map((parte, slot) => (parte === "pass" ? "" : (textoParte(peticion, parte, slot) || {}).texto)).filter(Boolean);
+    return textos.length ? { texto: textos.join(" · "), cancelar: t("Cancelar mi elección") } : null;
+  }
+  return textoParte(peticion, eleccion, 0);
+}
+
+// «move 2 +1 terastallize» -> { accion: "move", n: 1, objetivo: "+1", especial: "terastallize" }
+function leerEleccion(eleccion) {
+  const trozos = eleccion.trim().split(/\s+/);
+  return {
+    accion: trozos[0], numero: trozos[1] || "", n: Number(trozos[1]) - 1,
+    objetivo: trozos.slice(2).find((trozo) => /^[+-]?\d$/.test(trozo)) || "",
+    especial: trozos.slice(2).find((trozo) => /^[a-z]+$/.test(trozo)) || ""
+  };
+}
+
+const nombreDeIdent = (ident) => String(ident || "").replace(/^p[12][a-c]?: /, "");
+
+function textoParte(peticion, eleccion, slot) {
+  const { accion, numero, n, objetivo, especial } = leerEleccion(eleccion);
   if (accion === "move") {
-    const activa = (peticion.active || [])[0] || {};
+    const activa = (peticion.active || [])[slot] || {};
     const ataque = (activa.moves || [])[n];
     if (!ataque) return null;
     const zeta = especial === "zmove" ? (activa.canZMove || [])[n] : null;
-    const nombre = abierto.modulos.nombreAtaque(zeta ? zeta.move : ataque.move);
+    let nombre = abierto.modulos.nombreAtaque(zeta ? zeta.move : ataque.move);
     const extra = { mega: "Mega", ultra: t("Ultraexplosión"), dynamax: t("Dinamax"), terastallize: "Tera" }[especial];
-    return { texto: extra ? `${nombre} + ${extra}` : nombre, cancelar: t("Cancelar ataque") };
+    if (extra) nombre = `${nombre} + ${extra}`;
+    // A quién: «+1» el primero del rival, «-2» tu segundo
+    if (objetivo) {
+      const lado = objetivo.startsWith("-") ? abierto.lado : otroLado(abierto.lado);
+      const apuntado = abierto.vista[lado].activos[Math.abs(Number(objetivo)) - 1];
+      if (apuntado) nombre = `${nombre} → ${apuntado.nombre}`;
+    }
+    return { texto: nombre, cancelar: t("Cancelar ataque") };
   }
-  const nombrePokemon = (i) => String((((peticion.side || {}).pokemon || [])[i] || {}).ident || "").replace(/^p[12]: /, "");
+  const nombrePokemon = (i) => nombreDeIdent((((peticion.side || {}).pokemon || [])[i] || {}).ident);
   if (accion === "switch") return { texto: t("cambiar a {nombre}", { nombre: nombrePokemon(n) }), cancelar: t("Cancelar cambio") };
-  // «team 312456»: el primero es con quién empiezas
-  if (accion === "team") return { texto: t("empezar con {nombre}", { nombre: nombrePokemon(Number(numero[0]) - 1) }), cancelar: t("Cancelar mi elección") };
+  // «team 312456»: el primero es con quién empiezas (en los dobles, los dos primeros)
+  if (accion === "team") {
+    if (abierto.dobles && numero.length > 1) {
+      return { texto: t("empezar con {nombre} y {otro}", { nombre: nombrePokemon(Number(numero[0]) - 1), otro: nombrePokemon(Number(numero[1]) - 1) }), cancelar: t("Cancelar mi elección") };
+    }
+    return { texto: t("empezar con {nombre}", { nombre: nombrePokemon(Number(numero[0]) - 1) }), cancelar: t("Cancelar mi elección") };
+  }
   return null;
 }
 
-function botonAtaque(ataque, i, peticionActiva) {
+function botonAtaque(ataque, i, peticionActiva, slot = 0) {
   const motor = abierto.modulos;
   const datos = dex().moves.get(ataque.id);
   const tipo = (datos.type || "Normal").toLowerCase();
@@ -1898,7 +2020,7 @@ function botonAtaque(ataque, i, peticionActiva) {
   const nombreVisible = zeta ? zeta.move : ataque.move;
   const clase = datos.category === "Physical" ? t("Físico") : datos.category === "Special" ? t("Especial") : t("Estado");
   return `
-    <button type="button" class="lucha-ataque" data-eleccion="move ${i + 1}" data-bocadillo="ataque:${i}" style="--tipo: ${coloresTipo[tipo] || "#888"}" ${desactivado ? "disabled" : ""}>
+    <button type="button" class="lucha-ataque" data-eleccion="move ${i + 1}" data-bocadillo="ataque:${i}:${slot}" style="--tipo: ${coloresTipo[tipo] || "#888"}" ${desactivado ? "disabled" : ""}>
       ${iconoTipo(tipo)}
       <strong>${escaparHTML(motor.nombreAtaque(nombreVisible))}</strong>
       <small>${escaparHTML(tiposEs[tipo] || tipo)} · ${escaparHTML(clase)}${datos.basePower > 1 ? ` · ${datos.basePower}` : ""}</small>
@@ -1907,19 +2029,20 @@ function botonAtaque(ataque, i, peticionActiva) {
 }
 
 // Mis Pokémon para cambiar (o para elegir con quién empiezo)
-function botonesEquipo(peticion, { vistaPrevia = false, atrapado = false } = {}) {
+function botonesEquipo(peticion, { vistaPrevia = false, atrapado = false, elegidos = [] } = {}) {
   return peticion.side.pokemon
     .map((pokemon, i) => {
-      const nombrePokemon = pokemon.ident.replace(/^p[12]: /, "");
+      const nombrePokemon = nombreDeIdent(pokemon.ident);
       const posicion = abierto.combate.posicionDe(abierto.lado, nombrePokemon);
       const [ps, psMax] = String(pokemon.condition).split(" ")[0].split("/").map(Number);
       const estado = String(pokemon.condition).split(" ")[1] || "";
       const caido = estado === "fnt" || !ps;
       const nivel = (/, L(\d+)/.exec(pokemon.details) || [])[1] || 100;
-      const desactivado = vistaPrevia ? false : pokemon.active || caido || atrapado;
+      const elegido = elegidos.includes(i + 1);
+      const desactivado = vistaPrevia ? elegido : pokemon.active || caido || atrapado;
       const parte = psMax ? ps / psMax : 0;
       return `
-        <button type="button" class="lucha-cambio ${pokemon.active && !vistaPrevia ? "en-campo" : ""} ${caido ? "caido" : ""}"
+        <button type="button" class="lucha-cambio ${(pokemon.active && !vistaPrevia) || elegido ? "en-campo" : ""} ${caido ? "caido" : ""}"
           data-${vistaPrevia ? "primero" : "eleccion"}="${vistaPrevia ? i + 1 : `switch ${i + 1}`}" data-bocadillo="hueco:${abierto.lado}:${posicion}" ${desactivado ? "disabled" : ""}>
           ${retratoDe(abierto.lado, posicion)}
           <span class="lucha-cambio-datos">
@@ -1937,8 +2060,12 @@ function botonesEquipo(peticion, { vistaPrevia = false, atrapado = false } = {})
 // Megaevolucionar, Z, Dinamax y Tera: siempre los cuatro, en columna a la derecha de los ataques. Encendido
 // el que se puede usar ahora (lo ofrece el motor y no se ha usado ya en el combate); los demás, apagados.
 // La Ultraexplosión (Necrozma) va en el botón de la Mega.
-function botonesEspeciales(activa) {
-  const { usados, activo } = abierto.vista[abierto.lado];
+function botonesEspeciales(activa, slot = 0) {
+  const { usados, activos } = abierto.vista[abierto.lado];
+  const activo = activos[slot];
+  // En los dobles, lo que ya ha elegido el otro este turno (la mega, la tera... solo una vez)
+  const ahora = new Set(abierto.dobles && abierto.parcial ? abierto.parcial.partes.flatMap((parte) => String(parte || "").split(" ")) : []);
+  if (ahora.has("ultra")) ahora.add("mega");
   const yaMega = activo && dex().species.get(activo.especie).isMega;
   const tipoTera = String(activa.canTerastallize || "").toLowerCase();
   const ultra = Boolean(activa.canUltraBurst && !usados.has("ultra"));
@@ -1950,6 +2077,7 @@ function botonesEspeciales(activa) {
     { valor: "terastallize", texto: tipoTera ? t("Teracristalizar ({tipo})", { tipo: tiposEs[tipoTera] || tipoTera }) : t("Teracristalizar"),
       corto: "Tera", tipo: tipoTera, puede: Boolean(activa.canTerastallize && !usados.has("tera") && !(activo && activo.tera)) }
   ];
+  for (const opcion of opciones) if (ahora.has(opcion.valor)) opcion.puede = false;
   if (abierto.especial && !opciones.some((opcion) => opcion.puede && opcion.valor === abierto.especial)) abierto.especial = "";
   return `<div class="lucha-especiales">${opciones
     .map((opcion) => `
@@ -1962,14 +2090,14 @@ function botonesEspeciales(activa) {
 
 // El panel «Cambiar» (bajo el registro): tu equipo en iconos para cambiar. Solo cuando toca elegir;
 // «destacado» cuando cambiar es lo único que se puede hacer (tras un debilitado).
-function pintarCambios(peticion, { atrapado = false, destacado = false } = {}) {
+function pintarCambios(peticion, { atrapado = false, destacado = false, elegidos = [] } = {}) {
   const panel = vistaCombate.querySelector(".lucha-cambios");
   if (!panel) return;
   panel.hidden = !peticion;
   panel.classList.toggle("destacado", destacado);
   if (!peticion) return;
   panel.querySelector("h3").innerHTML = `${icono("intercambiar")} ${atrapado ? t("No puede huir ni cambiar") : t("lucha|Cambiar")}`;
-  panel.querySelector(".lucha-cambios-mini").innerHTML = botonesCambioMini(peticion, { atrapado });
+  panel.querySelector(".lucha-cambios-mini").innerHTML = botonesCambioMini(peticion, { atrapado, elegidos });
 }
 
 // ---------- El tiempo del turno ----------
@@ -2136,6 +2264,10 @@ function pintarAcciones() {
     caja.innerHTML = "";
     return;
   }
+  if (abierto.dobles) {
+    pintarAccionesDobles(caja, peticion);
+    return;
+  }
 
   // Antes de empezar: los dos equipos se ven en el campo (pintarPrevia); aquí, con quién sales
   if (peticion.teamPreview) {
@@ -2157,7 +2289,7 @@ function pintarAcciones() {
   const activa = (peticion.active || [])[0] || { moves: [] };
   const atrapado = Boolean(activa.trapped);
   caja.innerHTML = `
-    <p class="lucha-pregunta">${relojHTML()} ${t("¿Qué hará {nombre}?", { nombre: escaparHTML((abierto.vista[lado].activo || {}).nombre || "") })}</p>
+    <p class="lucha-pregunta">${relojHTML()} ${t("¿Qué hará {nombre}?", { nombre: escaparHTML((abierto.vista[lado].activos[0] || {}).nombre || "") })}</p>
     <div class="lucha-elegir">
       <div class="lucha-ataques">${activa.moves.map((ataque, i) => botonAtaque(ataque, i, activa)).join("")}</div>
       ${botonesEspeciales(activa)}
@@ -2165,19 +2297,197 @@ function pintarAcciones() {
   pintarCambios(peticion, { atrapado });
 }
 
+// ---------- Elegir en los dobles ----------
+//
+// Una elección por cada uno de tus dos Pokémon, de uno en uno (el de la izquierda y luego el de la
+// derecha), y se mandan juntas: «move 1 +2, switch 4». abierto.parcial guarda lo elegido en este turno
+// (se olvida al pasar al siguiente). Los ataques que van a uno solo preguntan a quién, si puede ir a más
+// de uno: «+1»/«+2», los del rival; «-1»/«-2», los tuyos.
+
+const APUNTAN = ["normal", "any", "adjacentFoe", "adjacentAlly", "adjacentAllyOrSelf"];
+
+function parcialDobles() {
+  const n = abierto.combate.decisiones;
+  if (!abierto.parcial || abierto.parcial.n !== n) abierto.parcial = { n, partes: [], hechos: [], lideres: [], apuntando: null };
+  return abierto.parcial;
+}
+
+// Los de tu banquillo que ya van a entrar este turno (no se pueden elegir dos veces)
+const entranYa = (parcial) => parcial.partes.filter((parte) => parte && parte.startsWith("switch")).map((parte) => Number(parte.split(" ")[1]));
+
+function libresParaEntrar(peticion, parcial) {
+  const ya = entranYa(parcial);
+  return peticion.side.pokemon.filter((pokemon, i) => !pokemon.active && !String(pokemon.condition).endsWith(" fnt") && !ya.includes(i + 1)).length;
+}
+
+// El primer sitio que falta por elegir; los que no tienen nada que elegir, «pass». -1: ya están todos.
+function siguienteSlot(peticion, parcial) {
+  for (let slot = 0; slot < abierto.combate.puestos; slot++) {
+    if (parcial.partes[slot] !== undefined) continue;
+    const pokemon = peticion.side.pokemon[slot];
+    const activa = (peticion.active || [])[slot];
+    const elige = peticion.forceSwitch
+      ? Boolean(peticion.forceSwitch[slot]) && libresParaEntrar(peticion, parcial) > 0
+      : Boolean(activa && pokemon && !String(pokemon.condition).endsWith(" fnt") && !activa.commanding);
+    if (elige) return slot;
+    parcial.partes[slot] = "pass";
+  }
+  return -1;
+}
+
+// A quién puede ir un ataque: [{ valor: "+1", lado, slot, activo }]. Vacío: no se elige.
+function objetivosDe(peticion, slot, eleccion) {
+  const { n, especial } = leerEleccion(eleccion);
+  const activa = (peticion.active || [])[slot] || {};
+  const activo = abierto.vista[abierto.lado].activos[slot];
+  let alcance = ((activa.moves || [])[n] || {}).target;
+  if (especial === "zmove") alcance = ((activa.canZMove || [])[n] || {}).target || alcance;
+  else if ((especial === "dynamax" || (activo && activo.dinamax)) && activa.maxMoves) alcance = ((activa.maxMoves.maxMoves || [])[n] || {}).target || alcance;
+  if (!APUNTAN.includes(alcance)) return [];
+  const lista = [];
+  const otro = otroLado(abierto.lado);
+  if (alcance !== "adjacentAlly" && alcance !== "adjacentAllyOrSelf") {
+    abierto.vista[otro].activos.forEach((suyo, i) => {
+      if (suyo && !suyo.debilitado) lista.push({ valor: `+${i + 1}`, lado: otro, slot: i, activo: suyo });
+    });
+  }
+  if (alcance !== "adjacentFoe") {
+    abierto.vista[abierto.lado].activos.forEach((mio, i) => {
+      if (!mio || mio.debilitado || (i === slot && alcance !== "adjacentAllyOrSelf")) return;
+      lista.push({ valor: `-${i + 1}`, lado: abierto.lado, slot: i, activo: mio });
+    });
+  }
+  // Sin nadie a quien apuntar, el motor pide uno igual (el ataque fallará)
+  if (!lista.length) lista.push({ valor: alcance === "adjacentAlly" ? `-${slot === 0 ? 2 : 1}` : alcance === "adjacentAllyOrSelf" ? `-${slot + 1}` : "+1" });
+  return lista;
+}
+
+function conObjetivo(eleccion, objetivo) {
+  const [accion, numero, ...resto] = eleccion.split(" ");
+  return [accion, numero, objetivo, ...resto].join(" ");
+}
+
+function elegirEnDobles(eleccion) {
+  const peticion = abierto.combate.peticion(abierto.lado);
+  if (!peticion) return undefined;
+  const parcial = parcialDobles();
+  const slot = siguienteSlot(peticion, parcial);
+  if (slot < 0) return undefined;
+  if (eleccion.startsWith("move")) {
+    const objetivos = objetivosDe(peticion, slot, eleccion);
+    if (objetivos.length > 1) {
+      parcial.apuntando = { slot, eleccion, objetivos };
+      pintarAcciones();
+      return undefined;
+    }
+    if (objetivos.length === 1) eleccion = conObjetivo(eleccion, objetivos[0].valor);
+  }
+  return ponerParte(slot, eleccion);
+}
+
+function ponerParte(slot, eleccion) {
+  const parcial = parcialDobles();
+  parcial.partes[slot] = eleccion;
+  parcial.hechos.push(slot);
+  parcial.apuntando = null;
+  abierto.especial = "";
+  const peticion = abierto.combate.peticion(abierto.lado);
+  if (siguienteSlot(peticion, parcial) >= 0) {
+    pintarAcciones();
+    return undefined;
+  }
+  return elegir(parcial.partes.join(", "));
+}
+
+// «Atrás»: deshace lo último (a quién iba el ataque, la elección del primero o un líder)
+function atrasEnDobles() {
+  const parcial = parcialDobles();
+  if (parcial.apuntando) parcial.apuntando = null;
+  else if (parcial.hechos.length) parcial.partes.length = parcial.hechos.pop();
+  else parcial.lideres.pop();
+  abierto.especial = "";
+  pintarAcciones();
+}
+
+function pintarAccionesDobles(caja, peticion) {
+  const parcial = parcialDobles();
+  const atras = (hay) => (hay ? `<button type="button" class="boton-gris lucha-atras-eleccion">${icono("deshacer")} ${t("Atrás")}</button>` : "");
+
+  // Antes de empezar: los dos con los que sales
+  if (peticion.teamPreview) {
+    caja.innerHTML = `
+      ${relojHTML()}
+      <p class="lucha-pregunta">${parcial.lideres.length ? t("¿Y el segundo?") : t("Elige los dos con los que empiezas")}</p>
+      <div class="lucha-equipo">${botonesEquipo(peticion, { vistaPrevia: true, elegidos: parcial.lideres })}</div>
+      ${atras(parcial.lideres.length)}`;
+    return;
+  }
+
+  // A quién va el ataque
+  if (parcial.apuntando) {
+    const { eleccion, objetivos, slot } = parcial.apuntando;
+    const activa = (peticion.active || [])[slot] || {};
+    const { n, especial } = leerEleccion(eleccion);
+    const zeta = especial === "zmove" ? (activa.canZMove || [])[n] : null;
+    const ataque = abierto.modulos.nombreAtaque(zeta ? zeta.move : ((activa.moves || [])[n] || {}).move || "");
+    caja.innerHTML = `
+      <p class="lucha-pregunta">${relojHTML()} ${t("¿A quién va {ataque}?", { ataque: escaparHTML(ataque) })}</p>
+      <div class="lucha-equipo lucha-objetivos">${objetivos.map((objetivo) => {
+        const suyo = objetivo.lado !== abierto.lado;
+        const quien = suyo ? t("Rival") : objetivo.slot === slot ? t("Él mismo") : t("Compañero");
+        return `
+          <button type="button" class="lucha-cambio ${suyo ? "suyo" : "mio"}" data-objetivo="${objetivo.valor}" data-bocadillo="pokemon:${sitio(objetivo.lado, objetivo.slot)}">
+            ${retratoDe(objetivo.lado, objetivo.activo.posicion)}
+            <span class="lucha-cambio-datos">
+              <strong>${escaparHTML(objetivo.activo.nombre)}</strong>
+              <small>${escaparHTML(quien)}</small>
+            </span>
+          </button>`;
+      }).join("")}</div>
+      ${atras(true)}`;
+    return;
+  }
+
+  const slot = siguienteSlot(peticion, parcial);
+  if (slot < 0) {
+    caja.innerHTML = atras(parcial.hechos.length > 0);
+    return;
+  }
+  const nombre = nombreDeIdent((peticion.side.pokemon[slot] || {}).ident);
+  const elegidos = entranYa(parcial);
+  const hayAtras = parcial.hechos.length > 0;
+
+  // Tras un debilitado: quién sale en su sitio
+  if (peticion.forceSwitch) {
+    caja.innerHTML = `${relojHTML()}<p class="lucha-pregunta">${t("¿A quién sacas en lugar de {nombre}? Elígelo en «Cambiar».", { nombre: escaparHTML(nombre) })}</p>${atras(hayAtras)}`;
+    pintarCambios(peticion, { destacado: true, elegidos });
+    return;
+  }
+
+  const activa = (peticion.active || [])[slot] || { moves: [] };
+  caja.innerHTML = `
+    <p class="lucha-pregunta">${relojHTML()} ${t("¿Qué hará {nombre}?", { nombre: escaparHTML(nombre) })}</p>
+    <div class="lucha-elegir">
+      <div class="lucha-ataques">${activa.moves.map((ataque, i) => botonAtaque(ataque, i, activa, slot)).join("")}</div>
+      ${botonesEspeciales(activa, slot)}
+    </div>
+    ${atras(hayAtras)}`;
+  pintarCambios(peticion, { atrapado: Boolean(activa.trapped), elegidos });
+}
+
 // Tus Pokémon para cambiar, en pequeño (su retrato, su vida y su estado; el resto, en su bocadillo).
 // Sin «disabled» (los botones desactivados no avisan al pasar el ratón y no saldría el bocadillo):
 // aria-disabled, y el clic lo mira.
-function botonesCambioMini(peticion, { atrapado = false } = {}) {
+function botonesCambioMini(peticion, { atrapado = false, elegidos = [] } = {}) {
   return peticion.side.pokemon
     .map((pokemon, i) => {
-      const nombrePokemon = pokemon.ident.replace(/^p[12]: /, "");
+      const nombrePokemon = nombreDeIdent(pokemon.ident);
       const posicion = abierto.combate.posicionDe(abierto.lado, nombrePokemon);
       const [ps, psMax] = String(pokemon.condition).split(" ")[0].split("/").map(Number);
       const estado = String(pokemon.condition).split(" ")[1] || "";
       const caido = estado === "fnt" || !ps;
       const parte = psMax ? ps / psMax : 0;
-      const desactivado = pokemon.active || caido || atrapado;
+      const desactivado = pokemon.active || caido || atrapado || elegidos.includes(i + 1);
       return `
         <button type="button" class="lucha-cambio-mini ${pokemon.active ? "en-campo" : ""} ${caido ? "caido" : ""}"
           data-eleccion="switch ${i + 1}" data-bocadillo="hueco:${abierto.lado}:${posicion}" aria-disabled="${desactivado}">
@@ -2248,7 +2558,7 @@ function datosDeHueco(lado, posicion) {
   const delMotor = pokemonDelMotor(lado, posicion);
   const nombre = delMotor ? delMotor.name : set.name || set.species;
   const vista = abierto.vista[lado];
-  const activo = vista.activo && vista.activo.posicion === posicion ? vista.activo : null;
+  const activo = vista.activos.find((cada) => cada && cada.posicion === posicion) || null;
   return { set, nombre, visto: vista.vistos[nombre] || null, activo, conocido: conocidoDe(lado, nombre) };
 }
 
@@ -2396,9 +2706,9 @@ function bocadilloTransformado(lado, datos, estado) {
 }
 
 // Un ataque tuyo, con la ficha de ataque de «Crear equipo» (del color de su tipo)
-function bocadilloAtaque(indice, elemento) {
+function bocadilloAtaque(indice, elemento, slot = 0) {
   const peticion = abierto.combate.peticion(abierto.lado);
-  const activa = peticion && (peticion.active || [])[0];
+  const activa = peticion && (peticion.active || [])[slot];
   const datos = activa && activa.moves[indice];
   if (!datos) return "";
   const ataque = dex().moves.get(datos.id);
@@ -2415,22 +2725,22 @@ function bocadilloAtaque(indice, elemento) {
       descripciones.set(entrada.id, descripcionAtaque(entrada.id)
         .then((texto) => {
           descripciones.set(entrada.id, texto || "");
-          actualizarTooltip(elemento, bocadilloAtaque(indice, elemento));
+          actualizarTooltip(elemento, bocadilloAtaque(indice, elemento, slot));
         })
         .catch(() => descripciones.set(entrada.id, "")));
     }
   }
 
-  // Si es eficaz contra el que tienes delante (no cuánto le quitaría)
-  const suyo = abierto.vista[otroLado(abierto.lado)].activo;
-  let contra = "";
-  if (suyo && ataque.category !== "Status") {
-    const efi = eficaciaContra(ataque.type, tiposVisibles(suyo, "", otroLado(abierto.lado)));
+  // Si es eficaz contra el que tienes delante (no cuánto le quitaría); en los dobles, contra los dos
+  const otro = otroLado(abierto.lado);
+  const suyos = abierto.vista[otro].activos.filter((suyo) => suyo && !suyo.debilitado);
+  const contra = ataque.category === "Status" ? "" : suyos.map((suyo) => {
+    const efi = eficaciaContra(ataque.type, tiposVisibles(suyo, "", otro));
     const textoEfi = efi === 0
       ? t("No le afecta")
-      : efi > 1 ? t("Muy eficaz (×{n})", { n: efi }) : efi < 1 ? t("Poco eficaz (×{n})", { n: String(efi).replace(".", enIngles ? "." : ",") }) : t("Eficacia normal");
-    contra = `<p class="lucha-bocadillo-contra">${t("Contra {nombre}", { nombre: escaparHTML(suyo.nombre) })}: <b>${textoEfi}</b></p>`;
-  }
+      : efi > 1 ? t("Muy eficaz (×{n})", { n: efi }) : efi < 1 ? t("Poco eficaz (×{n})", { n: conDecimal(efi) }) : t("Eficacia normal");
+    return `<p class="lucha-bocadillo-contra">${t("Contra {nombre}", { nombre: escaparHTML(suyo.nombre) })}: <b>${textoEfi}</b></p>`;
+  }).join("");
 
   return `
     <div class="ficha ficha-ataque lucha-bocadillo-ataque" style="background:${coloresTipo[tipo] || "#888"}">
@@ -2456,12 +2766,12 @@ function contenidoBocadillo(elemento) {
   if (!abierto) return "";
   const [que, lado, valor] = String(elemento.dataset.bocadillo || "").split(":");
   try {
-    if (que === "ataque") return bocadilloAtaque(Number(lado), elemento);
+    if (que === "ataque") return bocadilloAtaque(Number(lado), elemento, Number(valor) || 0);
     if (que === "hueco") return bocadilloPokemon(lado, Number(valor));
     // El que está en el campo (su ficha o su sprite)
     if (que === "pokemon") {
-      const { activo } = abierto.vista[lado];
-      return activo ? bocadilloPokemon(lado, activo.posicion) : "";
+      const activo = activoEn(lado);
+      return activo ? bocadilloPokemon(ladoDeSitio(lado), activo.posicion) : "";
     }
   } catch (error) {
     console.error("No se ha podido pintar el bocadillo", error);
@@ -2510,14 +2820,18 @@ function pintarEquipos() {
 function ladoHTML(lado, clase) {
   const p = abierto.modulos.PUESTOS[clase];
   const porciento = (n) => `${(n * 100).toFixed(2)}%`;
+  const claves = sitiosDe(lado);
+  // En los dobles, los dos en la misma plataforma: tu primero a la izquierda; el del rival, a la derecha
+  // (está de cara)
+  const separar = (slot) => (claves.length < 2 ? 0 : (slot === 0 ? -1 : 1) * (clase === "mio" ? 1 : -1) * p.rx * 0.6);
   return `
     <div class="lucha-lado ${clase}" data-lado="${lado}">
       <div class="lucha-ficha-columna">
-        <div class="lucha-ficha-hueco"></div>
+        <div class="lucha-fichas">${claves.map((clave) => `<div class="lucha-ficha-hueco" data-sitio="${clave}"></div>`).join("")}</div>
         <div class="lucha-condiciones"></div>
       </div>
       <div class="lucha-trampas" style="left: ${porciento(p.x - p.rx)}; width: ${porciento(2 * p.rx)}; top: ${porciento(p.y - p.ry)}; height: ${porciento(2 * p.ry)}"></div>
-      <div class="lucha-sprite" data-lado="${lado}" data-bocadillo="pokemon:${lado}" style="left: ${porciento(p.x)}; top: ${porciento(p.pies)}"></div>
+      ${claves.map((clave, slot) => `<div class="lucha-sprite" data-lado="${clave}" data-bocadillo="pokemon:${clave}" style="left: ${porciento(p.x + separar(slot))}; top: ${porciento(p.pies)}"></div>`).join("")}
     </div>`;
 }
 
@@ -2551,7 +2865,7 @@ function esqueletoCombate(lucha) {
             <span class="lucha-equipo-nombre">${escaparHTML(nombreEn(lucha, rival))}</span>
           </div>
         </div>
-        <div class="lucha-arena">
+        <div class="lucha-arena ${abierto.dobles ? "dobles" : ""}">
           <canvas class="lucha-escena" aria-hidden="true"></canvas>
           <canvas class="lucha-nubes" aria-hidden="true"></canvas>
           <div class="lucha-campo-capa"></div>
@@ -2647,7 +2961,7 @@ async function abrirCombate(id) {
 
   abierto = {
     id, lucha: actual, lado, combate, modulos: motor,
-    espectador, mira,
+    espectador, mira, dobles: Boolean(combate.dobles), parcial: null,
     lector: motor.crearLector({ miLado: lado, nombreRival: nombreEn(actual, rivalDe(actual, mira)) }),
     vista: nuevaVista(), registro: [], cola: [], historia: [], turnos: [], repeticion: null,
     primeraVez: true, rapido: false, reproduciendo: false, avanzando: false, enviando: false, especial: "", fuerza: "normal",
@@ -2806,8 +3120,16 @@ async function alPulsarCombate(e) {
     pintarBotonSonido();
     return undefined;
   }
+  if (e.target.closest(".lucha-atras-eleccion")) return atrasEnDobles();
+  const objetivo = e.target.closest("[data-objetivo]");
+  if (objetivo && abierto.dobles && abierto.parcial && abierto.parcial.apuntando) {
+    ocultarTooltip();
+    const { slot, eleccion } = abierto.parcial.apuntando;
+    return ponerParte(slot, conObjetivo(eleccion, objetivo.dataset.objetivo));
+  }
   if (e.target.closest(".lucha-cancelar-eleccion")) {
     const { id, combate, lado } = abierto;
+    abierto.parcial = null;
     try {
       await cancelarEleccion(id, combate.decisiones, `s${numeroDe(lado)}`);
     } catch (error) {
@@ -2840,7 +3162,15 @@ async function alPulsarCombate(e) {
     ocultarTooltip();
     const total = abierto.combate.peticion(abierto.lado).side.pokemon.length;
     const lider = Number(primero.dataset.primero);
-    const orden = [lider, ...Array.from({ length: total }, (_, i) => i + 1).filter((n) => n !== lider)];
+    // En los dobles salen dos: se eligen de uno en uno
+    let lideres = [lider];
+    if (abierto.dobles) {
+      const parcial = parcialDobles();
+      if (!parcial.lideres.includes(lider)) parcial.lideres.push(lider);
+      if (parcial.lideres.length < Math.min(2, total)) return pintarAcciones();
+      lideres = parcial.lideres;
+    }
+    const orden = [...lideres, ...Array.from({ length: total }, (_, i) => i + 1).filter((n) => !lideres.includes(n))];
     return elegir(`team ${orden.join("")}`);
   }
   const opcion = e.target.closest("[data-eleccion]");
@@ -2848,7 +3178,7 @@ async function alPulsarCombate(e) {
     ocultarTooltip();
     let eleccion = opcion.dataset.eleccion;
     if (eleccion.startsWith("move") && abierto.especial) eleccion += ` ${abierto.especial}`;
-    return elegir(eleccion);
+    return abierto.dobles ? elegirEnDobles(eleccion) : elegir(eleccion);
   }
   return undefined;
 }
@@ -2882,6 +3212,11 @@ function alPulsarRetar(e) {
   const tiempo = e.target.closest("[data-tiempo]");
   if (tiempo) {
     retando.tiempo = tiempo.dataset.tiempo === "si";
+    return pintarRetar();
+  }
+  const dobles = e.target.closest("[data-dobles]");
+  if (dobles) {
+    retando.dobles = dobles.dataset.dobles === "si";
     return pintarRetar();
   }
   const tera = e.target.closest("[data-tera]");

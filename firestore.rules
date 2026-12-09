@@ -406,7 +406,9 @@ service cloud.firestore {
     match /colecciones/{uid} {
       allow get: if identificado();
       allow create, update: if identificado() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['especies', 'shiny', 'aspecto', 'recientes', 'destacados'])
+        && request.resource.data.keys().hasOnly(['especies', 'shiny', 'aspecto', 'recientes', 'destacados', 'sinShiny'])
+        && request.resource.data.get('sinShiny', 0) is int
+        && request.resource.data.get('sinShiny', 0) >= 0 && request.resource.data.get('sinShiny', 0) < 50
         && request.resource.data.get('recientes', []) is list && request.resource.data.get('recientes', []).size() <= 12
         && request.resource.data.get('destacados', []) is list && request.resource.data.get('destacados', []).size() <= 6
         && request.resource.data.get('aspecto', {}) is map && request.resource.data.get('aspecto', {}).size() <= 1100
@@ -460,6 +462,8 @@ service cloud.firestore {
 
     match /presencia/{uid} {
       allow get: if identificado();
+      // La lista entera (quién está conectado ahora), solo el administrador: la ve en «Inicio»
+      allow list: if esAdmin();
       allow create, update: if identificado() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['visto', 'conectado', 'directo'])
         && request.resource.data.visto == request.time
@@ -1575,7 +1579,7 @@ service cloud.firestore {
 
       allow create: if identificado()
         && request.resource.data.keys().hasOnly(['juego', 'apuesta', 'jugadores', 'nombres', 'fotos', 'estado', 'semilla', 'turno', 'datos', 'ganador', 'creado', 'actualizado'])
-        && request.resource.data.juego in ['quien', 'cromos', 'siluetas', 'dibujo']
+        && request.resource.data.juego in ['quien', 'cromos', 'siluetas', 'dibujo', 'eficaz', 'grito']
         && request.resource.data.get('apuesta', 0) is int
         && request.resource.data.get('apuesta', 0) >= 0 && request.resource.data.get('apuesta', 0) <= 1000000
         && apostadoJuntos()

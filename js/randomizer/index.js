@@ -109,6 +109,15 @@ const PESTANAS = [
         ]
       },
       {
+        id: "captura", titulo: "Captura", icono: "pokeball",
+        campos: [
+          {
+            k: "minimo", tipo: "opciones", opciones: [[0, "Sin cambios"], [1, "Más fácil"], [2, "Mucho más fácil"], [3, "Máxima"]],
+            ayuda: "Sube el ratio de captura de los Pokémon que lo tienen bajo, para que cueste menos atraparlos:\n\n· Más fácil: como mínimo, 100 (los legendarios, 50).\n· Mucho más fácil: como mínimo, 190 (los legendarios, 95).\n· Máxima: todos con 255, como un Caterpie.\n\nLos que ya eran fáciles de capturar no cambian."
+          }
+        ]
+      },
+      {
         id: "evoluciones", titulo: "Evoluciones", icono: "mega",
         campos: [
           { k: "modo", tipo: "opciones", opciones: ALEATORIO, ayuda: "Cada Pokémon evoluciona en otro distinto de fuerza parecida. Ninguna línea evolutiva pasa de tres fases." },
@@ -124,7 +133,18 @@ const PESTANAS = [
     apartados: [
       {
         id: "movimientos", titulo: "Datos de los ataques", icono: "rayo",
-        campos: [{ k: "generacion", tipo: "lista", texto: "Actualizar a la generación", opciones: GENERACIONES, ayuda: "Algunos ataques cambiaron de potencia, precisión, PP o tipo en juegos posteriores. Con esta opción tienen los de la generación que elijas." }]
+        campos: [
+          {
+            k: "azar", tipo: "opciones", opciones: SI_NO, abre: (r) => r.movimientos.azar,
+            ayuda: "Cambia al azar la potencia, la precisión y el tipo de los ataques (lo que marques).\n\n· Potencia: entre 40 y 120, y alguna vez hasta 150. En los de varios golpes, repartida entre ellos.\n· Precisión: la mitad de las veces, 100 %; si no, entre 60 % y 95 %.\n· Tipo: cualquiera de los del juego.\n\nLos de potencia fija o variable, los que nunca fallan y Forcejeo no cambian.",
+            hijos: [
+              { k: "potencia", tipo: "casilla", texto: "Potencia" },
+              { k: "precision", tipo: "casilla", texto: "Precisión" },
+              { k: "tipo", tipo: "casilla", texto: "Tipo" }
+            ]
+          },
+          { k: "generacion", tipo: "lista", texto: "Actualizar a la generación", opciones: GENERACIONES, ayuda: "Algunos ataques cambiaron de potencia, precisión, PP o tipo en juegos posteriores. Con esta opción tienen los de la generación que elijas." }
+        ]
       },
       {
         id: "ataques", titulo: "Ataques que aprenden", icono: "libro",
@@ -137,6 +157,10 @@ const PESTANAS = [
               { k: "inicio", tipo: "lista", texto: "Número de ataques asegurados", opciones: [[0, "Sin cambios"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]], ayuda: "Cuántos ataques sabe cada Pokémon como mínimo desde el nivel 1. Si tiene menos, se le añaden los que falten. El resto los sigue aprendiendo en los mismos niveles." },
               { k: "orden", tipo: "casilla", texto: "Ataques más fuertes en niveles más altos" }
             ]
+          },
+          {
+            k: "sinMalos", tipo: "casilla", texto: "Banear ataques malos", si: (r) => r.ataques.modo !== "no" || r.mt.ataques || r.tutores.ataques,
+            ayuda: "Los ataques al azar (los que aprenden, los de las MT y los de los tutores) nunca son de los que no sirven en un locke:\n\n· Los que no hacen nada: Salpicadura, Celebración, Teletransporte, Manos Juntas…\n· Los que solo valen en combates dobles: Refuerzo, Señuelo, Polvo Ira, Cede Paso…\n· Los que piden algo que casi nunca pasa: Ronquido, Come Sueños, Escupir, Tragar, Última Baza, Eructo…\n· Los que debilitan al que los usa: Autodestrucción, Explosión, Legado, Deseo Cura, Danza Lunar, Sacrificio. En un locke, eso es perderlo."
           }
         ]
       },

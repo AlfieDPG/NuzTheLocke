@@ -24,9 +24,10 @@ import { carasDeEquipo, caraDePokemon } from "../comun/elegir-equipo.js";
 import { leerGuardados } from "../equipos/estado.js";
 import {
   miPerfil, alCambiarMiPerfil, amigosAceptados, solicitudesRecibidas, alCambiarAmistades,
-  perfilesDeAmigos, alCambiarPerfilesAmigos, colorDeTipo, totalDeUsuarios, alCambiarTotalDeUsuarios
+  perfilesDeAmigos, alCambiarPerfilesAmigos, colorDeTipo, totalDeUsuarios, alCambiarTotalDeUsuarios, perfilesDe
 } from "../comun/perfiles.js";
-import { estaConectado, alCambiarPresencia } from "../comun/presencia.js";
+import { estaConectado, alCambiarPresencia, conectadosAhora, escucharTodosLosConectados } from "../comun/presencia.js";
+import { miRol } from "../comun/foro.js";
 import {
   alCambiarLockes, misLockes, invitacionesALockes, estadoDe, estaEliminado, victoriasDe
 } from "../comun/lockes.js";
@@ -592,6 +593,9 @@ function plantillaCabecera() {
        </div>`
     : "";
 
+  // Solo el administrador: quién tiene la web abierta ahora mismo, a la izquierda de los usuarios
+  const conectados = conSesion() && soyAdmin ? bloqueConectados() : "";
+
   // Al lado, un botón discreto para ayudar a pagar los servidores
   const donar = URL_DONAR
     ? `<a class="inicio-donar" href="${URL_DONAR}" target="_blank" rel="noopener"
@@ -623,8 +627,88 @@ function plantillaCabecera() {
         ? `<button class="inicio-avisos">${icono("campana")} ${t(pendientes === 1 ? "{n} notificación" : "{n} notificaciones", { n: pendientes })}</button>`
         : ""}
       ${donar}
+      ${conectados}
       ${usuarios}
     </header>`;
+}
+
+// ---------- Conectados ahora (solo el administrador) ----------
+//
+// Cuántos tienen la web abierta y sus caras (MAX_CONECTADOS y, si hay más, un «+n»). Al pulsar, una
+// ventana con todos. Los perfiles que no son de amigos se leen una vez y se guardan aquí.
+
+const MAX_CONECTADOS = 3;
+let perfilesConectados = [];
+let soyAdmin = false;
+let rolDe = "";
+const perfilesVistos = new Map();
+const pidiendo = new Set();
+
+function mirarSiSoyAdmin() {
+  const usuario = usuarioActual();
+  const uid = usuario ? usuario.uid : "";
+  if (uid === rolDe) {
+    if (soyAdmin) escucharTodosLosConectados();
+    return;
+  }
+  rolDe = uid;
+  soyAdmin = false;
+  if (!uid) return;
+  miRol()
+    .then((rol) => {
+      if (rolDe !== uid || rol !== "admin") return;
+      soyAdmin = true;
+      escucharTodosLosConectados();
+      pintar();
+    })
+    .catch(() => {});
+}
+
+function bloqueConectados() {
+  const uids = conectadosAhora();
+  const faltan = uids.filter((uid) => !perfilesVistos.has(uid) && !perfilesDeAmigos().has(uid) && !pidiendo.has(uid));
+  if (faltan.length) {
+    faltan.forEach((uid) => pidiendo.add(uid));
+    perfilesDe(faltan)
+      .then((mapa) => {
+        for (const [uid, perfil] of mapa) perfilesVistos.set(uid, perfil);
+        pintar();
+      })
+      .catch(() => {})
+      .finally(() => faltan.forEach((uid) => pidiendo.delete(uid)));
+  }
+  const perfiles = uids.map((uid) => perfilesDeAmigos().get(uid) || perfilesVistos.get(uid) || { uid, nombre: "" });
+  perfilesConectados = perfiles;
+  const sobran = Math.max(0, perfiles.length - MAX_CONECTADOS);
+  const vistos = perfiles.slice(0, MAX_CONECTADOS);
+  return `
+    <button class="inicio-usuarios inicio-conectados" ${perfiles.length ? "" : "disabled"} title="${t(perfiles.length ? "Ver todos los conectados" : "Nadie conectado")}">
+      <b>${uids.length.toLocaleString(LOCALE)}</b><span>${t(uids.length === 1 ? "conectado" : "conectados")}</span>
+      <span class="inicio-conectados-caras">${vistos.map((perfil) => cara(perfil.nombre, perfil.foto, `inicio-cara ${claseMarcoDe(perfil.uid)}`)).join("")}${sobran ? `<span class="inicio-cara inicio-cara-mas">+${sobran}</span>` : ""}</span>
+    </button>`;
+}
+
+// La lista de todos los conectados, en una ventana (se crea la primera vez)
+function abrirConectados() {
+  let dialogo = document.querySelector("#dialogo-conectados");
+  if (!dialogo) {
+    dialogo = document.createElement("dialog");
+    dialogo.id = "dialogo-conectados";
+    dialogo.className = "dialogo-sesion ventana-parche";
+    document.body.append(dialogo);
+    dialogo.addEventListener("click", (e) => {
+      if (e.target === dialogo || e.target.closest(".conectados-cerrar")) dialogo.close();
+    });
+  }
+  dialogo.innerHTML = `
+    <div class="ventana-desliza">
+      <h2>${icono("amigos")} ${t("Conectados ahora")} (${perfilesConectados.length.toLocaleString(LOCALE)})</h2>
+      <ul class="conectados-lista">${perfilesConectados.map((perfil) => `
+        <li>${cara(perfil.nombre, perfil.foto, `inicio-cara ${claseMarcoDe(perfil.uid)}`)}<span>${escaparHTML(perfil.nombre || "?")}</span></li>`).join("")}
+      </ul>
+    </div>
+    <div class="dialogo-botones"><button class="boton-gris conectados-cerrar">${t("Cerrar")}</button></div>`;
+  dialogo.showModal();
 }
 
 // Las caras de los jugadores de un locke, con su marco. Caben MAX_CARAS: si son más, salen las
@@ -1070,6 +1154,7 @@ export function iniciar() {
     const destino = e.target.closest("[data-vista]");
     if (destino) return irA(destino.dataset.vista);
     if (e.target.closest(".inicio-nuevo")) return nuevoLocke();
+    if (e.target.closest(".inicio-conectados")) return abrirConectados();
     if (e.target.closest(".inicio-avisos")) return document.querySelector(".avisos-boton:not(.chat-boton)").click();
     if (e.target.closest(".inicio-entrar")) return document.querySelector(".sesion-boton").click();
     // El resto de un bloque (Lockes, Conectados, Últimos equipos) lleva a su sección
@@ -1084,7 +1169,10 @@ export function iniciar() {
   });
 
   // Todo en vivo: se repinta solo mientras se ve
-  alCambiarSesion(pintar);
+  alCambiarSesion(() => {
+    mirarSiSoyAdmin();
+    pintar();
+  });
   alCambiarMiPerfil(pintar);
   alCambiarLockes(pintar);
   alCambiarAmistades(pintar);
@@ -1116,6 +1204,7 @@ export function iniciar() {
 }
 
 export function mostrar() {
+  mirarSiSoyAdmin();
   pintar();
   leerUltimaPartida();
   requestAnimationFrame(ajustarListas); // por si la sección acaba de aparecer

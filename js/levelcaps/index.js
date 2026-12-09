@@ -5,7 +5,7 @@
 // la misma lista pasa a tener casillas: título, nombre, lugar, nivel e imagen (un personaje
 // de la web o una subida), y botones para moverlos, quitarlos y añadir más.
 
-import { COMBATES, textoDeCombate, claveCombate, combatesDelJuego, kantoEnCaps, cambiarKantoEnCaps } from "./datos.js";
+import { COMBATES, textoDeCombate, etiquetaDe, claveCombate, combatesDelJuego, kantoEnCaps, cambiarKantoEnCaps } from "./datos.js";
 import { retratoDeLaWeb } from "./retratos.js";
 import { abrirElegirImagen } from "./elegir-imagen.js";
 import { crearSelectorJuego, CLAVE_MULTIPLICADOR_CAPS } from "../comun/selector-juego.js";
@@ -168,7 +168,7 @@ function pintarProximo(c) {
   }
   const clave = claveCombate(c);
   proximo.dataset.clave = clave;
-  const donde = [textoDeCombate(c.etiqueta), c.lugar ? textoDeCombate(c.lugar) : ""].filter(Boolean).join(" · ");
+  const donde = [etiquetaDe(c), c.lugar ? textoDeCombate(c.lugar) : ""].filter(Boolean).join(" · ");
   proximo.innerHTML = `
     ${retrato(c, "caps-proximo-retrato") || `<span class="caps-proximo-retrato hueco">${icono("escudo")}</span>`}
     <div class="caps-proximo-textos">
@@ -196,7 +196,7 @@ function filaCombate(c, siguiente) {
   const clave = claveCombate(c);
   const hecho = superados.has(clave);
   const nombre = textoDeCombate(c.nombre || c.etiqueta);
-  const donde = [textoDeCombate(c.etiqueta), c.lugar ? textoDeCombate(c.lugar) : ""].filter(Boolean).join(" · ");
+  const donde = [etiquetaDe(c), c.lugar ? textoDeCombate(c.lugar) : ""].filter(Boolean).join(" · ");
   const medalla = medallaDe.get(clave);
   return `
     <li class="cap ${escaparHTML(c.tipo)} ${hecho ? "superado" : ""} ${siguiente ? "siguiente" : ""}" title="${escaparHTML(donde)}">
@@ -215,7 +215,8 @@ function filaCombate(c, siguiente) {
 const TITULOS_TIPO = { gimnasio: t("Gimnasios"), prueba: t("Pruebas"), "alto-mando": t("Alto Mando"), campeon: t("Campeón") };
 
 function tituloDeTipo(c) {
-  return TITULOS_TIPO[c.tipo] || textoDeCombate(c.etiqueta) || t("Combates");
+  if (c.tipo === "campeon" && c.mujer) return t("Campeona");
+  return TITULOS_TIPO[c.tipo] || etiquetaDe(c) || t("Combates");
 }
 
 // Los combates en tramos seguidos: [{ titulo, tipo, combates }]

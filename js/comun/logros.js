@@ -414,8 +414,9 @@ export const LOGROS = [
     nombre: "Maestro Pokémon", descripcion: "Gana 25 lockes.",
     valor: (c) => c.ganados, meta: 25 },
   { id: "v-intocable", categoria: "versus", nivel: "oro", icono: "escudo",
-    nombre: "Intocable", descripcion: "Gana un locke sin perder ni una vida.",
-    valor: (c) => cuantos(c.mios, (l) => !l.vidasIlimitadas && (l.vidasIniciales || 0) > 0 && c.vidasDe(l) >= l.vidasIniciales) },
+    nombre: "Intocable", descripcion: "Pásate la ROM de un locke sin perder ni una vida.",
+    // Basta con marcar «Me he pasado la ROM» con todas las vidas (no hace falta ganar a los demás)
+    valor: (c) => cuantos(c.lockes, (l) => ((l.rom || {})[c.yo]) && !l.vidasIlimitadas && (l.vidasIniciales || 0) > 0 && c.vidasDe(l) >= l.vidasIniciales) },
   { id: "v-limite", categoria: "versus", nivel: "plata", icono: "corazon",
     nombre: "Al límite", descripcion: "Gana un locke con una sola vida.",
     valor: (c) => cuantos(c.mios, (l) => !l.vidasIlimitadas && c.vidasDe(l) === 1) +

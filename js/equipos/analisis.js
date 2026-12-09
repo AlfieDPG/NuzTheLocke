@@ -24,10 +24,11 @@
 //   · sugerirMejoras: el objeto o el tipo de ataque que más subiría la nota (./analizar.js)
 
 import { calcularDanio, velocidad, statEnCombate, textoHabilidad, efectoObjeto, clave } from "../calculadora/danio.js";
-import { statsFinales, entrenoDe } from "./entreno.js";
+import { statsFinales, entrenoDe, NATURALEZAS } from "./entreno.js";
 import { TIPOS } from "../comun/efectividad.js";
 import { tiposEs } from "../comun/tipos.js";
 import { t, nombre } from "../comun/idioma.js";
+import { filaDeEvolucion } from "./evoluciones-juego.js";
 
 // Lo que pesa cada cosa. Está todo aquí para ir afinándolo con equipos de verdad.
 export const PESOS = {
@@ -41,7 +42,15 @@ export const PESOS = {
   // rival, poner trampas (Trampa Rocas, Púas: dañan a cada Pokémon que saque el rival),
   // barreras (Reflejo, Pantalla de Luz) y frenar al rival (Red Viscosa, Viento Hielo, Viento
   // Afín, Espacio Raro...)
-  estado: { sube: 4, cura: 3, altera: 3, trampa: 3, barrera: 3, frena: 2, tope: 10 },
+  // (lo que suben sus estadísticas se cuenta además en su Ataque, Aguante y Velocidad: SUBIDAS)
+  estado: { sube: 1, cura: 3, altera: 3, trampa: 3, barrera: 3, frena: 2, tope: 10 },
+  // Las veces que se cuenta que puede usar un ataque que sube sus estadísticas antes de pegar (la
+  // mitad: unas veces le dejan y otras no)
+  subida: 0.5,
+  // Lo que se resta por cada ataque que no puede usar bien (de estado con un objeto Elección o con
+  // Chaleco Asalto) y por cada hueco que sobra (dos del mismo tipo, dos que suben lo mismo...)
+  inutil: 3,
+  sobra: 2,
   // Lo que suma una Hierba Blanca o una Hierba Única que le sirve
   hierba: 2,
 
@@ -149,8 +158,17 @@ const UTILES = {
   laxincense: { puntos: 1, texto: "Al rival le cuesta más acertarle" }
 };
 
-// Lo que se resta por llevar un objeto que choca con sus ataques de estado (Elección, Chaleco)
-const CHOCA_CON_ESTADO = 3;
+// Los objetos Elección: le dejan atascado en el primer ataque que use
+const ELECCION = ["choiceband", "choicespecs", "choicescarf"];
+// Con un objeto Elección, los de estado que sí sirven: le pasa el objeto al rival y lo deja atascado
+const TRUCO = ["trick", "switcheroo"];
+// Los que cambian de Pokémon al atacar: con un objeto Elección, la forma de no quedarse atascado
+const PIVOTES = ["uturn", "voltswitch", "flipturn"];
+// Los de prioridad: dos del mismo tipo no sobran si uno de ellos es de estos
+const PRIORIDAD = [
+  "quickattack", "aquajet", "machpunch", "bulletpunch", "iceshard", "shadowsneak", "suckerpunch", "extremespeed",
+  "vacuumwave", "accelerock", "jetpunch", "grassyglide", "firstimpression", "watershuriken", "thunderclap", "feint"
+];
 
 // Objetos que suele haber en una partida, para sugerir sin saber qué hay en la mochila (en
 // inglés, como los guarda la web)
@@ -171,6 +189,8 @@ const ESTADO = {
   tailglow: { sube: "especial" }, geomancy: { sube: "especial" }, takeheart: { sube: "especial" },
   shellsmash: { sube: "ambos" }, growth: { sube: "ambos" }, workup: { sube: "ambos" },
   agility: { sube: "ambos" }, rockpolish: { sube: "ambos" }, autotomize: { sube: "ambos" },
+  curse: { sube: "fisico" }, irondefense: { sube: "defensa" }, acidarmor: { sube: "defensa" }, barrier: { sube: "defensa" },
+  cottonguard: { sube: "defensa" }, amnesia: { sube: "defensa" }, cosmicpower: { sube: "defensa" }, defendorder: { sube: "defensa" },
   recover: { cura: true }, roost: { cura: true }, softboiled: { cura: true }, milkdrink: { cura: true },
   slackoff: { cura: true }, synthesis: { cura: true }, moonlight: { cura: true }, morningsun: { cura: true },
   shoreup: { cura: true }, healorder: { cura: true }, wish: { cura: true }, strengthsap: { cura: true },
@@ -183,6 +203,142 @@ const ESTADO = {
   tailwind: { frena: true }, trickroom: { frena: true }, scaryface: { frena: true }, cottonspore: { frena: true },
   stringshot: { frena: true }
 };
+
+// Lo que sube cada uno de los de «sube», en niveles (+1 = ×1,5, +2 = ×2, -1 = ×⅔): atq, esp, def,
+// defEsp y vel. prob: las veces que se cuenta que puede usarlo, si no es PESOS.subida (Tambor le deja
+// con media vida; Geocontrol carga un turno)
+const SUBIDAS = {
+  swordsdance: { atq: 2 }, dragondance: { atq: 1, vel: 1 }, bulkup: { atq: 1, def: 1 }, coil: { atq: 1, def: 1 },
+  honeclaws: { atq: 1 }, shiftgear: { atq: 1, vel: 2 }, bellydrum: { atq: 6, prob: 0.3 }, victorydance: { atq: 1, def: 1, vel: 1 },
+  tidyup: { atq: 1, vel: 1 }, curse: { atq: 1, def: 1, vel: -1 },
+  nastyplot: { esp: 2 }, calmmind: { esp: 1, defEsp: 1 }, quiverdance: { esp: 1, defEsp: 1, vel: 1 }, tailglow: { esp: 3 },
+  geomancy: { esp: 2, defEsp: 2, vel: 2, prob: 0.25 }, takeheart: { esp: 1, defEsp: 1 },
+  shellsmash: { atq: 2, esp: 2, vel: 2, def: -1, defEsp: -1 }, growth: { atq: 1, esp: 1 }, workup: { atq: 1, esp: 1 },
+  agility: { vel: 2 }, rockpolish: { vel: 2 }, autotomize: { vel: 2 },
+  irondefense: { def: 2 }, acidarmor: { def: 2 }, barrier: { def: 2 }, cottonguard: { def: 3 }, amnesia: { defEsp: 2 },
+  cosmicpower: { def: 1, defEsp: 1 }, defendorder: { def: 1, defEsp: 1 }
+};
+
+// Cuánto multiplica una estadística subirla n niveles
+const porNiveles = (n) => (n >= 0 ? (2 + n) / 2 : 2 / (2 - n));
+
+// Lo que gana cada estadística con el mejor de sus ataques que la suben, ya contando las veces
+// que puede usarlo (0,25: un 25 % más). ko: su objeto (Hierba Blanca: no le bajan; Hierba Única:
+// Geocontrol sin cargar; Baya Zidra: Tambor con menos riesgo); simple: con Simple, el doble
+function subidasDe(suben, { ko, simple }) {
+  const gana = { atq: 0, esp: 0, def: 0, defEsp: 0, vel: 0 };
+  const visto = new Set();
+  for (const e of suben) {
+    const k = clave(e.ataque.en);
+    const sube = SUBIDAS[k];
+    if (!sube) continue;
+    let prob = sube.prob || PESOS.subida;
+    if (k === "geomancy" && ko === "powerherb") prob = PESOS.subida;
+    if (k === "bellydrum" && ko === "sitrusberry") prob = 0.4;
+    for (const stat of Object.keys(gana)) {
+      if (!(stat in sube)) continue;
+      let n = sube[stat];
+      if (n < 0 && ko === "whiteherb") n = 0;
+      if (simple) n *= 2;
+      const valor = (porNiveles(Math.max(-6, Math.min(6, n))) - 1) * prob;
+      if (!visto.has(stat) || valor > gana[stat]) gana[stat] = valor;
+      visto.add(stat);
+    }
+  }
+  return gana;
+}
+
+// Con esto o más de Aguante (veces lo del normalito), la Banda Focus casi nunca hace falta
+const AGUANTA_SIN_BANDA = 1.3;
+// Las habilidades con las que Descanso no le deja dormido sin hacer nada
+const DESCANSO_SIN_PEGA = ["shedskin", "earlybird", "naturalcure", "comatose", "hydration"];
+
+// Lo que se mira al montar un Pokémon en el competitivo (además de lo de los objetos Elección y el
+// Chaleco Asalto, que va con los objetos): huecos que sobran (dos del mismo tipo, dos que suben lo
+// mismo, dos que curan), ataques que suben algo con lo que no pega y parejas que se necesitan
+// (Tambor y Baya Zidra, Descanso y Sonámbulo, Acróbata sin objeto, Imagen con Agallas...).
+// apuntar(texto, bien) y restar(puntos): los de analizarPokemon
+function normasDeBuild({ poke, ko, k, danio, estado, suben, curan, clase, supuestos, objeto, apuntar, restar }) {
+  const suyos = (poke.ataques || []).filter(Boolean);
+  const suyo = (c) => suyos.find((a) => clave(a.en) === c);
+  const deEstados = (lista) => lista.map((e) => nombre(e.ataque)).join(", ");
+
+  // Los que suben una estadística con la que no pega
+  if (!supuestos && danio.length) {
+    for (const e of estado) {
+      if (!e.sube || suben.includes(e)) continue;
+      if (e.sube === "fisico") apuntar(t("{ataque} sube el Ataque, pero no tiene ataques físicos: no le sirve", { ataque: nombre(e.ataque) }), false);
+      else if (e.sube === "especial") apuntar(t("{ataque} sube el At. Esp., pero no tiene ataques especiales: no le sirve", { ataque: nombre(e.ataque) }), false);
+    }
+  }
+
+  // Dos que suben lo mismo: con uno basta
+  const dichos = new Set();
+  for (const stat of ["atq", "esp"]) {
+    const iguales = suben.filter((e) => (SUBIDAS[clave(e.ataque.en)] || {})[stat] > 0);
+    const firma = iguales.map((e) => clave(e.ataque.en)).sort().join(",");
+    if (iguales.length < 2 || dichos.has(firma)) continue;
+    dichos.add(firma);
+    restar(PESOS.sobra * (iguales.length - 1));
+    apuntar(t("{ataques} suben lo mismo: con uno basta (el otro hueco, mejor para un ataque)", { ataques: deEstados(iguales) }), false);
+  }
+  // Dos que curan
+  if (curan.length >= 2) {
+    restar(PESOS.sobra * (curan.length - 1));
+    apuntar(t("{ataques} curan los dos: con uno basta", { ataques: deEstados(curan) }), false);
+  }
+  // Dos del mismo tipo y la misma clase (los de prioridad y los que cambian de Pokémon, aparte):
+  // contra lo que resiste ese tipo, los dos fallan
+  const grupos = new Map();
+  for (const g of danio) {
+    const c = clave(g.ataque && g.ataque.en);
+    if (!g.ataque || !g.factor || PRIORIDAD.includes(c) || PIVOTES.includes(c) || g.frena) continue;
+    const id = `${g.datos.tipo}|${g.datos.clase}`;
+    if (!grupos.has(id)) grupos.set(id, []);
+    grupos.get(id).push(g);
+  }
+  for (const grupo of grupos.values()) {
+    if (grupo.length < 2) continue;
+    restar(PESOS.sobra * (grupo.length - 1));
+    apuntar(t("{ataques} son del mismo tipo: sobra uno (otro de un tipo distinto cubriría más)", { ataques: grupo.map((g) => g.nombre).join(", ") }), false);
+  }
+
+  // La naturaleza: que no suba la estadística con la que no ataca ni baje con la que sí
+  const nat = poke.entreno && poke.entreno.naturaleza && NATURALEZAS.find((n) => n.id === poke.entreno.naturaleza);
+  if (nat && nat.sube && !supuestos && (clase === "fisico" || clase === "especial")) {
+    const usa = clase === "fisico" ? 1 : 3;
+    const otra = clase === "fisico" ? 3 : 1;
+    const datos = { naturaleza: nombre(nat), stat: t(clase === "fisico" ? "stat|Ataque" : "stat|At. Esp.") };
+    if (nat.baja === usa) apuntar(t("Su naturaleza ({naturaleza}) le baja el {stat}, con el que ataca: mejor una que baje lo que no usa", datos), false);
+    else if (nat.sube === otra) apuntar(t("Su naturaleza ({naturaleza}) sube lo que no usa: mejor una que suba el {stat} o la Velocidad", datos), false);
+  }
+
+  // Parejas que se necesitan
+  const tambor = suyo("bellydrum");
+  if (tambor) {
+    if (ko === "sitrusberry") apuntar(t("{ataque} con {objeto}: recupera vida justo después de usarlo", { ataque: nombre(tambor), objeto: nombre(objeto) }), true);
+    else apuntar(t("{ataque} le deja con la mitad de vida: va mejor con Baya Zidra", { ataque: nombre(tambor) }), false);
+  }
+  const descanso = suyo("rest");
+  const sonambulo = suyo("sleeptalk");
+  if (descanso && !DESCANSO_SIN_PEGA.includes(k)) {
+    if (ko === "chestoberry" || sonambulo) {
+      apuntar(t("{ataque} con {con}: no se queda dormido sin hacer nada", { ataque: nombre(descanso), con: nombre(ko === "chestoberry" ? objeto : sonambulo) }), true);
+    } else {
+      apuntar(t("{ataque} le deja dormido dos turnos: va mejor con Baya Atania o con Sonámbulo", { ataque: nombre(descanso) }), false);
+    }
+  }
+  if (sonambulo && !descanso && k !== "comatose") {
+    restar(PESOS.sobra);
+    apuntar(t("{ataque} solo sirve dormido: va con Descanso", { ataque: nombre(sonambulo) }), false);
+  }
+  const acrobata = suyo("acrobatics");
+  if (acrobata && ko && !esBaya(objeto) && !BAYAS_O_GASTABLES.includes(ko) && !/gem$/.test(ko)) {
+    apuntar(t("{ataque} pega el doble sin objeto (o con uno que se gaste, como una baya)", { ataque: nombre(acrobata) }), null);
+  }
+  const imagen = suyo("facade");
+  if (imagen && ORBES.includes(ko)) apuntar(t("{ataque} con {objeto}: pega el doble (quemado o envenenado)", { ataque: nombre(imagen), objeto: nombre(objeto) }), true);
+}
 
 // Ataques que hacen daño y además bajan la Velocidad del rival
 const FRENAN = ["icywind", "electroweb", "bulldoze", "rocktomb", "mudshot", "lowsweep", "glaciate", "drumbeating", "pounce"];
@@ -423,6 +579,11 @@ function repartirAtaques(poke, ataques, yo, gen) {
       datos = { tipo, potencia, clase };
     }
     if (!datos && CLASES[a.categoria]) datos = { tipo: a.tipo, potencia: a.potencia || POTENCIA_VARIABLE, clase: CLASES[a.categoria] };
+    // Acróbata pega el doble sin objeto (o con uno que se gasta); Imagen, el doble con un problema de
+    // estado (con Llamasfera o Toxisfera)
+    const ko = clave(poke.objeto && poke.objeto.en);
+    if (datos && k === "acrobatics" && (!ko || esBaya(poke.objeto) || BAYAS_O_GASTABLES.includes(ko) || /gem$/.test(ko))) datos = { ...datos, potencia: datos.potencia * 2 };
+    if (datos && k === "facade" && ORBES.includes(ko)) datos = { ...datos, potencia: datos.potencia * 2 };
     if (!datos) {
       if (ESTADO[k] && !falla) estado.push({ ataque: a, ...ESTADO[k] });
       continue;
@@ -500,7 +661,7 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
     }
   }
   recibido /= TIPOS.length * 2;
-  const vecesAguante = recibido > 0 ? ref / recibido : 4;
+  let vecesAguante = recibido > 0 ? ref / recibido : 4;
 
   let vecesVelocidad = velocidad(yo) / velocidad(normalito(nivel, []));
 
@@ -508,7 +669,10 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   const especiales = danio.filter((g) => g.datos.clase === "especial");
   const clase = !danio.length ? "" : !especiales.length ? "fisico" : !fisicos.length ? "especial" : "mixto";
   // Ataques de estado que valen: subir (si le sirve a sus ataques), curarse, alterar al rival
-  const suben = estado.filter((e) => e.sube && (e.sube === "ambos" || e.sube === clase || clase === "mixto"));
+  // (Maldición, en uno de tipo Fantasma, es otra cosa)
+  const fantasma = yo.tipos.includes("ghost");
+  const suben = estado.filter((e) => e.sube && !(fantasma && clave(e.ataque.en) === "curse") &&
+    (e.sube === "ambos" || e.sube === "defensa" || e.sube === clase || clase === "mixto"));
   const curan = estado.filter((e) => e.cura);
   const alteran = estado.filter((e) => e.altera);
   const trampas = estado.filter((e) => e.trampa);
@@ -585,13 +749,28 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
     if (sirve) apuntar(`${nombre(objeto)}: ${efecto.texto}`, !empeora);
     else apuntar(t("{objeto} no le sirve con sus ataques", { objeto: nombre(objeto) }), false);
   }
-  if (estado.length && ["choiceband", "choicespecs", "choicescarf"].includes(ko)) {
-    extra -= CHOCA_CON_ESTADO;
-    apuntar(t("Con {objeto} se queda atascado en un ataque: le sobran los de estado", { objeto: nombre(objeto) }), false);
+  // Con un objeto Elección se queda atascado en el primer ataque que use, y con Chaleco Asalto no
+  // puede usar los de estado: los de estado no le sirven (ni lo que suben), salvo Truco con Elección
+  const bloqueado = ELECCION.includes(ko) || ko === "assaultvest";
+  const deEstadoTodos = (poke.ataques || []).filter((a) => a && !danio.some((g) => g.ataque === a));
+  if (ELECCION.includes(ko)) {
+    const trucos = deEstadoTodos.filter((a) => TRUCO.includes(clave(a.en)));
+    const sobran = deEstadoTodos.filter((a) => !TRUCO.includes(clave(a.en)));
+    const datos = { objeto: nombre(objeto), ataques: sobran.map(nombre).join(", ") };
+    if (sobran.length) {
+      extra -= PESOS.inutil * sobran.length;
+      // Si es de los que suben: o una cosa o la otra
+      apuntar(estado.some((e) => e.sube && sobran.includes(e.ataque))
+        ? t("Con {objeto} se queda atascado en un ataque y {ataques} no le sirve: o se sube las estadísticas (con otro objeto, como Vidasfera o Restos) o lleva {objeto} y solo ataques", datos)
+        : t("Con {objeto} se queda atascado en un ataque: le sobran {ataques}", datos), false);
+    }
+    if (trucos.length) apuntar(t("{ataque} con {objeto}: se lo pasa al rival y lo deja atascado", { ataque: nombre(trucos[0]), objeto: nombre(objeto) }), true);
+    const pivote = danio.find((g) => PIVOTES.includes(clave(g.ataque && g.ataque.en)));
+    if (pivote) apuntar(t("Con {ataque} cambia de Pokémon al atacar: así no se queda atascado", { ataque: pivote.nombre }), true);
   }
-  if (estado.length && ko === "assaultvest") {
-    extra -= CHOCA_CON_ESTADO;
-    apuntar(t("Con {objeto} no puede usar ataques de estado", { objeto: nombre(objeto) }), false);
+  if (ko === "assaultvest" && deEstadoTodos.length) {
+    extra -= PESOS.inutil * deEstadoTodos.length;
+    apuntar(t("Con {objeto} no puede usar ataques de estado: le sobran {ataques}", { objeto: nombre(objeto), ataques: deEstadoTodos.map(nombre).join(", ") }), false);
   }
   // Las hierbas: solo sirven con algunos ataques
   const conMios = (lista) => (poke.ataques || []).filter((a) => a && lista.includes(clave(a.en)));
@@ -619,10 +798,20 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   }
 
   const util = yo.objeto && UTILES[ko];
-  if (util && (!util.tipo || yo.tipos.includes(util.tipo))) {
+  if (ko === "focussash" && vecesAguante >= AGUANTA_SIN_BANDA) {
+    apuntar(t("{objeto}: con lo que aguanta, casi nunca le hará falta (mejor Restos o una baya)", { objeto: nombre(objeto) }), null);
+  } else if (util && (!util.tipo || yo.tipos.includes(util.tipo))) {
     extra += util.puntos;
     apuntar(`${nombre(objeto)}: ${t(util.texto)}`, true);
   }
+  // Vidasfera le quita vida en cada golpe, salvo con Muro Mágico o Potencia Bruta
+  if (ko === "lifeorb" && yo.objeto) {
+    if (["magicguard", "sheerforce"].includes(k)) apuntar(t("{habilidad}: lleva {objeto} sin perder vida", { habilidad: nombre(habilidad), objeto: nombre(objeto) }), true);
+    else vecesAguante *= 0.9;
+  }
+
+  // Combinaciones que se usan (o se evitan) en el competitivo
+  normasDeBuild({ poke, claves, ko, k, danio, estado, suben, curan, clase, supuestos, objeto, apuntar, restar: (n) => (extra -= n) });
 
   // Los ataques
   if (supuestos) apuntar(t("Sin ataques: se le supone uno de potencia 80 de cada tipo suyo"), null);
@@ -651,8 +840,27 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
     else apuntar(t("{ataque} no le sirve: solo funciona si lo usa {quien}", datos), false);
   }
 
+  // Subirse las estadísticas (Danza Espada, Paz Mental...): se cuenta en su Ataque, Aguante y
+  // Velocidad, como si pudiera usarlo la mitad de las veces. Con dos que suben lo mismo, el mejor.
+  if (!bloqueado && suben.length) {
+    const gana = subidasDe(suben, { ko, simple: k === "simple" });
+    const enAtaque = clase === "fisico" ? gana.atq : clase === "especial" ? gana.esp : clase === "mixto" ? (gana.atq + gana.esp) / 2 : 0;
+    vecesAtaque *= 1 + enAtaque;
+    vecesAguante *= 1 + (gana.def + gana.defEsp) / 2;
+    vecesVelocidad *= 1 + gana.vel;
+  }
+
   const nombres = (lista) => lista.map((e) => nombre(e.ataque)).join(", ");
   let deEstado = 0;
+  // Con Elección o Chaleco no los puede usar: no cuentan (ya se ha dicho arriba)
+  if (bloqueado) {
+    suben.length = 0;
+    curan.length = 0;
+    alteran.length = 0;
+    trampas.length = 0;
+    barreras.length = 0;
+    frenan.splice(0, frenan.length, ...frenan.filter((f) => f.datos));
+  }
   if (suben.length) {
     deEstado += PESOS.estado.sube;
     apuntar(t("Puede subirse las estadísticas ({ataques})", { ataques: nombres(suben) }), true);
@@ -688,6 +896,7 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
     poke, nivel, ataque, aguante, velocidad: veloz, nota, clase,
     rapido: vecesVelocidad >= RAPIDO,
     frena: frenan.length > 0,
+    espacioRaro: !bloqueado && claves.has("trickroom"),
     clima: { pone, habilidad: PONEN_CLIMA[k] || null, usa },
     cobertura, efectividad, notas,
     // Lo mismo en listas por tipo (en el orden de TIPOS), para las cuentas rápidas del equipo
@@ -700,14 +909,16 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
 
 // La mejor de sus evoluciones (con los mismos ataques, habilidad, objeto y nivel), si con ella su nota sube
 // MINIMA_EVOLUCION o más: { poke (ya evolucionado), analisis, sube } | null. contexto.filas: la Pokédex
-// (Map clave -> { id, es, en, tipos, bases }); sin ella, null.
+// (Map clave -> { id, numero, es, en, tipos, bases }); sin ella, null. Con contexto.juego, solo lo que
+// se puede conseguir en ese juego (./evoluciones-juego.js).
 export function mejorEvolucion(m, contexto) {
   const { familias, filas } = contexto;
   if (!familias || !filas || !m || !m.poke) return null;
   let mejor = null;
   for (const [hijo, padre] of Object.entries(familias)) {
     if (padre !== m.poke.id) continue;
-    const fila = filas.get(Number(hijo));
+    // Solo a lo que se puede llegar en su juego (y de su forma: Meowth de Galar -> Perrserker)
+    const fila = filaDeEvolucion(contexto, m.poke, Number(hijo));
     if (!fila || !(fila.tipos || []).length || !fila.bases) continue;
     const poke = { ...m.poke, id: fila.id, idForma: fila.id, formaPMD: 0, imagenForma: undefined, es: fila.es, en: fila.en, tipos: fila.tipos, stats: fila.bases };
     const analisis = analizarPokemon(poke, contexto);
@@ -866,6 +1077,12 @@ export function analizarEquipo(miembros) {
     avisar(t("Hay habilidades que ponen climas distintos ({climas}): se quitan el uno al otro", {
       climas: [...climasDeHabilidad].map((c) => t(NOMBRES_CLIMA[c])).join(", ")
     }), false);
+  }
+  // Espacio Raro hace que ataquen antes los lentos: con muchos rápidos, les perjudica
+  const conEspacioRaro = miembros.find((m) => m.espacioRaro);
+  const rapidos = miembros.filter((m) => m.rapido).length;
+  if (conEspacioRaro && rapidos >= 3) {
+    avisar(t("{nombre} pone Espacio Raro, pero {n} del equipo son rápidos: con él atacan los últimos", { nombre: nombreDe(conEspacioRaro), n: rapidos }), false);
   }
   for (const { tipo, cuantos } of cuentas.repetidos) {
     avisar(t("{n} comparten el tipo {tipo}", { n: cuantos, tipo: tiposEs[tipo] }), false);
@@ -1044,6 +1261,36 @@ export function buscarEquipos(fijos, candidatos, { tamano = 6, cuantos = 3, repe
     .map(({ elegidos, nota: suya }) => ({ miembros: equipo([...fijos, ...[...elegidos].sort((a, b) => b.nota - a.nota)]), nota: suya }));
 }
 
+// ---------- Alternativas a uno de un equipo ----------
+
+// El equipo con la cláusula de objetos si toca, y su nota. miembros: los candidatos (no sus
+// análisis sin objeto)
+export function notaDeEquipo(miembros, { clausulaObjetos = false } = {}) {
+  const equipo = clausulaObjetos ? conClausulaDeObjetos(miembros) : miembros;
+  return { miembros: equipo, nota: cuentasEquipo(equipo).nota };
+}
+
+// Los que mejor ocuparían el hueco de uno de un equipo propuesto, de mejor a peor: sin repetir
+// especie con los demás ni con el que sale. miembros: los del equipo (con la cláusula, alguno puede
+// ser su análisis sin objeto: m.conObjeto es el candidato); candidatos: todos los que se pueden usar
+//   -> [{ m, nota (la del equipo con él), miembros (el equipo ya cambiado) }], como mucho «cuantos»
+export function alternativasEn(miembros, hueco, candidatos, { cuantos = 5, clausulaObjetos = false } = {}) {
+  const originales = miembros.map((m) => m.conObjeto || m);
+  const especies = new Set(originales.map((m) => m.poke.id));
+  const lista = [];
+  for (const c of candidatos) {
+    if (originales.includes(c) || especies.has(c.poke.id)) continue;
+    const { miembros: equipo, nota } = notaDeEquipo(originales.map((m, i) => (i === hueco ? c : m)), { clausulaObjetos });
+    lista.push({ m: c, nota, miembros: equipo });
+  }
+  // El mejor de cada especie (dos Garchomp de la caja no son dos alternativas)
+  const vistas = new Set();
+  return lista
+    .sort((a, b) => b.nota - a.nota)
+    .filter(({ m }) => !vistas.has(m.poke.id) && vistas.add(m.poke.id))
+    .slice(0, cuantos);
+}
+
 // ---------- Para mejorarlo ----------
 
 // Lo que tiene que subir la nota del equipo para que valga la pena decirlo (un objeto que sube
@@ -1053,6 +1300,49 @@ const MINIMO_MEJORA = 0.2;
 const MINIMO_MT_SUYO = 1.5;
 // Lo que tiene que subir su nota al evolucionar para decir que tiene potencial
 export const MINIMA_EVOLUCION = 5;
+
+// Los ataques de estado que no podría usar con el objeto de clave k (con uno Elección, todos menos
+// Truco; con Chaleco Asalto, todos)
+function ataquesQueSobran(poke, k, contexto) {
+  if (!ELECCION.includes(k) && k !== "assaultvest") return [];
+  const hacenDanio = (a) => contexto.ataques.get(a.id) || VARIABLES[clave(a.en)] || CLASES[a.categoria];
+  return (poke.ataques || []).filter((a) => a && !hacenDanio(a) && !(ELECCION.includes(k) && TRUCO.includes(clave(a.en))));
+}
+
+// m con el objeto y, en lugar de cada uno de «quitar» (sus ataques de estado), el ataque que más
+// sube su nota y la del equipo: de las MT que tienes y puede aprender o, sin saberlo, uno de
+// potencia 80 del tipo que más sube (físico o especial, según su mejor estadística); si no hay
+// ninguno, el hueco se queda libre. -> { cuanto, cambia: [{ quita, tipo?, clase?, maquina? }] }
+function conAtaquesEnVez(m, i, objeto, quitar, { contexto, maquinas, sube }) {
+  let poke = { ...m.poke, objeto, ataques: [...(m.poke.ataques || [null, null, null, null])] };
+  while (poke.ataques.length < 4) poke.ataques.push(null);
+  const yo = combatienteDe(poke, contexto.familias);
+  const clase = statEnCombate(yo, 1).valor >= statEnCombate(yo, 3).valor ? "fisico" : "especial";
+  const cambia = [];
+  for (const quita of quitar) {
+    const hueco = poke.ataques.indexOf(quita);
+    const sabe = new Set(poke.ataques.filter(Boolean).map((a) => a.id));
+    const opciones = maquinas
+      ? maquinas.filter((mt) => mt.ataque && !sabe.has(mt.ataque.id) && mt.aprende(poke.id)).map((mt) => ({ ataque: mt.ataque, cambio: { quita, maquina: mt } }))
+      : TIPOS.map((tipo) => ({
+          ataque: { id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 },
+          cambio: { quita, tipo, clase }
+        }));
+    let mejor = { poke: { ...poke, ataques: poke.ataques.map((a, j) => (j === hueco ? null : a)) }, cambio: { quita } };
+    let mejorCuanto = sube(i, mejor.poke);
+    for (const { ataque, cambio } of opciones) {
+      const prueba = { ...poke, ataques: poke.ataques.map((a, j) => (j === hueco ? ataque : a)) };
+      const cuanto = sube(i, prueba);
+      if (cuanto.equipo + cuanto.el / 100 > mejorCuanto.equipo + mejorCuanto.el / 100) {
+        mejor = { poke: prueba, cambio };
+        mejorCuanto = cuanto;
+      }
+    }
+    poke = mejor.poke;
+    cambia.push(mejor.cambio);
+  }
+  return { cuanto: sube(i, poke), cambia };
+}
 
 // Lo que más subiría la nota del equipo cambiando una sola cosa a uno de sus Pokémon:
 //   · un objeto, de los que hay. objetos: [{ objeto: { id, es, en }, cantidad, mochila }]
@@ -1066,8 +1356,10 @@ export const MINIMA_EVOLUCION = 5;
 //   miembros: lo que da analizarPokemon de cada uno; contexto: el mismo; clausulaObjetos: no
 //   sugerir uno que ya lleva otro del equipo, ni el mismo a dos; maquinas: [{ objeto (su nº),
 //   ataque: { id, es, en, tipo, categoria }, aprende(especie) }] o null
-//   -> [{ poke, que: "objeto" | "ataque" | "mt", objeto?, mochila?, tipo?, clase?, maquina?, quita? (el
-//        ataque que sale; null: va a un hueco libre), sube (la nota del equipo), subeEl (la suya) }],
+//   -> [{ poke, que: "objeto" | "ataque" | "mt", objeto?, mochila?, cambia? (con un objeto Elección o el
+//        Chaleco: [{ quita, tipo?, clase?, maquina? }], los de estado que cambia por ataques), tipo?,
+//        clase?, maquina?, quita? (el ataque que sale; null: va a un hueco libre), sube (la nota del
+//        equipo), subeEl (la suya) }],
 //        de lo que más sube a lo que menos
 export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = false, maquinas = null } = {}) {
   const base = cuentasEquipo(miembros).nota;
@@ -1077,7 +1369,9 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
   };
   const sugerencias = [];
 
-  // Objetos: lo que sube cada uno en cada Pokémon y, de más a menos, uno por Pokémon
+  // Objetos: lo que sube cada uno en cada Pokémon y, de más a menos, uno por Pokémon. Un objeto
+  // Elección (o el Chaleco Asalto) a uno con ataques de estado no se sugiere tal cual (o se sube las
+  // estadísticas, o lleva el objeto y solo ataques): va con ataques en lugar de los de estado
   const llevan = new Set(miembros.map((m) => clave(m.poke.objeto && m.poke.objeto.en)));
   const posibles = [];
   miembros.forEach((m, i) => {
@@ -1087,6 +1381,12 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
       if (llevan.has(k) && (!o.mochila || clausulaObjetos)) continue;
       if (k === clave(m.poke.objeto && m.poke.objeto.en)) continue;
       if (!efectoObjeto(o.objeto, m.poke.id) && !UTILES[k]) continue;
+      const deEstado = ataquesQueSobran(m.poke, k, contexto);
+      if (deEstado.length) {
+        const conjunto = conAtaquesEnVez(m, i, o.objeto, deEstado, { contexto, maquinas, sube });
+        if (conjunto && conjunto.cuanto.equipo >= MINIMO_MEJORA) posibles.push({ i, o, cuanto: conjunto.cuanto, cambia: conjunto.cambia });
+        continue;
+      }
       const cuanto = sube(i, { ...m.poke, objeto: o.objeto });
       if (cuanto.equipo >= MINIMO_MEJORA) posibles.push({ i, o, cuanto });
     }
@@ -1094,12 +1394,12 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
   posibles.sort((a, b) => b.cuanto.equipo - a.cuanto.equipo);
   const usados = new Map();
   const conObjeto = new Set();
-  for (const { i, o, cuanto } of posibles) {
+  for (const { i, o, cuanto, cambia } of posibles) {
     const k = clave(o.objeto.en);
     if (conObjeto.has(i) || (usados.get(k) || 0) >= (clausulaObjetos ? 1 : o.cantidad || 1)) continue;
     conObjeto.add(i);
     usados.set(k, (usados.get(k) || 0) + 1);
-    sugerencias.push({ poke: miembros[i].poke, que: "objeto", objeto: o.objeto, mochila: Boolean(o.mochila), sube: cuanto.equipo, subeEl: cuanto.el });
+    sugerencias.push({ poke: miembros[i].poke, que: "objeto", objeto: o.objeto, mochila: Boolean(o.mochila), cambia: cambia || null, sube: cuanto.equipo, subeEl: cuanto.el });
   }
 
   // Ataques: el mejor cambio de cada Pokémon (a los que no tienen ninguno puesto no se les dice
@@ -1108,6 +1408,8 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
     const poke = m.poke;
     const suyos = poke.ataques || [];
     if (!suyos.some(Boolean)) return;
+    // Los de estado que valen no se tocan, salvo los que no puede usar con su objeto (Elección, Chaleco)
+    const sobran = ataquesQueSobran(poke, clave(poke.objeto && poke.objeto.en), contexto);
     if (maquinas) {
       // Las MT de la mochila que puede aprender y no sabe ya
       const sabe = new Set(suyos.filter(Boolean).map((a) => a.id));
@@ -1115,7 +1417,7 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
       let mejor = null;
       for (let hueco = 0; hueco < 4; hueco++) {
         const actual = suyos[hueco] || null;
-        if (actual && ESTADO[clave(actual.en)]) continue;
+        if (actual && ESTADO[clave(actual.en)] && !sobran.includes(actual)) continue;
         for (const m of suyas) {
           const cuanto = sube(i, { ...poke, ataques: [0, 1, 2, 3].map((j) => (j === hueco ? m.ataque : suyos[j] || null)) });
           // Vale si sube el equipo o, sin bajarlo, si sube él (un moveset mejor aunque el suyo ya sea bueno)
@@ -1134,7 +1436,7 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
     let mejor = null;
     for (let hueco = 0; hueco < 4; hueco++) {
       const actual = suyos[hueco] || null;
-      if (actual && ESTADO[clave(actual.en)]) continue;
+      if (actual && ESTADO[clave(actual.en)] && !sobran.includes(actual)) continue;
       for (const tipo of TIPOS) {
         if (actual && actual.tipo === tipo) continue;
         const nuevo = { id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 };

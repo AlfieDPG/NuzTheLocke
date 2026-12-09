@@ -80,5 +80,10 @@ export default {
   "Enviar": "Send",
   "Enviando…": "Sending…",
   "¡Gracias! Mensaje enviado.": "Thanks! Message sent.",
-  "No se pudo enviar. Inténtalo más tarde.": "It couldn't be sent. Try again later."
+  "No se pudo enviar. Inténtalo más tarde.": "It couldn't be sent. Try again later.",
+  // Solo el administrador
+  "conectado": "online",
+  "Nadie conectado": "Nobody online",
+  "Conectados ahora": "Online now",
+  "Ver todos los conectados": "See everyone online"
 };

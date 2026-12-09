@@ -515,6 +515,28 @@
   flex-direction: column;
 }
 
+/* Las fichas de los que están en el campo (dos en los dobles) */
+.lucha-fichas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+/* Dobles: fichas más bajas, para que las dos quepan sin tapar el campo */
+.lucha-arena.dobles .lucha-ficha {
+  gap: 0.45rem;
+  padding: 0.3rem 0.55rem;
+}
+
+.lucha-arena.dobles .lucha-ficha .lucha-retrato {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.lucha-arena.dobles .lucha-ficha-pie {
+  margin-top: 0.1rem;
+}
+
 /* Cada sprite, colgado de sus pies: left/top (los pone js/lucha/index.js con PUESTOS) es el punto donde
    pisa, en su plataforma. «translate» y no «transform», para que las animaciones (que usan transform)
    no lo muevan de sitio. */

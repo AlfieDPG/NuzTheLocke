@@ -45,6 +45,7 @@ export default {
   "Tu level cap": "Your level cap",
   "Alto Mando": "Elite Four",
   "Campeón": "Champion",
+  "Campeona": "Champion",
   "Sin combates.": "No battles.",
   "Gimnasio 1": "Gym 1",
   "Ciudad": "City",

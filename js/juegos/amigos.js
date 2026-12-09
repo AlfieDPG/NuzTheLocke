@@ -2,7 +2,7 @@
 //
 // Sin partida abierta, el «vestíbulo» de ese juego: cómo se juega, a qué amigo retar, las invitaciones que te han
 // mandado, las partidas en marcha y las terminadas. Con una abierta, el juego (js/juegos/amigos-quien.js,
-// amigos-cromos.js, amigos-siluetas.js, amigos-dibujo.js). Los datos y las reglas, en js/comun/juntos.js.
+// amigos-cromos.js, amigos-siluetas.js, amigos-dibujo.js, amigos-eficaz.js, amigos-grito.js). Los datos y las reglas, en js/comun/juntos.js.
 //
 // Cada juego exporta:
 //   NOMBRE, COMO (cómo se juega, una frase), ICONO
@@ -37,7 +37,9 @@ const MODULOS = {
   quien: () => import("./amigos-quien.js"),
   cromos: () => import("./amigos-cromos.js"),
   siluetas: () => import("./amigos-siluetas.js"),
-  dibujo: () => import("./amigos-dibujo.js")
+  dibujo: () => import("./amigos-dibujo.js"),
+  eficaz: () => import("./amigos-eficaz.js"),
+  grito: () => import("./amigos-grito.js")
 };
 
 let caja = null;
@@ -60,7 +62,9 @@ export const JUEGOS_AMIGOS = [
   { id: "quien", icono: "lupa" },
   { id: "cromos", icono: "estadisticas" },
   { id: "siluetas", icono: "rayo" },
-  { id: "dibujo", icono: "lapiz" }
+  { id: "dibujo", icono: "lapiz" },
+  { id: "eficaz", icono: "acelerar" },
+  { id: "grito", icono: "sonido" }
 ];
 
 const yo = () => (usuarioActual() || {}).uid || "";

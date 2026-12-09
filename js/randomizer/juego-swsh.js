@@ -247,6 +247,7 @@ function leerEspecies(sesion, personal) {
       habilidades: [u16(d, 0x18), u16(d, 0x1a) === u16(d, 0x18) ? 0 : u16(d, 0x1a), u16(d, 0x1c)],
       objetos: [u16(d, 0x0c), u16(d, 0x0e), u16(d, 0x10)],
       genero: d[0x12],
+      captura: d[8], capturaOriginal: d[8],
       mt, tutor: leerTutores(d),
       evoluciones, previa: 0
     };
@@ -538,6 +539,14 @@ function escribirEspecies(sesion, datos) {
     poner16(d, 0x0c, e.objetos[0]);
     poner16(d, 0x0e, e.objetos[1]);
     poner16(d, 0x10, e.objetos[2]);
+    d[8] = e.captura;
+    // Captura más fácil: sus otras formas (las de Galar, por ejemplo), igual de fáciles
+    if (e.captura !== e.capturaOriginal && d[0x20] > 1 && u16(d, 0x1e)) {
+      for (let k = 0; k < d[0x20] - 1; k++) {
+        const o = (u16(d, 0x1e) + k) * TAM_PERSONAL;
+        if (o + TAM_PERSONAL <= personal.length) personal[o + 8] = Math.max(personal[o + 8], e.captura);
+      }
+    }
     // MT y DT: solo los 100 primeros bits de cada bloque (los demás no son de nada)
     for (const [bloque, sitio] of [[0, 0x28], [16, 0x3c]]) {
       for (let i = 0; i < 100; i++) {

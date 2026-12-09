@@ -47,7 +47,7 @@ import {
   sePuedeLeer, partidaDe, procesarArchivo, olvidarPartida, cajasMuertosDe, alternarCajaMuertos, muertosSinApuntar,
   marcarMuertosVistos
 } from "../partida/partidas.js";
-import { t, LOCALE, enIngles } from "../comun/idioma.js";
+import { t, LOCALE, enIngles, delJuego } from "../comun/idioma.js";
 
 let repintar = () => {};
 let avisar = () => {};
@@ -66,7 +66,7 @@ function misMuertos(locke) {
 
 // Especie (con su forma) en el idioma de la web; las leídas antes de haber inglés, en español
 function especieDe(p) {
-  return (enIngles && (p.nombreEn || p.en)) || p.nombre;
+  return (enIngles && delJuego(p.nombreEn || p.en)) || p.nombre;
 }
 
 function nombreDe(p) {

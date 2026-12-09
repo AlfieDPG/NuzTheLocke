@@ -21,7 +21,7 @@ import { saldo } from "../comun/fichas.js";
 import {
   miColeccion, escucharColeccion, alCambiarColeccion, abrirHuevos, laTengo, aspectoDe, elegirAspecto, todasEnShiny,
   alternarDestacado, MAX_DESTACADOS,
-  PRECIO_HUEVO, PRECIO_DIEZ, DEVOLUCION, PROB_SHINY
+  PRECIO_HUEVO, PRECIO_DIEZ, DEVOLUCION, PROB_SHINY, GARANTIA_SHINY, SUBE_SHINY, faltanParaShiny
 } from "../comun/coleccion.js";
 import { RETRATOS, archivoHoja } from "../pokedex/datos.js";
 import { avisar } from "../comun/ventanas.js";
@@ -76,6 +76,7 @@ function retrato(especie, shiny, clase) {
 function plantillaCabeza(coleccion) {
   const tengo = especies.filter((especie) => laTengo(coleccion, especie.id)).length;
   const shiny = Object.keys(coleccion.shiny).length;
+  const faltan = faltanParaShiny(coleccion);
   const perfil = usuarioActual() ? miPerfil() : null;
   const dinero = perfil ? saldo(perfil) : 0;
   return `
@@ -84,6 +85,10 @@ function plantillaCabeza(coleccion) {
         <span class="coleccion-cuenta"><strong>${numero(tengo)}</strong> / ${numero(especies.length)} ${t("especies")}</span>
         <div class="logro-barra grande"><span style="width:${(tengo / especies.length) * 100}%"></span></div>
         <small>${icono("estrella")} ${t("{n} shiny", { n: shiny })}</small>
+        <div class="coleccion-garantia">
+          <span>${faltan === 1 ? t("¡El próximo huevo, shiny seguro!") : t("Shiny asegurado en {n} huevos", { n: faltan })}</span>
+          <div class="logro-barra"><span style="width:${((GARANTIA_SHINY - faltan) / (GARANTIA_SHINY - 1)) * 100}%"></span></div>
+        </div>
       </div>
       <div class="coleccion-huevos">
         <span class="coleccion-sello">${icono("huevo")}</span>
@@ -186,7 +191,7 @@ function pintar() {
   // Las reglas de los huevos, en la «i» (antes iban escritas debajo de los botones)
   const info = caja.querySelector(".coleccion-info");
   if (info) {
-    info.addEventListener("click", () => avisar(t("De cada huevo sale una especie al azar (1 de cada {n}, shiny; los legendarios y singulares, más difíciles). Los repetidos se cambian solos por {normal} Pokédólares ({shiny} si es shiny). Pulsa uno de los tuyos para elegir su cara (y, si lo tienes shiny, verlo en shiny).", { n: PROB_SHINY, normal: DEVOLUCION.normal, shiny: DEVOLUCION.shiny })));
+    info.addEventListener("click", () => avisar(t("De cada huevo sale una especie al azar (1 de cada {n}, shiny; los legendarios y singulares, más difíciles). Los repetidos se cambian solos por {normal} Pokédólares ({shiny} si es shiny). Pulsa uno de los tuyos para elegir su cara (y, si lo tienes shiny, verlo en shiny).", { n: PROB_SHINY, normal: DEVOLUCION.normal, shiny: DEVOLUCION.shiny }) + " " + t("Un shiny asegurado como mucho cada {n} huevos; y a partir de {m} huevos sin shiny, cada uno tiene más probabilidad de serlo.", { n: GARANTIA_SHINY, m: SUBE_SHINY })));
   }
   for (const boton of caja.querySelectorAll("[data-gen]")) {
     boton.addEventListener("click", () => {

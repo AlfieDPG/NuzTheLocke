@@ -18,7 +18,7 @@
 
 import { muertosDe, victoriasDe, seHaPasadoLaRom, estadoDe, estaEliminado, combatesDe } from "./lockes.js";
 import { nombreJuego } from "./campo-juego.js";
-import { enIngles } from "./idioma.js";
+import { enIngles, delJuego } from "./idioma.js";
 
 const TOP = 5;
 
@@ -129,7 +129,7 @@ export function estadisticasDe(uid, lockes, perfil = null, otrosPerfiles = [], t
     for (const p of pokemon) {
       if (!especies.has(p.id)) {
         especies.add(p.id);
-        sumar(usadosPorEspecie, p.id, (enIngles && p.en) || p.es || p.nombre || "", p);
+        sumar(usadosPorEspecie, p.id, (enIngles && delJuego(p.en)) || p.es || p.nombre || "", p);
       }
       for (const tipo of p.tipos || []) {
         if (tiposDelLocke.has(tipo)) continue;
@@ -163,7 +163,7 @@ export function estadisticasDe(uid, lockes, perfil = null, otrosPerfiles = [], t
     if (seHaPasadoLaRom(locke, uid)) roms++;
 
     for (const muerto of muertos) {
-      sumar(muertosPorEspecie, muerto.especie, (enIngles && muerto.en) || muerto.nombre, muerto);
+      sumar(muertosPorEspecie, muerto.especie, (enIngles && delJuego(muerto.en)) || muerto.nombre, muerto);
       for (const tipo of tipos(muerto) || []) sumar(muertosPorTipo, tipo, nombreTipo(tipo), null);
     }
     contarUsados(usadosEn(locke, uid));

@@ -842,7 +842,7 @@
   <script>
     try {
       const idioma = (JSON.parse(localStorage.getItem("poketeams-ajustes-v1")) || {}).idioma;
-      if (idioma === "en") {
+      if (idioma && idioma !== "es") {
         document.documentElement.lang = "en";
         document.title = "NuzTheLocke · Credits and privacy";
         document.querySelector('main[lang="en"]').hidden = false;

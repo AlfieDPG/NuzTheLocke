@@ -49,13 +49,21 @@ export const GENERACIONES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 // "gen4customgame@@@Team Preview": hasta la 4.ª (y en DBPR) no la traen; desde la 5.ª, sí, y para
 // quitarla hay que decirlo ("@@@!Team Preview")
 // Sin tera (solo cuenta en la 9.ª): la regla «Terastal Clause» del motor
-export function formatoDe(gen, variante = "", vistaPrevia = true, tera = true) {
-  const base = `gen${gen}${variante}customgame`;
+// Dobles: «gen9doublescustomgame» (desde la 3.ª; DBPR no tiene los suyos: con los de la 8.ª)
+export const GEN_DOBLES = 3;
+
+export function formatoDe(gen, variante = "", vistaPrevia = true, tera = true, dobles = false) {
+  const conDobles = dobles && gen >= GEN_DOBLES;
+  // DBPR en dobles: los de la 8.ª, pero sin Dinamax (que DBPR no tiene)
+  const sinDinamax = conDobles && variante === "bdsp";
+  if (conDobles) variante = "";
+  const base = `gen${gen}${variante}${conDobles ? "doubles" : ""}customgame`;
   const deSerie = gen >= 5 && !variante;
   const reglas = [];
   if (vistaPrevia && !deSerie) reglas.push("Team Preview");
   if (!vistaPrevia && deSerie) reglas.push("!Team Preview");
   if (!tera && gen === 9) reglas.push("Terastal Clause");
+  if (sinDinamax) reglas.push("Dynamax Clause");
   return reglas.length ? `${base}@@@${reglas.join(",")}` : base;
 }
 
@@ -63,9 +71,14 @@ export function genDe(formato) {
   return Number((/^gen(\d)/.exec(formato || "") || [])[1]) || 9;
 }
 
+// ¿Es un combate doble?
+export function esDoble(formato) {
+  return /^gen\ddoubles/.test(formato || "");
+}
+
 // El formato de un juego de los lockes (js/comun/juegos.js): DBPR tiene su propio modo
-export function formatoDeJuego(juego, gen, vistaPrevia = true) {
-  return juego === "bdsp" ? formatoDe(8, "bdsp", vistaPrevia) : formatoDe(gen || 9, "", vistaPrevia);
+export function formatoDeJuego(juego, gen, vistaPrevia = true, dobles = false) {
+  return juego === "bdsp" ? formatoDe(8, "bdsp", vistaPrevia, true, dobles) : formatoDe(gen || 9, "", vistaPrevia, true, dobles);
 }
 
 function dexDe(formato) {
@@ -142,6 +155,8 @@ function ponerRandom(pokemon, dato) {
 export class Combate {
   constructor(lucha) {
     this.formato = lucha.formato;
+    this.dobles = esDoble(lucha.formato);
+    this.puestos = this.dobles ? 2 : 1; // cuántos de cada lado a la vez
     this.sets = {};
     this.random = {}; // lado -> Map(número de especie -> { tipos, stats }) de su randomizer
     this.indices = {}; // lado -> { nombre en el combate: posición en su equipo }

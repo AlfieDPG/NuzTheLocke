@@ -12,7 +12,11 @@
 // lienzo se pueda descargar en PNG (GitHub las sirve con permiso para eso).
 
 import { urlsRetrato, urlsArte, urlSpritePixel } from "../comun/imagenes.js";
-import { coloresTipo, TIPOS_ES, TIPOS_EN } from "../comun/tipos.js";
+import { coloresTipo, TIPOS_ES, TIPOS_EN, TIPOS_OTROS } from "../comun/tipos.js";
+import { pintarParche, pintarMarco, pintarAdorno, CON_ADORNO } from "./temas.js";
+
+// «Nv. 50» en cada idioma
+const NIVEL = { es: "Nv.", en: "Lv.", fr: "N.", it: "Lv.", pt: "Nv." };
 
 export const FUENTES = {
   baloo: '"Baloo 2", system-ui, sans-serif',
@@ -108,6 +112,11 @@ function conAlfa(color, alfa = 1) {
 }
 
 function fondoDeCaja(ctx, x, y, w, h, c) {
+  // Bordada (los temas): tela con reborde, canto y costura (./temas.js)
+  if (c.bordado) {
+    if (c.fondo && (c.fondoOpacidad ?? 1) > 0) pintarParche(ctx, x, y, w, h, c.radio, c.fondo, c.fondoOpacidad ?? 1);
+    return;
+  }
   if (c.fondo && (c.fondoOpacidad ?? 1) > 0) {
     rectangulo(ctx, x, y, w, h, c.radio);
     ctx.fillStyle = conAlfa(c.fondo, c.fondoOpacidad ?? 1);
@@ -234,14 +243,14 @@ function hueco(ctx, p, caja, capa, idioma, { muerto = false } = {}) {
   let cy = y + relleno + altoImagen + (filas.length ? relleno * 0.2 : 0);
   for (const fila of filas) {
     if (fila.que === "nombre") escribir(ctx, nombreDePokemon(p, capa), x + relleno, cy, w - relleno * 2, fila.alto, capa, t);
-    else if (fila.que === "nivel") escribir(ctx, `${idioma === "en" ? "Lv." : "Nv."} ${p.nivel}`, x + relleno, cy, w - relleno * 2, fila.alto, capa, t * 0.78);
+    else if (fila.que === "nivel") escribir(ctx, `${NIVEL[idioma] || "Lv."} ${p.nivel}`, x + relleno, cy, w - relleno * 2, fila.alto, capa, t * 0.78);
     else if (fila.que === "tipos") chipsDeTipos(ctx, p.tipos, x + relleno, cy, w - relleno * 2, fila.alto, idioma, capa);
     cy += fila.alto;
   }
 }
 
 function chipsDeTipos(ctx, tipos, x, y, w, h, idioma, capa) {
-  const nombres = idioma === "en" ? TIPOS_EN : TIPOS_ES;
+  const nombres = idioma === "es" ? TIPOS_ES : TIPOS_OTROS[idioma] || TIPOS_EN;
   const lista = (tipos || []).slice(0, 2);
   const sep = h * 0.25;
   const chipW = Math.min((w - sep * (lista.length - 1)) / lista.length, h * 4.2);
@@ -288,6 +297,18 @@ export function valorDeCampo(campo, datos) {
 const PINTAR = {
   forma(ctx, capa) {
     fondoDeCaja(ctx, capa.x, capa.y, capa.an, capa.al, capa);
+  },
+
+  // El marco de la pantalla del juego o de la cámara: el hueco, transparente (en OBS va debajo); al
+  // editar, con un dibujo de lo que va ahí
+  pantalla(ctx, capa, datos, idioma, opciones) {
+    pintarMarco(ctx, capa.x, capa.y, capa.an, capa.al, {
+      radio: capa.radio, grosor: capa.grosor, color: capa.colorMarco, bordado: capa.bordado !== false, muestra: opciones.muestras, que: capa.tipo
+    });
+  },
+
+  camara(ctx, capa, datos, idioma, opciones) {
+    PINTAR.pantalla(ctx, capa, datos, idioma, opciones);
   },
 
   texto(ctx, capa) {
@@ -378,8 +399,9 @@ export const TIPOS_DE_CAPA = Object.keys(PINTAR);
 
 // ---------- El overlay entero ----------
 
-// Pinta el overlay en el lienzo (que ya mide ancho × alto). Devuelve si falta alguna imagen
-export function pintarOverlay(ctx, overlay, datos) {
+// Pinta el overlay en el lienzo (que ya mide ancho × alto). opciones.muestras: al editar (y en las
+// miniaturas), con un dibujo en los huecos de la pantalla y la cámara; en OBS y en el PNG, transparentes.
+export function pintarOverlay(ctx, overlay, datos, opciones = {}) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -390,9 +412,21 @@ export function pintarOverlay(ctx, overlay, datos) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, capa.opacidad ?? 1));
     try {
-      pintar(ctx, capa, datos, overlay.idioma || "es");
+      pintar(ctx, capa, datos, overlay.idioma || "es", opciones);
     } catch (error) {
       console.error("No se ha podido pintar una capa", capa.tipo, error);
+    }
+    ctx.restore();
+  }
+  // Los adornos de los temas, encima de todo (pisan el borde, como en los marcos de foto)
+  for (const capa of overlay.capas || []) {
+    if (capa.oculta || !capa.adorno || !CON_ADORNO.has(capa.tipo)) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, capa.opacidad ?? 1));
+    try {
+      pintarAdorno(ctx, capa.adorno, capa.x, capa.y, capa.an, capa.al);
+    } catch (error) {
+      console.error("No se ha podido pintar un adorno", capa.adorno, error);
     }
     ctx.restore();
   }
@@ -400,7 +434,7 @@ export function pintarOverlay(ctx, overlay, datos) {
 }
 
 // Un pintor atado a un lienzo: repinta solo cuando llega una imagen que faltaba
-export function crearPintor(canvas) {
+export function crearPintor(canvas, opciones = {}) {
   const ctx = canvas.getContext("2d");
   let ultimo = null;
   let pedido = false;
@@ -409,14 +443,14 @@ export function crearPintor(canvas) {
     pedido = true;
     requestAnimationFrame(() => {
       pedido = false;
-      if (ultimo) pintarOverlay(ctx, ultimo.overlay, ultimo.datos);
+      if (ultimo) pintarOverlay(ctx, ultimo.overlay, ultimo.datos, opciones);
     });
   };
   avisar.add(repintar);
   return {
     pintar(overlay, datos) {
       ultimo = { overlay, datos };
-      pintarOverlay(ctx, overlay, datos);
+      pintarOverlay(ctx, overlay, datos, opciones);
     },
     soltar() {
       avisar.delete(repintar);

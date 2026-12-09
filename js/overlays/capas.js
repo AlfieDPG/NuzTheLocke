@@ -37,12 +37,34 @@ const G_FONDO = ["Fondo", [
   ["fondo", "color"],
   ["fondoOpacidad", "porcentaje"],
   ["radio", "numero", { min: 0, max: 400 }],
+  ["bordado", "si"],
   ["borde", "color"],
   ["grosorBorde", "numero", { min: 0, max: 40 }]
+]];
+// El dibujo de un tema por los bordes (./temas.js)
+const ADORNO = ["adorno", "elegir", { "": "Ninguno", bosque: "Bosque", noche: "Noche", fuego: "Fuego", mar: "Mar", nieve: "Nieve" }];
+const G_MARCO = ["Marco", [
+  ["grosor", "numero", { min: 0, max: 80 }],
+  ["radio", "numero", { min: 0, max: 200 }],
+  ["colorMarco", "color"],
+  ["bordado", "si"],
+  ADORNO
 ]];
 const IMAGEN_POKEMON = ["imagen", "elegir", { retrato: "Mundo Misterioso", arte: "Arte oficial", sprite: "Sprite" }];
 
 export const TIPOS = {
+  pantalla: {
+    nombre: "Pantalla del juego",
+    icono: "consola",
+    nueva: () => ({ an: 960, al: 640, grosor: 18, radio: 22, colorMarco: "#3b3634", bordado: true, adorno: "" }),
+    opciones: [G_MARCO]
+  },
+  camara: {
+    nombre: "Cámara",
+    icono: "camara",
+    nueva: () => ({ an: 480, al: 270, grosor: 18, radio: 22, colorMarco: "#3b3634", bordado: true, adorno: "" }),
+    opciones: [G_MARCO]
+  },
   equipo: {
     nombre: "Equipo",
     icono: "pokeball",
@@ -119,8 +141,8 @@ export const TIPOS = {
   forma: {
     nombre: "Recuadro",
     icono: "cuadricula",
-    nueva: () => ({ an: 500, al: 260, ...CAJA }),
-    opciones: [G_FONDO]
+    nueva: () => ({ an: 500, al: 260, ...CAJA, adorno: "" }),
+    opciones: [G_FONDO, ["Adorno", [ADORNO]]]
   }
 };
 
@@ -132,7 +154,8 @@ export const NOMBRES_OPCION = () => ({
   alinear: t("Alinear"), verVidas: t("Vidas"), verVictorias: t("Victorias"), verMuertos: t("Caídos"), texto: t("Texto"),
   src: t("Archivo"), ajuste: t("Ajuste"), radio: t("Esquinas"), pixel: t("Pixel art"), fuente: t("Fuente"), tamano: t("Tamaño"),
   color: t("Color"), negrita: t("Negrita"), contorno: t("Contorno"), grosorContorno: t("Grosor del contorno"), sombra: t("Sombra"),
-  fondo: t("Color de fondo"), fondoOpacidad: t("Opacidad del fondo"), borde: t("Borde"), grosorBorde: t("Grosor del borde")
+  fondo: t("Color de fondo"), fondoOpacidad: t("Opacidad del fondo"), borde: t("Borde"), grosorBorde: t("Grosor del borde"),
+  bordado: t("Bordado"), adorno: t("Adorno"), grosor: t("Grosor del marco"), colorMarco: t("Color del marco")
 });
 
 export function capaNueva(tipo, x, y) {
@@ -143,47 +166,11 @@ export function capaNueva(tipo, x, y) {
   return capa;
 }
 
-// ---------- Plantillas para empezar ----------
+// ---------- Para los diseños de ./disenos.js ----------
 
-function con(tipo, cambios) {
+export function con(tipo, cambios) {
   return { id: idNuevo(), tipo, opacidad: 1, oculta: false, ...TIPOS[tipo].nueva(), ...cambios };
 }
-
-export const PLANTILLAS = {
-  vacio: { nombre: "Vacío", capas: () => [] },
-  abajo: {
-    nombre: "Equipo abajo",
-    capas: () => [
-      con("forma", { x: 0, y: 900, an: 1920, al: 180, radio: 0, fondoOpacidad: 0.55 }),
-      con("equipo", { x: 40, y: 912, an: 1100, al: 156, fondoOpacidad: 0.5, tamano: 20 }),
-      con("medallas", { x: 1180, y: 925, an: 700, al: 70 }),
-      con("dato", { x: 1180, y: 1000, an: 220, al: 56, campo: "vidas", antes: `♥ `, fondoOpacidad: 0, tamano: 34 }),
-      con("dato", { x: 1420, y: 1000, an: 220, al: 56, campo: "victorias", antes: `★ `, fondoOpacidad: 0, tamano: 34 }),
-      con("dato", { x: 1660, y: 1000, an: 220, al: 56, campo: "muertos", antes: `✝ `, fondoOpacidad: 0, tamano: 34 })
-    ]
-  },
-  lado: {
-    nombre: "Panel a la derecha",
-    capas: () => [
-      con("forma", { x: 1500, y: 0, an: 420, al: 1080, radio: 0, fondoOpacidad: 0.6 }),
-      con("dato", { x: 1520, y: 20, an: 380, al: 70, campo: "locke", antes: "", fondoOpacidad: 0, tamano: 40 }),
-      con("equipo", { x: 1520, y: 110, an: 380, al: 560, columnas: 2, tamano: 22, fondoOpacidad: 0.45 }),
-      con("medallas", { x: 1520, y: 690, an: 380, al: 96, columnas: 4 }),
-      con("jugadores", { x: 1520, y: 806, an: 380, al: 140, tamano: 24 }),
-      con("caidos", { x: 1520, y: 966, an: 380, al: 90, maximo: 6, columnas: 6 })
-    ]
-  },
-  arriba: {
-    nombre: "Barra arriba",
-    capas: () => [
-      con("forma", { x: 0, y: 0, an: 1920, al: 110, radio: 0, fondoOpacidad: 0.55 }),
-      con("dato", { x: 30, y: 20, an: 420, al: 70, campo: "locke", antes: "", alinear: "left", fondoOpacidad: 0, tamano: 40 }),
-      con("equipo", { x: 480, y: 10, an: 640, al: 90, tamano: 14, nombre: false, nivel: true, fondoOpacidad: 0.4 }),
-      con("medallas", { x: 1150, y: 22, an: 460, al: 66 }),
-      con("dato", { x: 1640, y: 20, an: 250, al: 70, campo: "vidas", antes: `♥ `, fondoOpacidad: 0, tamano: 40 })
-    ]
-  }
-};
 
 // ---------- Datos de ejemplo (sin partida vinculada todavía) ----------
 

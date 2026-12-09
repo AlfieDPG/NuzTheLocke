@@ -276,6 +276,7 @@ function leerEspecies(rom) {
       habilidades: [b[o + 22], b[o + 23] !== b[o + 22] ? b[o + 23] : 0, 0],
       objetos: [objetoWeb(u16(b, o + 12)), objetoWeb(u16(b, o + 14)), 0],
       genero: b[o + 16],
+      captura: b[o + 8], capturaOriginal: b[o + 8],
       mt: b.slice(v.mt + interna * 8, v.mt + interna * 8 + 8),
       tutor: b.slice(tutor, tutor + 2),
       evoluciones: evos, previa: 0
@@ -496,6 +497,7 @@ function escribirEspecies(rom, datos) {
     [b[o], b[o + 1], b[o + 2], b[o + 4], b[o + 5], b[o + 3]] = e.stats;
     b[o + 6] = TIPOS_JUEGO.indexOf(e.tipos[0]);
     b[o + 7] = TIPOS_JUEGO.indexOf(e.tipos[1] || e.tipos[0]);
+    b[o + 8] = e.captura;
     b[o + 22] = e.habilidades[0];
     b[o + 23] = e.habilidades[1] || e.habilidades[0]; // sin segunda, la misma (si no, falla al evolucionar)
     poner16(b, o + 12, objetoJuego(e.objetos[0]));

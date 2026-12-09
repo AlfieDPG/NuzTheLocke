@@ -398,5 +398,18 @@ export default {
   "Amigos y los del torneo": "Friends and the tournament",
   "{n} jugadores (con 4 u 8 se puede empezar)": "{n} players (you can start with 4 or 8)",
   "¿Borrar este torneo?": "Delete this tournament?",
-  "¿Salirte del torneo?": "Leave the tournament?"
+  "¿Salirte del torneo?": "Leave the tournament?",
+  // Dobles
+  "Combate": "Battle",
+  "Individual": "Singles",
+  "Dobles": "Doubles",
+  "Atrás": "Back",
+  "Elige los dos con los que empiezas": "Pick the two you lead with",
+  "¿Y el segundo?": "And the second one?",
+  "empezar con {nombre} y {otro}": "lead with {nombre} and {otro}",
+  "¿A quién va {ataque}?": "Who is {ataque} aimed at?",
+  "Él mismo": "Itself",
+  "Compañero": "Ally",
+  "¿A quién sacas en lugar de {nombre}? Elígelo en «Cambiar».": "Who replaces {nombre}? Pick it in “Switch”.",
+  "¡{p} ha cambiado de sitio!": "{p} moved to the other spot!"
 };
