@@ -21,7 +21,7 @@ import { t, enIngles, idioma } from "../comun/idioma.js";
 import { alGuardarPartida } from "../partida/partidas.js";
 import { crearPintor, pintarOverlay, prepararFuentes, overlayEnPNG, esperarImagenes } from "./pintar.js";
 import { TIPOS, NOMBRES_OPCION, TAMANOS, MAX_CAPAS, capaNueva, idNuevo, datosDeEjemplo } from "./capas.js";
-import { DISENOS, claveDiseno } from "./disenos.js";
+import { DISENOS, claveDiseno, CONSOLAS, consolaDeJuego, consolasDe } from "./disenos.js";
 import { TEMAS, aplicarTema } from "./temas.js";
 import {
   misOverlays, crearOverlay, guardarOverlay, borrarOverlay, enlaceDe, datosDelLocke, tamanoDe, MAX_TAMANO,
@@ -179,9 +179,10 @@ function pintarLista() {
 // ---------- Nuevo overlay ----------
 //
 // Tres pasos, con su pestaña cada uno (se puede volver a cualquiera): 1, el nombre, el locke, cuántas
-// pantallas (una: GBA...; dos: DS, 3DS), si lleva cámara y el tamaño; 2, uno de los cuatro diseños de esa
-// combinación (./disenos.js); 3, el tema bordado (./temas.js). Los diseños son apaisados: aquí no hay
-// tamaño vertical (en el editor, sí).
+// pantallas (una: GBA...; dos: DS, 3DS), si lleva cámara, la consola (la forma de los huecos: sale sola
+// con el juego del locke) y el tamaño; 2, uno de los cuatro diseños de esa combinación (./disenos.js);
+// 3, el tema bordado (./temas.js). Los diseños son apaisados: aquí no hay tamaño vertical (en el
+// editor, sí).
 
 const PASOS = ["Datos", "Diseño", "Tema"];
 const TAMANOS_NUEVO = TAMANOS.filter((tamano) => tamano.ancho > tamano.alto);
@@ -190,7 +191,16 @@ let nuevo = null;
 const disenosDeNuevo = () => DISENOS[claveDiseno(nuevo.pantallas, nuevo.camara)];
 
 function capasDeNuevo(diseno = nuevo.diseno, tema = nuevo.tema) {
-  return aplicarTema(disenosDeNuevo()[diseno].capas(), tema);
+  return aplicarTema(disenosDeNuevo()[diseno].capas(CONSOLAS[nuevo.consola] || CONSOLAS.gba), tema);
+}
+
+// Con el juego del locke elegido, sus pantallas y su consola
+function consolaDelLocke() {
+  const locke = nuevo.idLocke && lockePorId(nuevo.idLocke);
+  const consola = locke ? consolaDeJuego(locke.juego) : "";
+  if (!consola) return;
+  nuevo.consola = consola;
+  nuevo.pantallas = CONSOLAS[consola].pantallas;
 }
 
 // Unos botones en su surco, con el parche de lo elegido que se desliza (js/comun/deslizadores.js)
@@ -249,8 +259,16 @@ function pintarNuevo() {
           ${surco("camara", [["si", `${icono("camara")} ${t("Con cámara")}`], ["no", t("Sin cámara")]], nuevo.camara ? "si" : "no")}
         </div>
       </div>
-      <span class="etiqueta-campo">${t("Tamaño")}</span>
-      ${surco("tamano", TAMANOS_NUEVO.map((tamano, i) => [i, `${tamano.ancho} × ${tamano.alto}`]), nuevo.tamano)}`;
+      <div class="ov-nuevo-fila">
+        <div>
+          <span class="etiqueta-campo">${t("Consola")}</span>
+          ${surco("consola", consolasDe(nuevo.pantallas).map((id) => [id, escaparHTML(t(CONSOLAS[id].nombre))]), nuevo.consola)}
+        </div>
+        <div>
+          <span class="etiqueta-campo">${t("Tamaño")}</span>
+          ${surco("tamano", TAMANOS_NUEVO.map((tamano, i) => [i, `${tamano.ancho} × ${tamano.alto}`]), nuevo.tamano)}
+        </div>
+      </div>`;
   } else if (nuevo.paso === 1) {
     pagina = `
       <div class="ov-plantillas ov-disenos">
@@ -283,7 +301,8 @@ function pintarNuevo() {
 function abrirNuevo() {
   if ((overlays || []).length >= MAX_OVERLAYS) return;
   const lockes = lockesParaElegir();
-  nuevo = { paso: 0, nombre: t("Mi overlay"), idLocke: lockes.length === 1 ? lockes[0].id : "", pantallas: 1, camara: true, tamano: 0, diseno: 0, tema: "basico" };
+  nuevo = { paso: 0, nombre: t("Mi overlay"), idLocke: lockes.length === 1 ? lockes[0].id : "", pantallas: 1, consola: "gba", camara: true, tamano: 0, diseno: 0, tema: "basico" };
+  consolaDelLocke();
   dialogoNuevo.querySelector(".ov-nuevo-error").textContent = "";
   olvidarDeslizadores(dialogoNuevo);
   pintarNuevo();
@@ -624,11 +643,11 @@ function pintarSeleccion(guias = []) {
       : `<i class="ov-guia horizontal" style="top: ${guia.valor * e}px"></i>`).join("")}`;
 }
 
-// La capa de más arriba bajo el ratón
+// La capa de más arriba bajo el ratón (el fondo, no: está en todas partes; se elige en la lista de capas)
 function capaEn(x, y) {
   for (let i = abierto.capas.length - 1; i >= 0; i--) {
     const capa = abierto.capas[i];
-    if (capa.oculta) continue;
+    if (capa.oculta || capa.tipo === "fondo") continue;
     if (x >= capa.x && x <= capa.x + capa.an && y >= capa.y && y <= capa.y + capa.al) return capa;
   }
   return null;
@@ -864,6 +883,13 @@ function elegir(id) {
 function anadir(tipo) {
   if (abierto.capas.length >= MAX_CAPAS) return;
   const capa = capaNueva(tipo, abierto.ancho / 2, abierto.alto / 2);
+  // El fondo, de punta a punta y debajo de todo
+  if (tipo === "fondo") {
+    Object.assign(capa, { x: 0, y: 0, an: abierto.ancho, al: abierto.alto });
+    cambiar(() => abierto.capas.unshift(capa));
+    elegir(capa.id);
+    return;
+  }
   // Que no se salga de un lienzo pequeño
   capa.an = Math.min(capa.an, abierto.ancho);
   capa.al = Math.min(capa.al, abierto.alto);
@@ -1269,19 +1295,26 @@ function activarLista() {
 
 function activarDialogos() {
   dialogoNuevo.addEventListener("click", (e) => {
-    const boton = e.target.closest("[data-paso], [data-pantallas], [data-camara], [data-tamano], [data-diseno], [data-tema]");
+    const boton = e.target.closest("[data-paso], [data-pantallas], [data-camara], [data-consola], [data-tamano], [data-diseno], [data-tema]");
     if (boton) {
       const d = boton.dataset;
       if (d.paso !== undefined) return irAPaso(Number(d.paso));
       recogerNuevo();
-      if (d.pantallas !== undefined) nuevo.pantallas = Number(d.pantallas);
+      // Otras pantallas: otras consolas para elegir
+      if (d.pantallas !== undefined && Number(d.pantallas) !== nuevo.pantallas) {
+        nuevo.pantallas = Number(d.pantallas);
+        if (CONSOLAS[nuevo.consola].pantallas !== nuevo.pantallas) nuevo.consola = consolasDe(nuevo.pantallas)[0];
+        pintarNuevo();
+        return undefined;
+      }
+      if (d.consola !== undefined) nuevo.consola = d.consola;
       if (d.camara !== undefined) nuevo.camara = d.camara === "si";
       if (d.tamano !== undefined) nuevo.tamano = Number(d.tamano);
       if (d.diseno !== undefined) nuevo.diseno = Number(d.diseno);
       if (d.tema !== undefined) nuevo.tema = d.tema;
       for (const cada of dialogoNuevo.querySelectorAll(".ov-surco button, .ov-plantilla")) {
         const [clave] = Object.keys(cada.dataset);
-        const elegido = { pantallas: nuevo.pantallas, camara: nuevo.camara ? "si" : "no", tamano: nuevo.tamano, diseno: nuevo.diseno, tema: nuevo.tema, paso: nuevo.paso }[clave];
+        const elegido = { pantallas: nuevo.pantallas, camara: nuevo.camara ? "si" : "no", consola: nuevo.consola, tamano: nuevo.tamano, diseno: nuevo.diseno, tema: nuevo.tema, paso: nuevo.paso }[clave];
         cada.classList.toggle("elegido", String(elegido) === cada.dataset[clave]);
       }
       deslizarElegidos(dialogoNuevo, ".ov-surco");
@@ -1290,6 +1323,14 @@ function activarDialogos() {
     if (e.target.closest(".ov-nuevo-atras")) return irAPaso(nuevo.paso - 1);
     if (e.target.closest(".ov-nuevo-cancelar")) dialogoNuevo.close();
     return undefined;
+  });
+  // Al elegir locke, sus pantallas y su consola
+  dialogoNuevo.addEventListener("change", (e) => {
+    if (!e.target.closest(".ov-nuevo-locke")) return;
+    recogerNuevo();
+    const antes = `${nuevo.pantallas}-${nuevo.consola}`;
+    consolaDelLocke();
+    if (`${nuevo.pantallas}-${nuevo.consola}` !== antes) pintarNuevo();
   });
   dialogoNuevo.querySelector("form").addEventListener("submit", (e) => {
     e.preventDefault();

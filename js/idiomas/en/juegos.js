@@ -581,7 +581,9 @@ export default {
   "Rival {n}": "Opponent {n}",
   "Grito {n} de {total}": "Cry {n} of {total}",
   "fin": "done",
-  "Shiny asegurado en {n} huevos": "Guaranteed shiny in {n} eggs",
-  "¡El próximo huevo, shiny seguro!": "Next egg: guaranteed shiny!",
-  "Un shiny asegurado como mucho cada {n} huevos; y a partir de {m} huevos sin shiny, cada uno tiene más probabilidad de serlo.": "A guaranteed shiny at least every {n} eggs; and after {m} eggs without a shiny, each one is more likely to be shiny."
+  "Un shiny asegurado como mucho cada {n} huevos; y a partir de {m} huevos sin shiny, cada uno tiene más probabilidad de serlo.": "A guaranteed shiny at least every {n} eggs; and after {m} eggs without a shiny, each one is more likely to be shiny.",
+  "huevo para el shiny seguro": "egg to a guaranteed shiny",
+  "huevos para el shiny seguro": "eggs to a guaranteed shiny",
+  "Abrir huevo shiny": "Open shiny egg",
+  "Los shiny que salen son siempre de uno que aún no tienes shiny (si ya los tienes todos, cualquiera). El huevo shiny ({n} Pokédólares) trae uno seguro y no cuenta para la garantía.": "A shiny is always one you don't have shiny yet (once you have them all, any). The shiny egg ({n} Pokédollars) always has one and doesn't count towards the guarantee."
 };

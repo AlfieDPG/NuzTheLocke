@@ -2,7 +2,8 @@
 //
 // Otro uso para los Pokédólares, que no se acaba: en «Juegos» → «Colección» se compran huevos
 // y de cada uno sale una especie al azar (1 de cada PROB_SHINY, shiny). Se van juntando hasta
-// completar la Pokédex. Los repetidos se cambian solos por Pokédólares (DEVOLUCION).
+// completar la Pokédex. Los repetidos se cambian solos por Pokédólares (DEVOLUCION). Un shiny es
+// siempre uno que no tienes en shiny (con todos ya, cualquiera); el huevo shiny (PRECIO_SHINY) trae uno seguro.
 //
 //   colecciones/{uid}        { especies: { numero: veces }, shiny: { numero: veces },
 //                              aspecto: { numero: { cara, shiny } } }
@@ -27,6 +28,7 @@ import { sumarContador } from "./contadores.js";
 
 export const PRECIO_HUEVO = 100;
 export const PRECIO_DIEZ = 900; // diez de golpe: uno sale gratis
+export const PRECIO_SHINY = 5000; // el huevo shiny: un shiny que no tienes, seguro
 export const DEVOLUCION = { normal: 25, shiny: 75 };
 export const PROB_SHINY = 50;   // 1 de cada 50
 // Garantía, como en los gacha: el huevo GARANTIA_SHINY sin shiny lo es seguro, y desde el
@@ -181,6 +183,12 @@ function sortear(especies) {
   return especies[especies.length - 1];
 }
 
+// El shiny que sale: siempre uno que no tienes en shiny (si ya los tienes todos, cualquiera)
+function sortearShiny(especies, tengoShiny) {
+  const faltan = especies.filter((especie) => !tengoShiny[especie.id]);
+  return sortear(faltan.length ? faltan : especies);
+}
+
 // Probabilidad de shiny del huevo número «n» desde el último shiny (el primero, 1)
 function probabilidadShiny(n) {
   if (n >= GARANTIA_SHINY) return 1;
@@ -192,24 +200,29 @@ export function faltanParaShiny(coleccion) {
   return Math.max(1, GARANTIA_SHINY - (coleccion ? coleccion.sinShiny : 0));
 }
 
-// Abre «cuantos» huevos (1 o 10). especies: las de js/juegos/comun.js (cargarEspecies).
+// Abre «cuantos» huevos (1 o 10) o, con «especial», el huevo shiny (uno, PRECIO_SHINY: shiny seguro y
+// sin tocar la cuenta de la garantía). especies: las de js/juegos/comun.js (cargarEspecies).
 // Devuelve [{ especie, shiny, nuevo, devuelve }] o lanza un Error con el motivo.
-export async function abrirHuevos(cuantos, especies) {
+export async function abrirHuevos(cuantos, especies, especial = false) {
   const usuario = usuarioActual();
   const acceso = baseDeDatos();
   const perfil = miPerfil();
   if (!usuario || !acceso || !perfil || !mia) throw new Error("sin-sesion");
-  const coste = cuantos === 10 ? PRECIO_DIEZ : PRECIO_HUEVO * cuantos;
+  if (especial) cuantos = 1;
+  const coste = especial ? PRECIO_SHINY : cuantos === 10 ? PRECIO_DIEZ : PRECIO_HUEVO * cuantos;
   if (saldo(perfil) < coste) throw new Error("sin-saldo");
 
   const tengo = { especies: { ...mia.especies }, shiny: { ...mia.shiny } };
   const resultados = [];
   let sinShiny = mia.sinShiny;
   for (let i = 0; i < cuantos; i++) {
-    const especie = sortear(especies);
-    sinShiny++;
-    const shiny = azar() < probabilidadShiny(sinShiny);
-    if (shiny) sinShiny = 0;
+    let shiny = true;
+    if (!especial) {
+      sinShiny++;
+      shiny = azar() < probabilidadShiny(sinShiny);
+      if (shiny) sinShiny = 0;
+    }
+    const especie = shiny ? sortearShiny(especies, tengo.shiny) : sortear(especies);
     const grupo = shiny ? "shiny" : "especies";
     const nuevo = !tengo[grupo][especie.id];
     tengo[grupo][especie.id] = (tengo[grupo][especie.id] || 0) + 1;

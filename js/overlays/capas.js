@@ -51,8 +51,25 @@ const G_MARCO = ["Marco", [
   ADORNO
 ]];
 const IMAGEN_POKEMON = ["imagen", "elegir", { retrato: "Mundo Misterioso", arte: "Arte oficial", sprite: "Sprite" }];
+// Cómo es el hueco de cada Pokémon: su silueta (los hexágonos van juntos, como un panal), si la imagen va
+// entera o recortada por el borde (más grande, por detrás del reborde) y si el fondo va en degradado
+const G_FORMA = ["Forma", [
+  ["silueta", "elegir", { tarjeta: "Tarjeta", hexagono: "Hexágono", circulo: "Círculo" }],
+  ["encuadre", "elegir", { entero: "Entero", recortado: "Recortado" }],
+  ["degradado", "si"]
+]];
+const FORMA = { silueta: "tarjeta", encuadre: "entero", degradado: false };
+// El estampado del fondo (./temas.js)
+const ESTAMPADO = ["estampado", "elegir", { "": "Ninguno", bosque: "Bosque", noche: "Noche", fuego: "Fuego", mar: "Mar", nieve: "Nieve" }];
 
 export const TIPOS = {
+  // La imagen entera, de punta a punta (va la primera: debajo de todo)
+  fondo: {
+    nombre: "Fondo",
+    icono: "imagen",
+    nueva: () => ({ an: 1920, al: 1080, fondo: "#2f2a28", estampado: "", bordado: true, radio: 0 }),
+    opciones: [["Fondo", [["fondo", "color"], ESTAMPADO, ["bordado", "si"], ["radio", "numero", { min: 0, max: 400 }]]]]
+  },
   pantalla: {
     nombre: "Pantalla del juego",
     icono: "consola",
@@ -68,39 +85,41 @@ export const TIPOS = {
   equipo: {
     nombre: "Equipo",
     icono: "pokeball",
-    nueva: () => ({ an: 1080, al: 200, columnas: 6, separacion: 14, imagen: "retrato", nombre: true, nivel: true, tipos: false, vacios: true, queNombre: "mote", ...CAJA, ...TEXTO, tamano: 24 }),
+    nueva: () => ({ an: 1080, al: 200, columnas: 6, separacion: 14, imagen: "retrato", nombre: true, nivel: true, tipos: false, vacios: true, queNombre: "mote", ...FORMA, ...CAJA, ...TEXTO, tamano: 24 }),
     opciones: [
       ["Pokémon", [IMAGEN_POKEMON, ["columnas", "numero", { min: 1, max: 6 }], ["separacion", "numero", { min: 0, max: 200 }],
         ["nombre", "si"], ["queNombre", "elegir", { mote: "Mote (o especie)", especie: "Especie" }], ["nivel", "si"], ["tipos", "si"], ["vacios", "si"]]],
-      G_FONDO, G_TEXTO
+      G_FORMA, G_FONDO, G_TEXTO
     ]
   },
   pokemon: {
     nombre: "Un Pokémon del equipo",
     icono: "estrella",
-    nueva: () => ({ an: 200, al: 220, posicion: 0, imagen: "retrato", nombre: true, nivel: true, tipos: false, vacios: true, queNombre: "mote", ...CAJA, ...TEXTO, tamano: 24 }),
+    nueva: () => ({ an: 200, al: 220, posicion: 0, imagen: "retrato", nombre: true, nivel: true, tipos: false, vacios: true, queNombre: "mote", ...FORMA, ...CAJA, ...TEXTO, tamano: 24 }),
     opciones: [
       ["Pokémon", [["posicion", "elegir", { 0: "1.º", 1: "2.º", 2: "3.º", 3: "4.º", 4: "5.º", 5: "6.º" }], IMAGEN_POKEMON,
         ["nombre", "si"], ["queNombre", "elegir", { mote: "Mote (o especie)", especie: "Especie" }], ["nivel", "si"], ["tipos", "si"], ["vacios", "si"]]],
-      G_FONDO, G_TEXTO
+      G_FORMA, G_FONDO, G_TEXTO
     ]
   },
   caidos: {
     nombre: "Caídos",
     icono: "calavera",
-    nueva: () => ({ an: 640, al: 80, maximo: 8, columnas: 8, separacion: 6, imagen: "retrato", gris: true, nombre: false, nivel: false, tipos: false, vacios: false, queNombre: "mote", ...CAJA, fondoOpacidad: 0.4, radio: 10, ...TEXTO, tamano: 16 }),
+    nueva: () => ({ an: 640, al: 80, maximo: 8, columnas: 8, separacion: 6, imagen: "retrato", gris: true, nombre: false, nivel: false, tipos: false, vacios: false, queNombre: "mote", ...FORMA, ...CAJA, fondoOpacidad: 0.4, radio: 10, ...TEXTO, tamano: 16 }),
     opciones: [
       ["Pokémon", [IMAGEN_POKEMON, ["maximo", "numero", { min: 1, max: 30 }], ["columnas", "numero", { min: 1, max: 30 }], ["separacion", "numero", { min: 0, max: 200 }],
         ["gris", "si"], ["nombre", "si"], ["vacios", "si"]]],
-      G_FONDO, G_TEXTO
+      G_FORMA, G_FONDO, G_TEXTO
     ]
   },
   medallas: {
     nombre: "Medallas",
     icono: "escudo",
-    nueva: () => ({ an: 560, al: 70, columnas: 8, separacion: 6, apagadas: "tenue", ...CAJA, fondoOpacidad: 0, radio: 10 }),
+    // estilo: «estuche» (una caja con un hueco hundido para cada una), «huecos» (solo los huecos) o
+    // «sueltas» (cada una en su recuadro; las de antes, sin estilo, son así)
+    nueva: () => ({ an: 560, al: 100, columnas: 8, separacion: 6, estilo: "estuche", apagadas: "tenue", ...CAJA, fondo: "#504945", fondoOpacidad: 1, bordado: true, radio: 18 }),
     opciones: [
-      ["Medallas", [["columnas", "numero", { min: 1, max: 16 }], ["separacion", "numero", { min: 0, max: 200 }],
+      ["Medallas", [["estilo", "elegir", { estuche: "Estuche", huecos: "Huecos", sueltas: "Sueltas" }], ["columnas", "numero", { min: 1, max: 16 }], ["separacion", "numero", { min: 0, max: 200 }],
         ["apagadas", "elegir", { tenue: "Transparentes", gris: "En gris", ocultas: "Sin enseñar" }]]],
       G_FONDO
     ]
@@ -155,7 +174,8 @@ export const NOMBRES_OPCION = () => ({
   src: t("Archivo"), ajuste: t("Ajuste"), radio: t("Esquinas"), pixel: t("Pixel art"), fuente: t("Fuente"), tamano: t("Tamaño"),
   color: t("Color"), negrita: t("Negrita"), contorno: t("Contorno"), grosorContorno: t("Grosor del contorno"), sombra: t("Sombra"),
   fondo: t("Color de fondo"), fondoOpacidad: t("Opacidad del fondo"), borde: t("Borde"), grosorBorde: t("Grosor del borde"),
-  bordado: t("Bordado"), adorno: t("Adorno"), grosor: t("Grosor del marco"), colorMarco: t("Color del marco")
+  bordado: t("Bordado"), adorno: t("Adorno"), grosor: t("Grosor del marco"), colorMarco: t("Color del marco"),
+  silueta: t("Forma"), encuadre: t("Encuadre"), degradado: t("Degradado"), estilo: t("Estilo"), estampado: t("Estampado")
 });
 
 export function capaNueva(tipo, x, y) {

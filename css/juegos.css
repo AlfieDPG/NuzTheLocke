@@ -2336,7 +2336,7 @@ button.lockedia-poke:hover {
 
 .coleccion-cabeza {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
   margin-bottom: 1rem;
 }
@@ -2354,21 +2354,50 @@ button.lockedia-poke:hover {
   background: var(--t-panel);
 }
 
+/* Las especies que llevas y, a su derecha, cuánto falta para el shiny asegurado: las dos igual, con su barra */
 .coleccion-progreso {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 1rem 1.6rem;
+}
+
+.coleccion-medida {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: inset 3px 0 0 rgb(var(--color-vista));
+  min-width: 0;
 }
 
-/* Cuántos huevos faltan para el shiny asegurado */
 .coleccion-garantia {
-  display: grid;
-  gap: 0.3rem;
-  color: var(--t-gris-2);
-  font-size: 0.85rem;
-  font-weight: 700;
+  align-self: stretch;
+  padding-left: 1.6rem;
+  border-left: 2px solid color-mix(in srgb, var(--t-gris-2) 30%, transparent);
+}
+
+@media (max-width: 640px) {
+  .coleccion-progreso {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coleccion-garantia {
+    padding: 1rem 0 0;
+    border-left: 0;
+    border-top: 2px solid color-mix(in srgb, var(--t-gris-2) 30%, transparent);
+  }
+}
+
+.coleccion-garantia .coleccion-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.coleccion-garantia .coleccion-cuenta .icono {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: #e6b422;
 }
 
 .coleccion-garantia .logro-barra span {
@@ -2393,16 +2422,17 @@ button.lockedia-poke:hover {
   font-weight: bold;
 }
 
+/* El sello, los dos botones de abrir (uno encima del otro), el huevo shiny y la «i» */
 .coleccion-huevos {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem 1.1rem;
+  gap: 0.6rem 1rem;
 }
 
 .coleccion-comprar {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
 }
 
@@ -2418,6 +2448,61 @@ button.lockedia-poke:hover {
   font: inherit;
   font-weight: bold;
   cursor: pointer;
+}
+
+.coleccion-comprar button {
+  justify-content: space-between;
+}
+
+/* El huevo shiny: dorado, del alto de los dos botones de abrir */
+.coleccion-especial {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  gap: 0.15rem;
+  min-width: 9.5rem;
+  box-sizing: border-box;
+  padding: 0.55rem 1.1rem 0.45rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: #f0c03c;
+  box-shadow: inset 0 0 0 2px #b98a12, 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #4a3300;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.coleccion-especial::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(110, 72, 0, 0.45);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+.coleccion-especial > .icono {
+  width: 1.6rem;
+  height: 1.6rem;
+  color: #fff;
+  filter: drop-shadow(0 1px 0 #b98a12) drop-shadow(0 -1px 0 #b98a12) drop-shadow(1px 0 0 #b98a12) drop-shadow(-1px 0 0 #b98a12);
+}
+
+.coleccion-especial .ficha-cifra {
+  color: #4a3300;
+}
+
+.coleccion-especial:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.coleccion-especial:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .coleccion-comprar button:disabled {
@@ -4367,10 +4452,6 @@ img.con-marco.con-marco {
 }
 
 /* Huevos: las reglas, en una «i» a la derecha de los botones de abrir (antes, un texto debajo) */
-#vista-tienda .coleccion-huevos {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
 #vista-tienda .coleccion-info {
   align-self: center;
 }

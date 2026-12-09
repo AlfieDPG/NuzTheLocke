@@ -13,7 +13,7 @@
 
 import { urlsRetrato, urlsArte, urlSpritePixel } from "../comun/imagenes.js";
 import { coloresTipo, TIPOS_ES, TIPOS_EN, TIPOS_OTROS } from "../comun/tipos.js";
-import { pintarParche, pintarMarco, pintarAdorno, CON_ADORNO } from "./temas.js";
+import { pintarParche, pintarMarco, pintarAdorno, CON_ADORNO, pintarPieza, rematarPieza, trazarForma, pintarFondo, margenDePieza, medidas, oscuro, mezclar, SILUETAS } from "./temas.js";
 
 // «Nv. 50» en cada idioma
 const NIVEL = { es: "Nv.", en: "Lv.", fr: "N.", it: "Lv.", pt: "Nv." };
@@ -208,6 +208,45 @@ function celdas(capa, cuantas) {
   }));
 }
 
+// Hexágonos juntos, como un panal: filas de «columnas», cada otra fila corrida medio hexágono (con una
+// sola columna, en zigzag). Del tamaño que quepa, centrado en la capa.
+function celdasPanal(capa, cuantas) {
+  const columnas = Math.max(1, Math.min(cuantas, Math.round(capa.columnas) || cuantas));
+  const filas = Math.max(1, Math.ceil(cuantas / columnas));
+  const sep = Math.max(0, capa.separacion || 0);
+  const corre = filas > 1 ? 0.5 : 0;
+  const r = Math.max(1, Math.min(
+    (capa.an - sep * (columnas - 1 + corre)) / (Math.sqrt(3) * (columnas + corre)),
+    (capa.al - sep * 0.866 * (filas - 1)) / (2 + 1.5 * (filas - 1))
+  ));
+  const w = Math.sqrt(3) * r;
+  const h = 2 * r;
+  const pasoX = w + sep;
+  const pasoY = 1.5 * r + sep * 0.866;
+  const totalW = columnas * w + (columnas - 1) * sep + corre * pasoX;
+  const totalH = h + (filas - 1) * pasoY;
+  const x0 = capa.x + (capa.an - totalW) / 2;
+  const y0 = capa.y + (capa.al - totalH) / 2;
+  return Array.from({ length: cuantas }, (_, i) => {
+    const fila = Math.floor(i / columnas);
+    return { x: x0 + (i % columnas) * pasoX + (fila % 2) * corre * pasoX, y: y0 + fila * pasoY, w, h };
+  });
+}
+
+const siluetaDe = (capa) => (SILUETAS.includes(capa.silueta) ? capa.silueta : "tarjeta");
+
+// Las cajas de los Pokémon de una capa, según su silueta (los círculos, cuadrados en su celda)
+function cajasDe(capa, cuantas) {
+  const silueta = siluetaDe(capa);
+  if (silueta === "hexagono") return celdasPanal(capa, cuantas);
+  const lista = celdas(capa, cuantas);
+  if (silueta !== "circulo") return lista;
+  return lista.map(({ x, y, w, h }) => {
+    const lado = Math.min(w, h);
+    return { x: x + (w - lado) / 2, y: y + (h - lado) / 2, w: lado, h: lado };
+  });
+}
+
 // ---------- Un Pokémon en su hueco ----------
 
 function nombreDePokemon(p, capa) {
@@ -216,35 +255,84 @@ function nombreDePokemon(p, capa) {
   return p.mote || p.especie || p.nombre || "";
 }
 
+// La pieza de un hueco, en dos veces: «fondo» (antes de lo de dentro) y «remate» (después: el reborde
+// por encima de la imagen recortada)
+function piezaDeHueco(ctx, silueta, x, y, w, h, capa, vez) {
+  const alfa = capa.fondoOpacidad ?? 1;
+  const conFondo = Boolean(capa.fondo) && alfa > 0;
+  if (silueta === "tarjeta" && !capa.degradado && !capa.bordado) {
+    if (vez === "fondo") fondoDeCaja(ctx, x, y, w, h, capa);
+    return;
+  }
+  const opciones = { radio: capa.radio, color: capa.fondo || "#504945", alfa, degradado: capa.degradado, canto: capa.bordado };
+  if (capa.bordado) {
+    if (!conFondo) return;
+    if (vez === "fondo") pintarPieza(ctx, silueta, x, y, w, h, opciones);
+    else rematarPieza(ctx, silueta, x, y, w, h, opciones);
+    return;
+  }
+  // Sin bordar: la silueta lisa (o en degradado) y su borde, si lo lleva
+  if (vez === "fondo") {
+    if (conFondo) pintarPieza(ctx, silueta, x, y, w, h, { ...opciones, canto: false });
+  } else if (capa.borde && capa.grosorBorde > 0) {
+    ctx.beginPath();
+    trazarForma(ctx, silueta, x, y, w, h, capa.radio, capa.grosorBorde / 2);
+    ctx.strokeStyle = capa.borde;
+    ctx.lineWidth = capa.grosorBorde;
+    ctx.stroke();
+  }
+}
+
+// Dónde va lo de dentro de cada silueta: lo que queda lejos del borde
+function interiorDe(silueta, x, y, w, h, capa) {
+  if (silueta === "hexagono") return { x: x + w * 0.14, y: y + h * 0.12, w: w * 0.72, h: h * 0.68 };
+  if (silueta === "circulo") return { x: x + w * 0.15, y: y + h * 0.12, w: w * 0.7, h: h * 0.72 };
+  const relleno = capa.bordado ? Math.max(margenDePieza(w, h) * 0.8, Math.min(w, h) * 0.06) : Math.max(2, Math.min(w, h) * 0.06);
+  return { x: x + relleno, y: y + relleno, w: w - relleno * 2, h: h - relleno * 2 };
+}
+
 function hueco(ctx, p, caja, capa, idioma, { muerto = false } = {}) {
   const { x, y, w, h } = caja;
   if (!p && !capa.vacios) return;
+  const silueta = siluetaDe(capa);
   ctx.save();
   if (!p) ctx.globalAlpha *= 0.45;
-  fondoDeCaja(ctx, x, y, w, h, capa);
-  ctx.restore();
-  if (!p) return;
+  piezaDeHueco(ctx, silueta, x, y, w, h, capa, "fondo");
 
   const t = capa.tamano || 22;
   const filas = [];
-  if (capa.nombre) filas.push({ que: "nombre", alto: t * 1.15 });
-  if (capa.nivel && p.nivel) filas.push({ que: "nivel", alto: t * 0.95 });
-  if (capa.tipos && (p.tipos || []).length) filas.push({ que: "tipos", alto: t * 1.05 });
-  const relleno = Math.max(2, Math.min(w, h) * 0.06);
+  if (p && capa.nombre) filas.push({ que: "nombre", alto: t * 1.15 });
+  if (p && capa.nivel && p.nivel) filas.push({ que: "nivel", alto: t * 0.95 });
+  if (p && capa.tipos && (p.tipos || []).length) filas.push({ que: "tipos", alto: t * 1.05 });
+  const dentro = interiorDe(silueta, x, y, w, h, capa);
   const altoTexto = filas.reduce((suma, fila) => suma + fila.alto, 0);
-  const altoImagen = Math.max(0, h - altoTexto - relleno * (filas.length ? 2.2 : 2));
-  const img = pedirImagen(urlsDe(p, capa.imagen));
+  const img = p ? pedirImagen(urlsDe(p, capa.imagen)) : null;
   const gris = muerto && capa.gris !== false;
-  ponerImagen(ctx, img, x + relleno, y + relleno, w - relleno * 2, altoImagen, {
-    pixel: ESTILOS_PIXEL.has(capa.imagen),
-    filtro: gris ? "grayscale(1) brightness(0.7)" : ""
-  });
+  const estilo = { pixel: ESTILOS_PIXEL.has(capa.imagen), filtro: gris ? "grayscale(1) brightness(0.7)" : "" };
+  if (img && capa.encuadre === "recortado") {
+    // Más grande que el hueco y por detrás del reborde: se ve cortada por el borde
+    const { borde } = medidas(w, h);
+    ctx.save();
+    ctx.beginPath();
+    trazarForma(ctx, silueta, x, y, w, h, capa.radio, capa.bordado ? borde : 0);
+    ctx.clip();
+    const lado = Math.max(w, h) * 1.25;
+    ponerImagen(ctx, img, x + (w - lado) / 2, y + (h - lado) / 2 + h * 0.1, lado, lado, estilo);
+    ctx.restore();
+  } else if (img) {
+    const altoImagen = Math.max(0, dentro.h - altoTexto - (filas.length ? dentro.h * 0.04 : 0));
+    ponerImagen(ctx, img, dentro.x, dentro.y, dentro.w, altoImagen, estilo);
+  }
+  piezaDeHueco(ctx, silueta, x, y, w, h, capa, "remate");
+  ctx.restore();
+  if (!p) return;
 
-  let cy = y + relleno + altoImagen + (filas.length ? relleno * 0.2 : 0);
+  // Los textos, abajo de lo de dentro (encima de la imagen, si va recortada)
+  let cy = dentro.y + dentro.h - altoTexto;
   for (const fila of filas) {
-    if (fila.que === "nombre") escribir(ctx, nombreDePokemon(p, capa), x + relleno, cy, w - relleno * 2, fila.alto, capa, t);
-    else if (fila.que === "nivel") escribir(ctx, `${NIVEL[idioma] || "Lv."} ${p.nivel}`, x + relleno, cy, w - relleno * 2, fila.alto, capa, t * 0.78);
-    else if (fila.que === "tipos") chipsDeTipos(ctx, p.tipos, x + relleno, cy, w - relleno * 2, fila.alto, idioma, capa);
+    if (fila.que === "nombre") escribir(ctx, nombreDePokemon(p, capa), dentro.x, cy, dentro.w, fila.alto, capa, t);
+    else if (fila.que === "nivel") escribir(ctx, `${NIVEL[idioma] || "Lv."} ${p.nivel}`, dentro.x, cy, dentro.w, fila.alto, capa, t * 0.78);
+    else if (fila.que === "tipos") chipsDeTipos(ctx, p.tipos, dentro.x, cy, dentro.w, fila.alto, idioma, capa);
     cy += fila.alto;
   }
 }
@@ -292,9 +380,26 @@ export function valorDeCampo(campo, datos) {
   }
 }
 
+// Una medalla en su sitio: las que faltan, transparentes o en gris
+function ponerMedalla(ctx, medalla, x, y, w, h, capa) {
+  const img = pedirImagen([medalla.imagen]);
+  ctx.save();
+  if (!medalla.tiene) ctx.globalAlpha *= capa.apagadas === "gris" ? 0.55 : 0.22;
+  ponerImagen(ctx, img, x, y, w, h, {
+    pixel: true,
+    filtro: !medalla.tiene && capa.apagadas === "gris" ? "grayscale(1)" : ""
+  });
+  ctx.restore();
+}
+
 // ---------- Cada tipo de capa ----------
 
 const PINTAR = {
+  // La imagen entera: tela de punta a punta (los huecos de pantallas y cámara la atraviesan)
+  fondo(ctx, capa) {
+    pintarFondo(ctx, capa.x, capa.y, capa.an, capa.al, { color: capa.fondo, estampado: capa.estampado, bordado: capa.bordado !== false, radio: capa.radio });
+  },
+
   forma(ctx, capa) {
     fondoDeCaja(ctx, capa.x, capa.y, capa.an, capa.al, capa);
   },
@@ -339,37 +444,70 @@ const PINTAR = {
 
   equipo(ctx, capa, datos, idioma) {
     const equipo = (datos && datos.equipo) || [];
-    celdas(capa, 6).forEach((caja, i) => hueco(ctx, equipo[i] || null, caja, capa, idioma));
+    cajasDe(capa, 6).forEach((caja, i) => hueco(ctx, equipo[i] || null, caja, capa, idioma));
   },
 
   pokemon(ctx, capa, datos, idioma) {
     const equipo = (datos && datos.equipo) || [];
-    hueco(ctx, equipo[capa.posicion || 0] || null, { x: capa.x, y: capa.y, w: capa.an, h: capa.al }, capa, idioma);
+    hueco(ctx, equipo[capa.posicion || 0] || null, cajasDe({ ...capa, columnas: 1 }, 1)[0], capa, idioma);
   },
 
   caidos(ctx, capa, datos, idioma) {
     const maximo = Math.max(1, Math.min(30, Math.round(capa.maximo) || 6));
     // Los últimos en caer, el más reciente primero
     const lista = ((datos && datos.caidos) || []).slice(-maximo).reverse();
-    celdas(capa, maximo).forEach((caja, i) => hueco(ctx, lista[i] || null, caja, capa, idioma, { muerto: true }));
+    cajasDe(capa, maximo).forEach((caja, i) => hueco(ctx, lista[i] || null, caja, capa, idioma, { muerto: true }));
   },
 
+  // «estuche»: una caja bordada con un hueco hundido para cada una; «huecos»: solo los huecos; «sueltas»
+  // (las de antes, sin estilo): cada una en su recuadro
   medallas(ctx, capa, datos) {
     const lista = (datos && datos.medallas) || [];
     if (!lista.length) return;
-    celdas(capa, lista.length).forEach((caja, i) => {
+    const estilo = capa.estilo || "sueltas";
+    if (estilo === "sueltas") {
+      celdas(capa, lista.length).forEach((caja, i) => {
+        const medalla = lista[i];
+        if (!medalla.tiene && capa.apagadas === "ocultas") return;
+        fondoDeCaja(ctx, caja.x, caja.y, caja.w, caja.h, capa);
+        const margen = Math.min(caja.w, caja.h) * 0.12;
+        ponerMedalla(ctx, medalla, caja.x + margen, caja.y + margen, caja.w - margen * 2, caja.h - margen * 2, capa);
+      });
+      return;
+    }
+    let zona = { x: capa.x, y: capa.y, an: capa.an, al: capa.al };
+    if (estilo === "estuche") {
+      fondoDeCaja(ctx, capa.x, capa.y, capa.an, capa.al, capa);
+      const m = capa.bordado ? margenDePieza(capa.an, capa.al) : Math.min(capa.an, capa.al) * 0.1;
+      zona = { x: capa.x + m, y: capa.y + m, an: capa.an - m * 2, al: capa.al - m * 2 };
+    }
+    const base = capa.fondo || "#504945";
+    celdas({ ...capa, ...zona }, lista.length).forEach((caja, i) => {
+      const lado = Math.min(caja.w, caja.h) * 0.96;
+      const cx = caja.x + caja.w / 2;
+      const cy = caja.y + caja.h / 2;
+      // El hueco, hundido: más oscuro, con sombra por arriba y un filo claro por abajo
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, lado / 2, 0, Math.PI * 2);
+      ctx.fillStyle = oscuro(base, 0.42);
+      ctx.fill();
+      ctx.clip();
+      ctx.beginPath();
+      ctx.arc(cx, cy + lado * 0.08, lado / 2 + lado * 0.04, 0, Math.PI * 2);
+      ctx.lineWidth = lado * 0.1;
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, lado / 2 - 0.75, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = mezclar(base, "#ffffff", 0.3);
+      ctx.stroke();
       const medalla = lista[i];
       if (!medalla.tiene && capa.apagadas === "ocultas") return;
-      fondoDeCaja(ctx, caja.x, caja.y, caja.w, caja.h, capa);
-      const img = pedirImagen([medalla.imagen]);
-      const margen = Math.min(caja.w, caja.h) * 0.12;
-      ctx.save();
-      if (!medalla.tiene) ctx.globalAlpha *= capa.apagadas === "gris" ? 0.55 : 0.22;
-      ponerImagen(ctx, img, caja.x + margen, caja.y + margen, caja.w - margen * 2, caja.h - margen * 2, {
-        pixel: true,
-        filtro: !medalla.tiene && capa.apagadas === "gris" ? "grayscale(1)" : ""
-      });
-      ctx.restore();
+      const s = lado * 0.72;
+      ponerMedalla(ctx, medalla, cx - s / 2, cy - s / 2, s, s, capa);
     });
   },
 
