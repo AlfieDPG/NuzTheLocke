@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 36">
+  <!-- Una bolsa de boutique de Luminalia (Fashionista de Kalos): de rayas turquesa y blancas (para
+       que no se pierda contra el rosa de la plaquita ni contra el fondo oscuro), con asas de cordón
+       negro, la boca doblada y un lazo rosa como el sombrero. Se mece colgada del asa (arriba, en el medio) -->
+  <defs>
+    <clipPath id="cuerpo"><path d="M4 12 H26 L27.5 34 H2.5 Z"/></clipPath>
+  </defs>
+  <path d="M10 12.5 C10 4, 20 4, 20 12.5" fill="none" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/>
+  <g clip-path="url(#cuerpo)">
+    <rect x="0" y="10" width="30" height="26" fill="#1fa89f"/>
+    <g fill="#e8fbf8">
+      <rect x="4" y="10" width="2.2" height="26"/><rect x="10" y="10" width="2.2" height="26"/><rect x="16" y="10" width="2.2" height="26"/>
+      <rect x="22" y="10" width="2.2" height="26"/>
+    </g>
+  </g>
+  <path d="M4 12 H26 L27.5 34 H2.5 Z" fill="none" stroke="#0a3633" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M4 12 H26 L26.2 15.4 H3.8 Z" fill="#ffffff" stroke="#0a3633" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M15 20.5 C12.4 17.8, 9.4 18.4, 10 21 C10.4 22.8, 13 22.6, 15 20.5 C17 22.6, 19.6 22.8, 20 21 C20.6 18.4, 17.6 17.8, 15 20.5 Z" fill="#e0506a" stroke="#5a1a28" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M14 21 L12 26 M16 21 L18 26" stroke="#5a1a28" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M14 21 L12 26 M16 21 L18 26" stroke="#e0506a" stroke-width="1.2" stroke-linecap="round"/>
+  <circle cx="15" cy="20.8" r="1.5" fill="#e0506a" stroke="#5a1a28" stroke-width="1.1"/>
+</svg>

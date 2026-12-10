@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
+  <!-- Un pico de minero (Minero de Sinnoh, el Subsuelo): mango de madera en diagonal y la cabeza de
+       hierro curva arriba a la izquierda. Golpea girando desde el extremo del mango (abajo a la derecha) -->
+  <path d="M31 31 L12 12" stroke="#2a1708" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M31 31 L12 12" stroke="#b07a40" stroke-width="3" stroke-linecap="round"/>
+  <path d="M29.6 29.6 L24.4 24.4" stroke="#7a4a1e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M2 21 C3 12, 7.5 6.5, 14 4 C18.5 2.3, 24 2.5, 30 4.5 C23.5 4.8, 19 6.8, 16 9.5 C12.5 12.8, 9 16.5, 2 21 Z"
+        fill="#9aa4b0" stroke="#1f2329" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M5.5 16 C7.5 11.5, 10.5 8.6, 14.5 6.8" fill="none" stroke="#e8eef4" stroke-width="1.3" stroke-linecap="round"/>
+  <rect x="10.4" y="7.6" width="5.6" height="5.6" rx="1" transform="rotate(45 13.2 10.4)" fill="#6a7480" stroke="#1f2329" stroke-width="1.5"/>
+</svg>

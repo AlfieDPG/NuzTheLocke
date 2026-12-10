@@ -106,10 +106,15 @@
   color: var(--t-texto);
 }
 
-/* Solo el administrador: cuántos están conectados ahora (a la izquierda de los usuarios), con sus caras.
-   El número, centrado sobre la palabra; al pulsar, la lista entera */
+/* Solo el administrador: cuántos están conectados ahora (a la izquierda de los usuarios), con sus caras
+   a la izquierda (2026-12-10: debajo, descuadraba la cabecera). El número, centrado sobre la palabra; al
+   pulsar, la lista entera */
 .inicio-conectados {
+  display: grid;
+  grid-template-areas: "caras numero" "caras palabra";
+  column-gap: 0.55rem;
   align-items: center;
+  justify-items: center;
   padding: 0;
   border: 0;
   background: none;
@@ -125,12 +130,17 @@
 }
 
 .inicio-conectados b {
+  grid-area: numero;
   color: color-mix(in srgb, var(--t-bien) var(--t-vivo), black);
 }
 
+.inicio-conectados > span:not(.inicio-conectados-caras) {
+  grid-area: palabra;
+}
+
 .inicio-conectados-caras {
+  grid-area: caras;
   display: flex;
-  margin-top: 0.35rem;
   padding-left: 0.35rem;
 }
 

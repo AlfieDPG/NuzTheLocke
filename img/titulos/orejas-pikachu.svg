@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30">
+  <!-- Dos orejas de Pikachu que asoman por detrás del borde de arriba (Maestro Pokémon): largas y anchas,
+       con la panza en medio y la punta afilada, abiertas hacia fuera; la punta negra, cortada en recto
+       y un poco en diagonal. De vez en cuando, la de la izquierda se mueve -->
+  <style>
+    @keyframes oreja { 0%, 70%, 100% { transform: rotate(0deg); } 76% { transform: rotate(-14deg); } 82% { transform: rotate(4deg); } 88% { transform: rotate(-8deg); } }
+    .izq { transform-box: fill-box; transform-origin: 70% 100%; animation: oreja 3.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .izq { animation: none; } }
+  </style>
+  <defs>
+    <path id="oreja-izq" d="M2 1 C12 6, 19 17, 19 30 H5.5 C2.5 20, 0.8 9, 2 1 Z"/>
+    <path id="oreja-der" d="M38 1 C28 6, 21 17, 21 30 H34.5 C37.5 20, 39.2 9, 38 1 Z"/>
+    <clipPath id="punta-izq"><polygon points="-2 -2, 24 -2, 24 5.2, -2 11.4"/></clipPath>
+    <clipPath id="punta-der"><polygon points="42 -2, 16 -2, 16 5.2, 42 11.4"/></clipPath>
+  </defs>
+  <g class="izq">
+    <use href="#oreja-izq" fill="#f8d030"/>
+    <use href="#oreja-izq" fill="#1a1a1a" clip-path="url(#punta-izq)"/>
+    <path d="M5.2 13 C5 18, 6 23, 7.5 28" fill="none" stroke="#fff6b8" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+    <use href="#oreja-izq" fill="none" stroke="#3a2a00" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <use href="#oreja-der" fill="#f8d030"/>
+    <use href="#oreja-der" fill="#1a1a1a" clip-path="url(#punta-der)"/>
+    <path d="M34.8 13 C35 18, 34 23, 32.5 28" fill="none" stroke="#fff6b8" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+    <use href="#oreja-der" fill="none" stroke="#3a2a00" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+</svg>

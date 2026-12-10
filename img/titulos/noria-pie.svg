@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 26">
+  <!-- El pie de la noria (Urbanita de Teselia): dos patas en A desde el centro de la rueda (arriba
+       del todo, en el medio) hasta el suelo -->
+  <path d="M20 2 L9 24 M20 2 L31 24 M6 24 H34" fill="none" stroke="#0a0b20" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 2 L9 24 M20 2 L31 24 M6 24 H34" fill="none" stroke="#9aa6ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.2 13.6 H25.8" stroke="#0a0b20" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M14.2 13.6 H25.8" stroke="#9aa6ff" stroke-width="1" stroke-linecap="round"/>
+</svg>

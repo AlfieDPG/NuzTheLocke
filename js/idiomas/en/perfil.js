@@ -74,6 +74,7 @@ export default {
   "Va detrás de tu ficha, aquí y en «Amigos». Los que te faltan dicen qué piden.": "It goes behind your card, here and in “Friends”. The ones you're missing say what they need.",
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Up to three of your teams, for your friends to see and copy. A copy is saved: if you change the team later, it stays as it was here.",
   "En tu perfil": "On your profile",
+  "En tu ruleta": "On your wheel",
   "¿Echamos un Nuzlocke?": "Up for a Nuzlocke?",
   "Lo tuyo": "Yours",
   "Todo": "All",

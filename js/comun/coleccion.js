@@ -91,8 +91,22 @@ function deDocumento(datos) {
   return {
     especies: datos.especies || {}, shiny: datos.shiny || {}, aspecto: datos.aspecto || {},
     recientes: datos.recientes || [], destacados: datos.destacados || [],
-    sinShiny: Number.isInteger(datos.sinShiny) ? datos.sinShiny : 0
+    sinShiny: Number.isInteger(datos.sinShiny) ? datos.sinShiny : sinShinyDeAntes(datos)
   };
+}
+
+// Las colecciones de antes de la garantía no llevan la cuenta: se calcula con lo que hay. No se sabe en qué
+// huevo salió el último shiny, así que se cuenta a favor: los huevos abiertos menos los que «tocaban» por
+// cada shiny (1 de cada PROB_SHINY) y, como poco, los nuevos que han salido después del último shiny
+// (en «recientes»). Se guarda con el próximo huevo.
+function sinShinyDeAntes(datos) {
+  const suma = (mapa) => Object.values(mapa || {}).reduce((total, n) => total + (Number(n) || 0), 0);
+  const abiertos = suma(datos.especies) + suma(datos.shiny);
+  const shinies = suma(datos.shiny);
+  const recientes = datos.recientes || [];
+  const ultimo = recientes.findIndex((cada) => cada.shiny);
+  const despues = shinies ? (ultimo >= 0 ? ultimo : recientes.length) : abiertos;
+  return Math.max(0, Math.min(GARANTIA_SHINY - 1, Math.max(despues, abiertos - shinies * PROB_SHINY)));
 }
 
 // La de otra persona (para su perfil): se pide una vez y se guarda aquí. null si no tiene.

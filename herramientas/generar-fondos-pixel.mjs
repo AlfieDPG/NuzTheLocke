@@ -3099,6 +3099,306 @@ const TIENDA = {
     };
   })(),
 
+  // ----- Los tres de 2026-12-10 -----
+
+  lluvia: (() => {
+    // Los charcos de en medio (con sus ondas) van en una capa de una vez, centrada, para que las ondas
+    // caigan justo en ellos: [x desde el centro, medio ancho]. Las ondas: tres dibujos que se turnan
+    // (cada charco, en otro momento: así no laten todos a la vez)
+    const CHARCOS = [[-96, 9], [-28, 6], [36, 10], [112, 7]];
+    const ondas = [0, 1, 2].map((k) => ({
+      nombre: `ondas-${k}`, ancho: 256, alto: 8, repetir: "no", sitio: { x: 0, lado: "centro", y: 1, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        CHARCOS.forEach(([x, medio], i) => {
+          const tam = (k + i) % 3;
+          const cx = 128 + x + ((i * 5) % 7) - 3;
+          const [rx, ry] = [1 + tam * 2, Math.max(1, tam)];
+          for (let g = 0; g < 360; g += 8) {
+            const px = Math.round(cx + Math.cos((g * Math.PI) / 180) * rx);
+            const py = Math.round(4 + Math.sin((g * Math.PI) / 180) * ry);
+            if (Math.abs(px - (128 + x)) < medio) l.poner(px, py, "#e8f2ff", 0.85 - tam * 0.2);
+          }
+        });
+      }
+    }));
+    return {
+      comentario: "Día de lluvia: cielo gris con nubarrones, lluvia que cae de lado (la de cerca, más deprisa), árboles en la neblina, un prado con charcos en los que salpican las gotas y un paraguas rojo clavado en la hierba",
+      tejido: "lino",
+      cielo: "linear-gradient(to bottom, #6a7a8e, #8696aa 55%, #a6b4c4)",
+      animacion: [
+        { nombre: "cae", eje: "y", duracion: 1.5, pasos: 32, mueve: { "lluvia-cerca": [0, 128], "lluvia-lejos": [0, 96] } },
+        {
+          nombre: "viento", eje: "x", duracion: 1.5, paradas: [...repartidos(32), ...saltos(3)],
+          mueve: {
+            "lluvia-cerca": (t) => [-64 * t, 0],
+            "lluvia-lejos": (t) => [-48 * t, 0],
+            ...Object.fromEntries(ondas.map((capa, k) => [capa.nombre, (t) => [Math.floor(t * 3 + 1e-6) % 3 === k ? 0 : FUERA, 0]]))
+          }
+        }
+      ],
+      capas: [{
+        nombre: "lluvia-cerca", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 12; i++) {
+            const [x, y] = [Math.floor(azar() * 64), Math.floor(azar() * 64)];
+            for (let k = 0; k < 6; k++) l.poner(x - Math.floor(k / 2), y + k, "#e4eef8", 0.75);
+          }
+        }
+      }, {
+        nombre: "paraguas", ancho: 30, alto: 34, repetir: "no", sitio: { x: 92, lado: "centro", y: 4, desde: "abajo" },
+        pintar(l) {
+          // La tela: media cúpula roja con gajos y el borde en ondas; el puño, curvo, clavado en la hierba
+          const [cx, cy, r] = [15, 13, 12];
+          for (let y = -r; y <= 0; y++) {
+            for (let x = -r; x <= r; x++) {
+              if (x * x + y * y > r * r + r * 0.6) continue;
+              const gajo = Math.floor(((Math.atan2(y, x) + Math.PI) / Math.PI) * 4) % 2;
+              l.poner(cx + x, cy + y, y > -2 && Math.abs(x) % 6 > 3 ? "#9a1a1a" : gajo ? "#e8383a" : "#c82a2c");
+            }
+          }
+          for (let x = -r; x <= r; x++) if (Math.abs(x) % 6 <= 3) l.poner(cx + x, cy + 1, "#c82a2c");
+          l.poner(cx, cy - r - 1, "#3a2a2a");
+          for (let y = cy + 1; y < 31; y++) l.poner(cx, y, "#5a5a66");
+          for (const [x, y] of [[-1, 31], [-2, 30], [-2, 29]]) l.poner(cx + x, y, "#3a2a2a");
+        }
+      },
+        ...ondas, {
+        nombre: "charcos", ancho: 256, alto: 8, repetir: "no", sitio: { x: 0, lado: "centro", y: 1, desde: "abajo" },
+        pintar(l) {
+          for (const [x, medio] of CHARCOS) {
+            for (let y = -2; y <= 2; y++) {
+              const ancho = Math.round(medio * Math.sqrt(1 - (y / 2.6) ** 2));
+              for (let dx = -ancho; dx <= ancho; dx++) l.poner(128 + x + dx, 4 + y, y === -2 ? "#6e8098" : "#8ea4bc");
+            }
+            for (let dx = -Math.floor(medio / 2); dx < Math.floor(medio / 3); dx++) l.poner(128 + x + dx, 3, "#c4d4e6");
+          }
+        }
+      }, {
+        nombre: "prado", ancho: 256, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 4, ["#5e7e4c", "#527244", "#46663c"], 1);
+          for (let x = 0; x < l.ancho; x++) {
+            const alto = 1 + Math.floor(azar() * 4);
+            for (let k = 0; k < alto; k++) l.poner(x, 4 - k, k === alto - 1 ? "#7a9a62" : "#5e7e4c");
+          }
+        }
+      }, {
+        nombre: "arboles", ancho: 512, alto: 40, repetir: "x", sitio: { y: 8, desde: "abajo" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let x = 4; x < l.ancho - 4; x += 10 + Math.floor(azar() * 18)) {
+            const r = 5 + Math.floor(azar() * 6);
+            for (let y = l.alto - r * 2 - 4; y < l.alto; y++) l.poner(x, y, "#5a6878", 0.5);
+            disco(l, x, l.alto - r * 2 - 2, r, "#5e6c7e", 0.5);
+            disco(l, x + Math.round(r / 2), l.alto - r * 2 + 2, Math.round(r * 0.7), "#5e6c7e", 0.5);
+          }
+        }
+      }, {
+        nombre: "nubes", ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "arriba" },
+        pintar(l, azar) {
+          rect(l, 0, 0, l.ancho, 5, "#6e7a8c");
+          for (let x = 8; x < l.ancho - 4; x += 20 + Math.floor(azar() * 20)) nubeEsponjosa(l, x, 10 + Math.floor(azar() * 8), 12 + Math.floor(azar() * 8), ["#b4bfcc", "#96a2b2", "#6e7a8c"]);
+        }
+      }, {
+        nombre: "lluvia-lejos", ancho: 48, alto: 48, repetir: "xy", sitio: { x: 20, y: 11, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 16; i++) {
+            const [x, y] = [Math.floor(azar() * 48), Math.floor(azar() * 48)];
+            for (let k = 0; k < 3; k++) l.poner(x - Math.floor(k / 2), y + k, "#d4e0ee", 0.4);
+          }
+        }
+      }]
+    };
+  })(),
+
+  luciernagas: (() => {
+    // Las de la capa «b» se encienden y se apagan (encendidas en estos octavos de la vuelta)
+    const ENCENDIDAS = [1, 1, 0, 1, 0, 0, 1, 1];
+    const luciernaga = (l, x, y) => {
+      brillo(l, x, y, 4, "#d8ff6a", 0.55, 0.5);
+      l.poner(x, y, "#f8ffc0");
+      l.poner(x + 1, y, "#d8ff6a", 0.8);
+      l.poner(x, y + 1, "#d8ff6a", 0.8);
+    };
+    return {
+      comentario: "Luciérnagas: una noche de verano en un prado junto al bosque, con la luna creciente y estrellas; las luciérnagas van y vienen flotando y unas se encienden y se apagan",
+      tejido: "fieltro",
+      cielo: "linear-gradient(to bottom, #0d1836, #1a2a50 60%, #26385c)",
+      animacion: [
+        { nombre: "vuelan", eje: "x", duracion: 40, pasos: 256, mueve: { "luces-a": [256, 0], "luces-b": [-256, 0] } },
+        {
+          nombre: "brillan", eje: "y", duracion: 4, paradas: [...repartidos(16), ...saltos(8)],
+          mueve: {
+            "luces-a": (t) => [0, Math.round(Math.sin(2 * Math.PI * t) * 2)],
+            "luces-b": (t) => [0, ENCENDIDAS[Math.floor(t * 8 + 1e-6) % 8] ? Math.round(Math.cos(2 * Math.PI * t) * 2) : FUERA]
+          }
+        }
+      ],
+      capas: [{
+        nombre: "luces-a", ancho: 256, alto: 56, repetir: "x", sitio: { y: 4, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 9; i++) luciernaga(l, Math.floor((i * 256) / 9 + azar() * 20), 6 + Math.floor(azar() * 44));
+        }
+      }, {
+        nombre: "luces-b", ancho: 256, alto: 56, repetir: "x", sitio: { y: 4, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 8; i++) luciernaga(l, Math.floor((i * 256) / 8 + 12 + azar() * 16), 10 + Math.floor(azar() * 42));
+        }
+      }, {
+        nombre: "hierba", ancho: 256, alto: 22, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 14, ["#14302c", "#102824", "#0c201c"], 1);
+          // Briznas altas, juncos con su espiga y unas florecillas azules que brillan un poco
+          for (let x = 0; x < l.ancho; x++) {
+            const alto = 2 + Math.floor(azar() * 6) + (x % 9 === 0 ? 4 : 0);
+            for (let k = 0; k < alto; k++) l.poner(x + (k > alto - 2 && x % 2 ? 1 : 0), 14 - k, k > alto - 3 ? "#2a5444" : "#1c3e34");
+          }
+          for (let x = 10; x < l.ancho; x += 22 + Math.floor(azar() * 20)) {
+            for (let y = 2; y < 15; y++) l.poner(x, y, "#2a4a34");
+            rect(l, x - 1, 1, 3, 5, "#6a4a2a");
+            l.poner(x, 0, "#2a4a34");
+          }
+          for (let x = 4; x < l.ancho; x += 13 + Math.floor(azar() * 14)) {
+            const y = 11 + Math.floor(azar() * 3);
+            for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) l.poner(x + dx, y + dy, "#7ab8ff");
+            l.poner(x, y, "#e0f0ff");
+          }
+        }
+      }, {
+        nombre: "bosque", ancho: 512, alto: 46, repetir: "x", sitio: { y: 8, desde: "abajo" },
+        pintar(l, azar) {
+          for (let x = 2; x < l.ancho - 6; x += 9 + Math.floor(azar() * 14)) {
+            const r = 6 + Math.floor(azar() * 7);
+            const base = l.alto;
+            rect(l, x - 1, base - r * 2, 3, r * 2, "#141e34");
+            disco(l, x, base - r * 2 - 2, r, "#18264a");
+            disco(l, x - 1, base - r * 2 - 3, r - 2, "#1e2e56");
+          }
+        }
+      }, {
+        nombre: "luna", ancho: 40, alto: 40, repetir: "no", sitio: { x: 14, lado: "derecha", y: 4, desde: "arriba" },
+        pintar(l) { lunaCreciente(l, 20, 18, 9); }
+      }, {
+        nombre: "estrellas", ancho: 40, alto: 40, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 6; i++) l.poner(Math.floor(azar() * 40), Math.floor(azar() * 40), i % 2 ? "#fff6c8" : "#c8d4ff", 0.55);
+          estrellita(l, 28, 10, 1, "#ffffff", 0.6);
+        }
+      }]
+    };
+  })(),
+
+  neon: (() => {
+    // La calle: los edificios de delante, los mismos para la capa de los edificios y la de sus carteles
+    // de neón (así cada cartel cae en su fachada): [x, ancho, alto]
+    const azar = azarFijo("tienda-neon-calle");
+    const EDIFICIOS = [];
+    for (let x = 0; x < 500;) {
+      const ancho = 18 + Math.floor(azar() * 22);
+      if (x + ancho > 510) break;
+      EDIFICIOS.push([x, ancho, 18 + Math.floor(azar() * 22)]);
+      x += ancho + 2 + Math.floor(azar() * 4);
+    }
+    const ALTO = 48;
+    const COLORES_NEON = [["#ff4fd8", "#7a1a6a"], ["#3ff0ff", "#145a6a"], ["#ffe14a", "#6a5a14"], ["#7dff6a", "#2a6a24"]];
+    // Los carteles: un marco de tubo, unas «letras» (rayitas) o una Poké Ball; encendidos o apagados
+    const carteles = (l, encendido) => EDIFICIOS.forEach(([x, ancho, alto], i) => {
+      if (i % 3 === 2) return;
+      const [luz, apagado] = COLORES_NEON[i % COLORES_NEON.length];
+      const color = encendido ? luz : apagado;
+      const y0 = ALTO - alto + 4;
+      if (i % 5 === 1 && ancho >= 20) {
+        // Una Poké Ball de neón
+        const [cx, cy, r] = [x + Math.floor(ancho / 2), y0 + 6, 5];
+        for (let g = 0; g < 360; g += 6) l.poner(Math.round(cx + Math.cos((g * Math.PI) / 180) * r), Math.round(cy + Math.sin((g * Math.PI) / 180) * r), encendido ? "#ff4f6a" : "#6a1a2a");
+        for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) > 1) l.poner(cx + dx, cy, encendido ? "#ffffff" : "#5a5a6a");
+        if (encendido) brillo(l, cx, cy, r + 3, "#ff4f6a", 0.35, 0.4);
+        return;
+      }
+      const [w, h] = [Math.min(ancho - 6, 16), 7];
+      const x0 = x + Math.floor((ancho - w) / 2);
+      for (let dx = 0; dx < w; dx++) { l.poner(x0 + dx, y0, color); l.poner(x0 + dx, y0 + h, color); }
+      for (let dy = 0; dy <= h; dy++) { l.poner(x0, y0 + dy, color); l.poner(x0 + w - 1, y0 + dy, color); }
+      for (let dx = 2; dx < w - 2; dx++) if ((dx + i) % 3) l.poner(x0 + dx, y0 + 3 + ((dx + i) % 2), color);
+      if (encendido) brillo(l, x0 + Math.floor(w / 2), y0 + 3, Math.floor(w / 2) + 3, luz, 0.3, 0.35);
+    });
+    // Parpadeo: encendidos casi siempre, con algún apagón corto (en doceavos de la vuelta)
+    const ENCENDIDOS = [1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1];
+    return {
+      comentario: "Ciudad de neón: una calle de noche con rascacielos morados a lo lejos, edificios con ventanas encendidas y carteles de neón (uno, una Poké Ball) que parpadean, y coches que pasan con sus luces por la calzada",
+      tejido: "sarga",
+      cielo: "linear-gradient(to bottom, #160c34, #3a1a5c 55%, #6a2a6e)",
+      animacion: [
+        { nombre: "trafico", eje: "x", duracion: 5, pasos: 256, mueve: { "coches-ida": [256, 0], "coches-vuelta": [-256, 0] } },
+        {
+          nombre: "parpadeo", eje: "y", duracion: 3.6, paradas: saltos(12),
+          mueve: { "neon-luz": (t) => [0, ENCENDIDOS[Math.floor(t * 12 + 1e-6) % 12] ? 0 : -FUERA] }
+        }
+      ],
+      capas: [{
+        nombre: "coches-ida", ancho: 256, alto: 4, repetir: "x", sitio: { y: 2, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          for (const x of [20, 110, 190]) {
+            for (let k = 0; k < 10; k++) l.poner(x - k, 2, "#fff4c0", 0.8 - k * 0.07);
+            rect(l, x, 1, 2, 2, "#fffbe8");
+          }
+        }
+      }, {
+        nombre: "coches-vuelta", ancho: 256, alto: 4, repetir: "x", sitio: { y: 6, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          for (const x of [60, 150, 230]) {
+            for (let k = 0; k < 10; k++) l.poner(x + 2 + k, 2, "#ff4a4a", 0.75 - k * 0.07);
+            rect(l, x, 1, 2, 2, "#ff6a6a");
+          }
+        }
+      }, {
+        nombre: "calle", ancho: 256, alto: 10, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 0, l.ancho, 2, "#4a3e66");
+          rect(l, 0, 2, l.ancho, 8, "#241e36");
+          for (let x = 0; x < l.ancho; x += 16) rect(l, x, 6, 8, 1, "#c8a84a");
+        }
+      }, {
+        nombre: "neon-luz", ancho: 512, alto: ALTO, repetir: "x", sitio: { y: 10, desde: "abajo" }, sinBordar: true,
+        pintar(l) { carteles(l, true); }
+      }, {
+        nombre: "neon-apagado", ancho: 512, alto: ALTO, repetir: "x", sitio: { y: 10, desde: "abajo" }, sinBordar: true,
+        pintar(l) { carteles(l, false); }
+      }, {
+        nombre: "edificios", ancho: 512, alto: ALTO, repetir: "x", sitio: { y: 10, desde: "abajo" },
+        pintar(l, azarCapa) {
+          for (const [x, ancho, alto] of EDIFICIOS) {
+            rect(l, x, ALTO - alto, ancho, alto, "#1c1634");
+            rect(l, x, ALTO - alto, 1, alto, "#2e2650");
+            for (let y = ALTO - alto + 14; y < ALTO - 2; y += 3) {
+              for (let wx = x + 3; wx < x + ancho - 3; wx += 3) {
+                const r = azarCapa();
+                l.poner(wx, y, r < 0.25 ? "#ffd86a" : r < 0.32 ? "#6af0ff" : r < 0.36 ? "#ff8ad8" : "#2c2448");
+              }
+            }
+          }
+        }
+      }, {
+        nombre: "lejos", ancho: 512, alto: 58, repetir: "x", sitio: { y: 10, desde: "abajo" }, sinBordar: true,
+        pintar(l, azarCapa) {
+          for (let x = 0; x < l.ancho - 8;) {
+            const ancho = 14 + Math.floor(azarCapa() * 20);
+            const alto = 26 + Math.floor(azarCapa() * 30);
+            const tope = Math.min(ancho, l.ancho - x);
+            rect(l, x, l.alto - alto, tope, alto, "#3e2a66", 0.75);
+            if (azarCapa() < 0.4) for (let k = 1; k < 5; k++) l.poner(x + Math.floor(tope / 2), l.alto - alto - k, "#3e2a66", 0.75);
+            for (let y = l.alto - alto + 4; y < l.alto; y += 4) for (let wx = x + 2; wx < x + tope - 2; wx += 4) if (azarCapa() < 0.18) l.poner(wx, y, "#a87ad8", 0.6);
+            x += ancho;
+          }
+        }
+      }, {
+        nombre: "estrellas", ancho: 48, alto: 40, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azarCapa) {
+          for (let i = 0; i < 5; i++) l.poner(Math.floor(azarCapa() * 48), Math.floor(azarCapa() * 40), "#f0d8ff", 0.5);
+        }
+      }]
+    };
+  })(),
+
   pompas: {
     comentario: "Pompas de jabón: pompas tornasoladas que suben bamboleándose (las grandes, más deprisa: están más cerca) sobre un jardín con valla blanca y nubes de algodón",
     tejido: "sarga",

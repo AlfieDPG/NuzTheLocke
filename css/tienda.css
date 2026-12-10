@@ -166,10 +166,69 @@
   text-transform: uppercase;
 }
 
+/* Tu ruleta de verdad (js/tienda/index.js, plantillaRuleta), SIEMPRE a la derecha de lo demás (2026-12-10,
+   pedido: antes salía encima, solo en sus estantes). La portada y «Lo tuyo», más estrechos para hacerle sitio.
+   La rueda, todo lo grande que quepa en su hueco (que es del alto de lo de la izquierda): se mide con el
+   contenedor (cqw, cqh). Algo más estrecha que el hueco, para los planetas de Galaxia, que salen por los lados */
+.tp-asi {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(12rem, 24%, 17rem);
+}
+
+.tp-asi-perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.tp-ruleta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.tp-ruleta-rueda {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.6rem;
+  border-radius: 0.8rem;
+  background: var(--pieza, var(--t-panel-3));
+  box-shadow: var(--pieza-reborde, none), var(--canto, none);
+  container-type: size;
+}
+
+.tp-ruleta .ruleta-marco {
+  width: min(78cqw, 100cqh);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.tp-ruleta .ruleta-puntero {
+  min-width: 0;
+}
+
+.tp-ruleta-rueda .efecto-miniatura {
+  width: 100%;
+  height: 100%;
+}
+
+/* La portada, sin la columna de la derecha (aquí no lleva nada) */
+.amigo-portada.tp-portada {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 /* Tu fila de la lista de amigos, un mensaje del chat (estrecho: no le hace falta más) y el color */
 .tp-dos {
   display: grid;
-  grid-template-columns: 20rem 17rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 20rem) minmax(0, 17rem) minmax(12.5rem, 1fr);
   gap: 0.8rem;
 }
 
@@ -583,6 +642,15 @@
   .tp-probador {
     grid-template-columns: minmax(0, 1fr);
     height: auto;
+  }
+
+  /* La ruleta, debajo de lo demás */
+  .tp-asi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tp-ruleta {
+    height: 17rem;
   }
 
   .tp-dos {
@@ -1025,16 +1093,6 @@
   height: 100%;
 }
 
-/* «Luces arcoíris», al probarlo: la miniatura cambia de color (las de verdad, en css/ruleta.css) */
-.tienda-muestra-efecto.con-arcoiris .efecto-miniatura {
-  animation: tienda-arcoiris 0.8s linear infinite;
-}
-
-@keyframes tienda-arcoiris {
-  from { filter: hue-rotate(0deg) saturate(1.4); }
-  to { filter: hue-rotate(360deg) saturate(1.4); }
-}
-
 /* ---------- Carrito de verdad (2026-11-26): 3 huecos y, con más, «+n» ---------- */
 .tp-ranura-mas {
   display: flex;
@@ -1402,6 +1460,7 @@
 }
 
 #vista-tienda .tp-asi {
+  gap: 0.55rem 1rem;
   padding: calc(var(--relleno-parche) + 0.1rem) calc(var(--relleno-parche) + 0.2rem);
 }
 
@@ -1563,9 +1622,11 @@
 
 #vista-tienda .tp-ir-personalizar {
   position: relative;
+  justify-content: center;
+  width: 2.4rem;
   height: 2.4rem;
   box-sizing: border-box;
-  padding: 3px 0.9rem 0;
+  padding: 0;
   border-radius: 0.7rem;
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -1582,7 +1643,8 @@
 
 #vista-tienda .tp-ir-personalizar .icono {
   position: relative;
-  top: -1.5px;
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
 /* ---- El estante: los estantes en su surco (el parche se desliza: .tp-indicador) ---- */

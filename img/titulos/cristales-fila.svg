@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 14">
+  <!-- Teracristal de Paldea: una tesela de cristalitos (cuatro, de alturas distintas) que se repite a lo largo
+       de todo el borde de arriba de la plaquita. Sus bases salen por abajo del dibujo: las tapa el borde -->
+  <polygon points="0.9 15 0.9 9.88 4 6.5 8.3 9.88 8.3 15" fill="#8fe8ff"/>
+  <polygon points="0.9 15 0.9 9.88 4 6.5 4.42 15" fill="#ffffff" opacity="0.45"/>
+  <polygon points="4.42 15 4 6.5 8.3 9.88 8.3 15" fill="#2a1a5a" opacity="0.14"/>
+  <polyline points="4 6.5 4.42 15" fill="none" stroke="#2a1a5a" stroke-width="0.6" opacity="0.5"/>
+  <polygon points="0.9 15 0.9 9.88 4 6.5 8.3 9.88 8.3 15" fill="none" stroke="#2a1a5a" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="8.3 15 8.3 7.67 13.4 2.5 16.9 7.67 16.9 15" fill="#c7a4ff"/>
+  <polygon points="8.3 15 8.3 7.67 13.4 2.5 12.84 15" fill="#ffffff" opacity="0.45"/>
+  <polygon points="12.84 15 13.4 2.5 16.9 7.67 16.9 15" fill="#2a1a5a" opacity="0.14"/>
+  <polyline points="13.4 2.5 12.84 15" fill="none" stroke="#2a1a5a" stroke-width="0.6" opacity="0.5"/>
+  <polygon points="8.3 15 8.3 7.67 13.4 2.5 16.9 7.67 16.9 15" fill="none" stroke="#2a1a5a" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="17.1 15 17.1 10.43 21.4 7.5 24.9 10.43 24.9 15" fill="#ffa3d6"/>
+  <polygon points="17.1 15 17.1 10.43 21.4 7.5 21.12 15" fill="#ffffff" opacity="0.45"/>
+  <polygon points="21.12 15 21.4 7.5 24.9 10.43 24.9 15" fill="#2a1a5a" opacity="0.14"/>
+  <polyline points="21.4 7.5 21.12 15" fill="none" stroke="#2a1a5a" stroke-width="0.6" opacity="0.5"/>
+  <polygon points="17.1 15 17.1 10.43 21.4 7.5 24.9 10.43 24.9 15" fill="none" stroke="#2a1a5a" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="25.1 15 25.1 8.77 27.9 4.5 31.7 8.77 31.7 15" fill="#ffe08f"/>
+  <polygon points="25.1 15 25.1 8.77 27.9 4.5 28.25 15" fill="#ffffff" opacity="0.45"/>
+  <polygon points="28.25 15 27.9 4.5 31.7 8.77 31.7 15" fill="#2a1a5a" opacity="0.14"/>
+  <polyline points="27.9 4.5 28.25 15" fill="none" stroke="#2a1a5a" stroke-width="0.6" opacity="0.5"/>
+  <polygon points="25.1 15 25.1 8.77 27.9 4.5 31.7 8.77 31.7 15" fill="none" stroke="#2a1a5a" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

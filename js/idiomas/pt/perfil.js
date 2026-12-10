@@ -72,6 +72,7 @@ export default {
   "Va detrás de tu ficha, aquí y en «Amigos». Los que te faltan dicen qué piden.": "Fica atrás do seu cartão, aqui e em “Amigos”. Os que faltam dizem o que pedem.",
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Até três dos seus times, para seus amigos verem e copiarem. Uma cópia é salva: se você mudar o time depois, aqui ele continua como estava.",
   "En tu perfil": "No seu perfil",
+  "En tu ruleta": "Na sua roleta",
   "¿Echamos un Nuzlocke?": "Bora um Nuzlocke?",
   "Lo tuyo": "O que é seu",
   "Todo": "Tudo",

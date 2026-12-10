@@ -662,6 +662,597 @@
   50% { transform: rotate(5deg); }
 }
 
+/* ========== Regiones y personajes (2026-12-10) ==========
+   Uno por región (con el Baddie de Alola, ya estaban todas) y tres más: Team Rocket, Red y Ash.
+   Cada uno hace referencia a algo de allí, con su dibujo en img/titulos/. */
+
+/* ---------- OG de Kanto ----------
+   La pantalla verde de la Game Boy (sus cuatro verdes y unas líneas de barrido) y, a la izquierda,
+   una Poké Ball en píxeles que bota a saltos, como en los juegos de entonces */
+.perfil-titulo.titulo-kanto {
+  --placa-borde: #0f380f;
+  --placa-aro: #306230;
+  --placa-hilo: #0f380f;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(235, 255, 180, 0.55) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    repeating-linear-gradient(0deg, rgba(15, 56, 15, 0.13) 0 1px, transparent 1px 3px),
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #a7c81a, #8bac0f);
+  color: #0f380f;
+  text-shadow: 0.07em 0.07em 0 rgba(48, 98, 48, 0.45);
+  padding-inline: 1.1em;
+  --adorno-izquierda: 0.65em;
+  margin-left: var(--adorno-izquierda);
+  --adorno-arriba: 0.35em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-destello 4.5s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-kanto::before {
+  top: 50%;
+  left: -0.65em;
+  width: 1.3em;
+  height: 1.3em;
+  margin-top: -0.65em;
+  background-image: url("../img/titulos/pixel-ball.svg");
+  image-rendering: pixelated;
+  animation: titulo-kanto-bote 1.4s steps(3, end) infinite;
+}
+
+@keyframes titulo-kanto-bote {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.35em); }
+}
+
+/* ---------- Campanero de Johto ----------
+   Laca roja y oro, con hojas de arce que caen por detrás de las letras; en la esquina de arriba a
+   la derecha se apoya una viga de templo que sale hacia fuera y, de su anilla, cuelga la campana
+   de la Torre Campana, que se balancea (2026-12-10: antes, pequeña y sin nada de que colgar) */
+.perfil-titulo.titulo-johto {
+  --placa-borde: #e0b04a;
+  --placa-aro: #4a0a0a;
+  --placa-hilo: #f2cf7a;
+  background:
+    url("../img/titulos/hojas-arce.svg") 0 0 / 2.4em 2.4em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #9a2020, #5a0c0c);
+  color: #ffe9b0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  padding-inline: 1.05em;
+  --adorno-derecha: 1.4em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.3em;
+  --adorno-abajo: 0.3em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-johto-hojas 7s linear infinite;
+}
+
+/* Bajan dos teselas y se van una a un lado: vuelve a empezar sin que se note */
+@keyframes titulo-johto-hojas {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 2.4em 4.8em, 0 0, 0 0; }
+}
+
+/* La viga: 0,65 em sobre la plaquita y 1 em por fuera; su anilla, 0,69 em por fuera del borde */
+.perfil-titulo.titulo-johto::before {
+  top: -0.3em;
+  right: -1em;
+  width: 1.65em;
+  height: 0.41em;
+  background-image: url("../img/titulos/campana-viga.svg");
+}
+
+/* La campana: el cordón empieza justo debajo de la anilla y gira desde ahí */
+.perfil-titulo.titulo-johto::after {
+  top: 0.06em;
+  right: -1.38em;
+  width: 1.39em;
+  height: 1.85em;
+  background-image: url("../img/titulos/campana.svg");
+  transform-origin: 50% 2%;
+  animation: titulo-johto-campana 2.4s ease-in-out infinite;
+}
+
+@keyframes titulo-johto-campana {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+
+/* ---------- Náufrago de Hoenn ----------
+   Demasiada agua: mar azul con olas que corren por abajo y, a la izquierda, un salvavidas que
+   flota y se mece */
+.perfil-titulo.titulo-hoenn {
+  --placa-borde: #8fe0ff;
+  --placa-aro: #0a3558;
+  --placa-hilo: #bfeeff;
+  background:
+    url("../img/titulos/olas.svg") 0 100% / 2.4em 0.85em repeat-x,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #2a8fcc, #0d4170);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(5, 30, 60, 0.85);
+  padding-inline: 1.1em;
+  --adorno-izquierda: 0.7em;
+  margin-left: var(--adorno-izquierda);
+  animation: titulo-hoenn-olas 3s linear infinite;
+}
+
+@keyframes titulo-hoenn-olas {
+  from { background-position: 0 100%, 0 0, 0 0; }
+  to { background-position: -2.4em 100%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-hoenn::before {
+  top: 50%;
+  left: -0.7em;
+  width: 1.38em;
+  height: 1.38em;
+  margin-top: -0.69em;
+  background-image: url("../img/titulos/salvavidas.svg");
+  animation: titulo-hoenn-flota 2.6s ease-in-out infinite;
+}
+
+@keyframes titulo-hoenn-flota {
+  0%, 100% { transform: translateY(0.06em) rotate(-8deg); }
+  50% { transform: translateY(-0.12em) rotate(8deg); }
+}
+
+/* ---------- Minero de Sinnoh ----------
+   La tierra del Subsuelo con gemas enterradas y, arriba a la derecha, un pico que golpea la
+   esquina de la plaquita y saca una chispa. Gira desde el extremo del mango: a 0° la punta toca
+   justo el borde de arriba; a 30°, levantado. */
+.perfil-titulo.titulo-sinnoh {
+  --placa-borde: #c79a62;
+  --placa-aro: #24140a;
+  --placa-hilo: #e0b880;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 225, 170, 0.35) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    url("../img/titulos/gemas.svg") 0 0 / 3em 2em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #6a4526, #2e1c0e);
+  color: #ffe4b8;
+  text-shadow: 0 1px 2px #000;
+  padding-inline: 1.05em;
+  --adorno-derecha: 1.1em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.95em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-destello 4.5s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-sinnoh::after {
+  top: -0.95em;
+  right: -1.1em;
+  width: 1.5em;
+  height: 1.5em;
+  background-image: url("../img/titulos/pico.svg");
+  transform-origin: 86% 86%;   /* el extremo del mango */
+  animation: titulo-sinnoh-pico 1.8s ease-in-out infinite;
+}
+
+/* La chispa, donde pega la punta */
+.perfil-titulo.titulo-sinnoh::before {
+  top: -0.38em;
+  right: -0.05em;
+  width: 0.6em;
+  height: 0.6em;
+  background-image: url("../img/titulos/shiny-1.svg");
+  opacity: 0;
+  animation: titulo-sinnoh-chispa 1.8s ease-out infinite;
+}
+
+@keyframes titulo-sinnoh-pico {
+  0%, 100% { transform: rotate(30deg); }
+  40% { transform: rotate(36deg); animation-timing-function: ease-in; }
+  52% { transform: rotate(-2deg); }
+  60% { transform: rotate(4deg); }
+  68% { transform: rotate(0deg); }
+}
+
+@keyframes titulo-sinnoh-chispa {
+  0%, 50% { transform: scale(0.3); opacity: 0; }
+  54% { transform: scale(1.1); opacity: 1; }
+  70%, 100% { transform: scale(1.3) rotate(45deg); opacity: 0; }
+}
+
+/* ---------- Urbanita de Teselia ----------
+   Los rascacielos de Ciudad Porcelana de noche (con sus ventanas encendidas) bajo un cielo con
+   estrellas y, a la derecha, la noria de Ciudad Mayólica: el pie quieto y la rueda girando */
+.perfil-titulo.titulo-teselia {
+  --placa-borde: #9aa6ff;
+  --placa-aro: #070818;
+  --placa-hilo: #c3caff;
+  background:
+    url("../img/titulos/ciudad.svg") 0 100% / 3.6em 1.1em repeat-x,
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 0.04em, transparent 0.07em) 0.4em 0.2em / 1.9em 0.9em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #2a2160, #0c0d1f);
+  color: #ffffff;
+  text-shadow: 0 0 0.35em rgba(150, 170, 255, 0.9), 0 1px 2px #000;
+  padding-inline: 1em 1.15em;
+  --adorno-derecha: 1.1em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.55em;
+  margin-top: var(--adorno-arriba);
+}
+
+/* El pie: del centro de la rueda (0,1 em por fuera del borde y 0,35 em por debajo del de arriba) al suelo */
+.perfil-titulo.titulo-teselia::before {
+  top: 0.35em;
+  bottom: 0;
+  right: -1.1em;
+  width: 2em;
+  background-image: url("../img/titulos/noria-pie.svg");
+}
+
+.perfil-titulo.titulo-teselia::after {
+  top: -0.5em;
+  right: -0.95em;
+  width: 1.7em;
+  height: 1.7em;
+  background-image: url("../img/titulos/noria.svg");
+  animation: titulo-teselia-noria 14s linear infinite;
+}
+
+@keyframes titulo-teselia-noria {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Fashionista de Kalos ----------
+   Rosa empolvado con raya diplomática, letras en cursiva, el sombrero de Serena (con sus gafas
+   de sol) ladeado en la esquina de la izquierda y, abajo a la derecha, una bolsa de rayas turquesa de una boutique de Luminalia que se mece
+   (2026-12-10: antes, una boina y la Torre Prisma; no gustaron) */
+.perfil-titulo.titulo-kalos {
+  --placa-borde: #b0587a;
+  --placa-aro: #7d2f4f;
+  --placa-hilo: #9a3a62;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.7) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 0.55em, rgba(176, 88, 122, 0.16) 0.55em 0.62em),
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #fdeef2, #f0c4d3);
+  color: #6a1f3d;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  padding-inline: 1.05em 1.05em;
+  --adorno-izquierda: 0.55em;
+  --adorno-derecha: 0.7em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.6em;
+  --adorno-abajo: 0.35em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-destello 4.5s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-kalos::before {
+  top: -0.6em;
+  left: -0.6em;
+  width: 1.7em;
+  height: 1.1em;
+  background-image: url("../img/titulos/sombrero-serena.svg");
+  transform: rotate(-16deg);
+}
+
+.perfil-titulo.titulo-kalos::after {
+  right: -0.68em;
+  bottom: -0.35em;
+  width: 1.2em;
+  height: 1.44em;
+  background-image: url("../img/titulos/bolsa-boutique.svg");
+  transform-origin: 50% 15%;   /* el asa */
+  animation: titulo-kalos-bolsa 3s ease-in-out infinite;
+}
+
+@keyframes titulo-kalos-bolsa {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(6deg); }
+}
+
+/* ---------- Chef de curri de Galar ----------
+   Tartán rojo (azul marino y oro en las rayas) y, abajo a la derecha, la olla de acampada con el
+   curri, del que sube el vapor */
+.perfil-titulo.titulo-galar {
+  --placa-borde: #f0c860;
+  --placa-aro: #3a0a0e;
+  --placa-hilo: #ffd98a;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 0.7em, rgba(20, 30, 80, 0.32) 0.7em 1.1em, transparent 1.1em 1.5em, rgba(255, 210, 90, 0.25) 1.5em 1.56em),
+    repeating-linear-gradient(0deg, transparent 0 0.5em, rgba(20, 30, 80, 0.32) 0.5em 0.85em, transparent 0.85em 1.2em, rgba(255, 210, 90, 0.25) 1.2em 1.26em),
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #a42a2a, #6a1418);
+  color: #fff3d6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  padding-inline: 1.05em 1.2em;
+  --adorno-derecha: 0.95em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.6em;
+  --adorno-abajo: 0.45em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+}
+
+.perfil-titulo.titulo-galar::after {
+  right: -0.95em;
+  bottom: -0.45em;
+  width: 1.7em;
+  height: 1.28em;
+  background-image: url("../img/titulos/olla-curri.svg");
+}
+
+.perfil-titulo.titulo-galar::before {
+  right: -0.6em;
+  bottom: 0.72em;
+  width: 1em;
+  height: 1.25em;
+  background-image: url("../img/titulos/vapor.svg");
+  opacity: 0;
+  animation: titulo-galar-vapor 2.6s ease-out infinite;
+}
+
+@keyframes titulo-galar-vapor {
+  0% { transform: translateY(0.35em) scaleY(0.7); opacity: 0; }
+  30% { opacity: 0.85; }
+  100% { transform: translateY(-0.35em) scaleY(1.1); opacity: 0; }
+}
+
+/* ---------- Teracristal de Paldea ----------
+   Cristal: los colores del teracristal corriendo despacio bajo unas facetas claras y oscuras;
+   por todo el borde de arriba, cristalitos que brotan, y en el centro de la derecha, un grupo de
+   cristales grandes (2026-12-10: antes, una corona en la esquina); todo late. Abajo a la derecha,
+   un destello */
+.perfil-titulo.titulo-paldea {
+  --placa-borde: #ffffff;
+  --placa-aro: #4b2f86;
+  --placa-hilo: #4b2f86;
+  background:
+    url("../img/titulos/facetas.svg") 0 0 / 2.4em 100%,
+    var(--hilo-satin-placa),
+    linear-gradient(110deg, #8fe3ff, #c8a8ff, #ffa8da, #ffe08f, #8fe3ff) 0 0 / 300% 100%;
+  color: #2a1a5a;
+  text-shadow: 0 0 0.3em rgba(255, 255, 255, 0.95);
+  padding-inline: 1.05em;
+  --adorno-derecha: 0.5em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 1.1em;
+  --adorno-abajo: 0.45em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-paldea-prisma 8s linear infinite;
+}
+
+/* Con un fondo al 300 %, ir al 150 % lo mueve justo una vuelta entera de colores: sin cortes */
+@keyframes titulo-paldea-prisma {
+  from { background-position: 0 0, 0 0, 0% 0; }
+  to { background-position: 0 0, 0 0, 150% 0; }
+}
+
+/* Los cristales: una franja de todo el ancho (menos las esquinas redondas) que baja 0,12 em sobre el
+   borde, para que este tape sus bases. Encima, el grupo grande (1,75 × 1,22 em) en el 72 %; debajo, la
+   tesela de cristalitos (1,42 × 0,62 em) repetida, estirada lo justo para que quepan enteras («round») */
+.perfil-titulo.titulo-paldea::before {
+  top: -1.1em;
+  left: 0.22em;
+  right: 0.22em;
+  height: 1.22em;
+  background:
+    url("../img/titulos/cristales-pico.svg") 72% 0 / 1.75em 1.22em no-repeat,
+    url("../img/titulos/cristales-fila.svg") 0 100% / 1.42em 0.62em round no-repeat;
+  animation: titulo-paldea-cristales 3s ease-in-out infinite;
+}
+
+@keyframes titulo-paldea-cristales {
+  0%, 100% { filter: drop-shadow(0 0 0.05em rgba(200, 160, 255, 0.4)); }
+  50% { filter: drop-shadow(0 0 0.3em rgba(200, 160, 255, 0.95)); }
+}
+
+.perfil-titulo.titulo-paldea::after {
+  right: -0.45em;
+  bottom: -0.42em;
+  width: 0.85em;
+  height: 0.85em;
+  background-image: url("../img/titulos/shiny-1.svg");
+  animation: titulo-destellar 2.2s ease-in-out infinite;
+}
+
+/* ---------- Agente del Team Rocket ----------
+   Negro de uniforme con rayas rojas, letras con sombra roja y la R roja a la izquierda. Arriba a
+   la derecha, de vez en cuando, ¡el Team Rocket vuelve a despegar!: una lucecita sale volando y
+   hace «ting» al perderse */
+.perfil-titulo.titulo-rocket {
+  --placa-borde: #d8282f;
+  --placa-aro: #5a0a0e;
+  --placa-hilo: #e04048;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 90, 90, 0.35) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    repeating-linear-gradient(135deg, transparent 0 0.9em, rgba(220, 40, 50, 0.12) 0.9em 1.05em),
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #2c2c2c, #0a0a0a);
+  color: #f4f4f4;
+  text-shadow: 0.07em 0.07em 0 #a01c22;
+  padding-inline: 1.15em 1em;
+  --adorno-izquierda: 0.6em;
+  --adorno-derecha: 0.6em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 1em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-destello 4.2s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-rocket::before {
+  top: 50%;
+  left: -0.58em;
+  width: 1.1em;
+  height: 1.27em;
+  margin-top: -0.66em;
+  background-image: url("../img/titulos/rocket-r.svg");
+  transform: rotate(-8deg);
+}
+
+.perfil-titulo.titulo-rocket::after {
+  top: -0.3em;
+  right: 0.1em;
+  width: 0.7em;
+  height: 0.7em;
+  background-image: url("../img/titulos/shiny-1.svg");
+  opacity: 0;
+  animation: titulo-rocket-despega 4.5s ease-in infinite;
+}
+
+@keyframes titulo-rocket-despega {
+  0%, 55% { transform: translate(0, 0) scale(0.3); opacity: 0; }
+  58% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+  80% { transform: translate(0.6em, -0.7em) scale(0.3); opacity: 1; }
+  86% { transform: translate(0.6em, -0.7em) scale(1.1) rotate(45deg); opacity: 1; }
+  92%, 100% { transform: translate(0.6em, -0.7em) scale(0.2) rotate(90deg); opacity: 0; }
+}
+
+/* ---------- Entrenador legendario ----------
+   La cima del Monte Plateado: gris azulado con nieve que cae, letras con sombra roja, la gorra
+   roja y blanca en la esquina y, a la derecha, un bocadillo con lo único que dice: «...» */
+.perfil-titulo.titulo-red {
+  --placa-borde: #e8eef5;
+  --placa-aro: #12161c;
+  --placa-hilo: #c9d6e4;
+  background:
+    url("../img/titulos/nieve.svg") 0 0 / 2.2em 2.2em,
+    url("../img/titulos/nieve.svg") 1.1em 0.6em / 1.5em 1.5em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #46546a, #1b222c);
+  color: #ffffff;
+  text-shadow: 0.07em 0.07em 0 #c62d27;
+  padding-inline: 1.1em;
+  --adorno-izquierda: 0.5em;
+  --adorno-derecha: 1.25em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.75em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-red-nieve 5s linear infinite;
+}
+
+/* La de delante baja dos teselas y la de atrás una: vuelve a empezar sin que se note */
+@keyframes titulo-red-nieve {
+  from { background-position: 0 0, 1.1em 0.6em, 0 0, 0 0; }
+  to { background-position: 0 4.4em, 1.1em 2.1em, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-red::before {
+  top: -0.75em;
+  left: -0.55em;
+  width: 1.6em;
+  height: 1.12em;
+  background-image: url("../img/titulos/gorra.svg");
+  transform: rotate(-14deg);
+}
+
+/* (los puntos salen de uno en uno: la animación va dentro del SVG) */
+.perfil-titulo.titulo-red::after {
+  top: -0.62em;
+  right: -1.25em;
+  width: 1.45em;
+  height: 1.02em;
+  background-image: url("../img/titulos/puntos-suspensivos.svg");
+}
+
+/* ---------- Maestro Pokémon ----------
+   El azul de la chaqueta de Ash con su franja blanca y letras que brillan en amarillo; asomando
+   por detrás del borde de arriba, a la derecha (sin pisar la cola), las orejas de su compañero (una se mueve de vez
+   en cuando: dentro del SVG) y, saliendo por la derecha, su cola, grande y gorda, que se menea
+   (2026-12-10: antes, un rayo) */
+.perfil-titulo.titulo-ash {
+  --placa-borde: #ffd23a;
+  --placa-aro: #0d2a5c;
+  --placa-hilo: #ffe066;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 240, 150, 0.45) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, transparent 64%, rgba(255, 255, 255, 0.16) 64% 74%, transparent 74%),
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #2a6fd0, #123f80);
+  color: #ffffff;
+  text-shadow: 0 0 0.35em rgba(255, 220, 60, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);
+  padding-inline: 1.05em 1.15em;
+  --adorno-derecha: 1.35em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 1em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-destello 4s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-ash::after {
+  top: -1em;
+  right: 0.6em;
+  width: 1.45em;
+  height: 1.09em;
+  background-image: url("../img/titulos/orejas-pikachu.svg");
+}
+
+/* La cola (1,83 × 2,2 em): su arranque, abajo a la izquierda del dibujo (el 28 % del ancho), cae
+   justo dentro del borde de la derecha, y la pala sube por encima de la plaquita */
+.perfil-titulo.titulo-ash::before {
+  bottom: 0.12em;
+  right: -1.3em;
+  width: 1.83em;
+  height: 2.2em;
+  background-image: url("../img/titulos/cola-pikachu.svg");
+  transform-origin: 28% 97%;
+  animation: titulo-ash-cola 2.4s ease-in-out infinite;
+}
+
+@keyframes titulo-ash-cola {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(-7deg); }
+}
+
+/* ---------- Criador Pokémon ----------
+   Color crema con lunares verdes, como un huevo Pokémon; abajo a la derecha, uno de verdad que de vez en
+   cuando se tambalea, como si fuese a eclosionar, y arriba a la izquierda, un destello */
+.perfil-titulo.titulo-criador {
+  --placa-borde: #7ac84a;
+  --placa-aro: #3f7a2a;
+  --placa-hilo: #5aa03a;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.75) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    radial-gradient(circle at 30% 35%, rgba(122, 200, 74, 0.45) 0 0.2em, transparent 0.22em) 0 0 / 1.4em 1.4em,
+    radial-gradient(circle at 75% 80%, rgba(122, 200, 74, 0.3) 0 0.13em, transparent 0.15em) 0 0 / 1.1em 1.1em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #fffdf2, #f1e8c8);
+  color: #2f5a22;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  padding-inline: 1.05em 1.15em;
+  --adorno-derecha: 0.75em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.3em;
+  --adorno-abajo: 0.35em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-destello 4.6s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-criador::before {
+  top: -0.42em;
+  left: -0.35em;
+  width: 0.8em;
+  height: 0.8em;
+  background-image: url("../img/titulos/shiny-1.svg");
+  animation: titulo-destellar 2.6s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-criador::after {
+  right: -0.72em;
+  bottom: -0.38em;
+  width: 1.15em;
+  height: 1.38em;
+  background-image: url("../img/titulos/huevo.svg");
+  transform-origin: 50% 96%;   /* la base del huevo */
+  animation: titulo-criador-huevo 3.6s ease-in-out infinite;
+}
+
+@keyframes titulo-criador-huevo {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  67% { transform: rotate(-13deg); }
+  72% { transform: rotate(11deg); }
+  77% { transform: rotate(-8deg); }
+  82% { transform: rotate(5deg); }
+  87% { transform: rotate(0deg); }
+}
+
 /* Sin movimiento: los dibujos quietos, y fuera lo que solo es movimiento (la onda, el alma, los
    destellos de la captura) */
 @media (prefers-reduced-motion: reduce) {
@@ -673,7 +1264,10 @@
 
   .perfil-titulo.titulo-espacial::before,
   .perfil-titulo.titulo-nuzlocke::after,
-  .perfil-titulo.titulo-leyendas::before {
+  .perfil-titulo.titulo-leyendas::before,
+  .perfil-titulo.titulo-sinnoh::before,
+  .perfil-titulo.titulo-galar::before,
+  .perfil-titulo.titulo-rocket::after {
     display: none;
   }
 }

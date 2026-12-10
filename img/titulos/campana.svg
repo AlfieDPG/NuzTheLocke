@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40">
+  <!-- La campana de la Torre Campana (Campanero de Johto): cuelga de la anilla de la viga
+       (campana-viga.svg) por un cordón rojo corto con su nudo, y se balancea desde arriba (el punto
+       de arriba del todo, en el medio). Bronce dorado con dos aros y el badajo asomando por abajo -->
+  <defs>
+    <linearGradient id="bronce" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9a6514"/>
+      <stop offset="0.35" stop-color="#f3cf63"/>
+      <stop offset="1" stop-color="#b07a1a"/>
+    </linearGradient>
+  </defs>
+  <path d="M15 0.8 V6" stroke="#3a0a06" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M15 0.8 V6" stroke="#d8352c" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="15" cy="6.4" r="2.4" fill="#d8352c" stroke="#3a0a06" stroke-width="1.4"/>
+  <circle cx="15" cy="37" r="2.4" fill="#7a4e0c" stroke="#3a2200" stroke-width="1.4"/>
+  <path d="M15 8.4 C8.8 8.4 6.8 13.5 6.4 19.5 C6 26 4 29.5 1.5 32 C1.5 34.2 5.5 35.4 15 35.4 C24.5 35.4 28.5 34.2 28.5 32 C26 29.5 24 26 23.6 19.5 C23.2 13.5 21.2 8.4 15 8.4 Z"
+        fill="url(#bronce)" stroke="#3a2200" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M7 16.8 C12 18, 18 18, 23 16.8 M3.6 30.2 C11 32, 19 32, 26.4 30.2" fill="none" stroke="#3a2200" stroke-width="1.3"/>
+  <path d="M9.6 12.6 C8.6 16.5 8.6 23 7.4 27.6" fill="none" stroke="#fff6c8" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+</svg>

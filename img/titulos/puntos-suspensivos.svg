@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 24">
+  <!-- Un bocadillo con «...» (Entrenador legendario: lo único que dice Red). Los puntos salen de uno
+       en uno, se quedan y vuelven a empezar. La cola apunta abajo a la izquierda, a la plaquita -->
+  <style>
+    @keyframes punto { 0%, 12% { opacity: 0; } 18%, 88% { opacity: 1; } 100% { opacity: 0; } }
+    .p { opacity: 0; animation: punto 3s linear infinite; }
+    .p2 { animation-delay: 0.45s; }
+    .p3 { animation-delay: 0.9s; }
+    @media (prefers-reduced-motion: reduce) { .p { animation: none; opacity: 1; } }
+  </style>
+  <path d="M8 1.5 H28 C30.8 1.5 32.5 3.2 32.5 6 V12.5 C32.5 15.3 30.8 17 28 17 H11 L3 22.5 L6.2 16.4 C4.4 15.8 3.5 14.4 3.5 12.5 V6 C3.5 3.2 5.2 1.5 8 1.5 Z"
+        fill="#ffffff" stroke="#1a1f27" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="#1a1f27">
+    <circle class="p" cx="11" cy="9.3" r="2"/>
+    <circle class="p p2" cx="18" cy="9.3" r="2"/>
+    <circle class="p p3" cx="25" cy="9.3" r="2"/>
+  </g>
+</svg>

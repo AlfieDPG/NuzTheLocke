@@ -969,24 +969,6 @@
 }
 
 
-/* Efecto «Luces arcoíris» (js/comun/efectos-ruleta.js): las bombillas cambian de color mientras gira */
-.ruleta-marco.con-arcoiris .ruleta-luz {
-  fill: #ff6b6b;
-}
-
-.ruleta-marco.con-arcoiris .ruleta-luces {
-  animation: ruleta-arcoiris 1s linear infinite;
-}
-
-.ruleta-marco.arcoiris-final .ruleta-luces {
-  animation-duration: 0.35s;
-}
-
-@keyframes ruleta-arcoiris {
-  from { filter: hue-rotate(0deg) saturate(1.5) brightness(1.15); }
-  to { filter: hue-rotate(360deg) saturate(1.5) brightness(1.15); }
-}
-
 /* Un diseño de la Tienda (js/comun/efectos-ruleta.js, DISENOS_RULETA): el aro, su filo y las bombillas */
 .ruleta-marco.con-diseno .ruleta-aro {
   fill: var(--ruleta-aro);
@@ -1112,7 +1094,7 @@
   transition: none;
 }
 
-/* Fuego, Hielo y Tormenta eléctrica: el aro se mueve (js/comun/formas-ruleta.js): tres fotogramas que se turnan */
+/* Tesoro real: el destello salta de una gema a otra (js/comun/formas-ruleta.js): tres fotogramas que se turnan */
 .ruleta-fotograma {
   animation: ruleta-fotograma 0.45s steps(1) infinite;
 }
@@ -1120,14 +1102,11 @@
 .ruleta-fotograma.f1 { animation-delay: -0.15s; }
 .ruleta-fotograma.f2 { animation-delay: -0.3s; }
 
-.ruleta-escarcha .ruleta-fotograma { animation-duration: 1.8s; }
-.ruleta-escarcha .ruleta-fotograma.f1 { animation-delay: -0.6s; }
-.ruleta-escarcha .ruleta-fotograma.f2 { animation-delay: -1.2s; }
 
-/* Los rayos, más rápidos: chisporrotean */
-.ruleta-rayos .ruleta-fotograma { animation-duration: 0.3s; }
-.ruleta-rayos .ruleta-fotograma.f1 { animation-delay: -0.1s; }
-.ruleta-rayos .ruleta-fotograma.f2 { animation-delay: -0.2s; }
+/* Tesoro real: el destello salta de una gema a otra */
+.ruleta-gemas .ruleta-fotograma { animation-duration: 2.4s; }
+.ruleta-gemas .ruleta-fotograma.f1 { animation-delay: -0.8s; }
+.ruleta-gemas .ruleta-fotograma.f2 { animation-delay: -1.6s; }
 
 /* Enredadera: las hojas se mecen, las lianas que cuelgan se balancean y las flores se abren y cierran,
    cada una sobre su base (el 0 0 de su dibujo) */
@@ -1159,6 +1138,380 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ruleta-mece, .ruleta-cuelga, .ruleta-florece { animation: none; }
+}
+
+/* Océano: los dos mares giran sin saltos, cada uno a un lado. Cada vuelta de la animación gira justo una
+   ola (15° el de delante, que tiene 24; 20° el de detrás, que tiene 18): al volver a empezar no se nota */
+.ruleta-mar-frente,
+.ruleta-mar-fondo {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-mar-frente 4s linear infinite;
+}
+
+.ruleta-mar-fondo { animation-name: ruleta-mar-fondo; animation-duration: 7s; }
+
+@keyframes ruleta-mar-frente {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(15deg); }
+}
+
+@keyframes ruleta-mar-fondo {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-20deg); }
+}
+
+/* Espectral: la niebla da la vuelta despacio (cada capa a un lado) y los ojos se abren, parpadean una vez y
+   se apagan, cada par a su tiempo (duración y retraso, en su style: js/comun/formas-ruleta.js) */
+.ruleta-niebla {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-niebla 40s linear infinite;
+}
+
+.ruleta-niebla.otra { animation-duration: 56s; animation-direction: reverse; }
+
+@keyframes ruleta-niebla {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ruleta-ojos {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ruleta-ojos 6s ease-in-out infinite;
+}
+
+@keyframes ruleta-ojos {
+  0%, 10% { opacity: 0; transform: scaleY(0.1); }
+  20% { opacity: 1; transform: scaleY(1); }
+  46% { transform: scaleY(1); }
+  49% { transform: scaleY(0.1); }
+  52% { transform: scaleY(1); }
+  72% { opacity: 1; transform: scaleY(1); }
+  82%, 100% { opacity: 0; transform: scaleY(0.1); }
+}
+
+/* Tormenta eléctrica: rayos por todo el cable, cada uno quieto en su sitio (2026-12-10: ya no giran),
+   chisporroteando: sus tres formas se turnan fundiéndose una en otra (cada una, un tercio de la vuelta más
+   tarde: retraso y duración en su style). Ojo: no llamarlo «ruleta-chispa» (son las chispas al caer, arriba) */
+.ruleta-chisporrotea {
+  opacity: 0;
+  animation: ruleta-chisporrotea 0.8s linear infinite;
+}
+
+@keyframes ruleta-chisporrotea {
+  0% { opacity: 0; }
+  12%, 33% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+
+/* Fuego: cada lengua se estira, se encoge y se tuerce desde su base (duración y retraso, en su style) */
+.ruleta-lengua {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-lengua 1s ease-in-out infinite;
+}
+
+@keyframes ruleta-lengua {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  30% { transform: scale(0.9, 1.24) skewX(8deg); }
+  60% { transform: scale(1.05, 0.84) skewX(-5deg); }
+  80% { transform: scale(0.96, 1.12) skewX(-9deg); }
+}
+
+/* Hielo: cada pico crece y mengua despacio desde su base, y los destellos se encienden y se apagan */
+.ruleta-pico {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-pico 2.6s ease-in-out infinite;
+}
+
+@keyframes ruleta-pico {
+  0%, 100% { transform: scaleY(0.72); }
+  50% { transform: scaleY(1.18); }
+}
+
+.ruleta-destello {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-destello 3.2s ease-in-out infinite;
+}
+
+@keyframes ruleta-destello {
+  0%, 55%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  70% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+  85% { opacity: 0.6; transform: scale(0.7) rotate(80deg); }
+}
+
+/* Sakura: los pétalos sueltos dan vueltas alrededor, llevados por el viento, y cada uno revolotea (se gira
+   y se da la vuelta, como si cayera) */
+.ruleta-viento {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-niebla 30s linear infinite;
+}
+
+.ruleta-revolotea {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-revolotea 2.4s ease-in-out infinite;
+}
+
+@keyframes ruleta-revolotea {
+  0%, 100% { transform: rotate(-35deg) scaleX(1); }
+  25% { transform: rotate(10deg) scaleX(0.35); }
+  50% { transform: rotate(40deg) scaleX(1); }
+  75% { transform: rotate(5deg) scaleX(-0.6); }
+}
+
+/* Retro: una ola de luz recorre los píxeles del borde (cada uno, con su retraso según su sitio) */
+.ruleta-pixel-luz {
+  animation: ruleta-pixel-luz 2.4s ease-in-out infinite;
+}
+
+@keyframes ruleta-pixel-luz {
+  0%, 100% { opacity: 0; }
+  12% { opacity: 1; }
+  30% { opacity: 0.15; }
+}
+
+/* Colmena: los goterones de miel se estiran despacio (desde arriba, donde cuelgan) y de los largos se suelta
+   una gota: crece escondida en la punta, asoma, cae cada vez más deprisa y se deshace. Hasta dónde cae, en
+   --cae (sin salirse del dibujo); duración y retraso, en su style */
+.ruleta-goteron {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-goteron 3.5s ease-in-out infinite alternate;
+}
+
+@keyframes ruleta-goteron {
+  from { transform: scaleY(0.9); }
+  to { transform: scaleY(1.1); }
+}
+
+.ruleta-gota {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-gota 4.2s linear infinite;
+}
+
+@keyframes ruleta-gota {
+  0% { transform: translateY(0) scale(0.5); opacity: 1; animation-timing-function: ease-in-out; }
+  50% { transform: translateY(1.8px) scale(1, 1.2); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.55); }
+  88% { transform: translateY(var(--cae)) scale(0.9, 1.1); opacity: 1; animation-timing-function: linear; }
+  100% { transform: translateY(calc(var(--cae) + 3px)) scale(0.7); opacity: 0; }
+}
+
+/* Galaxia: los planetas que dan vueltas alrededor (HTML junto a la rueda: js/comun/formas-ruleta.js,
+   extrasDeDiseno). Cada órbita (del tamaño del marco, inclinada) lleva una capa que va de lado a lado y dentro
+   otra que va de arriba abajo, igual de suaves y desfasadas un cuarto de vuelta: juntas, una elipse. Por abajo
+   pasa por delante de la rueda (más grande) y por arriba por detrás (más pequeño): el cambio, en las puntas de
+   la elipse, que caen fuera de la rueda. Delante, también por encima del botón del centro (2026-12-10, pedido:
+   antes pasaban por debajo de él). Lo mismo para las abejas de Colmena (abajo) */
+.ruleta-marco:has(> .ruleta-orbitas) {
+  isolation: isolate;
+}
+
+.ruleta-marco:has(> .ruleta-orbitas) .ruleta-rueda {
+  position: relative;
+  z-index: 1;
+}
+
+.ruleta-orbitas,
+.ruleta-orbita,
+.ruleta-orbita-x,
+.ruleta-orbita-y {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ruleta-orbita {
+  transform: rotate(var(--inclina));
+  animation: ruleta-orbita-z var(--vuelta) linear infinite;
+  animation-delay: calc(var(--fase) * -1);
+}
+
+.ruleta-orbita.al-reves {
+  transform: rotate(var(--inclina)) scaleX(-1);
+}
+
+.ruleta-orbita-x {
+  animation: ruleta-orbita-x calc(var(--vuelta) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  animation-delay: calc(var(--fase) * -1);
+}
+
+.ruleta-orbita-y,
+.ruleta-planeta {
+  animation: ruleta-orbita-y calc(var(--vuelta) / 2) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  animation-delay: calc(var(--vuelta) * -0.75 - var(--fase));
+}
+
+.ruleta-planeta {
+  position: absolute;
+  left: calc(50% - var(--tam) / 2);
+  top: calc(50% - var(--tam) / 2);
+  width: var(--tam);
+  height: var(--tam); /* (el marco es cuadrado: igual que el ancho) */
+  animation-name: ruleta-orbita-cerca;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.ruleta-planeta svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes ruleta-orbita-x {
+  from { transform: translateX(var(--ancho)); }
+  to { transform: translateX(calc(var(--ancho) * -1)); }
+}
+
+@keyframes ruleta-orbita-y {
+  from { transform: translateY(var(--alto)); }
+  to { transform: translateY(calc(var(--alto) * -1)); }
+}
+
+@keyframes ruleta-orbita-cerca {
+  from { transform: scale(1.18); }
+  to { transform: scale(0.8); }
+}
+
+@keyframes ruleta-orbita-z {
+  0%, 50% { z-index: 3; }
+  50.01%, 100% { z-index: 0; }
+}
+
+/* Colmena: las abejas van por su órbita como los planetas, pero revoloteando: se dan la vuelta en las puntas
+   de la elipse (van hacia la izquierda por delante y hacia la derecha por detrás: .ruleta-abeja-mira, al
+   ritmo de la vuelta), se desvían un poco (deriva), suben y bajan deprisa (zumba) y baten las alas */
+.ruleta-abeja > div {
+  width: 100%;
+  height: 100%;
+}
+
+.ruleta-abeja-mira {
+  animation: ruleta-abeja-mira var(--vuelta) linear infinite;
+  animation-delay: calc(var(--fase) * -1);
+}
+
+@keyframes ruleta-abeja-mira {
+  0% { transform: scaleX(0); }
+  3%, 47% { transform: scaleX(-1); }
+  50% { transform: scaleX(0); }
+  53%, 97% { transform: scaleX(1); }
+  100% { transform: scaleX(0); }
+}
+
+.ruleta-abeja-deriva {
+  animation: ruleta-abeja-deriva 2.3s ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * -0.9s);
+}
+
+@keyframes ruleta-abeja-deriva {
+  0% { transform: translate(-18%, 10%); }
+  50% { transform: translate(12%, -22%); }
+  100% { transform: translate(20%, 14%); }
+}
+
+.ruleta-abeja-zumba {
+  animation: ruleta-abeja-zumba 0.42s ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * -0.17s);
+}
+
+@keyframes ruleta-abeja-zumba {
+  from { transform: translateY(-10%) rotate(-7deg); }
+  to { transform: translateY(10%) rotate(6deg); }
+}
+
+.ruleta-abeja svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ruleta-abeja-alas {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ruleta-abeja-alas 0.07s linear infinite alternate;
+}
+
+@keyframes ruleta-abeja-alas {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.3); }
+}
+
+/* Galaxia: las estrellas titilan (crecen, giran un poco y se apagan), cada una a su tiempo */
+.ruleta-titila {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-titila 2.4s ease-in-out infinite;
+}
+
+@keyframes ruleta-titila {
+  0%, 100% { opacity: 0.25; transform: scale(0.5) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+}
+
+/* Espectral: humo que sale por fuera del aro. Dos capas de jirones borrosos (morados y verdes) detrás de la
+   rueda que dan la vuelta despacio, cada una a un lado, y se hinchan un poco. El marco lleva el diseño en
+   data-diseno (js/ruleta/index.js) */
+.ruleta-marco[data-diseno="ruleta-espectral"] {
+  isolation: isolate;
+}
+
+.ruleta-marco[data-diseno="ruleta-espectral"]::before,
+.ruleta-marco[data-diseno="ruleta-espectral"]::after {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 11% 9% at 50% 4%, rgba(170, 120, 240, 0.7), transparent),
+    radial-gradient(ellipse 9% 12% at 86% 22%, rgba(140, 90, 220, 0.6), transparent),
+    radial-gradient(ellipse 12% 9% at 96% 58%, rgba(170, 120, 240, 0.65), transparent),
+    radial-gradient(ellipse 10% 11% at 74% 90%, rgba(120, 70, 200, 0.6), transparent),
+    radial-gradient(ellipse 12% 9% at 36% 96%, rgba(170, 120, 240, 0.7), transparent),
+    radial-gradient(ellipse 9% 12% at 7% 66%, rgba(140, 90, 220, 0.6), transparent),
+    radial-gradient(ellipse 11% 10% at 12% 24%, rgba(170, 120, 240, 0.65), transparent);
+  filter: blur(7px);
+  pointer-events: none;
+  animation: ruleta-humo 28s linear infinite;
+}
+
+.ruleta-marco[data-diseno="ruleta-espectral"]::after {
+  inset: -5%;
+  background:
+    radial-gradient(ellipse 10% 8% at 30% 6%, rgba(95, 255, 154, 0.4), transparent),
+    radial-gradient(ellipse 8% 11% at 95% 38%, rgba(95, 255, 154, 0.35), transparent),
+    radial-gradient(ellipse 11% 8% at 60% 97%, rgba(95, 255, 154, 0.4), transparent),
+    radial-gradient(ellipse 8% 10% at 4% 48%, rgba(95, 255, 154, 0.35), transparent),
+    radial-gradient(ellipse 9% 8% at 78% 8%, rgba(200, 160, 255, 0.5), transparent);
+  animation-duration: 38s;
+  animation-direction: reverse;
+}
+
+@keyframes ruleta-humo {
+  0% { transform: rotate(0deg) scale(1); opacity: 0.85; }
+  25% { transform: rotate(90deg) scale(1.05); opacity: 1; }
+  50% { transform: rotate(180deg) scale(0.98); opacity: 0.75; }
+  75% { transform: rotate(270deg) scale(1.06); opacity: 1; }
+  100% { transform: rotate(360deg) scale(1); opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-mar-frente, .ruleta-mar-fondo, .ruleta-niebla, .ruleta-ojos, .ruleta-lengua, .ruleta-pico, .ruleta-destello,
+  .ruleta-viento, .ruleta-revolotea, .ruleta-chisporrotea, .ruleta-goteron,
+  .ruleta-pixel-luz, .ruleta-titila,
+  .ruleta-marco[data-diseno="ruleta-espectral"]::before, .ruleta-marco[data-diseno="ruleta-espectral"]::after { animation: none; }
+  .ruleta-destello { opacity: 0.8; }
+  .ruleta-chisporrotea.primera { opacity: 1; }
+  .ruleta-orbitas, .ruleta-gota { display: none; }
 }
 
 @keyframes ruleta-fotograma {

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24" preserveAspectRatio="none">
+  <!-- Rascacielos de noche (Urbanita de Teselia, Ciudad Porcelana): una tesela que se repite a lo
+       ancho, abajo de la plaquita. Siluetas oscuras con ventanas encendidas, tenues -->
+  <g fill="#262a5a" opacity="0.85">
+    <rect x="0" y="10" width="8" height="14"/>
+    <rect x="9" y="3" width="7" height="21"/>
+    <rect x="17" y="13" width="9" height="11"/>
+    <rect x="27" y="6" width="6" height="18"/>
+    <path d="M30 6 V1 H30.6 V6 Z"/>
+    <rect x="34" y="11" width="10" height="13"/>
+    <rect x="45" y="4" width="8" height="20"/>
+    <rect x="54" y="14" width="6" height="10"/>
+  </g>
+  <g fill="#ffe27a" opacity="0.5">
+    <rect x="2" y="13" width="1.4" height="1.4"/><rect x="5" y="17" width="1.4" height="1.4"/>
+    <rect x="11" y="6" width="1.4" height="1.4"/><rect x="13" y="11" width="1.4" height="1.4"/><rect x="11" y="16" width="1.4" height="1.4"/>
+    <rect x="20" y="16" width="1.4" height="1.4"/><rect x="23" y="19" width="1.4" height="1.4"/>
+    <rect x="29" y="9" width="1.4" height="1.4"/><rect x="29" y="15" width="1.4" height="1.4"/>
+    <rect x="37" y="14" width="1.4" height="1.4"/><rect x="40" y="18" width="1.4" height="1.4"/>
+    <rect x="47" y="8" width="1.4" height="1.4"/><rect x="50" y="12" width="1.4" height="1.4"/><rect x="48" y="17" width="1.4" height="1.4"/>
+    <rect x="56" y="17" width="1.4" height="1.4"/>
+  </g>
+</svg>

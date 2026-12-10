@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30">
+  <!-- La olla de acampada con el curri (Chef de curri de Galar): asa de alambre, borde, el curri
+       por arriba con trocitos y la olla negra con su brillo -->
+  <path d="M5 11 C5 0, 35 0, 35 11" fill="none" stroke="#1a1a1a" stroke-width="2.8"/>
+  <path d="M5 11 C5 0, 35 0, 35 11" fill="none" stroke="#9aa0a6" stroke-width="1.1"/>
+  <path d="M4.5 11 H35.5 V22 C35.5 26.5, 31.5 28.5, 27 28.5 H13 C8.5 28.5, 4.5 26.5, 4.5 22 Z" fill="#3a3d42" stroke="#121315" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="20" cy="11" rx="16.5" ry="3.6" fill="#c9781e" stroke="#121315" stroke-width="2"/>
+  <g stroke="#5a2e06" stroke-width="0.7">
+    <circle cx="13" cy="10.6" r="1.6" fill="#f2d16b"/>
+    <circle cx="21.5" cy="11.8" r="1.4" fill="#e25a2a"/>
+    <circle cx="27.5" cy="10.2" r="1.5" fill="#7cc35a"/>
+    <circle cx="17.5" cy="9.4" r="1.1" fill="#fff2c4"/>
+  </g>
+  <path d="M8 16.5 C8 21, 9 23.6, 11 25" fill="none" stroke="#8a9098" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

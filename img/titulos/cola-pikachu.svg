@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 60">
+  <!-- La cola de Pikachu (Maestro Pokémon), calcada de su ilustración: sale por la derecha de la
+       plaquita. Abajo, el arranque marrón; luego el zigzag, gordo; arriba, la pala grande y ladeada
+       con la punta de arriba afilada. Se menea desde el arranque (abajo a la izquierda, en 28 % 97 %).
+       El contorno sale de pintar primero todo en oscuro y más gordo, y luego encima el relleno -->
+  <defs>
+    <path id="pala" d="M12 34 L26 6 L48 1 L35 31 L28 36 L19 36 Z"/>
+    <clipPath id="arranque"><rect x="0" y="49" width="50" height="11"/></clipPath>
+  </defs>
+  <use href="#pala" fill="#3a2a00" stroke="#3a2a00" stroke-width="3.6" stroke-linejoin="round"/>
+  <polyline points="25,32 16.5,40.5 25,46.5 13.8,58.4" fill="none" stroke="#3a2a00" stroke-width="11.6" stroke-miterlimit="10"/>
+  <polyline points="25,32 16.5,40.5 25,46.5 15,57.3" fill="none" stroke="#f8d030" stroke-width="8" stroke-miterlimit="10"/>
+  <polyline points="25,32 16.5,40.5 25,46.5 15,57.3" fill="none" stroke="#8a5a24" stroke-width="8" stroke-miterlimit="10" clip-path="url(#arranque)"/>
+  <use href="#pala" fill="#f8d030"/>
+  <path d="M27.5 8.2 L44.5 4.4 M26 11 L17 30" stroke="#fff6b8" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
+</svg>

@@ -31,7 +31,7 @@ import { girarCruz } from "../comun/logo.js";
 import { efectoPuesto, lanzarEfecto, disenoPuesto, datosDeDiseno, ponerDiseno as guardarDiseno, ponerEfecto as guardarEfecto,
   DISENOS_RULETA, EFECTOS_RULETA, miniaturaRuleta, probarEfecto } from "../comun/efectos-ruleta.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
-import { aroSVG, lucesSVG, centroDe } from "../comun/formas-ruleta.js";
+import { aroSVG, lucesSVG, centroDe, extrasDeDiseno } from "../comun/formas-ruleta.js";
 import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
 import { loTiene } from "../comun/fichas.js";
 
@@ -182,10 +182,14 @@ function ponerDiseno() {
   marco.classList.toggle("con-diseno", Boolean(diseno));
   // Las formas (aro, bombillas y centro: js/comun/formas-ruleta.js), solo si ha cambiado
   const id = (diseno && diseno.id) || "";
+  marco.dataset.diseno = id; // para lo que va por fuera del aro (el humo del Espectral: css/ruleta.css)
   if (id !== disenoPintado) {
     disenoPintado = id;
     aroTodo.innerHTML = aroSVG(diseno);
     luces.innerHTML = lucesSVG(diseno, { cuantas: LUCES });
+    // Lo que va fuera del dibujo (los planetas de Galaxia), justo después de la rueda
+    marco.querySelectorAll(".ruleta-orbitas").forEach((viejo) => viejo.remove());
+    marco.querySelector(".ruleta-rueda").insertAdjacentHTML("afterend", extrasDeDiseno(diseno));
     const centro = centroDe(diseno);
     botonGirar.innerHTML = centro ? centro.svg() : LOGO_CENTRO;
     for (const [variable, valor] of [["--ruleta-centro-fondo", centro && centro.fondo], ["--ruleta-centro-borde", centro && centro.borde]]) {
@@ -402,7 +406,7 @@ export function ruletaDeMuestra(idDiseno) {
         .filter(([, valor]) => valor).map(([variable, valor]) => `${variable}: ${valor}`).join("; ")
       : "";
     return `
-      <div class="ruleta-marco ruleta-muestra ${diseno ? "con-diseno" : ""}" style="${variables}">
+      <div class="ruleta-marco ruleta-muestra ${diseno ? "con-diseno" : ""}" data-diseno="${diseno ? diseno.id : ""}" style="${variables}">
         <span class="ruleta-puntero">${puntero.innerHTML}</span>
         <svg class="ruleta-rueda" viewBox="-100 -100 200 200" aria-hidden="true">
           <defs>${defs}</defs>
@@ -410,6 +414,7 @@ export function ruletaDeMuestra(idDiseno) {
           <g class="ruleta-luces">${lucesSVG(diseno, { cuantas: LUCES })}</g>
           <g class="ruleta-giro">${dentro}</g>
         </svg>
+        ${extrasDeDiseno(diseno)}
         <span class="ruleta-girar">${centro ? centro.svg() : LOGO_CENTRO}</span>
       </div>`;
   } finally {

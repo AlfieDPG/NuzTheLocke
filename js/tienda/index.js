@@ -1,6 +1,6 @@
 // Sección «Tienda»: en qué se gastan los Pokédólares (rediseño del 2026-11-20).
 //
-//   · Dos pestañas: «Probador» y «Huevos». A la derecha, tu saldo, con la «i» que explica de dónde sale cada
+//   · Dos pestañas: «Escaparate» (en el código, «probador») y «Huevos». A la derecha, tu saldo, con la «i» que explica de dónde sale cada
 //     Pokédólar.
 //   · Probador: arriba, cómo te verían los demás en los sitios de verdad (la portada de tu perfil, tu fila en la
 //     lista de amigos y un mensaje del chat, y al lado de este, el color de tu perfil, que se elige ahí mismo y es
@@ -9,12 +9,13 @@
 //     Abajo, lo que hay: «De oferta hoy» (4 cosas al azar cada día con un 25 % menos), fondos, marcos y títulos.
 //     Tocar algo te lo prueba y, si no es tuyo, lo mete en el carrito (o lo saca); comprar solo compra: ponérselo es en
 //     «Editar perfil» → «Personalización» (js/perfil.js, con lo de js/comun/aspecto.js). Antes era el único sitio donde se
-//     cambia el aspecto (Editar perfil lleva aquí): por eso cada estante empieza por «Sin fondo»... y también
-//     están los fondos y marcos de logros. Los que no tienes llevan candado: te los pruebas, pero no te los pones.
+//     cambia el aspecto (Editar perfil lleva aquí): por eso están también los fondos y marcos de logros. Sin
+//     «Sin fondo», «Sin marco»... (2026-12-10): volver a tocar lo que se ve te enseña cómo quedas sin ello. Los que no tienes llevan candado: te los pruebas, pero no te los pones.
 //     (Los títulos son solo los de la Tienda: los logros ya no dan título.)
 //   · «Huevos»: la colección de js/juegos/coleccion.js.
 //   · En el probador, el estante «Efectos»: los de la ruleta (js/comun/efectos-ruleta.js). Van al carrito como lo
-//     demás (al elegir uno se ve encima de su tarjeta) y, puesto, se guarda con tus ruletas (no en el perfil).
+//     demás (al elegir uno sale en la ruleta de arriba, que gira) y, puesto, se guarda con tus ruletas (no en el perfil).
+//     Los diseños de la ruleta, en el suyo, «Ruleta» (2026-12-10: antes iban juntos).
 //
 // Los Pokédólares (cómo se ganan, cómo se guardan, comprar, las ofertas) están en js/comun/fichas.js.
 
@@ -37,11 +38,12 @@ import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, LOCALE, segunIdioma } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { probarEfecto, miniaturaRuleta } from "../comun/efectos-ruleta.js";
+import { cargarHoja } from "../comun/hojas.js";
 import {
   SIN, TIPOS, articuloDe, tipoDe, esTuyo, conCandado, loQuePide, puestoDe, fotoDeMuestra, muestraDe
 } from "../comun/aspecto.js";
 
-const TIPO_DEL_ESTANTE = { fondos: "fondo", marcos: "marco", titulos: "titulo" };
+const TIPO_DEL_ESTANTE = { fondos: "fondo", marcos: "marco", titulos: "titulo", ruleta: "diseno", efectos: "efecto" };
 const HUECOS_CARRITO = 3;
 
 const vista = document.getElementById("vista-tienda");
@@ -50,11 +52,12 @@ const saldoCaja = vista.querySelector(".tienda-saldo");
 const cuerpo = vista.querySelector(".tienda-cuerpo");
 
 const PESTANAS = [
-  { id: "probador", nombre: t("Probador") },
+  { id: "probador", nombre: t("Escaparate") },
   { id: "huevos", nombre: t("Huevos") }
 ];
 // Dentro del probador
-const ESTANTES = ["ofertas", "fondos", "marcos", "titulos", "ruleta"];
+// (2026-12-10: los diseños de la ruleta y sus efectos, cada uno en su estante)
+const ESTANTES = ["ofertas", "fondos", "marcos", "titulos", "ruleta", "efectos"];
 const POR_PAGINA = 18; // 6 x 3 (bajos y alargados, como se ven luego en la portada); con más, por páginas
 const ORDENES = [
   { id: "barato", nombre: () => t("Más baratos primero") },
@@ -73,6 +76,19 @@ let ocupado = false;
 // lo que se ve arriba. La Tienda solo vende: ponérselo es en «Editar perfil» → «Personalización».
 let carrito = [];
 let probando = {};
+// La ruleta de verdad (js/ruleta/index.js, ruletaDeMuestra) para verla arriba, con su hoja: se carga al
+// pintar lo de arriba. Mientras, la miniatura
+let moduloRuleta = null;
+function cargarRuleta() {
+  if (moduloRuleta) return;
+  cargarHoja("ruleta").catch(() => {});
+  import("../ruleta/index.js")
+    .then((modulo) => {
+      moduloRuleta = modulo;
+      pintarArriba();
+    })
+    .catch((error) => console.error(error));
+}
 
 const numero = (n) => n.toLocaleString(LOCALE);
 const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${numero(n)}</span>`;
@@ -149,17 +165,13 @@ function plantillaArticulo(articulo, perfil, ofertas) {
     </button>`;
 }
 
-// Primero «Sin...», luego lo que se compra (del más barato al más caro, o al revés) y al final los de logros
+// Lo que se compra (del más barato al más caro, o al revés) y al final los de logros. Sin los «Sin...»
+// (2026-12-10): no se compran ni se ponen aquí; para verte sin algo, se vuelve a pulsar lo que se ve (elegir)
 function articulosDelEstante(perfil) {
-  // «Ruleta»: primero los diseños y luego los efectos
-  const lista = estante === "ofertas"
+  const lista = (estante === "ofertas"
     ? ofertasDeHoy().map(articuloDe).filter(Boolean)
-    : estante === "ruleta"
-      ? [...TIPOS.diseno.lista(perfil), ...TIPOS.efecto.lista(perfil)]
-      : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil);
-  // En «Ruleta», las dos de quitar («Ruleta clásica» y «Sin efecto») van las primeras
-  const deRuleta = (articulo) => (estante === "ruleta" && !articulo.sin ? 3 + (tipoDe(articulo.id) === "efecto" ? 10 : 0) : 0);
-  const grupo = (articulo) => deRuleta(articulo) + (articulo.sin ? 0 : articulo.precio ? 1 : 2);
+    : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil)).filter((articulo) => !articulo.sin);
+  const grupo = (articulo) => (articulo.precio ? 1 : 2);
   const precio = (articulo) => precioDeHoy(articulo);
   const tuyo = (articulo) => (esTuyo(perfil, articulo) ? 1 : 0);
   const ordenada = lista.slice().sort((uno, otro) => grupo(uno) - grupo(otro) || (orden === "caro" ? precio(otro) - precio(uno) : precio(uno) - precio(otro)));
@@ -181,11 +193,14 @@ function plantillaAsiTeVerian(perfil) {
   const color = rgbDePerfil(perfil);
   const nombre = escaparHTML(perfil.nombre || t("Jugador"));
   const frase = (perfil.sobreMi || "").trim();
-  const seEstaProbando = Object.keys(probando).length > 0;
+  // «Probándotelo», donde se ve lo que te pruebas: en el perfil o en la ruleta
+  const probandoPerfil = ["fondo", "marco", "titulo"].some((tipo) => tipo in probando);
+  const probandoRuleta = ["diseno", "efecto"].some((tipo) => tipo in probando);
   return `
+    <div class="tp-asi-perfil">
     <span class="tp-donde">${t("En tu perfil")}</span>
     <header class="amigo-portada tp-portada ${visual.clase}" style="--color-vista: ${color}; ${visual.estilo}">
-      ${seEstaProbando ? `<span class="tp-probando">${t("Probándotelo")}</span>` : ""}
+      ${probandoPerfil ? `<span class="tp-probando">${t("Probándotelo")}</span>` : ""}
       <span class="perfil-ficha-foto amigo-portada-foto ${claseMarco(marco)}">${fotoDeMuestra(perfil, "perfil-foto")}</span>
       <div class="amigo-portada-quien">
         <h2 class="amigo-portada-nombre-solo">${nombre}</h2>
@@ -217,10 +232,43 @@ function plantillaAsiTeVerian(perfil) {
             const tuyos = lista.filter((articulo) => !articulo.sin && esTuyo(perfil, articulo)).length;
             return `<span><b>${tuyos}</b><small>${escaparHTML(nombre)}</small></span>`;
           }).join("")}
-          <button class="tp-ir-personalizar" data-accion="personalizar">${icono("lapiz")} ${t("Personalizar mi perfil")}</button>
+          <button class="tp-ir-personalizar" data-accion="personalizar" title="${t("Personalizar mi perfil")}" aria-label="${t("Personalizar mi perfil")}">${icono("lapiz")}</button>
         </div>
       </div>
+    </div>
+    </div>
+    ${plantillaRuleta(perfil, probandoRuleta)}`;
+}
+
+// A la derecha de todo lo demás, siempre (2026-12-10, pedido: antes, encima y solo en sus estantes): tu ruleta
+// de verdad con el diseño que se ve, moviéndose. Un efecto, al tocarlo, sale en ella mientras gira
+// (probarEnLaRuleta)
+function plantillaRuleta(perfil, seEstaProbando) {
+  cargarRuleta();
+  const diseno = seVe(perfil, "diseno");
+  const real = diseno && !articuloDe(diseno).sin ? diseno : "";
+  return `
+    <div class="tp-ruleta">
+      <span class="tp-donde">${t("En tu ruleta")}</span>
+      ${seEstaProbando ? `<span class="tp-probando">${t("Probándotelo")}</span>` : ""}
+      <div class="tp-ruleta-rueda">${moduloRuleta ? moduloRuleta.ruletaDeMuestra(real) : miniaturaRuleta(real, "")}</div>
     </div>`;
+}
+
+let vueltasMuestra = 0;
+function probarEnLaRuleta(id) {
+  const panel = cuerpo.querySelector(".tp-ruleta");
+  if (!panel) return false;
+  const marco = panel.querySelector(".ruleta-marco");
+  const giro = panel.querySelector(".ruleta-giro");
+  if (giro && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    vueltasMuestra += 720 + Math.round(Math.random() * 360);
+    giro.getBoundingClientRect(); // recién pintada: que salga desde donde está
+    giro.style.transition = "transform 1400ms cubic-bezier(0.12, 0.8, 0.18, 1)";
+    giro.style.transform = `rotate(${vueltasMuestra}deg)`;
+  }
+  probarEfecto(id, panel, marco || panel);
+  return true;
 }
 
 // ---------- El carrito ----------
@@ -364,7 +412,7 @@ function plantillaContenidoEstante(perfil, ofertas) {
         </span>` : ""}
       <span class="tp-progreso"><small>${t("Tienes {n} de {total}", { n: tuyos, total: cuentan.length })}</small><span class="tp-barrita"><i style="width: ${cuentan.length ? Math.round((100 * tuyos) / cuentan.length) : 0}%"></i></span></span>`;
   const rejilla = `
-    <div class="tp-rejilla ${estante === "marcos" ? "tp-rejilla-marcos" : ""} ${estante === "ruleta" ? "tp-rejilla-ruleta" : ""} ${estante === "ofertas" ? "tp-rejilla-ofertas" : ""}">
+    <div class="tp-rejilla ${estante === "marcos" ? "tp-rejilla-marcos" : ""} ${estante === "ruleta" || estante === "efectos" ? "tp-rejilla-ruleta" : ""} ${estante === "ofertas" ? "tp-rejilla-ofertas" : ""}">
       ${vistos.map((articulo) => plantillaArticulo(articulo, perfil, ofertas)).join("")}${huecos}
     </div>`;
   return { herramientas, rejilla };
@@ -373,7 +421,7 @@ function plantillaContenidoEstante(perfil, ofertas) {
 // Una sola fila arriba: los estantes y, separados, ordenar, las páginas y, en la esquina, cuántos tienes
 function plantillaEstante(perfil, ofertas) {
   const { herramientas, rejilla } = plantillaContenidoEstante(perfil, ofertas);
-  const nombres = { ofertas: t("Ofertas del día de hoy"), fondos: t("Fondos"), marcos: t("Marcos"), titulos: t("Títulos"), ruleta: t("Ruleta") };
+  const nombres = { ofertas: t("Ofertas del día de hoy"), fondos: t("Fondos"), marcos: t("Marcos"), titulos: t("Títulos"), ruleta: t("Ruleta"), efectos: t("Efectos") };
   return `
     <div class="tp-estante-cabeza">
       <div class="tp-segmentos" role="tablist">
@@ -470,23 +518,24 @@ function pintarTodo() {
 }
 
 // Tocar algo: te lo pruebas (se ve arriba y, un efecto, encima de su tarjeta); si se vende y no es tuyo, además
-// entra en el carrito (otra vez, sale)
+// entra en el carrito. Tocar lo que ya se ve (también lo que llevas puesto): te ves sin él (y sale del carrito).
 function elegir(id) {
   const perfil = miPerfil();
   const articulo = articuloDe(id);
   if (!articulo) return;
   const tipo = tipoDe(id);
   const sePuedeComprar = !articulo.sin && articulo.precio && !esTuyo(perfil, articulo);
-  if (sePuedeComprar && carrito.includes(id)) {
+  if (seVe(perfil, tipo) === id) {
     carrito = carrito.filter((cada) => cada !== id);
-    if (probando[tipo] === id) delete probando[tipo];
+    if (puestoDe(perfil, tipo) === SIN[tipo].id) delete probando[tipo];
+    else probando[tipo] = SIN[tipo].id;
   } else {
-    if (sePuedeComprar) carrito.push(id);
+    if (sePuedeComprar && !carrito.includes(id)) carrito.push(id);
     if (puestoDe(perfil, tipo) === id) delete probando[tipo];
     else probando[tipo] = id;
   }
   pintarArriba();
-  if (tipo === "efecto" && !articulo.sin && probando.efecto === id) {
+  if (tipo === "efecto" && !articulo.sin && probando.efecto === id && !probarEnLaRuleta(id)) {
     const tarjeta = [...cuerpo.querySelectorAll("[data-elegir]")].find((boton) => boton.dataset.elegir === id);
     const muestra = tarjeta && tarjeta.querySelector(".tienda-muestra");
     if (muestra) probarEfecto(id, muestra, muestra);

@@ -3357,17 +3357,17 @@ button.coleccion-casilla:hover {
    la imagen), y se ve por fuera. Son SVG de herramientas/generar-marcos.mjs, que también dice qué
    tamaño y sitio les toca. En las fotos que son un <img> suelto (chat, barra lateral) no hay
    ::after: ahí queda el aro del box-shadow. */
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha) {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos) {
   position: relative;
   overflow: visible !important;
   isolation: isolate;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha) > * {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos) > * {
   border-radius: 50%;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha)::after {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos)::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -3514,12 +3514,257 @@ button.coleccion-casilla:hover {
   to { background-position: 0 100%, center; }
 }
 
+/* ---------- Corona real, Sakura, Órbita, Espectro y Arcano (2026-12-10) ----------
+   Como los de arriba: el dibujo (herramientas/generar-marcos.mjs) en el ::after, detrás de la foto, y lo
+   de delante (la corona, unas flores) en el ::before. */
+
+/* Corona real: aro de oro con gemas que brilla y, encima, la corona, que se mece un poco */
+.con-marco.marco-corona {
+  border-color: #f2c230 !important;
+  animation: marco-corona-brillo 2.8s ease-in-out infinite;
+}
+
+.con-marco.marco-corona::after,
+.con-marco.marco-corona:not(img)::before {
+  left: -25%;
+  top: -38%;
+  width: 150%;
+  height: 150%;
+  background: url("../img/marcos/corona.svg") center / 100% 100% no-repeat;
+}
+
+.con-marco.marco-corona:not(img)::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  left: -25%;
+  top: -38%;
+  background-image: url("../img/marcos/corona-delante.svg");
+  transform-origin: 52.7% 32%;   /* el medio de la base de la corona */
+  animation: marco-corona-mece 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes marco-corona-brillo {
+  0%, 100% { box-shadow: 0 0 0 calc(var(--g) * 2) #8a6a12, 0 0 calc(var(--g) * 6) rgba(255, 210, 80, 0.35); }
+  50% { box-shadow: 0 0 0 calc(var(--g) * 2) #b8901a, 0 0 calc(var(--g) * 16) calc(var(--g) * 2) rgba(255, 220, 100, 0.75); }
+}
+
+@keyframes marco-corona-mece {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(3deg); }
+}
+
+/* Sakura: una rama de cerezo en flor (unas flores, por delante) y pétalos que caen detrás de la foto,
+   como la nieve de Escarcha (la tira se repite hacia abajo y por fuera se desvanece) */
+.con-marco.marco-sakura {
+  border-color: #ffc4d8 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #c2547a, 0 0 calc(var(--g) * 8) rgba(255, 170, 200, 0.45);
+}
+
+.con-marco.marco-sakura::after {
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  background-image: url("../img/marcos/sakura-petalos.svg"), url("../img/marcos/sakura.svg");
+  background-size: 100% 50%, 100% 100%;
+  background-repeat: repeat-y, no-repeat;
+  background-position: 0 0, center;
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 86%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 86%, transparent 100%);
+  animation: marco-sakura-petalos 7s linear infinite;
+}
+
+.con-marco.marco-sakura:not(img)::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  background: url("../img/marcos/sakura-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+@keyframes marco-sakura-petalos {
+  to { background-position: 0 100%, center; }
+}
+
+/* Órbita: tres planetas que dan vueltas alrededor de la foto (gira todo el dibujo, que es redondo) */
+.con-marco.marco-orbita {
+  border-color: #4b3d8f !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #14183a, 0 0 calc(var(--g) * 8) rgba(150, 140, 255, 0.45);
+}
+
+.con-marco.marco-orbita::after {
+  left: -40%;
+  top: -40%;
+  width: 180%;
+  height: 180%;
+  background: url("../img/marcos/orbita.svg") center / 100% 100% no-repeat;
+  animation: marco-gira 24s linear infinite;
+}
+
+/* Espectro: fantasmitas y fuegos fatuos que parpadean, con un brillo verde que va y viene */
+.con-marco.marco-espectro {
+  border-color: #8a4fe0 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #2a1240, 0 0 calc(var(--g) * 10) rgba(95, 255, 154, 0.4);
+}
+
+.con-marco.marco-espectro::after {
+  left: -40%;
+  top: -42%;
+  width: 180%;
+  height: 170%;
+  background: url("../img/marcos/espectro.svg") center / 100% 100% no-repeat;
+  animation: marco-espectro 3s ease-in-out infinite;
+}
+
+@keyframes marco-espectro {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 1px rgba(95, 255, 154, 0.3)); }
+  20% { opacity: 0.55; }
+  28% { opacity: 1; }
+  50% { opacity: 0.8; filter: drop-shadow(0 0 5px rgba(95, 255, 154, 0.9)); }
+}
+
+/* Arcano: un círculo mágico con runas que gira despacio y brilla */
+.con-marco.marco-arcano {
+  border-color: #6a4ae0 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #2a1a6a, 0 0 calc(var(--g) * 10) rgba(154, 216, 255, 0.45);
+}
+
+.con-marco.marco-arcano::after {
+  left: -40%;
+  top: -40%;
+  width: 180%;
+  height: 180%;
+  background: url("../img/marcos/arcano.svg") center / 100% 100% no-repeat;
+  animation: marco-gira 40s linear infinite, marco-arcano-brillo 2.6s ease-in-out infinite;
+}
+
+@keyframes marco-gira {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes marco-arcano-brillo {
+  0%, 100% { filter: drop-shadow(0 0 1px rgba(154, 216, 255, 0.4)); }
+  50% { filter: drop-shadow(0 0 6px rgba(154, 216, 255, 1)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha),
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha)::after,
-  .con-marco.marco-jungla::before {
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos),
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos)::after,
+  .con-marco.marco-jungla::before,
+  .con-marco.marco-corona::before,
+  .con-marco.marco-tormenta::before,
+  .con-marco.marco-arrecife::before {
     animation: none;
   }
+}
+
+/* ---------- Tormenta, Arrecife y Fuegos artificiales (2026-12-10, los de después) ---------- */
+
+/* Tormenta: la nube, por delante, y de vez en cuando dos rayos que destellan (una capa del ::before que
+   se enciende y se apaga cambiando su tamaño: 0 o entera) a la vez que el aro; detrás, la lluvia (cada
+   gota cae y se apaga por su cuenta: se anima dentro del SVG). Sin difuminar el borde, como los demás */
+.con-marco.marco-tormenta {
+  border-color: #5a6a9a !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #1c2240, 0 0 calc(var(--g) * 6) rgba(90, 106, 154, 0.4);
+  animation: marco-tormenta-luz 4s linear infinite;
+}
+
+.con-marco.marco-tormenta::after {
+  left: -40%;
+  top: -48%;
+  width: 180%;
+  height: 180%;
+  background: url("../img/marcos/tormenta-lluvia.svg") center / 100% 100% no-repeat, url("../img/marcos/tormenta.svg") center / 100% 100% no-repeat;
+}
+
+.con-marco.marco-tormenta:not(img)::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  left: -40%;
+  top: -48%;
+  width: 180%;
+  height: 180%;
+  background-image: url("../img/marcos/tormenta-delante.svg"), url("../img/marcos/tormenta-rayos.svg");
+  background-size: 100% 100%, 0 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+  animation: marco-tormenta-rayo 4s linear infinite;
+}
+
+@keyframes marco-tormenta-rayo {
+  0%, 61.9%, 64.1%, 67.9%, 72.1%, 100% { background-size: 100% 100%, 0 0; }
+  62%, 64%, 68%, 72% { background-size: 100% 100%, 100% 100%; }
+}
+
+@keyframes marco-tormenta-luz {
+  0%, 61.9%, 64.1%, 67.9%, 72.1%, 100% { box-shadow: 0 0 0 calc(var(--g) * 2) #1c2240, 0 0 calc(var(--g) * 6) rgba(90, 106, 154, 0.4); }
+  62%, 64%, 68%, 72% { box-shadow: 0 0 0 calc(var(--g) * 2) #ffe14d, 0 0 calc(var(--g) * 18) calc(var(--g) * 3) rgba(255, 240, 150, 0.8); }
+}
+
+/* Arrecife: corales y algas abajo, burbujas que suben (detrás de la foto; cada una sube y se deshace por su
+   cuenta: se anima dentro del SVG) y tres peces que dan vueltas alrededor, por delante (su dibujo está
+   centrado en la foto: gira entero). Sin difuminar el borde, como los demás */
+.con-marco.marco-arrecife {
+  border-color: #2fb8c8 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #0e4a6a, 0 0 calc(var(--g) * 8) rgba(47, 184, 200, 0.45);
+}
+
+.con-marco.marco-arrecife::after {
+  left: -40%;
+  top: -36%;
+  width: 180%;
+  height: 164%; /* el lienzo es más bajo (180 × 164): no se sale de la tarjeta del chat */
+  background: url("../img/marcos/arrecife-burbujas.svg") center / 100% 100% no-repeat, url("../img/marcos/arrecife.svg") center / 100% 100% no-repeat;
+}
+
+.con-marco.marco-arrecife:not(img)::before {
+  content: "";
+  position: absolute;
+  inset: auto;
+  z-index: 1;
+  left: -40%;
+  top: -40%;
+  width: 180%;
+  height: 180%;
+  background: url("../img/marcos/arrecife-peces.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+  animation: marco-gira 22s linear infinite;
+}
+
+/* Noche de fuegos: el aro y las estrellas, quietos (fuegos.svg), y encima los estallidos (fuegos-
+   estallidos.svg), que se animan dentro del SVG, suaves: cada fuego sube, se abre desde su centro y se
+   deshace en chispas que caen; el aro se ilumina, suave, del color del que estalla */
+.con-marco.marco-fuegos {
+  border-color: #3a3f8f !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 8) rgba(255, 210, 58, 0.4);
+  animation: marco-fuegos-luz 1.6s ease-in-out infinite;
+}
+
+.con-marco.marco-fuegos::after {
+  left: -40%;
+  top: -42%;
+  width: 180%;
+  height: 180%;
+  background: url("../img/marcos/fuegos-estallidos.svg") center / 100% 100% no-repeat, url("../img/marcos/fuegos.svg") center / 100% 100% no-repeat;
+}
+
+@keyframes marco-fuegos-luz {
+  0% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(255, 210, 58, 0.55); }
+  25% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(255, 90, 168, 0.55); }
+  50% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(138, 255, 106, 0.55); }
+  75% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(90, 216, 255, 0.55); }
+  100% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(255, 210, 58, 0.55); }
 }
 
 /* Las fotos que son un <img> suelto (chat, barra lateral...) no tienen ::after donde poner el
@@ -3537,7 +3782,8 @@ img.con-marco.con-marco {
    Con outline (sigue el redondeo y no se mete con los ::before/::after de cada uno). Estelar y Aura,
    sin costura: como eran (2026-11-29). */
 .con-marco:is(.marco-de-tipo, .marco-arcoiris, .marco-chispazo, .marco-latido,
-  .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha) {
+  .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha,
+  .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos) {
   outline: max(1px, var(--g)) dashed var(--costura-aro, rgba(255, 255, 255, 0.85));
   outline-offset: calc(var(--g) * 0.5);
 }
@@ -3551,6 +3797,14 @@ img.con-marco.con-marco {
 .con-marco.marco-jungla { --costura-aro: #8fd47a; }
 .con-marco.marco-llamarada { --costura-aro: #ffd040; }
 .con-marco.marco-escarcha { --costura-aro: #e8fbff; }
+.con-marco.marco-corona { --costura-aro: #fff0a0; }
+.con-marco.marco-sakura { --costura-aro: #ffffff; }
+.con-marco.marco-orbita { --costura-aro: #c9c9ff; }
+.con-marco.marco-espectro { --costura-aro: #c8ffe0; }
+.con-marco.marco-arcano { --costura-aro: #9ad8ff; }
+.con-marco.marco-tormenta { --costura-aro: #c8d4f0; }
+.con-marco.marco-arrecife { --costura-aro: #d8f6ff; }
+.con-marco.marco-fuegos { --costura-aro: #fff6a8; }
 
 /* Arcoíris: sus cinco aros son finos; la costura, blanca, por el del medio */
 .con-marco.marco-arcoiris {

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <!-- Hojas de arce de otoño (Campanero de Johto): una tesela que se repite y baja sin cortes.
+       Pequeñas y algo transparentes, para que se lea el título -->
+  <defs>
+    <path id="hoja" d="M5 0 L6 3 L8.5 2 L7.6 4.6 L10 5 L7.4 6.4 L8 8 L5.6 7.2 L5.3 10 L4.7 10 L4.4 7.2 L2 8 L2.6 6.4 L0 5 L2.4 4.6 L1.5 2 L4 3 Z"/>
+  </defs>
+  <g stroke="#3a0a06" stroke-width="0.7" stroke-linejoin="round" opacity="0.6">
+    <use href="#hoja" fill="#ff8a2a" transform="translate(4 5) rotate(20 5 5) scale(0.8)"/>
+    <use href="#hoja" fill="#ffc23a" transform="translate(25 14) rotate(-30 5 5) scale(0.65)"/>
+    <use href="#hoja" fill="#ff5a3a" transform="translate(12 26) rotate(50 5 5) scale(0.75)"/>
+    <use href="#hoja" fill="#ffa53a" transform="translate(31 31) rotate(-10 5 5) scale(0.55)"/>
+  </g>
+</svg>

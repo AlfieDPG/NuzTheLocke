@@ -72,6 +72,7 @@ export default {
   "Va detrás de tu ficha, aquí y en «Amigos». Los que te faltan dicen qué piden.": "Il va derrière ta carte, ici et dans « Amis ». Ceux qui te manquent disent ce qu'ils demandent.",
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Jusqu'à trois de tes équipes, pour que tes amis les voient et les copient. Une copie est enregistrée : si tu changes l'équipe ensuite, elle reste ici telle qu'elle était.",
   "En tu perfil": "Sur ton profil",
+  "En tu ruleta": "Sur ta roue",
   "¿Echamos un Nuzlocke?": "Un petit Nuzlocke ?",
   "Lo tuyo": "Ce qui est à toi",
   "Todo": "Tout",

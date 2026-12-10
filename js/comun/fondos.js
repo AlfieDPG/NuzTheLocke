@@ -68,7 +68,11 @@ export const FONDOS_TIENDA = [
   { id: "tienda-girasoles", nombre: t("Girasoles"), nivel: "animado" },
   { id: "tienda-playa", nombre: t("Playa tropical"), nivel: "animado" },
   { id: "tienda-globos", nombre: t("Globos aerostáticos"), nivel: "animado" },
-  { id: "tienda-centro", nombre: t("Centro Pokémon"), nivel: "animado" }
+  { id: "tienda-centro", nombre: t("Centro Pokémon"), nivel: "animado" },
+  // 2026-12-10
+  { id: "tienda-lluvia", nombre: t("Día de lluvia"), nivel: "animado" },
+  { id: "tienda-luciernagas", nombre: t("Luciérnagas"), nivel: "animado" },
+  { id: "tienda-neon", nombre: t("Ciudad de neón"), nivel: "animado" }
 ].map((fondo) => ({ ...fondo, precio: PRECIO_FONDO[fondo.nivel] }));
 
 // Los de región: uno por generación, con el logro de completarla en la colección de huevos de

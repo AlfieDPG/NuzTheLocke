@@ -45,6 +45,9 @@ export const FICHAS_POR_NIVEL = { bronce: 10, plata: 25, oro: 50, platino: 100 }
 // (firestore.rules, «puntos <= 160»): si se sube, hay que cambiarlo allí y publicarlas.
 // (2026-11-06: todo al doble que antes, que era 70 con racha de 2 por día hasta 20.)
 export const PUNTOS_MAX = 160;
+// Lo que da cada reto, por 1,5 (2026-12-10: «que den un poco más»). Sin pasar de PUNTOS_MAX, así que las
+// reglas no cambian
+export const PREMIO_POR = 1.5;
 export const BONO_POR_DIA = 4;
 export const BONO_MAX = 40;
 
@@ -187,7 +190,8 @@ export async function guardarJugada(juego, { puntos, intentos, acierto, detalle 
   const id = idJugada(usuario.uid, juego, dia);
   const antes = perfil.juegos || {};
   const racha = rachaTrasJugar(antes, dia);
-  const total = Math.min(Math.round(puntos) + bonoRacha(racha), PUNTOS_MAX);
+  const base = Math.round(puntos * PREMIO_POR);
+  const total = Math.min(base + bonoRacha(racha), PUNTOS_MAX);
 
   const semana = lunesDe(dia);
   const semanales = (antes.semana === semana ? Number(antes.semanales) || 0 : 0) + total;
@@ -209,7 +213,7 @@ export async function guardarJugada(juego, { puntos, intentos, acierto, detalle 
     if (!detalle || error.code !== "permission-denied") throw error;
     await apuntarla(false);
   }
-  return { puntos: total, bono: total - Math.round(puntos), racha };
+  return { puntos: total, bono: Math.max(0, total - base), racha };
 }
 
 // Al borrar la cuenta, después de borrar el perfil (las reglas solo dejan borrarlas entonces)
@@ -273,6 +277,15 @@ export const MARCOS = [
   { id: "marco-celestial", nombre: t("Celestial"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-demoniaco", nombre: t("Demoníaco"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-escarcha", nombre: t("Escarcha"), precio: PRECIO_MARCO_ANIMADO },
+  // 2026-12-10
+  { id: "marco-corona", nombre: t("Corona real"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-sakura", nombre: t("Sakura"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-orbita", nombre: t("Órbita"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-espectro", nombre: t("Espectro"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-arcano", nombre: t("Arcano"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-tormenta", nombre: t("Tormenta"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-arrecife", nombre: t("Arrecife"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-fuegos", nombre: t("Noche de fuegos"), precio: PRECIO_MARCO_ANIMADO },
   // Los de metal no se compran: vienen con los mismos logros que los fondos de metal
   // (25 logros, 50 y todos: ver LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
   { id: "marco-plata", nombre: t("Plata"), logro: "m-30" },
@@ -285,7 +298,8 @@ export const MARCOS = [
 // animados (con movimiento) y con adornos (animados y, además, con dibujos que asoman por fuera
 // de la plaquita o con un fondo que se mueve: css/titulos-adornos.css). «nivel» solo da el color de respaldo (el de los
 // títulos de logros).
-const PRECIO_TITULO = { sencillo: 150, detallado: 350, animado: 800, adornado: 1200 };
+// (2026-12-10: más baratos, sobre todo los adornados, que eran 1200: antes 150, 350, 800 y 1200)
+const PRECIO_TITULO = { sencillo: 100, detallado: 250, animado: 550, adornado: 700 };
 
 export const TITULOS = [
   { id: "titulo-ojo", nombre: t("Ojo de halcón"), nivel: "bronce", acabado: "sencillo" },
@@ -312,7 +326,20 @@ export const TITULOS = [
   { id: "titulo-baddie", nombre: t("Baddie de Alola"), nivel: "platino", acabado: "adornado" },
   { id: "titulo-espacial", nombre: t("Explorador espacial"), nivel: "platino", acabado: "adornado" },
   { id: "titulo-temporal", nombre: t("Viajero temporal"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-giratina", nombre: t("Rey del Inframundo"), nivel: "platino", acabado: "adornado" }
+  { id: "titulo-giratina", nombre: t("Rey del Inframundo"), nivel: "platino", acabado: "adornado" },
+  // Uno por región (Alola es el Baddie) y tres de personajes (2026-12-10)
+  { id: "titulo-kanto", nombre: t("OG de Kanto"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-johto", nombre: t("Campanero de Johto"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-hoenn", nombre: t("Náufrago de Hoenn"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-sinnoh", nombre: t("Minero de Sinnoh"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-teselia", nombre: t("Urbanita de Teselia"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-kalos", nombre: t("Fashionista de Kalos"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-galar", nombre: t("Chef de curri de Galar"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-paldea", nombre: t("Teracristal de Paldea"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-rocket", nombre: t("Agente del Team Rocket"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-red", nombre: t("Entrenador legendario"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-ash", nombre: t("Maestro Pokémon"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-criador", nombre: t("Criador Pokémon"), nivel: "oro", acabado: "adornado" }
 ].map((titulo) => ({ ...titulo, precio: PRECIO_TITULO[titulo.acabado] }));
 
 // Las clases con las que se pinta un título (el de un logro o uno de la Tienda), donde salga

@@ -72,6 +72,7 @@ export default {
   "Va detrás de tu ficha, aquí y en «Amigos». Los que te faltan dicen qué piden.": "Va dietro la tua scheda, qui e in «Amici». Quelli che ti mancano dicono cosa chiedono.",
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Fino a tre delle tue squadre, perché i tuoi amici le vedano e le copino. Si salva una copia: se poi cambi la squadra, qui resta com'era.",
   "En tu perfil": "Sul tuo profilo",
+  "En tu ruleta": "Sulla tua ruota",
   "¿Echamos un Nuzlocke?": "Ci facciamo un Nuzlocke?",
   "Lo tuyo": "Le tue cose",
   "Todo": "Tutto",

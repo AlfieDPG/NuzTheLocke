@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28">
+  <!-- La gorra de Red (Entrenador legendario), de frente: copa roja con el panel de delante blanco
+       y, en él, el medio aro rojo de su emblema; el botón de arriba y la visera roja por debajo -->
+  <path d="M3 21 C3 9, 10 2.5, 20 2.5 C30 2.5, 37 9, 37 21 Z" fill="#d8352c" stroke="#3a0a06" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M8.5 21 C8.5 11.5, 13 5, 20 4.4 C27 5, 31.5 11.5, 31.5 21 Z" fill="#f6f6f2" stroke="#3a0a06" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M13.8 18.6 C13.8 11, 26.2 11, 26.2 18.6" fill="none" stroke="#3a0a06" stroke-width="5"/>
+  <path d="M13.8 18.6 C13.8 11, 26.2 11, 26.2 18.6" fill="none" stroke="#e0362c" stroke-width="3"/>
+  <path d="M5.6 13.4 C6.6 9.4, 8.6 6.8, 11.4 5.2" fill="none" stroke="#ff8a7a" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M11 9.6 C12.6 7.4, 14.6 6.2, 16.8 5.8" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="20" cy="2.9" r="1.8" fill="#d8352c" stroke="#3a0a06" stroke-width="1.3"/>
+  <path d="M1.5 21.5 C8 19.4, 32 19.4, 38.5 21.5 C39.4 24.8, 31.5 27.2, 20 27.2 C8.5 27.2, 0.6 24.8, 1.5 21.5 Z" fill="#c42a20" stroke="#3a0a06" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 23.6 C13 22.2, 27 22.2, 34 23.6" fill="none" stroke="#ec6a5c" stroke-width="1.3" stroke-linecap="round"/>
+</svg>
