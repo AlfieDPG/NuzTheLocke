@@ -278,7 +278,7 @@ export default {
   "Resultado: combates ganados por cada uno": "Result: battles won by each player",
   "Va ganando": "Leading",
   "Combates ganados": "Battles won",
-  "Empate: no se puede guardar. Sube los combates de uno.": "Tie: it can't be saved. Raise one player's battles.",
+  "Empate": "Draw",
   "Pon los combates que ha ganado cada uno.": "Enter the battles each player has won.",
   "Elige un Pokémon de las cajas para editarlo, o un «+» para crear uno nuevo.": "Pick a Pokémon from the boxes to edit it, or a “+” to create a new one.",
   "Todavía no se puede editar la partida de este juego.": "This game's save file can't be edited yet.",

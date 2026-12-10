@@ -27,7 +27,8 @@ import { leerGuardados } from "../equipos/estado.js";
 import {
   statsFinales, entrenoDe, naturaleza, opcionesNaturaleza, STATS, MAX_EV, MAX_EVS, MAX_IV
 } from "../equipos/entreno.js";
-import { cargarAtaques } from "./ataques.js";
+import { cargarAtaques, TIPOS_POR_ID } from "./ataques.js";
+import { VARIABLES, cargarPesos, pesoDe } from "./variables.js";
 import { calcularDanio, resumenKO, efectoObjeto, textoHabilidad, velocidad, statEnCombate, habilidadAnulada } from "./danio.js";
 import { t, LOCALE, enIngles, nombre } from "../comun/idioma.js";
 import { etiquetaEnIngles } from "../comun/formas.js";
@@ -63,7 +64,8 @@ const campo = { clima: "", reflejo: false, luz: false, critico: false };
 
 let ataquesConDatos = new Map(); // id -> { tipo, potencia, clase, prioridad } (./ataques.js)
 let listaPokemon = [];           // para el buscador: filas de la Pokédex
-let listaAtaques = [];           // para los huecos vacíos: solo los que hacen daño
+let tiposAtaques = {};           // id -> [tipo, clase] (datos/tipos-ataques.json; clase 1: estado)
+let listaAtaques = [];           // para los huecos vacíos: todos (en un random puede llevar cualquiera)
 
 // ---------- Combatientes ----------
 
@@ -192,9 +194,31 @@ function plantillaForma(c) {
     </select>`;
 }
 
-// Un ataque con lo que necesita la fórmula (si no está, es de estado o de potencia variable)
+// Un ataque con lo que necesita la fórmula (si no está, es de estado o de daño fijo). Los de
+// potencia variable (./variables.js) la sacan al calcular: conPotencia()
 function conDatos(a) {
-  return { id: a.id, es: a.es, en: a.en, tipo: a.tipo, categoria: a.categoria || "", ...(ataquesConDatos.get(a.id) || {}) };
+  const variable = VARIABLES[a.id];
+  const [idTipo, idClase] = tiposAtaques[a.id] || [];
+  return {
+    id: a.id, es: a.es, en: a.en, tipo: a.tipo || TIPOS_POR_ID[idTipo], categoria: a.categoria || (idClase === 1 ? "Estado" : ""), ...(ataquesConDatos.get(a.id) || {}),
+    ...(variable ? { tipo: variable.tipo, clase: variable.clase, ...(variable.contacto ? { contacto: true } : {}), variable: true } : {})
+  };
+}
+
+// Se puede calcular: con potencia fija o variable
+const calculable = (a) => Boolean(a && (a.potencia || a.variable));
+
+// Un ataque de potencia variable, con la que tiene ahora (0 si aún no se puede saber)
+function conPotencia(a) {
+  if (!a || !a.variable) return a;
+  const atacante = lados.atacante;
+  const defensor = lados.defensor;
+  if (!atacante || !defensor || !atacante.stats || !defensor.stats) return { ...a, potencia: 0 };
+  const lado = (c) => {
+    const p = paraCalcular(c);
+    return { vel: velocidad(p, campo), peso: pesoDe(c.id), ps: Math.max(1, Math.ceil((p.stats[0] * c.psActual) / 100)), psMax: p.stats[0], etapas: c.etapas };
+  };
+  return { ...a, potencia: VARIABLES[a.id].potencia(lado(atacante), lado(defensor)) || 0 };
 }
 
 // Una fila de la Pokédex (cualquier Pokémon, con o sin forma)
@@ -266,7 +290,7 @@ function nombreDe(c) {
 }
 
 function ataqueElegido() {
-  return (lados.atacante && lados.atacante.ataques[elegido]) || null;
+  return conPotencia((lados.atacante && lados.atacante.ataques[elegido]) || null);
 }
 
 // Los equipos para el desplegable: el que estás creando y los de «Mis equipos»
@@ -486,6 +510,7 @@ function porcentaje(valor) {
 function resultadoDe(ataque) {
   const atacante = lados.atacante;
   const defensor = lados.defensor;
+  ataque = conPotencia(ataque);
   if (!atacante || !defensor || !ataque || !ataque.potencia || !atacante.stats || !defensor.stats) return null;
   const a = paraCalcular(atacante);
   const d = paraCalcular(defensor);
@@ -501,9 +526,9 @@ function resultadoDe(ataque) {
 }
 
 function textoDatosAtaque(a) {
-  if (!a.potencia) return a.categoria === "Estado" ? t("Estado") : t("Potencia variable");
+  if (!a.potencia && !a.variable) return a.categoria === "Estado" ? t("Estado") : t("Daño fijo");
   const prioridad = a.prioridad ? ` · ${t("Prioridad")} ${a.prioridad > 0 ? "+" : ""}${a.prioridad}` : "";
-  return `${a.clase === "fisico" ? t("Físico") : t("Especial")} · ${a.potencia}${prioridad}`;
+  return `${a.clase === "fisico" ? t("Físico") : t("Especial")} · ${a.potencia || t("Potencia variable")}${prioridad}`;
 }
 
 function plantillaHueco(a, i) {
@@ -514,12 +539,13 @@ function plantillaHueco(a, i) {
                ${lados.atacante ? "" : "disabled"}>
       </div>`;
   }
+  a = conPotencia(a);
   const r = a.potencia ? resultadoDe(a) : null;
   const dano = r ? (r.efectividad === 0 ? "—" : `${porcentaje(r.minPct)}–${porcentaje(r.maxPct)}%`) : "";
   return `
     <div class="calc-hueco">
       <button class="calc-ataque ${i === elegido ? "elegido" : ""}" data-hueco="${i}" style="--color:${coloresTipo[a.tipo] || "var(--t-control)"}"
-              ${a.potencia ? "" : "disabled"}>
+              ${calculable(a) ? "" : "disabled"}>
         <span class="calc-ataque-nombre">${iconoTipo(a.tipo)} ${escaparHTML(nombre(a))}</span>
         <span class="calc-ataque-datos">${textoDatosAtaque(a)}</span>
         <span class="calc-ataque-dano">${dano}</span>
@@ -716,7 +742,7 @@ document.addEventListener("keydown", (e) => {
 // Al poner un atacante nuevo, el ataque pasa a ser el primero suyo que haga daño
 function ponerAtacante(c) {
   lados.atacante = c;
-  elegido = c ? c.ataques.findIndex((a) => a && a.potencia) : -1;
+  elegido = c ? c.ataques.findIndex(calculable) : -1;
   pintarTodo();
 }
 
@@ -920,13 +946,17 @@ export async function iniciar() {
   // El nombre de la sección, arriba a la izquierda (estilo «Parches»)
   vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("calculadora")} ${escaparHTML(t("Calculadora"))}</h2>`);
   centro.innerHTML = `<p class="calc-vacio">${t("Cargando...")}</p>`;
-  const [pokedex, conDatosCargados] = await Promise.all([cargarPokedex(), cargarAtaques(), cargarDatos()]);
+  const [pokedex, conDatosCargados, , , tipos] = await Promise.all([
+    cargarPokedex(), cargarAtaques(), cargarDatos(), cargarPesos(),
+    fetch(new URL("../../datos/tipos-ataques.json", import.meta.url)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  ]);
+  tiposAtaques = tipos;
   ataquesConDatos = conDatosCargados;
   listaPokemon = pokedex.map((fila) => {
     const en = nombreDeFila(fila, "en");
     return { es: fila.nombre, en, buscar: quitarAcentos(`${fila.nombre} ${en} ${fila.numero}`), fila };
   });
-  listaAtaques = datos.ataques.filter((a) => ataquesConDatos.has(a.id));
+  listaAtaques = sinPropios(datos.ataques);
   formasPorNumero = new Map();
   for (const fila of pokedex) {
     if (!formasPorNumero.has(fila.numero)) formasPorNumero.set(fila.numero, []);
@@ -958,7 +988,7 @@ export async function iniciar() {
     else if (boton.classList.contains("calc-hueco-quitar")) {
       const i = Number(boton.dataset.hueco);
       lados.atacante.ataques[i] = null;
-      if (elegido === i) elegido = lados.atacante.ataques.findIndex((a) => a && a.potencia);
+      if (elegido === i) elegido = lados.atacante.ataques.findIndex(calculable);
       pintarTodo();
       centro.querySelector(`.calc-hueco-campo[data-hueco="${i}"]`)?.focus();
       return;

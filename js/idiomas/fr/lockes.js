@@ -255,7 +255,7 @@ export default {
   "Resultado: combates ganados por cada uno": "Résultat : combats gagnés par chaque joueur",
   "Va ganando": "En tête",
   "Combates ganados": "Combats gagnés",
-  "Empate: no se puede guardar. Sube los combates de uno.": "Égalité : impossible d'enregistrer. Augmente les combats d'un joueur.",
+  "Empate": "Égalité",
   "Pon los combates que ha ganado cada uno.": "Indique les combats que chaque joueur a gagnés.",
   "Elige un Pokémon de las cajas para editarlo, o un «+» para crear uno nuevo.": "Choisis un Pokémon des boîtes pour le modifier, ou un « + » pour en créer un nouveau.",
   "Todavía no se puede editar la partida de este juego.": "La sauvegarde de ce jeu ne peut pas encore être modifiée.",

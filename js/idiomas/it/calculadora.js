@@ -30,6 +30,7 @@ export default {
   "Poco eficaz ×½": "Non molto efficace ×½",
   "Neutro": "Neutro",
   "Potencia variable": "Potenza variabile",
+  "Daño fijo": "Danno fisso",
   "Prioridad": "Priorità",
   "(le salva la Banda Focus)": "(lo salva il Focalnastro)",
   "Necesita más de 4 golpes": "Servono più di 4 colpi",

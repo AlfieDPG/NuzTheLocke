@@ -255,7 +255,7 @@ export default {
   "Resultado: combates ganados por cada uno": "Risultato: lotte vinte da ogni giocatore",
   "Va ganando": "In testa",
   "Combates ganados": "Lotte vinte",
-  "Empate: no se puede guardar. Sube los combates de uno.": "Pareggio: non si può salvare. Aumenta le lotte di un giocatore.",
+  "Empate": "Pareggio",
   "Pon los combates que ha ganado cada uno.": "Inserisci le lotte vinte da ogni giocatore.",
   "Elige un Pokémon de las cajas para editarlo, o un «+» para crear uno nuevo.": "Scegli un Pokémon dei box per modificarlo, o un «+» per crearne uno nuovo.",
   "Todavía no se puede editar la partida de este juego.": "Il salvataggio di questo gioco non si può ancora modificare.",

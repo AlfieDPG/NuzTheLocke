@@ -659,7 +659,7 @@ export function combatesSueltosDe(locke, uid) {
   const resultados = locke.resultados || {};
   return combatesDe(locke).reduce((suma, combate) => {
     const resultado = resultados[combate.id];
-    if (!resultado || !resultado.ganador) return suma;
+    if (!resultado) return suma;
     if (resultado.puntos) return suma + (Number(resultado.puntos[uid]) || 0);
     const [alto, bajo] = String(resultado.marcador || "").split("-").map((n) => Number(n) || 0);
     if (resultado.ganador === uid) return suma + (alto || 1);
@@ -751,15 +751,17 @@ export function ganadorPropuesto(locke) {
 
 // Sin ganador: se borra el resultado
 // puntos: { uid: combates que ha ganado cada uno } (con más de dos jugadores no vale un «2-1»)
+// Con puntos y sin ganador: van empatados (se guarda igual)
 export async function apuntarResultado(id, idCombate, ganador, marcador, puntos = null) {
   const locke = lockePorId(id);
   const usuario = usuarioActual();
   if (!locke || !usuario || locke.estado === "cerrado") return;
 
+  const conPuntos = Boolean(puntos && Object.keys(puntos).length);
   const { fn, ref } = referencia(id);
   await fn.updateDoc(ref, {
-    [`resultados.${idCombate}`]: ganador
-      ? { ganador, marcador: marcador || "", ...(puntos ? { puntos } : {}) }
+    [`resultados.${idCombate}`]: ganador || conPuntos
+      ? { ganador: ganador || "", marcador: marcador || "", ...(conPuntos ? { puntos } : {}) }
       : fn.deleteField(),
     actualizado: Date.now()
   });

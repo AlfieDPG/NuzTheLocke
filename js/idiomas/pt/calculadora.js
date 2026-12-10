@@ -30,6 +30,7 @@ export default {
   "Poco eficaz ×½": "Pouco efetivo ×½",
   "Neutro": "Neutro",
   "Potencia variable": "Poder variável",
+  "Daño fijo": "Dano fixo",
   "Prioridad": "Prioridade",
   "(le salva la Banda Focus)": "(a Focus Sash o salva)",
   "Necesita más de 4 golpes": "Precisa de mais de 4 golpes",

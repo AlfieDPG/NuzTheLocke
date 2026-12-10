@@ -30,6 +30,7 @@ export default {
   "Poco eficaz ×½": "Pas très efficace ×½",
   "Neutro": "Neutre",
   "Potencia variable": "Puissance variable",
+  "Daño fijo": "Dégâts fixes",
   "Prioridad": "Priorité",
   "(le salva la Banda Focus)": "(la Ceinture Force le sauve)",
   "Necesita más de 4 golpes": "Il faut plus de 4 coups",

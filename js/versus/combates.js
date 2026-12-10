@@ -68,9 +68,12 @@ export function plantillaCombates(locke) {
       ${combates
         .map((combate) => {
           const resultado = resultados[combate.id];
+          // Sin ganador pero con puntos: van empatados (la ronda aún no ha terminado)
           const contenido = resultado
-            ? `${fotoDe(locke, resultado.ganador, "combate-foto")}
-               <span class="combate-ganador">${escaparHTML(nombreDe(locke, resultado.ganador))}</span>
+            ? `${resultado.ganador
+                ? `${fotoDe(locke, resultado.ganador, "combate-foto")}
+               <span class="combate-ganador">${escaparHTML(nombreDe(locke, resultado.ganador))}</span>`
+                : `<span class="combate-ganador">${t("Empate")}</span>`}
                ${resultado.marcador ? `<span class="combate-marcador">${escaparHTML(resultado.marcador)}</span>` : ""}`
             : `<span class="combate-pendiente">${t("Por jugar")}</span>`;
           // Con qué equipo lo jugó cada uno (los que lo hayan puesto)
@@ -164,10 +167,11 @@ function puntosDe(locke, resultado) {
 function textoEstadoCombate(locke) {
   const { ganador, empate } = lider(locke, enCombate.puntos);
   const soloVer = locke.estado === "cerrado";
-  dialogoCombate.querySelector(".combate-estado").textContent = soloVer || ganador ? "" : empate
-    ? t("Empate: no se puede guardar. Sube los combates de uno.")
+  dialogoCombate.querySelector(".combate-estado").textContent = soloVer || ganador || empate
+    ? ""
     : t("Pon los combates que ha ganado cada uno.");
-  dialogoCombate.querySelector(".combate-ok").disabled = !ganador;
+  // Se puede guardar con empate: los puntos van subiendo según se juega
+  dialogoCombate.querySelector(".combate-ok").disabled = !ganador && !empate;
   for (const fila of dialogoCombate.querySelectorAll(".combate-jugador")) {
     fila.classList.toggle("gana", fila.dataset.uid === ganador);
   }
@@ -413,8 +417,8 @@ export function iniciarCombates(fallo) {
   dialogoCombate.querySelector(".combate-ok").addEventListener("click", () => {
     const { id, idCombate, puntos } = enCombate;
     const locke = lockePorId(id);
-    const { ganador } = locke ? lider(locke, puntos) : {};
-    if (!ganador) return;
+    const { ganador, empate } = locke ? lider(locke, puntos) : {};
+    if (!ganador && !empate) return;
     // Solo los puntos de quienes están dentro (y mayores que 0)
     const apuntados = {};
     for (const uid of aceptados(locke)) if (puntos[uid] > 0) apuntados[uid] = puntos[uid];
