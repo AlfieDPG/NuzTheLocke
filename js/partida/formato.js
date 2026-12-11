@@ -32,6 +32,7 @@ import {
 import { JUEGOS_EDITABLES_DS, sePuedeEditarDS, leerHuecoDS, huecoVacioDS, editarHuecosDS, cuantosEquipoDS } from "./escribirds.js";
 import { pokemonDS } from "./pokemonds.js";
 import { bolsillosDS, leerMochilaDS, escribirMochilaDS } from "./mochilads.js";
+import { prepararBoundless } from "./boundless.js";
 import { abrirSwSh, leerPartidaSwSh, entrenadorSwSh, cajasAbiertasSwSh, CAJAS as CAJAS_SWSH } from "./switch.js";
 import {
   JUEGOS_EDITABLES_SWITCH, sePuedeEditarSwitch, leerHuecoSwitch, huecoVacioSwitch, editarHuecosSwitch, cuantosEquipoSwitch
@@ -45,6 +46,7 @@ import {
 
 // Los juegos en los que se puede editar la partida (ids de js/comun/juegos.js)
 export const EDITABLES = [...JUEGOS_EDITABLES, ...JUEGOS_EDITABLES_DS, ...JUEGOS_EDITABLES_SWITCH, "bdsp", "vitro", "anil", "frlg"];
+// (Boundless Black 2 va con los de DS: «boundless» en JUEGOS_EDITABLES_DS)
 
 export const CARAMELO_RARO = 50;
 
@@ -179,6 +181,8 @@ export function formatoDe(bytes) {
   if (!deDS.has(mapa.id)) deDS.set(mapa.id, pokemonDS({ id: mapa.id, gen: mapa.gen }));
   return {
     id: mapa.id,
+    // Boundless Black 2: sus tablas (./boundless.js), antes de leer
+    ...(mapa.id === "boundless" ? { preparar: prepararBoundless } : {}),
     gen: mapa.gen,
     cajas: mapa.numCajas,
     cajasAbiertas: () => mapa.numCajas,

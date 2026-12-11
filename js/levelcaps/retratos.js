@@ -104,6 +104,16 @@ const RETRATOS = {
     "Iris": "iris"
   },
 
+  // Boundless Black 2: los de Negro 2 y, después, los de Johto y Rojo
+  boundless: {
+    "Cheren": "cheren", "Hiedra": "roxie", "Camus": "burgh", "Camila": "elesa",
+    "Yakón": "clay", "Gerania": "skyla", "Lirio": "drayden", "Ciprián": "marlon",
+    ...UNOVA_ALTO_MANDO,
+    "Iris": "iris",
+    ...JOHTO,
+    "Rojo": "red"
+  },
+
   xy: {
     "Violeta": "viola", "Lino": "grant", "Corelia": "korrina", "Amaro": "ramos",
     "Lem": "clemont", "Valeria": "valerie", "Ástrid": "olympia", "Édel": "wulfric",

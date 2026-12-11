@@ -37,7 +37,7 @@ const CAMARA = 16 / 9;
 // La consola de cada juego de la web (js/comun/juegos.js); los fangames, de PC
 const CONSOLA_DE_JUEGO = {
   frlg: "gba", hgss: "ds", dp: "ds", platino: "ds", bw: "ds", b2w2: "ds", xy: "3ds", oras: "3ds", sm: "3ds", usum: "3ds",
-  swsh: "switch", bdsp: "switch", anil: "pc", vitro: "pc"
+  swsh: "switch", bdsp: "switch", anil: "pc", vitro: "pc", boundless: "ds"
 };
 export const consolaDeJuego = (juego) => CONSOLA_DE_JUEGO[juego] || "";
 export const consolasDe = (pantallas) => Object.keys(CONSOLAS).filter((id) => CONSOLAS[id].pantallas === pantallas);

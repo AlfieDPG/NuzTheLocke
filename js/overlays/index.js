@@ -23,6 +23,7 @@ import { crearPintor, pintarOverlay, prepararFuentes, overlayEnPNG, esperarImage
 import { TIPOS, NOMBRES_OPCION, TAMANOS, MAX_CAPAS, capaNueva, idNuevo, datosDeEjemplo } from "./capas.js";
 import { DISENOS, claveDiseno, CONSOLAS, consolaDeJuego, consolasDe } from "./disenos.js";
 import { TEMAS, aplicarTema } from "./temas.js";
+import { recordar, recordado, aTiempo } from "../comun/recordar.js";
 import {
   misOverlays, crearOverlay, guardarOverlay, borrarOverlay, enlaceDe, datosDelLocke, tamanoDe, MAX_TAMANO,
   iniciarDirectoOverlays, ponerAlDia
@@ -115,7 +116,12 @@ async function cargarLista() {
   } finally {
     cargando = false;
   }
-  if (!abierto) pintarLista();
+  if (!abierto) {
+    // Al recargar con uno abierto en el editor: se vuelve a él (js/comun/recordar.js)
+    const deAntes = recordado("overlays:abierto");
+    if (deAntes && aTiempo() && overlays.some((overlay) => overlay.id === deAntes)) abrirEditor(deAntes);
+    else pintarLista();
+  }
 }
 
 // Mientras se prueba: un cartelito al lado del nombre de la sección
@@ -390,6 +396,7 @@ function abrirEditor(id) {
   const overlay = (overlays || []).find((cada) => cada.id === id);
   if (!overlay) return;
   abierto = copia({ id: overlay.id, nombre: overlay.nombre, ancho: overlay.ancho, alto: overlay.alto, capas: overlay.capas || [], idLocke: overlay.idLocke || "" });
+  recordar("overlays:abierto", overlay.id);
   elegida = "";
   historial = [];
   rehacer = [];
@@ -411,6 +418,7 @@ function cerrarEditor() {
   if (pintor) pintor.soltar();
   pintor = null;
   abierto = null;
+  recordar("overlays:abierto", null);
   pintarLista();
 }
 

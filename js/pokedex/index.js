@@ -18,6 +18,7 @@ import { icono } from "../comun/iconos.js";
 import { activarMenuMas } from "../comun/menu-mas.js";
 import { irA, prepararSeccion } from "../navegacion.js";
 import { abrirCapa, cerrarCapa } from "../comun/atras.js";
+import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 
 // "valor" es lo que se usa para ordenar. La columna de la foto no lo tiene, así que no se ordena.
 // "corto": el título que se ve (con la ficha al lado no caben los largos, que van en el «title»)
@@ -163,6 +164,7 @@ function ordenarPor(clave) {
   pokemon.sort(comparar(columna));
   pintarCabecera();
   pintarFilas();
+  guardarPokedex();
 
   // La cabecera se vuelve a crear entera, así que hay que devolver el foco al botón
   // que se acaba de pulsar (si no, no se puede seguir ordenando con el teclado)
@@ -300,8 +302,39 @@ function pintarFiltros() {
   botonFiltros.classList.toggle("con-filtros", activos > 0);
 }
 
+// Al recargar, donde estabas: el orden, el tipo, los filtros y el Pokémon de la ficha (js/comun/recordar.js)
+let fichaGuardada = null;
+
+function guardarPokedex() {
+  const elegida = filaDeLaFicha();
+  guardarEstado("pokedex", {
+    orden: ordenActual,
+    descendente,
+    tipo: tipoElegido,
+    filtros: Object.fromEntries(Object.entries(filtros).map(([clave, marcados]) => [clave, [...marcados]])),
+    ficha: elegida ? elegida.clave : fichaGuardada
+  });
+}
+
+function recuperarPokedex() {
+  const guardado = estadoGuardado("pokedex", {});
+  if (COLUMNAS.some((columna) => columna.clave === guardado.orden)) {
+    ordenActual = guardado.orden;
+    descendente = Boolean(guardado.descendente);
+    if (ordenActual !== "numero" || descendente) pokemon.sort(comparar(COLUMNAS.find((columna) => columna.clave === ordenActual)));
+  }
+  if (typeof guardado.tipo === "string") tipoElegido = guardado.tipo;
+  for (const filtro of FILTROS) {
+    for (const valor of (guardado.filtros || {})[filtro.clave] || []) {
+      if (filtro.opciones.some(([cada]) => String(cada) === String(valor))) filtros[filtro.clave].add(valor);
+    }
+  }
+  fichaGuardada = Number.isFinite(guardado.ficha) ? guardado.ficha : null;
+}
+
 // Se esconden filas en vez de volver a pintarlas: así no se recargan las fotos
 function aplicarFiltros() {
+  guardarPokedex();
   let visibles = 0;
 
   for (const p of pokemon) {
@@ -386,6 +419,7 @@ export async function iniciar() {
   vista.style.setProperty("--hoja-columnas", RETRATOS.columnas);
   vista.style.setProperty("--hoja-filas", RETRATOS.filasPorHoja);
 
+  recuperarPokedex();
   cuerpo.innerHTML = pokemon.map(filaPokemon).join("");
   [...cuerpo.children].forEach((fila, i) => filas.set(pokemon[i].clave, fila));
 
@@ -445,7 +479,10 @@ export async function iniciar() {
   });
 
   // Con la ficha al lado, sale ya la del primero; en pantallas estrechas, al pulsar
-  if (!estrecha.matches && pokemon.length) elegir(pokemon[0].clave, false);
+  // (al recargar, la que tenías abierta)
+  if (fichaGuardada !== null && filas.has(fichaGuardada)) elegir(fichaGuardada, false);
+  else if (!estrecha.matches && pokemon.length) elegir(pokemon[0].clave, false);
+  fichaGuardada = null;
   medirFicha();
   window.addEventListener("resize", medirFicha);
 }
@@ -490,6 +527,7 @@ function elegir(clave, conRaton) {
   const antes = filaDeLaFicha();
   if (antes && filas.get(antes.clave)) filas.get(antes.clave).classList.remove("elegida");
   filas.get(clave).classList.add("elegida");
+  fichaGuardada = clave;
   if (estrecha.matches) {
     vista.classList.add("con-ficha");
     document.documentElement.classList.add("pokedex-ficha-abierta");
@@ -499,6 +537,7 @@ function elegir(clave, conRaton) {
     filas.get(clave).scrollIntoView({ block: "nearest" });
   }
   mostrarFicha(p);
+  guardarPokedex();
 }
 
 // En pantallas estrechas la ficha tapa la tabla: «Atrás» (o el gesto de volver del móvil) la cierra

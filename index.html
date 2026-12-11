@@ -518,6 +518,7 @@
                   <div class="amigos-pop" hidden></div>
                 </div>
                 <button class="amigos-solo-conectados" type="button" aria-pressed="false"></button>
+                <button class="amigos-nuevo-grupo" type="button"></button>
               </div>
               <div class="amigos-lista"></div>
             </aside>
@@ -1183,6 +1184,7 @@
       <p>En X / Y, Rubí Omega / Zafiro Alfa, Sol / Luna y Ultrasol / Ultraluna eliges el archivo «main» de la partida del emulador (Citra o Lime3DS). En Rojo Fuego / Verde Hoja, la .sav del emulador (mGBA, VisualBoyAdvance...), o juega desde la sección «Jugar» y no hace falta vincular nada. En Diamante / Perla, Platino, HeartGold / SoulSilver, Negro / Blanco y Negro 2 / Blanco 2, el archivo de guardado (.dsv de DeSmuME o .sav). En Espada / Escudo, el archivo «main» de la partida, y en Diamante Brillante / Perla Reluciente, el «SaveData.bin» (de Eden, Ryujinx o yuzu, o los que saca JKSV de la consola). La web lo vuelve a leer cada vez que guardas en el juego. Solo en Chrome o Edge de ordenador; en otros navegadores se lee a mano.</p>
       <p data-t>En <b>Pokémon GS Vitro</b> (el fangame de PC), el archivo <b>Game.rxdata</b> de la carpeta de partidas guardadas de Windows: <b>C:\Users\(tu usuario)\Saved Games\Pokemon GS Vitro</b>. Para editarla, cierra antes el juego.</p>
       <p data-t>En <b>Pokémon Añil</b>, el archivo <b>Partida 1.rxdata</b> (o 2, 3...). El juego lo guarda en AppData, y Chrome y Edge no dejan vincular nada de ahí: hay que pasar sus partidas a Documentos una vez. Con el juego cerrado, abre «Símbolo del sistema» (busca <b>cmd</b> en el menú Inicio) y pega estas dos líneas:<br><code>move "%APPDATA%\Pokemon Anil" "%USERPROFILE%\Documents\Pokemon Anil"</code><br><code>mklink /J "%APPDATA%\Pokemon Anil" "%USERPROFILE%\Documents\Pokemon Anil"</code><br>El juego sigue guardando como siempre (en AppData queda un acceso que lleva a Documentos) y aquí vinculas <b>Documentos\Pokemon Anil\Partida 1.rxdata</b>. Para editarla, cierra antes el juego.</p>
+      <p data-t>En <b>Pokémon Boundless Black 2</b>, el archivo de guardado del emulador (.dsv de DeSmuME o .sav), como en Negro 2. Para editarla, cierra antes el emulador: si no, al salir pisa los cambios.</p>
       <h3>No me deja elegir el archivo</h3>
       <p data-t>Chrome y Edge no dejan elegir nada de dentro de las carpetas del sistema, como <b>AppData</b>, y muchos emuladores guardan ahí las partidas. Como la web tiene que leer la partida de verdad (no una copia), hay que decirle al emulador que la guarde en una carpeta normal, como Documentos:</p>
       <p data-t><b>Citra, Lime3DS o Azahar:</b> Configurar → Almacenamiento → cambia la carpeta de la tarjeta SD.<br><b>Eden, yuzu o Sudachi:</b> Emulación → Configurar → Sistema de archivos → cambia la carpeta de la NAND.<br>Antes de cambiarla, copia lo que había en la carpeta de antes a la nueva, o el emulador no verá tus partidas.</p>
@@ -1296,9 +1298,9 @@
       <div class="cronica-cuerpo"></div>
     </div>
     <div class="dialogo-botones">
-      <button class="cronica-imagen">Descargar imagen</button>
+      <button class="boton-izquierda cronica-cerrar">Cerrar</button>
       <button class="cronica-compartir" hidden>Compartir</button>
-      <button class="cronica-cerrar">Cerrar</button>
+      <button class="cronica-imagen">Descargar imagen</button>
     </div>
   </dialog>
 

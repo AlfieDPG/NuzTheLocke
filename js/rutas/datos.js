@@ -503,6 +503,27 @@ export const LUGARES = {
   }
 };
 
+// Pokémon Boundless Black 2 (ROM hack de Negro 2): Teselia como en Negro 2 y, después de la Liga, Johto, el Monte
+// Plateado y los sitios de los legendarios (nombres de su ROM, v1.0.9). Calle Victoria de Johto, aparte
+// (js/partida/rutas.js, POR_NUMERO)
+LUGARES.boundless = {
+  rutas: LUGARES.b2w2.rutas,
+  ciudades: LUGARES.b2w2.ciudades,
+  postgame: [
+    "Ruta 29", "Ruta 46", "Ruta 30", "Ruta 31", "Cueva Oscura", "Torre Bellsprout", "Ruta 32", "Ruinas Alfa",
+    "Cueva Unión", "Ruta 33", "Pozo Slowpoke", "Encinar", "Ruta 34", "Ruta 35", "Parque Nacional", "Ruta 36",
+    "Ruta 37", "Torre Quemada", "Torre Campana", "Ruta 38", "Ruta 39", "Faro de Olivo", "Ruta 40", "Ruta 41",
+    "Islas Remolino", "Ruta 42", "Monte Mortero", "Ruta 43", "Lago de la Furia", "Ruta 44", "Ruta Helada",
+    "Guarida Dragón", "Ruta 45", "Ruta 47", "Cueva Acantilado", "Paso Acantilado", "Ruta 48", "Zona Safari",
+    "Ruinas Sinjoh", "Ruta 27", "Cataratas Tohjo", "Ruta 26", "Calle Victoria (Johto)", "Ruta 28", "Monte Plateado",
+    "Pueblo Primavera", "Ciudad Cerezo", "Ciudad Malva", "Pueblo Azalea", "Ciudad Trigal", "Ciudad Iris",
+    "Ciudad Olivo", "Ciudad Orquídea", "Pueblo Caoba", "Ciudad Endrino",
+    "Paraíso Floral", "Arboleda Promesa", "Mundo Distorsión", "Isla Suprema",
+    "Ultraabismo", "Ultrabosque", "Ultravalle", "Ultradesierto", "Ultrajungla"
+  ],
+  eventos: LUGARES.b2w2.eventos
+};
+
 // ---------- Pueblos con hierba (randomizer) ----------
 // Con «Hierba en los pueblos» (js/randomizer/hierba-gen4.js, hierba-gen5.js y hierba-3ds.js) estos pueblos,
 // donde no se podía capturar nada, tienen Pokémon de hierba. Un locke con esa norma los ve en

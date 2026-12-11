@@ -764,8 +764,7 @@ function plantillaLockes() {
       </h2>
       ${enMarcha.length
         ? `<div class="inicio-lista" data-total="${enMarcha.length}" data-modo="mas">${enMarcha.slice(0, MAX_LOCKES).map(plantillaLocke).join("")}</div>`
-        : `<p class="inicio-vacio">${t("Ninguno ahora mismo.")}</p>
-           <div class="inicio-pie"><button class="inicio-nuevo inicio-principal">${icono("mas")} ${t("Nuevo locke")}</button></div>`}
+        : `<div class="inicio-pie"><button class="inicio-nuevo inicio-principal">${icono("mas")} ${t("Nuevo locke")}</button></div>`}
     </section>`;
 }
 

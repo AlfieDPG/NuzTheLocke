@@ -39,7 +39,7 @@ import {
   crearLocke, editarLocke, invitarALocke, quitarDeLocke, sePuedenCambiarVidas,
   cambiarNumero, borrarLocke, enlaceParaSeguir, lockePorId, nuevoIdCadena, vidasDeLaSiguienteEtapa, pokemonQuePasan,
   hayEtapaSiguiente, crearSiguienteEtapa, siguenEnLaCadena, estaEliminado, combatesDe, victoriasDe, medallasDe, cambiarMedallas,
-  muertosDe, conKanto, puestosDe, elegirLockeDeProgreso, aceptarLocke, rechazarLocke,
+  muertosDe, conKanto, puestosDe, puestoFinal, elegirLockeDeProgreso, aceptarLocke, rechazarLocke,
   APUESTAS_LOCKE, boteDe, cobraLaApuesta, sePuedeBorrarLocke, rendirseEnLocke, seHaRendido, equipoVisto
 } from "../comun/lockes.js";
 import { saldo } from "../comun/fichas.js";
@@ -61,6 +61,7 @@ import { campoNumero } from "../comun/numero.js";
 import { caraDePokemon } from "../comun/elegir-equipo.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { crearPestanas } from "../movil.js";
+import { recordar, recordado, aTiempo } from "../comun/recordar.js";
 
 let seccion = null;
 let lista = null;
@@ -228,17 +229,23 @@ function porQue(ranking, uid, puesto) {
 }
 
 function plantillaPuesto(locke, uid, resumen = false) {
-  const ranking = puestosDe(locke);
-  const puesto = ranking && ranking.puestos[uid];
+  // Ya cerrado: el puesto con el que acabó (el ganador, con la corona bordada en vez del número)
+  const cerrado = locke.estado === "cerrado";
+  if (cerrado && resumen === true) return "";
+  const ranking = cerrado ? null : puestosDe(locke);
+  const puesto = cerrado ? puestoFinal(locke, uid) || (locke.ganador === uid ? 1 : 0) : ranking && ranking.puestos[uid];
   if (!puesto || puesto > 3) return "";
-  const texto = escaparHTML(porQue(ranking, uid, PUESTOS[puesto]));
+  const texto = escaparHTML(cerrado
+    ? puesto === 1 ? t("Ganador") : t("Acabó {puesto}", { puesto: PUESTOS[puesto] })
+    : porQue(ranking, uid, PUESTOS[puesto]));
+  const marca = cerrado && puesto === 1 ? icono("corona") : puesto;
   if (resumen === true) return `<span class="locke-resumen-galardon puesto-${puesto}" data-puesto="${puesto}" title="${texto}" role="img" aria-label="${texto}"></span>`;
   const clave = `${locke.id}:${uid}`;
   const entra = vistos.get(clave) !== puesto ? "entra" : "";
   vistos.set(clave, puesto);
   const galardon = `
     <span class="locke-galardon-cinta puesto-${puesto} ${entra}" aria-hidden="true"></span>
-    <span class="locke-galardon puesto-${puesto} ${entra}" title="${texto}" role="img" aria-label="${texto}">${puesto}</span>`;
+    <span class="locke-galardon puesto-${puesto} ${entra}" title="${texto}" role="img" aria-label="${texto}">${marca}</span>`;
   // En el banner de la ficha (locke abierto): en la esquina, colgado del borde de arriba
   return resumen === "banner" ? `<span class="locke-puesto-banner">${galardon}</span>` : galardon;
 }
@@ -265,7 +272,6 @@ function plantillaJugador(locke, uid) {
           <span class="locke-quien">${nombre}${esMio ? ` <small>(${t("tú")})</small>` : ""}</span>
           ${plantillaTituloDeUid(uid, "pequeno")}
         </div>
-        ${gano ? `<span class="locke-corona">${icono("corona")}</span>` : ""}
         ${pendiente ? `<span class="locke-pendiente">${t("Sin contestar")}</span>` : ""}
         ${eliminado ? `<span class="locke-eliminado">${t("Eliminado")}</span>` : ""}
         ${pendiente ? "" : plantillaPuesto(locke, uid, "banner")}
@@ -352,7 +358,7 @@ function plantillaLocke(locke, resumido = false, combatesAparte = false) {
         ${locke.descripcion ? `<p class="locke-descripcion">${escaparHTML(locke.descripcion)}</p>` : ""}
         ${combatesAparte ? "" : plantillaCombates(locke)}
 
-        <div class="locke-jugadores ${puestosDe(locke) ? "con-galardones" : ""}">
+        <div class="locke-jugadores ${puestosDe(locke) || locke.ganador ? "con-galardones" : ""}">
           ${locke.jugadores.map((uid) => plantillaJugador(locke, uid)).join("")}
         </div>
 
@@ -746,6 +752,7 @@ function abrirLocke(id) {
   if (!lockePorId(id)) return;
   if (id !== abiertoId && pestanasMovil) pestanasMovil.elegir("partida");
   abiertoId = id;
+  recordar("lockes:abierto", id);
   abrirCapa(capaLocke);
   pintar();
   window.scrollTo(0, 0);
@@ -754,6 +761,7 @@ function abrirLocke(id) {
 function cerrarLocke(conHistorial = true) {
   if (!abiertoId) return;
   abiertoId = null;
+  recordar("lockes:abierto", null);
   if (conHistorial) cerrarCapa(capaLocke);
   ocultarPanel();
   pintar();
@@ -780,7 +788,7 @@ function pintarAbierto(locke) {
   mostrarPanel(suyo && suyo.etapas ? suyo.etapas[suyo.etapas.length - 1].id : locke.id);
 }
 
-let verTerminados = false;
+let verTerminados = recordado("lockes:terminados") === true; // al recargar, la pestaña de antes
 let pestanas = null;
 
 // «En marcha / Terminados»: el parche de la elegida es uno solo (el ::before de la fila, css/versus.css)
@@ -852,8 +860,8 @@ function pintar() {
   colocarDeslizador();
   const visibles = verTerminados ? terminados : enMarcha;
 
-  if (sinNada) {
-    lista.innerHTML = `
+  // Sin ningún locke en marcha (aunque haya terminados): el aviso de «Aquí van tus lockes», con su botón
+  const avisoNada = `
       <div class="lockes-nada">
         ${icono("libro")}
         <h3>${t("Aquí van tus lockes")}</h3>
@@ -864,15 +872,24 @@ function pintar() {
         </ul>
         <button type="button" class="lockes-nada-boton">${icono("mas")} ${t("Nuevo locke")}</button>
       </div>`;
-    lista.querySelector(".lockes-nada-boton").addEventListener("click", () => botonNuevo.click());
+  const conAviso = () => {
+    const boton = lista.querySelector(".lockes-nada-boton");
+    if (boton) boton.addEventListener("click", () => botonNuevo.click());
+  };
+  // Con el aviso en el centro, el «Nuevo locke» de arriba sobra: sale cuando ya tienes alguno
+  if (sinNada) {
+    botonNuevo.hidden = true;
+    lista.innerHTML = avisoNada;
+    conAviso();
     return;
   }
 
+  const conAvisoNada = !visibles.length && !verTerminados;
+  botonNuevo.hidden = conAvisoNada;
   lista.innerHTML =
     plantillaInvitaciones() +
-    (visibles.length
-      ? `<div class="${clase}">${visibles.map(pieza).join("")}</div>`
-      : terminados.length ? `<p class="lockes-vacio">${t("No tienes ningún locke en marcha.")}</p>` : "");
+    (visibles.length ? `<div class="${clase}">${visibles.map(pieza).join("")}</div>` : conAvisoNada ? avisoNada : "");
+  conAviso();
 }
 
 // ---------- Ventana de crear / editar ----------
@@ -1579,6 +1596,7 @@ export function iniciar() {
     const boton = e.target.closest("[data-terminados]");
     if (!boton) return;
     verTerminados = boton.dataset.terminados === "si";
+    recordar("lockes:terminados", verTerminados || null);
     pintar();
   });
   botonNuevo = seccion.querySelector("#nuevo-locke");
@@ -1864,6 +1882,12 @@ export function iniciar() {
   });
 
   alCambiarLockes(() => {
+    // Al recargar con un locke abierto, de vuelta a él en cuanto llegan los lockes
+    const deAntes = recordado("lockes:abierto");
+    if (deAntes && !abiertoId && aTiempo() && lockePorId(deAntes)) {
+      abrirLocke(deAntes);
+      return;
+    }
     pintar();
     // Con la ventana de editar abierta, los integrantes también al día (alguien acepta,
     // alguien sale...)

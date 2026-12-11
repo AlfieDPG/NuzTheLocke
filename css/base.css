@@ -636,7 +636,7 @@ dialog textarea {
 
 .elegir-equipo {
   position: fixed;
-  z-index: 60;
+  z-index: 95; /* por encima del recuadro de un locke (.flotante-locke, 90), desde donde se abre */
   display: flex;
   flex-direction: column;
   gap: 0.2rem;

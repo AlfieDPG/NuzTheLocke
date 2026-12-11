@@ -27,7 +27,8 @@ import { quitarAcentos } from "./utilidades.js";
 export const PRIMER_PROPIO = 30001;
 export const PRIMERA_ESPECIE_PROPIA = 20001;
 
-const JUEGOS = { anil: "Pokémon Añil" };
+// (Boundless Black 2 también tiene habilidades propias, desde el 31400: las mete js/partida/boundless.js)
+const JUEGOS = { anil: "Pokémon Añil", boundless: "Boundless Black 2" };
 const URL_ANIL = new URL("../../datos/propios-anil.json", import.meta.url);
 const URL_API = "https://pokeapi.co/api/v2/";
 

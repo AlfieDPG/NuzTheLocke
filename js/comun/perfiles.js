@@ -276,6 +276,26 @@ function idsApuntados(perfil) {
   return new Set([...lockesJugados(perfil).map((locke) => locke.id), ...((perfil && perfil.descartados) || [])]);
 }
 
+// Los equipos finales (salon) se ponen con el locke ya cerrado, cuando la copia de cada perfil
+// puede estar hecha: la copia, con los del salón al día (null si ya lo estaba)
+const firmaEquipo = (equipo, mvp) =>
+  `${(equipo && equipo.nombre) || ""}|${mvp ?? -1}|${((equipo && equipo.pokemon) || []).map((p) => [p.id, p.idForma, p.mote, p.shiny].join(":")).join(",")}`;
+
+function conEquiposDelSalon(entrada, locke) {
+  const salon = locke.salon || {};
+  let cambia = false;
+  const participantes = (entrada.participantes || []).map((p) => {
+    const suyo = salon[p.id];
+    if (!suyo || !(suyo.pokemon || []).length) return p;
+    const equipo = { nombre: suyo.nombre || "", pokemon: suyo.pokemon };
+    const mvp = suyo.mvp ?? -1;
+    if (firmaEquipo(p.equipo, p.mvp) === firmaEquipo(equipo, mvp)) return p;
+    cambia = true;
+    return { ...p, equipo, mvp };
+  });
+  return cambia ? { ...entrada, participantes } : null;
+}
+
 // ¿Hay algún locke cerrado de estos que aún no esté en mi perfil? (lockes.js lo mira en cada
 // cambio de «Lockes» antes de lanzar apuntarLockesGanados, que hace una consulta)
 export function hayLockesSinApuntar(lockes) {
@@ -284,8 +304,10 @@ export function hayLockesSinApuntar(lockes) {
   const apuntados = idsApuntados(mio);
   const perdidos = new Set((mio.perdidos || []).map((perdido) => perdido.id));
   const premiados = mio.premiosLockes || {};
+  const copias = new Map(lockesJugados(mio).map((jugado) => [jugado.id, jugado]));
   return lockes.some((locke) => {
     if (locke.estado !== "cerrado" || ((locke.estados || {})[usuario.uid] || "aceptado") !== "aceptado") return false;
+    if (copias.has(locke.id) && conEquiposDelSalon(copias.get(locke.id), locke)) return true; // le faltan equipos finales
     if (!(locke.id in premiados)) return true; // le faltan sus Pokédólares (también los de antes)
     if (locke.ganador === usuario.uid) return !(locke.contado || []).includes(usuario.uid) || perdidos.has(locke.id);
     return !apuntados.has(locke.id);
@@ -809,8 +831,8 @@ async function apuntarTerminados() {
 
   const referencia = fn.doc(bd, "perfiles", usuario.uid);
   const guardado = (await fn.getDoc(referencia)).data() || {};
-  const ganados = guardado.ganados || [];
-  const perdidos = guardado.perdidos || [];
+  let ganados = guardado.ganados || [];
+  let perdidos = guardado.perdidos || [];
   const apuntados = idsApuntados(guardado);
   const enGanados = new Set(ganados.map((ganado) => ganado.id));
   const enPerdidos = new Set(perdidos.map((perdido) => perdido.id));
@@ -823,12 +845,21 @@ async function apuntarTerminados() {
   const premios = { ...(guardado.premiosLockes || {}) };
   let premiosNuevos = false;
   const { puestoFinal } = await import("./lockes.js");
+  let equiposNuevos = false;
 
   encontrados.forEach((documento) => {
     const locke = documento.data();
     const id = documento.id;
     if (locke.estado !== "cerrado") return;
     if (((locke.estados || {})[usuario.uid] || "aceptado") !== "aceptado") return;
+    // Las copias ya apuntadas, con los equipos finales que se han puesto después
+    const alDia = (lista) => lista.map((entrada) => {
+      const nueva = entrada.id === id ? conEquiposDelSalon(entrada, locke) : null;
+      if (nueva) equiposNuevos = true;
+      return nueva || entrada;
+    });
+    ganados = alDia(ganados);
+    perdidos = alDia(perdidos);
     if (!(id in premios)) {
       premios[id] = puestoFinal(locke, usuario.uid);
       premiosNuevos = true;
@@ -845,9 +876,9 @@ async function apuntarTerminados() {
     }
   });
 
-  if (!nuevosGanados.length && !nuevosPerdidos.length && !porMarcar.length && !premiosNuevos) return;
+  if (!nuevosGanados.length && !nuevosPerdidos.length && !porMarcar.length && !premiosNuevos && !equiposNuevos) return;
 
-  if (nuevosGanados.length || nuevosPerdidos.length || premiosNuevos) {
+  if (nuevosGanados.length || nuevosPerdidos.length || premiosNuevos || equiposNuevos) {
     const pasanAGanados = new Set(nuevosGanados.map((nuevo) => nuevo.id));
     await fn.updateDoc(referencia, {
       ganados: [...ganados, ...nuevosGanados],

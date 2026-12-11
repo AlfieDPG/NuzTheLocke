@@ -3179,8 +3179,8 @@ button.coleccion-casilla:hover {
 /* En un locke: toda la franja de arriba de su ficha (foto, nombre y lo de la ROM) */
 .locke-persona.lleva-fondo {
   /* Hasta la línea de las vidas y victorias (.locke-cifras): se come el hueco que las separa */
-  margin: -0.85rem -0.95rem -0.6rem;
-  padding: 0.85rem 0.95rem 1.2rem;
+  margin: -0.85rem calc(-1 * var(--lado-ficha, 0.95rem)) -0.6rem;
+  padding: 0.85rem var(--lado-ficha, 0.95rem) 1.2rem;
   border-radius: 0.8rem 0.8rem 0 0;
 }
 

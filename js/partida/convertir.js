@@ -16,6 +16,7 @@ import { LUGARES_EN } from "./lugares-en.js";
 import { LUGARES_EN as LUGARES_RUTAS_EN } from "../rutas/lugares-en.js";
 import { lugarVitro } from "./vitro.js";
 import { lugarAnil } from "./anil.js";
+import { lugarBoundless } from "./boundless.js";
 
 // Formas que importan (las que cambian el aspecto o los tipos), por el número que les da el
 // juego: [id de PokeAPI, nombre en Showdown]. Las que no están (Vivillon, Pikachu con gorra,
@@ -120,11 +121,13 @@ export async function prepararConversion() {
 }
 
 // Un lugar (en español, como en datos-*.js) en inglés; si no se sabe, el mismo
-const GEN_DE = { frlg: 3, dp: 4, platino: 4, hgss: 4, bw: 5, b2w2: 5, xy: 6, oras: 6, sm: 7, usum: 7, swsh: 8 };
+const GEN_DE = { frlg: 3, dp: 4, platino: 4, hgss: 4, bw: 5, b2w2: 5, boundless: 5, xy: 6, oras: 6, sm: 7, usum: 7, swsh: 8 };
 
 export function lugarEnIngles(nombre, juego) {
   if (nombre === "Intercambio") return "Link Trade";
   if (juego === "vitro" || juego === "anil") return LUGARES_RUTAS_EN[nombre] || nombre;
+  // Boundless Black 2: Teselia (como Negro 2) y Johto
+  if (juego === "boundless") return LUGARES_EN.gen5[nombre] || LUGARES_RUTAS_EN[nombre] || nombre;
   const tabla = GEN_DE[juego] === 3 ? LUGARES_GEN3_EN : LUGARES_EN[juego === "bdsp" ? "bdsp" : `gen${GEN_DE[juego] || 6}`] || {};
   return tabla[nombre] || nombre;
 }
@@ -132,6 +135,7 @@ export function lugarEnIngles(nombre, juego) {
 function nombreLugar(gen, numero, juego) {
   if (juego === "vitro") return lugarVitro(numero);
   if (juego === "anil") return lugarAnil(numero);
+  if (juego === "boundless") return LUGARES_GEN5_OTROS[numero] || lugarBoundless(numero);
   if (juego === "bdsp") return numero === 65535 ? "" : LUGARES_BDSP[numero] || LUGARES_BDSP_OTROS[numero] || "";
   if (gen === 3) return LUGARES_GEN3[numero] || "";
   if (gen === 4) return LUGARES_GEN4[numero] || LUGARES_GEN4_OTROS[numero] || "";

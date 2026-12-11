@@ -18,6 +18,7 @@
 
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
+import { claseMarcoDe } from "../comun/fichas.js";
 import { usuarioActual } from "../comun/nube.js";
 import { leerGuardados } from "../equipos/estado.js";
 import { elegirEquipo, caraDePokemon, carasDeEquipo, copiaDeEquipo } from "../comun/elegir-equipo.js";
@@ -43,12 +44,13 @@ function nombreDe(locke, uid) {
   return (locke.nombres || {})[uid] || t("Jugador");
 }
 
+// La foto en su círculo, con su marco (js/comun/fichas.js), como en las fichas del locke
 function fotoDe(locke, uid, clase) {
   const foto = (locke.fotos || {})[uid] || "";
   const nombre = nombreDe(locke, uid);
-  return foto
-    ? `<img class="${clase}" src="${escaparHTML(foto)}" alt="" referrerpolicy="no-referrer">`
-    : `<span class="${clase} sin-foto">${escaparHTML(nombre[0].toUpperCase())}</span>`;
+  return `<span class="${clase} ${foto ? "" : "sin-foto"} ${claseMarcoDe(uid)}">${foto
+    ? `<img src="${escaparHTML(foto)}" alt="" referrerpolicy="no-referrer">`
+    : escaparHTML(nombre[0].toUpperCase())}</span>`;
 }
 
 // Retrato de un Pokémon de un equipo guardado (el de su forma; si no hay, su render)
@@ -116,14 +118,21 @@ export function plantillaSalon(locke, uid, mio) {
   if (!salon) {
     return mio ? `<button class="locke-salon-poner">${icono("estrella")} ${t("Equipo final")}</button>` : `<div class="locke-salon"></div>`;
   }
+  // La misma fila que la de la partida mientras se juega (js/versus/partida.js): seis casillas con el
+  // aro blanco y, a la derecha, el lápiz bordado (solo el tuyo)
+  const pokemon = salon.pokemon || [];
+  const pasan = salon.pasan || [];
+  const casillas = Array.from({ length: 6 }, (_, i) => {
+    const p = pokemon[i];
+    if (!p) return `<span class="locke-tarjeta-poke hueco"></span>`;
+    const mvp = i === salon.mvp;
+    const pasa = pasan.includes(i);
+    return `<span class="locke-tarjeta-poke salon-poke ${mvp ? "mvp" : ""} ${pasa ? "pasa" : ""}">${cara(p)}${mvp ? `<span class="salon-mvp">MVP</span>` : ""}${pasa ? `<span class="salon-pasa" title="${t("Pasa a la siguiente etapa")}">→</span>` : ""}</span>`;
+  }).join("");
   return `
-    <div class="locke-salon">
-      <div class="locke-salon-caras">
-        ${(salon.pokemon || [])
-          .map((p, i) => `<span class="salon-cara ${i === salon.mvp ? "mvp" : ""} ${(salon.pasan || []).includes(i) ? "pasa" : ""}">${cara(p)}${i === salon.mvp ? `<span class="salon-mvp">MVP</span>` : ""}${(salon.pasan || []).includes(i) ? `<span class="salon-pasa" title="${t("Pasa a la siguiente etapa")}">→</span>` : ""}</span>`)
-          .join("")}
-      </div>
-      ${mio ? `<button class="locke-salon-cambiar" title="${t("Cambiar equipo final")}">${icono("lapiz")}</button>` : ""}
+    <div class="locke-salon locke-fila">
+      <div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo final")}">${casillas}</div>
+      ${mio ? `<button class="locke-fila-lado locke-salon-cambiar" title="${t("Cambiar equipo final")}" aria-label="${t("Cambiar equipo final")}">${icono("lapiz")}</button>` : ""}
     </div>`;
 }
 

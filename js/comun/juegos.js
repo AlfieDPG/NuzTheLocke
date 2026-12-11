@@ -34,11 +34,12 @@ export const JUEGOS = conNombre([
   { id: "usum", es: "Ultrasol / Ultraluna", en: "Ultra Sun / Ultra Moon", region: "alola" },
   { id: "swsh", es: "Espada / Escudo", en: "Sword / Shield", region: "galar" },
   { id: "anil", es: "Pokémon Añil", en: "Pokémon Añil", region: "fangames" },
-  { id: "vitro", es: "Pokémon GS Vitro", en: "Pokémon GS Vitro", region: "fangames" }
+  { id: "vitro", es: "Pokémon GS Vitro", en: "Pokémon GS Vitro", region: "fangames" },
+  { id: "boundless", es: "Pokémon Boundless Black 2", en: "Pokémon Boundless Black 2", region: "fangames" }
 ]);
 
 // La generación de cada juego, para lo que cambia de una a otra (Brecha Negra en el análisis).
-// Los fangames (Añil, GS Vitro), sin generación.
+// Los fangames (Añil, GS Vitro, Boundless Black 2), sin generación.
 const GENERACIONES = {
   frlg: 3, hgss: 4, dp: 4, platino: 4, bw: 5, b2w2: 5, xy: 6, oras: 6, sm: 7, usum: 7, swsh: 8, bdsp: 8
 };

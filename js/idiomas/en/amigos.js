@@ -159,5 +159,15 @@ export default {
   "Escribe su nombre de usuario exacto (da igual si es con mayúsculas o minúsculas).": "Type their exact username (upper or lower case doesn’t matter).",
   "¿Bloquear a {nombre}? No podrá pedirte amistad ni escribirte.": "Block {nombre}? They won’t be able to add you or message you.",
   "Has bloqueado a {nombre}.": "You blocked {nombre}.",
-  "Has desbloqueado a {nombre}.": "You unblocked {nombre}."
+  "Has desbloqueado a {nombre}.": "You unblocked {nombre}.",
+  "Tú": "You",
+  "Nuevo grupo": "New group",
+  "Nombre del grupo": "Group name",
+  "Cambiar nombre": "Rename",
+  "Borrar grupo": "Delete group",
+  "¿Borrar el grupo «{nombre}»? Sus amigos siguen en tu lista.": "Delete the group “{nombre}”? Its friends stay in your list.",
+  "Mover a «{grupo}»": "Move to “{grupo}”",
+  "Quitar del grupo «{grupo}»": "Remove from “{grupo}”",
+  "Plegar": "Collapse",
+  "Desplegar": "Expand"
 };

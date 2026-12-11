@@ -27,6 +27,7 @@ import { confirmar, avisar } from "../comun/ventanas.js";
 import { copiarAlPortapapeles } from "../equipos/exportar.js";
 import { irA } from "../navegacion.js";
 import { t } from "../comun/idioma.js";
+import { recordar, recordado, aTiempo } from "../comun/recordar.js";
 
 const PESTANA_LOCKE = "__locke";
 const CLAVE_ULTIMO = "poketeams-normas-ultimo-v1";
@@ -46,7 +47,11 @@ let editandoConjunto = null; // id del conjunto que se renombra, o null si es nu
 export function verNormasDeLocke(id) {
   idLocke = id;
   pestana = PESTANA_LOCKE;
+  recordar("normas:locke", id);
 }
+
+// Al recargar con las de un locke abiertas: se vuelve a ellas en cuanto llega el locke (js/comun/recordar.js)
+let lockeDeAntes = recordado("normas:locke");
 
 const lockeAbierto = () => (idLocke ? lockePorId(idLocke) : null);
 
@@ -445,6 +450,8 @@ export function iniciar() {
     } else if (boton.dataset.conjunto) {
       pestana = boton.dataset.conjunto;
       if (pestana !== PESTANA_LOCKE) escribir(CLAVE_ULTIMO, pestana);
+      recordar("normas:locke", pestana === PESTANA_LOCKE ? idLocke : null);
+      lockeDeAntes = null;
       abierto = false;
       menuAbierto = false;
       pintar();
@@ -489,6 +496,13 @@ export function iniciar() {
   alCambiarNormas(pintar);
   // Si el locke cambia (le cambian las normas, lo borran...), al día
   alCambiarLockes(() => {
+    if (lockeDeAntes && aTiempo() && lockePorId(lockeDeAntes)) {
+      idLocke = lockeDeAntes;
+      pestana = PESTANA_LOCKE;
+      lockeDeAntes = null;
+      if (cuerpo.isConnected) pintar();
+      return;
+    }
     if (idLocke && cuerpo.isConnected) pintar();
   });
 }

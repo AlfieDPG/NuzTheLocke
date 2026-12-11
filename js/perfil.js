@@ -322,7 +322,7 @@ function plantillaLocke(locke) {
       locke.uid && locke.posicion !== undefined ? ` data-uid="${escaparHTML(locke.uid)}" data-posicion="${locke.posicion}" tabindex="0" role="button"` : ""}>
       <span class="perfil-locke-nombre"><strong>${escaparHTML(locke.nombre)}</strong>${datosLocke ? `<small>${escaparHTML(datosLocke)}</small>` : ""}</span>
       ${locke.gano ? `<span class="perfil-locke-ganado">${icono("corona")} ${t("Ganado")}</span>` : ""}
-      ${locke.pokemon.length
+      ${locke.pokemon.length && !(locke.uid && locke.posicion !== undefined) // los que se abren lo enseñan en su recuadro
         ? `<div class="perfil-locke-caras">${locke.pokemon
             .map((p, i) => `<span class="salon-cara ${i === locke.mvp ? "mvp" : ""}">${caraDe(p)}${i === locke.mvp ? `<span class="salon-mvp">MVP</span>` : ""}</span>`)
             .join("")}</div>`
@@ -689,6 +689,7 @@ function piezasDe(perfil, mio) {
       total: LOGROS.length,
       // Cuántos lleva de cada categoría (Lockes, Cementerio, Equipos...)
       categorias: CATEGORIAS.map((categoria) => ({
+        id: categoria.id,
         nombre: categoria.nombre,
         hechos: logros.filter((logro) => logro.categoria === categoria.id).length,
         total: LOGROS.filter((logro) => logro.categoria === categoria.id).length
@@ -714,6 +715,22 @@ export function pulsarEnPerfilIncrustado(boton) {
   else if (boton.classList.contains("perfil-cerrar-logros")) incrustado.verLogros = false;
   else return false;
   if (incrustado.alCambiar) incrustado.alCambiar();
+  return true;
+}
+
+// Tu perfil elegido en la lista de «Amigos» (con el diseño de allí): lo que hace en tu ventana de
+// perfil. true si era de aquí.
+export function pulsarEnMiPerfilFuera(boton) {
+  if (boton.classList.contains("perfil-editar")) {
+    abrirMiPerfil();
+    empezarAEditar();
+  } else if (boton.hasAttribute("data-ir-coleccion")) {
+    import("./tienda/index.js").then(({ abrirPestana }) => {
+      abrirPestana("huevos");
+      irA("tienda");
+    });
+  } else if (boton.classList.contains("perfil-ver-logros")) irA("logros");
+  else return false;
   return true;
 }
 

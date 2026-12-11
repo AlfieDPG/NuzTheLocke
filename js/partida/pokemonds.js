@@ -11,7 +11,8 @@
 
 import { TAM_POKEMON, formaWeb, formaJuego, codigosTexto, textoGen4, textoGen5, objetoWebDS, objetoJuegoDS } from "./nds.js";
 import { estadisticas } from "./pokemon3ds.js";
-import { ritmoDe, experienciaPara, nivelDe } from "./convertir.js";
+import { ritmoDe, experienciaPara } from "./convertir.js";
+import { leerHabilidad5, ponerHabilidad5, especieBoundless } from "./boundless.js";
 
 // Orden de la web (PS, Ataque, Defensa, At. Esp., Def. Esp., Velocidad) -> sitio en el Pokémon
 const EVS = [0x18, 0x19, 0x1a, 0x1c, 0x1d, 0x1b];
@@ -55,6 +56,18 @@ export function pokemonDS(juego) {
   const gen = juego.gen;
   const lugares = LUGARES[gen];
   const texto = gen === 4 ? textoGen4 : textoGen5;
+  // Boundless Black 2 (./boundless.js): los Pokémon llegan aquí con los números de la web (sin las mentas de Negro 2), la
+  // habilidad puede pasar de 255 y el ritmo de crecimiento es el de su ROM
+  const boundless = juego.id === "boundless";
+  const objetoWeb = (id) => (boundless ? id : objetoWebDS(gen, id));
+  const objetoJuego = (id) => (boundless ? id : objetoJuegoDS(gen, id));
+  const ritmo = (especie) => (boundless && (especieBoundless(especie) || {}).ritmo) || ritmoDe(especie);
+  const nivelDe = (especie, experiencia) => {
+    const r = ritmo(especie);
+    let nivel = 1;
+    while (nivel < 100 && experienciaPara(r, nivel + 1) <= experiencia) nivel++;
+    return nivel;
+  };
 
   // Un PID que cumpla lo pedido: { shiny, naturaleza? (gen 4), hab? (0 o 1), generoRatio?,
   // genero?, bajo? (byte bajo fijo) }
@@ -123,8 +136,8 @@ export function pokemonDS(juego) {
       apodado,
       mote: apodado && !huevo ? texto(v, 0x48, 11) : "",
       shiny: esShiny(v),
-      objeto: objetoWebDS(gen, v.getUint16(0x0a, true)),
-      habilidad: crudo[0x15],
+      objeto: objetoWeb(v.getUint16(0x0a, true)),
+      habilidad: gen === 5 ? leerHabilidad5(crudo) : crudo[0x15],
       numHabilidad: numHabilidad(v),
       naturaleza: gen === 4 ? pid % 25 : crudo[0x41],
       experiencia,
@@ -154,8 +167,9 @@ export function pokemonDS(juego) {
     const hoy = new Date();
 
     v.setUint16(0x08, e.especie, true);
-    v.setUint16(0x0a, objetoJuegoDS(gen, e.objeto || 0), true);
-    datos[0x15] = e.habilidad;
+    v.setUint16(0x0a, objetoJuego(e.objeto || 0), true);
+    if (gen === 5) ponerHabilidad5(datos, e.habilidad);
+    else datos[0x15] = e.habilidad;
     if (gen === 5) {
       datos[0x41] = e.naturaleza;
       datos[0x42] = (datos[0x42] & ~1) | (e.numHabilidad === 4 ? 1 : 0);
@@ -171,7 +185,7 @@ export function pokemonDS(juego) {
 
     const nivel = Math.max(1, Math.min(100, e.nivel));
     if (e.especie !== antes.especie || nivel !== antes.nivel) {
-      v.setUint32(0x10, experienciaPara(ritmoDe(e.especie), nivel), true);
+      v.setUint32(0x10, experienciaPara(ritmo(e.especie), nivel), true);
     }
 
     // Huevo: como los de la guardería (sin lugar ni fecha de conocerse hasta que eclosione).

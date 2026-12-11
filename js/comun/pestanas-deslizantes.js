@@ -7,6 +7,8 @@
 // sus curvas, viaja de ese sitio al nuevo (css/nuzlocke.css, .pestana-viajera). Mientras
 // viaja, la nueva elegida no pinta el suyo.
 
+import { vigilarSelector } from "./recordar.js";
+
 const PESTANAS = ":is(#vista-normas, #vista-ruleta, #vista-randomizer) > .selector-regiones:first-child, .logros-filtro";
 const DURACION = 250;
 const sinAnimaciones = matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,6 +57,8 @@ function revisar(fila) {
   const seccion = fila.closest("section[id]");
   if (!seccion) return;
   const clave = `${seccion.id} ${fila.className}`;
+  // Al recargar, de vuelta a la pestaña que tenías (js/comun/recordar.js)
+  vigilarSelector(fila, String(fila.className).replace(/\s*pestana-llegando/g, "").split(/\s+/)[0]);
   const ahora = medir(fila);
   const antes = ultimas.get(clave);
   ultimas.set(clave, ahora && { izquierda: ahora.izquierda, arriba: ahora.arriba, ancho: ahora.ancho, alto: ahora.alto });

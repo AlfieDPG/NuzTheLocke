@@ -37,6 +37,7 @@ import { NIVELES, LOGROS } from "../comun/logros.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, LOCALE, segunIdioma } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
+import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 import { probarEfecto, miniaturaRuleta } from "../comun/efectos-ruleta.js";
 import { cargarHoja } from "../comun/hojas.js";
 import {
@@ -70,6 +71,11 @@ let pestana = "probador";
 let estante = "ofertas";
 let orden = "barato";
 let pagina = 0;
+// Al recargar, donde estabas: la pestaña, el estante, el orden y la página (js/comun/recordar.js)
+({ pestana, estante, orden, pagina } = estadoGuardado("tienda", { pestana, estante, orden, pagina }));
+if (!PESTANAS.some((cada) => cada.id === pestana)) pestana = "probador";
+if (!ESTANTES.includes(estante)) estante = "ofertas";
+if (!Number.isInteger(pagina) || pagina < 0) pagina = 0;
 let ocupado = false;
 // El carrito: lo que vas a comprar, en el orden en que lo has cogido (de cualquier tipo y cuantos quieras).
 // Aparte, lo que te pruebas: lo último que has tocado de cada tipo ({ fondo, marco, titulo, efecto }), que es
@@ -445,7 +451,11 @@ function moverIndicador(sinTransicion = false) {
 }
 
 // Solo lo de dentro del estante (las pestañas se quedan, y así el resalte se desliza)
+// Al recargar, donde estabas (js/comun/recordar.js): se apunta cada vez que se pinta algo
+const apuntarDondeEstas = () => guardarEstado("tienda", { pestana, estante, orden, pagina });
+
 function pintarEstante() {
+  apuntarDondeEstas();
   const perfil = miPerfil();
   const caja = cuerpo.querySelector(".tp-estante-contenido");
   if (!perfil || !caja) return pintarCuerpo();
@@ -479,6 +489,7 @@ function pintarArriba() {
 }
 
 function pintarCuerpo() {
+  apuntarDondeEstas();
   const perfil = usuarioActual() ? miPerfil() : null;
   cuerpo.classList.toggle("es-probador", pestana === "probador");
   if (pestana === "huevos") {

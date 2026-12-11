@@ -121,6 +121,7 @@
   font: inherit;
   font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1; /* como .inicio-usuarios: «font: inherit» lo dejaba en normal y la palabra bajaba */
   color: var(--t-gris-2);
   cursor: pointer;
 }

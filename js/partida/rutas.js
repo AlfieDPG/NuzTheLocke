@@ -19,7 +19,7 @@ const APARTADOS = ["rutas", "ciudades", "postgame", "eventos"];
 const EDICIONES = {
   frlg: ["Rojo Fuego", "Verde Hoja"], dp: ["Diamante", "Perla"], platino: ["Platino"], hgss: ["HeartGold", "SoulSilver"], bw: ["Negro", "Blanco"],
   b2w2: ["Negro 2", "Blanco 2"], xy: ["X", "Y"], oras: ["Rubí Omega", "Zafiro Alfa"], sm: ["Sol", "Luna"], usum: ["Ultrasol", "Ultraluna"],
-  swsh: ["Espada", "Escudo"], bdsp: ["Diamante Brillante", "Perla Reluciente"]
+  swsh: ["Espada", "Escudo"], bdsp: ["Diamante Brillante", "Perla Reluciente"], boundless: ["Negro 2", "Blanco 2"]
 };
 
 // Lugares que en «Rutas» van partidos en zonas o se llaman distinto. Por el número del lugar
@@ -31,7 +31,10 @@ const ZONAS_ALOLA = {
   36: "Colina Dequilate (Caldera Remota)",
   192: "Ciudad Malíe (Cabo de las Afueras)"
 };
+// Boundless Black 2: Johto tiene su Calle Victoria (la de Teselia es otra) y el Monte Plateado va en muchos lugares
+const MONTE_PLATEADO = Object.fromEntries([155, 156, 157, 158, 159, 160, 161, 162, 163, 319].map((n) => [n, "Monte Plateado"]));
 const POR_NUMERO = {
+  boundless: { ...MONTE_PLATEADO, 313: "Calle Victoria (Johto)", 310: "Paso Acantilado", 323: "Cueva Acantilado" },
   sm: ZONAS_ALOLA,
   usum: { ...ZONAS_ALOLA, 88: "Colina Saltagua (Sala del dominante)" }
 };

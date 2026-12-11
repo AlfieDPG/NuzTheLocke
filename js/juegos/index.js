@@ -40,6 +40,7 @@ import { montarRegion } from "./region.js";
 import { JUEGOS_AMIGOS, montarAmigos, activarAmigos, pendientesDe } from "./amigos.js";
 import { alCambiarJuntos, partidaJuntos, nombreJuegoJuntos } from "../comun/juntos.js";
 import { crearDetalle, ES_MOVIL } from "../movil.js";
+import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 
 // Los juegos con amigos van en la cartilla como «amigos:quien»...
 const esDeAmigos = (id) => String(id || "").startsWith("amigos:");
@@ -64,7 +65,7 @@ const JUEGOS = [
   { id: "region", nombre: t("¿De qué región es?"), icono: "mapa", maximo: 96, montar: montarRegion },
   { id: "locke", nombre: t("Locke del día"), icono: "espadas", maximo: 120, montar: montarLocke }
 ];
-let reto = null;
+let reto = estadoGuardado("juegos", { reto: null }).reto; // al recargar, el reto que tenías abierto (js/comun/recordar.js)
 
 // ---------- La cartilla ----------
 
@@ -162,6 +163,7 @@ function pintarCartilla() {
 let partidaPedida = ""; // la partida con amigos que hay que abrir (desde la campana)
 
 async function pintarReto() {
+  guardarEstado("juegos", { reto, modo });
   const caja = cuerpo.querySelector(".retos-juego");
   if (esDeAmigos(reto)) {
     caja.innerHTML = `<article class="juego juego-amigos"></article>`;
@@ -232,7 +234,7 @@ const MODOS = [
   { id: "semana", nombre: t("Esta semana"), cuenta: fichasDeLaSemana },
   { id: "general", nombre: t("Siempre"), cuenta: fichasDeJuegos }
 ];
-let modo = "semana";
+let modo = estadoGuardado("juegos", { modo: "semana" }).modo === "general" ? "general" : "semana";
 
 function amigosConPerfil() {
   return amigosAceptados().map((amistad) => perfilesDeAmigos().get(amistad.otro)).filter(Boolean);
@@ -439,7 +441,9 @@ function pintarArriba() {
 }
 
 function pintarTodo() {
-  if (!reto) reto = (JUEGOS.find((juego) => !estadoDe(juego.id).fin) || JUEGOS[0]).id;  cuerpo.innerHTML = `
+  if (reto && !JUEGOS.some((juego) => juego.id === reto) && !String(reto).startsWith("amigos:")) reto = null;
+  if (!reto) reto = (JUEGOS.find((juego) => !estadoDe(juego.id).fin) || JUEGOS[0]).id;
+  cuerpo.innerHTML = `
     <div class="retos-cuerpo">
       <aside class="retos-cartilla" aria-label="${t("Los retos de hoy")}"></aside>
       <div class="retos-juego"></div>
@@ -480,6 +484,7 @@ export function iniciar() {
       abrirHoyEntero();
     } else if (e.target.closest("[data-modo]")) {
       modo = e.target.closest("[data-modo]").dataset.modo;
+      guardarEstado("juegos", { reto, modo });
       pintarLado();
     } else if (e.target.closest("[data-perfil]")) {
       const uid = e.target.closest("[data-perfil]").dataset.perfil;

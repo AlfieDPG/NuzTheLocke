@@ -18,6 +18,7 @@ import { leerPartidaBDSP, esPartidaBDSP } from "./bdsp.js";
 import { leerPartidaGBA, esPartidaGBA, prepararGBA, avisoGBA } from "./gba.js";
 import { leerPartidaVitro, esPartidaVitro, prepararVitro } from "./vitro.js";
 import { leerPartidaAnil, esPartidaAnil, prepararAnil } from "./anil.js";
+import { prepararBoundless, TAM_BOUNDLESS } from "./boundless.js";
 import { convertirPartida } from "./convertir.js";
 import { cargarPokedex } from "../pokedex/datos.js";
 import { marcarCapturas } from "./rutas.js";
@@ -33,7 +34,7 @@ const CLAVE = "poketeams-partidas-v1";
 const MAX_VISTAS = 300; // infracciones ya apuntadas que se recuerdan (arbitroVistas)
 
 // Juegos que se saben leer (ids de js/comun/juegos.js)
-export const JUEGOS_LEIBLES = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", "sm", "usum", "swsh", "bdsp", "vitro", "anil"];
+export const JUEGOS_LEIBLES = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", "sm", "usum", "swsh", "bdsp", "vitro", "anil", "boundless"];
 
 // De qué consola es la partida (la que sepa leerla), o null
 function lectorDe(bytes) {
@@ -175,6 +176,8 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
     if (lector === leerPartidaGBA) await prepararGBA();
     if (lector === leerPartidaVitro) await prepararVitro();
     if (lector === leerPartidaAnil) await prepararAnil();
+    // Boundless Black 2 (1 MB; la lee ./nds.js con sus tablas)
+    if (lector === leerPartidaDS && bytes.length >= TAM_BOUNDLESS) await prepararBoundless();
     try {
       leida = lector(bytes);
     } catch (error) {

@@ -603,7 +603,8 @@ button.locke-anadir .icono {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 0.85rem 0.95rem 0.55rem;
+  --lado-ficha: 0.95rem;
+  padding: 0.85rem var(--lado-ficha) 0.55rem;
   border-radius: 0.8rem;
   background: var(--t-fondo-2);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 3px 0 rgba(var(--t-tinte), 0.1);
@@ -699,13 +700,11 @@ button.locke-anadir .icono {
   opacity: 0.6;
 }
 
-.locke-corona {
-  color: color-mix(in srgb, #f1c40f var(--t-vivo), black);
-}
-
-.locke-corona .icono {
-  width: 1.4rem;
-  height: 1.4rem;
+/* El ganador de un locke cerrado: la corona bordada en la medalla de oro, en vez del 1 */
+.locke-galardon .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.35));
 }
 
 /* ---------- Quién va ganando (1.º, 2.º, 3.º) ----------
@@ -5401,7 +5400,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
 
 /* Tres fichas por fila aunque el chat sea más ancho */
 #vista-lockes.con-locke .locke-jugadores { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-#vista-lockes.con-locke .locke-jugador { padding-left: 0.8rem; padding-right: 0.8rem; }
+#vista-lockes.con-locke .locke-jugador { --lado-ficha: 0.8rem; padding-left: 0.8rem; padding-right: 0.8rem; }
 #vista-lockes.con-locke .locke-jugador-rom { margin: 0 -0.8rem; padding-left: 0.8rem; padding-right: 0.8rem; }
 
 /* Cuarta pasada (como el diseño): a la derecha «Actividad y chat», de arriba abajo de la pantalla;
@@ -5410,7 +5409,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
 /* El panel empieza a la altura de la tarjeta del locke (debajo del botón «Lockes») */
 #vista-lockes.con-locke .locke-panel { max-height: none; margin-top: calc(2.2rem + 0.85rem); height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - 2.2rem - 0.85rem); }
 #vista-lockes.con-locke .locke-jugadores { grid-template-columns: repeat(auto-fill, minmax(max(13.5rem, calc((100% - 3 * 0.85rem) / 4)), 1fr)); column-gap: 0.85rem; }
-#vista-lockes.con-locke .locke-jugador { padding-left: 0.85rem; padding-right: 0.85rem; }
+#vista-lockes.con-locke .locke-jugador { --lado-ficha: 0.85rem; padding-left: 0.85rem; padding-right: 0.85rem; }
 #vista-lockes.con-locke .locke-jugador-rom { margin: 0 -0.85rem; padding-left: 0.85rem; padding-right: 0.85rem; }
 .locke-aparte-vacio { margin: 0.3rem 0 0; color: rgba(var(--t-texto-rgb), 0.6); font-size: 0.9rem; }
 @media (max-width: 1100px) {
@@ -6425,8 +6424,20 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
   box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
+/* El reborde de oro, en una capa por encima del fondo de su banner (que llega hasta el borde de la
+   ficha y lo tapaba) y por debajo del galardón (z-index 2) */
 #vista-lockes.con-locke .locke-jugador.ganador {
-  box-shadow: inset 0 0 0 2px #d4a72c, 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lockes.con-locke .locke-jugador.ganador::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #d4a72c;
+  pointer-events: none;
 }
 
 #vista-lockes.con-locke .locke-jugador.eliminado {
@@ -7652,4 +7663,416 @@ dialog.ventana-parche .cronica-cuerpo {
 
 #vista-lockes .locke-fila-casillas {
   gap: 0.5rem;
+}
+
+/* ---------- Crónica en Parches (2026-12-11) ----------
+   Cada jugador, como su ficha del locke: tarjeta neutra y maciza (más clara que la ventana), arriba su
+   banner con la foto en su marco; la del ganador, con reborde de oro por encima de todo (banner
+   incluido). Los hitos, como los de la actividad. «Descargar imagen», el botón destacado. */
+#dialogo-cronica .cronica-jugador {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 0.95rem 0.85rem;
+  border: none;
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  overflow: hidden;
+}
+
+#dialogo-cronica .cronica-jugador.ganador::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px #d4a72c;
+  pointer-events: none;
+}
+
+#dialogo-cronica .cronica-jugador.eliminado {
+  opacity: 1;
+}
+
+#dialogo-cronica .cronica-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.6rem;
+  margin: 0 -0.95rem;
+  padding: 0.65rem 0.95rem;
+  background-color: var(--t-control);
+}
+
+#dialogo-cronica .cronica-banner strong {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--letra-titulos);
+  font-size: 1.1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#dialogo-cronica .cronica-banner.lleva-fondo strong {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+#dialogo-cronica .cronica-foto {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0.14rem solid var(--color-locke, rgb(var(--color-vista)));
+  border-radius: 50%;
+  background: var(--t-fondo);
+  overflow: hidden;
+}
+
+#dialogo-cronica .cronica-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#dialogo-cronica .cronica-corona {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+}
+
+#dialogo-cronica .cronica-corona .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: #f1c40f;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+
+#dialogo-cronica .cronica-fuera {
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.4rem;
+  background: var(--t-rojo-oscuro);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  opacity: 1;
+}
+
+/* Las cifras, cada una en un hueco hundido */
+#dialogo-cronica .cronica-cifras {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+#dialogo-cronica .cronica-cifras > div {
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.55rem;
+  background: var(--t-hundido, var(--t-fondo));
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+#dialogo-cronica .cronica-cifras dt {
+  overflow: hidden;
+  font-size: 0.6rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El equipo final: retratos con aro blanco, sin fondo oscuro */
+#dialogo-cronica .cronica-equipo {
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.1rem 0.1rem 0.2rem;
+}
+
+#dialogo-cronica .cronica-cara img {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  background: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#dialogo-cronica .cronica-cara.mvp img {
+  outline: none;
+  box-shadow: 0 0 0 2px #d4a72c;
+}
+
+#dialogo-cronica .cronica-cara small {
+  background: #d4a72c;
+}
+
+/* Destacados: cada uno en una tarjeta, como los hitos */
+#dialogo-cronica .cronica-destacados {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+#dialogo-cronica .cronica-destacados li {
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-cronica .cronica-cuerpo h3 {
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1, 1.1rem);
+}
+
+/* Los hitos: tarjetas macizas, sin la raya de color de la izquierda; el icono, en insignia bordada */
+#dialogo-cronica .suceso {
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-cronica .suceso-icono:has(.icono) {
+  position: relative;
+  background: var(--color-suceso);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-suceso) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+#dialogo-cronica .suceso-icono:has(.icono)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#dialogo-cronica .suceso-icono .icono {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+/* Los botones: Cerrar a la izquierda; Compartir neutro; «Descargar imagen», macizo del color de la
+   sección, con costura blanca e icono */
+#dialogo-cronica .cronica-cerrar {
+  margin-right: auto;
+}
+
+#dialogo-cronica:not(#_) .cronica-compartir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#dialogo-cronica:not(#_) .cronica-compartir[hidden] {
+  display: none;
+}
+
+#dialogo-cronica:not(#_) .cronica-imagen {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 1.5rem;
+  background: rgb(var(--color-ventana, var(--color-vista)));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-weight: 800;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+#dialogo-cronica:not(#_) .cronica-imagen::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#dialogo-cronica:not(#_) .cronica-imagen:hover:not(:disabled) {
+  background: color-mix(in srgb, rgb(var(--color-ventana, var(--color-vista))) 88%, white);
+}
+
+#dialogo-cronica :is(.cronica-imagen, .cronica-compartir) .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* ---------- Equipo final en la ficha (2026-12-11): la misma fila que la de la partida ----------
+   Seis casillas con el aro blanco y el lápiz bordado a la derecha. El MVP, con el aro de oro y su
+   cartelito; los que pasan a la siguiente etapa, con el aro del color de la sección y su flecha. */
+#vista-lockes .locke-salon .locke-tarjeta-poke.salon-poke { overflow: visible; }
+#vista-lockes .locke-salon .locke-tarjeta-poke.salon-poke.pasa { box-shadow: 0 0 0 2px rgb(var(--color-vista)); }
+#vista-lockes .locke-salon .locke-tarjeta-poke.salon-poke.mvp { box-shadow: 0 0 0 2px #f1c40f; }
+#vista-lockes .locke-salon .salon-mvp { z-index: 1; bottom: -0.5rem; }
+#vista-lockes .locke-salon .salon-pasa { z-index: 1; }
+
+/* ---------- Combates (2026-12-11) ----------
+   La foto de cada uno, en su círculo y con su marco (js/versus/combates.js, fotoDe) */
+:is(.combate-foto, .combate-opcion-foto) {
+  overflow: hidden;
+}
+
+:is(.combate-foto, .combate-opcion-foto) img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+:is(.combate-foto, .combate-opcion-foto).con-marco {
+  --g: 0.6px;
+}
+
+/* En la casilla del combate: los seis de cada equipo montados un poco uno encima del anterior, con
+   un recorte en el de debajo (un hueco fino alrededor del de encima) para que se vean separados */
+.combate-equipos-mini .caras-equipo {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.combate-equipos-mini .cara-equipo {
+  --s: 1.45rem;
+  --paso: calc(var(--s) * 0.6);
+}
+
+.combate-equipos-mini .cara-equipo img {
+  width: var(--s);
+  height: var(--s);
+  background: var(--t-fondo);
+}
+
+.combate-equipos-mini .cara-equipo + .cara-equipo {
+  margin-left: calc(var(--paso) - var(--s));
+}
+
+.combate-equipos-mini .cara-equipo:not(:last-child) {
+  -webkit-mask: radial-gradient(circle at calc(var(--paso) + var(--s) / 2) 50%, transparent calc(var(--s) / 2 + 1.5px), #000 calc(var(--s) / 2 + 2px));
+  mask: radial-gradient(circle at calc(var(--paso) + var(--s) / 2) 50%, transparent calc(var(--s) / 2 + 1.5px), #000 calc(var(--s) / 2 + 2px));
+}
+
+.combate-equipos-mini {
+  gap: 0.4rem;
+}
+
+/* En la ventana del combate: cada jugador en su tarjeta (como las del resultado de arriba) */
+#dialogo-combate .combate-equipos {
+  gap: 0.55rem;
+}
+
+#dialogo-combate .combate-equipo,
+#dialogo-combate .combate-equipo.mio {
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#dialogo-combate .combate-equipo .combate-opcion-foto {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+#dialogo-combate .combate-equipo-nombre {
+  font-family: var(--letra-titulos);
+  font-size: 1rem;
+}
+
+#dialogo-combate .combate-equipo .cara-equipo img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+#dialogo-combate .combate-equipo .caras-equipo {
+  gap: 0.3rem;
+}
+
+/* La crónica: la medalla del puesto (la del ganador, con la corona), a la derecha de su banner,
+   como en la ficha del locke; si además está eliminado, la etiqueta va pegada a su izquierda */
+#dialogo-cronica .cronica-banner .locke-puesto-banner {
+  margin-left: auto;
+}
+
+#dialogo-cronica .cronica-fuera + .locke-puesto-banner {
+  margin-left: 0.5rem;
+}
+
+/* Los botones de cada equipo en la ventana del combate (2026-12-11): «Retar», como «Luchar» de
+   Combates (naranja, su color); «Elegir»/«Cambiar» equipo, como «Crear equipo» (azul, el de Equipos).
+   Macizos, con reborde, canto y la costura blanca por dentro. «Showdown», neutro con reborde. */
+#dialogo-combate:not(#_) :is(.combate-lucha, .combate-elegir-equipo, .combate-showdown) {
+  position: relative;
+  padding: 0.45rem 0.8rem;
+  border: none;
+  border-radius: 0.6rem;
+  font-weight: bold;
+}
+
+#dialogo-combate:not(#_) .combate-lucha { --boton-accion: rgb(196, 88, 34); }
+#dialogo-combate:not(#_) .combate-elegir-equipo { --boton-accion: rgb(64, 112, 214); }
+
+#dialogo-combate:not(#_) :is(.combate-lucha, .combate-elegir-equipo),
+#dialogo-combate:not(#_) :is(.combate-lucha, .combate-elegir-equipo):hover:not(:disabled) {
+  background: var(--boton-accion);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#dialogo-combate:not(#_) :is(.combate-lucha, .combate-elegir-equipo):hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+#dialogo-combate:not(#_) :is(.combate-lucha, .combate-elegir-equipo)::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+#dialogo-combate:not(#_) :is(.combate-lucha, .combate-elegir-equipo) .icono {
+  color: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+#dialogo-combate:not(#_) .combate-showdown:not(.copiado) {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+}
+
+#dialogo-combate:not(#_) .combate-showdown:not(.copiado):hover {
+  background: var(--t-control-2);
+}
+
+/* «Nuevo locke» del aviso del centro (sin lockes en marcha): la misma letra, alto y grosor que el de
+   arriba a la izquierda (que entonces no sale) */
+#vista-lockes .lockes-nada .lockes-nada-boton {
+  box-sizing: border-box;
+  height: var(--marca-2);
+  padding: 3px 1.35rem 0;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: bold;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+#vista-lockes .lockes-nada .lockes-nada-boton .icono {
+  position: relative;
+  top: -1.5px;
+  width: 1.2rem;
+  height: 1.2rem;
 }

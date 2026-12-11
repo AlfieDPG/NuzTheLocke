@@ -8,6 +8,11 @@
 
 import { mapaDS, objetoWebDS, objetoJuegoDS } from "./nds.js";
 import { sePuedeEditarDS, cerrarCambiosDS } from "./escribirds.js";
+import { objetoWeb as objetoWebBoundless, objetoJuego as objetoJuegoBoundless } from "./boundless.js";
+
+// Boundless Black 2 numera sus objetos a su manera (./boundless.js); los demás, con las mentas del randomizer
+const aWeb = (id, gen) => (id === "boundless" ? objetoWebBoundless : (o) => objetoWebDS(gen, o));
+const aJuego = (id, gen) => (id === "boundless" ? objetoJuegoBoundless : (o) => objetoJuegoDS(gen, o));
 
 // id, dónde empieza (desde el principio de la bolsa), cuántos caben y cuántos de cada objeto
 // d: lo que va de más desde las MT (HGSS: 4); balls: cuántas caben
@@ -29,7 +34,8 @@ const GEN5 = [
   { id: "clave", inicio: 0x4d8, caben: 83, maximo: 1 }
 ];
 // HGSS tiene sitio para 24 balls (las de Bonguri)
-const BOLSILLOS = { dp: GEN4(0, 15), platino: GEN4(0, 15), hgss: GEN4(4, 24), bw: GEN5, b2w2: GEN5 };
+// Boundless Black 2, como Negro 2 (los mismos sitios y huecos)
+const BOLSILLOS = { dp: GEN4(0, 15), platino: GEN4(0, 15), hgss: GEN4(4, 24), bw: GEN5, b2w2: GEN5, boundless: GEN5 };
 
 export function bolsillosDS(bytes) {
   const mapa = mapaDS(bytes);
@@ -39,7 +45,8 @@ export function bolsillosDS(bytes) {
 }
 
 export function leerMochilaDS(bytes) {
-  const { bolsa: base, gen } = mapaDS(bytes);
+  const { bolsa: base, gen, id } = mapaDS(bytes);
+  const web = aWeb(id, gen);
   const mochila = {};
   for (const b of bolsillosDS(bytes)) {
     const lista = [];
@@ -47,7 +54,7 @@ export function leerMochilaDS(bytes) {
       const o = base + b.inicio + i * 4;
       const objeto = bytes[o] | (bytes[o + 1] << 8);
       if (!objeto) break;
-      lista.push({ objeto: objetoWebDS(gen, objeto), cantidad: bytes[o + 2] | (bytes[o + 3] << 8) });
+      lista.push({ objeto: web(objeto), cantidad: bytes[o + 2] | (bytes[o + 3] << 8) });
     }
     mochila[b.id] = lista;
   }
@@ -61,7 +68,8 @@ export function escribirMochilaDS(original, mochila) {
   const nuevo = original.slice();
   const vista = new DataView(nuevo.buffer, nuevo.byteOffset, nuevo.byteLength);
   // El mapa, antes de tocar nada (en cuanto cambia un bolsillo, el checksum ya no cuadra hasta cerrarCambiosDS)
-  const { bolsa: base, gen } = mapaDS(nuevo);
+  const { bolsa: base, gen, id } = mapaDS(nuevo);
+  const juego = aJuego(id, gen);
   const tocados = [];
   const limpia = {};
   for (const b of bolsillosDS(nuevo)) {
@@ -72,7 +80,7 @@ export function escribirMochilaDS(original, mochila) {
     if (lista.length > b.caben) throw new Error("No cabe tanto en ese bolsillo.");
     for (let i = 0; i < b.caben; i++) {
       const e = lista[i] || { objeto: 0, cantidad: 0 };
-      vista.setUint16(base + b.inicio + i * 4, objetoJuegoDS(gen, e.objeto), true);
+      vista.setUint16(base + b.inicio + i * 4, juego(e.objeto), true);
       vista.setUint16(base + b.inicio + i * 4 + 2, e.cantidad, true);
     }
     limpia[b.id] = lista;

@@ -229,6 +229,35 @@ const DATOS = [
     ]
   },
   {
+    // Pokémon Boundless Black 2 (ROM hack de Negro 2). Los niveles, de los equipos de su ROM (v1.0.9; el as de cada
+    // uno). El juego pone de tope el nivel del as +1 hasta la Liga (15, 21, 28...) y ninguno después. Johto llega
+    // después de la Liga, con sus líderes en el orden de sus niveles, y Rojo en el Monte Plateado
+    id: "boundless",
+    combates: [
+      gim(1, "Cheren", "Ciudad Engobe", 14),
+      gim(2, "Hiedra", "Ciudad Hormigón", 20),
+      gim(3, "Camus", "Ciudad Porcelana", 27),
+      gim(4, "Camila", "Ciudad Mayólica", 33),
+      gim(5, "Yakón", "Ciudad Fayenza", 37),
+      gim(6, "Gerania", "Ciudad Loza", 44),
+      gim(7, "Lirio", "Ciudad Caolín", 53),
+      gim(8, "Ciprián", "Ciudad Marga", 57),
+      am("Anís", 72), am("Lotto", 72), am("Catleya", 72), am("Marshal", 72),
+      campeona("Iris", 74),
+      { ...gim(9, "Aníbal", "Ciudad Orquídea", 82), tramo: "Johto" },
+      gim(10, "Yasmina", "Ciudad Olivo", 83),
+      gim(11, "Morti", "Ciudad Iris", 84),
+      gim(12, "Pegaso", "Ciudad Malva", 84),
+      gim(13, "Antón", "Pueblo Azalea", 89),
+      gim(14, "Blanca", "Ciudad Trigal", 92),
+      gim(15, "Fredo", "Pueblo Caoba", 93),
+      gim(16, "Débora", "Ciudad Endrino", 93),
+      am("Mento", 95), am("Koga", 96), am("Bruno", 97), am("Karen", 98),
+      campeon("Lance", 99),
+      extra("Monte Plateado", "Rojo", 103, "Monte Plateado")
+    ]
+  },
+  {
     id: "xy",
     combates: [
       gim(1, "Violeta", "Ciudad Novarte", 12),

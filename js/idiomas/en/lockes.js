@@ -20,6 +20,7 @@ export default {
   "2.º": "2nd",
   "3.º": "3rd",
   "Va {puesto}": "{puesto} place",
+  "Acabó {puesto}": "Finished {puesto}",
   "victorias: {n}": "wins: {n}",
   "(en toda la cadena)": "(across the whole chain)",
   "Va {puesto}: más vidas": "{puesto} place: most lives left",

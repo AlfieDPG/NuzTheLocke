@@ -12,6 +12,8 @@
 //   deslizarElegidos(dialogo, ".lucha-retar-nivel");   // después de pintar (y al abrir la ventana)
 //   olvidarDeslizadores(dialogo);                       // al abrirla de nuevo: sin deslizarse la primera vez
 
+import { vigilarSelector } from "./recordar.js";
+
 const recuerdos = new WeakMap(); // raíz -> Map(clave de la fila -> { x, y, ancho, alto })
 
 export function olvidarDeslizadores(raiz) {
@@ -33,6 +35,8 @@ export function deslizarElegidos(raiz, selector) {
     const primero = fila.querySelector("button");
     // (si hay varias filas con el mismo dato en sus botones, cada una lleva su data-fila)
     const clave = fila.dataset.fila || (primero && Object.keys(primero.dataset)[0]) || String(i);
+    // Al recargar, de vuelta a la opción que tenías (js/comun/recordar.js)
+    vigilarSelector(fila, `${fila.classList[0]}|${clave}`); // (por la fila, no por el selector: a una misma fila la llaman con varios)
     const elegido = fila.querySelector("button.elegido");
     // Nada elegido (o sin verse todavía): sin parche
     if (!elegido || !elegido.offsetWidth) {

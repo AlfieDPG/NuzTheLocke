@@ -19,6 +19,7 @@ export default {
   "2.º": "2e",
   "3.º": "3e",
   "Va {puesto}": "{puesto} place",
+  "Acabó {puesto}": "Terminé {puesto}",
   "victorias: {n}": "victoires : {n}",
   "(en toda la cadena)": "(sur toute la chaîne)",
   "Va {puesto}: más vidas": "{puesto} place : le plus de vies restantes",

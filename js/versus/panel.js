@@ -15,6 +15,7 @@ import { lockePorId, escucharActividad } from "../comun/lockes.js";
 import { escucharMensajesLocke, enviarMensajeLocke, MAX_MENSAJE } from "../comun/chat.js";
 import { textoSuceso, iconoSuceso } from "./actividad.js";
 import { t, LOCALE } from "../comun/idioma.js";
+import { recordado, recordar } from "../comun/recordar.js";
 
 let panel = null;
 let idLocke = null;
@@ -162,6 +163,7 @@ export function montarPanel(elemento) {
     const boton = e.target.closest("[data-filtro]");
     if (boton) {
       filtro = boton.dataset.filtro;
+      recordar("panel:filtro", { locke: idLocke, filtro });
       pintar();
       return;
     }
@@ -184,7 +186,9 @@ export function mostrarPanel(id) {
   }
   parar();
   idLocke = id;
-  filtro = "todo";
+  // Al recargar, el filtro que tenía este locke (js/comun/recordar.js)
+  const antes = recordado("panel:filtro");
+  filtro = antes && antes.locke === id && FILTROS.includes(antes.filtro) ? antes.filtro : "todo";
   filtroPintado = -1;
   uidFiltrado = null;
   sucesos = undefined;

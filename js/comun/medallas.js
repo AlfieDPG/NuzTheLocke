@@ -68,6 +68,8 @@ const JUEGOS = {
   bdsp: { medallas: SINNOH },
   bw: { medallas: ["trio", "basica", "elitro", "voltio", "temblor", "jet", "tempano", "leyenda"].map((m) => TESELIA[m]) },
   b2w2: { medallas: ["basica", "toxi", "elitro", "voltio", "temblor", "jet", "leyenda", "ola"].map((m) => TESELIA[m]) },
+  // Las de Johto no se sabe dónde las guarda: solo las 8 de Teselia
+  boundless: { medallas: ["basica", "toxi", "elitro", "voltio", "temblor", "jet", "leyenda", "ola"].map((m) => TESELIA[m]) },
   xy: { medallas: KALOS },
   swsh: { medallas: GALAR }
 };

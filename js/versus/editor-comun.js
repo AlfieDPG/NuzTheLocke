@@ -35,6 +35,10 @@ import { lugarAnil } from "../partida/anil.js";
 import {
   existeEnAnil, bolsilloAnil, habilidadesAnil, lugaresAnil, aprendeAnil, especieAnil, LUGAR_INTERCAMBIO_ANIL
 } from "../partida/escribiranil.js";
+import {
+  existeEnBoundless, bolsilloBoundless, habilidadesBoundless, lugaresBoundless, lugarBoundless, aprendeBoundless, especieBoundless,
+  objetosPropiosBoundless, LUGAR_INTERCAMBIO_BOUNDLESS
+} from "../partida/boundless.js";
 
 // Cada juego que se edita: su generación y lo último que existe en él (números de especie,
 // objeto, ataque, habilidad y ball). lugares: hasta qué número de lugar es suyo (gen 4 y 5).
@@ -65,7 +69,10 @@ export const LIMITES = {
   // Pokémon Añil (fangame), igual que Vitro (../partida/escribiranil.js). Con sus ataques y
   // habilidades propios (números desde el 30001) y sus dos Pokémon (Royaleon y Cefireon, 20001 y
   // 20002): js/comun/propios.js
-  anil: { gen: 8, especies: Infinity, objetos: OBJETOS_EN.length - 1, ataques: Infinity, habilidades: Infinity, balls: 26 }
+  anil: { gen: 8, especies: Infinity, objetos: OBJETOS_EN.length - 1, ataques: Infinity, habilidades: Infinity, balls: 26 },
+  // Boundless Black 2 (ROM hack de Negro 2, ../partida/boundless.js): todas las especies y los ataques que tiene su
+  // ROM; sus habilidades propias (desde la 31400) y los objetos que solo tiene él (desde el 40000), aparte
+  boundless: { gen: 5, especies: 1025, objetos: OBJETOS_EN.length - 1, ataques: 919, habilidades: Infinity, balls: 25, lugares: Infinity }
 };
 
 // Los dos de Switch numeran los lugares y guardan la bolsa cada uno a su manera
@@ -83,6 +90,13 @@ const FANGAMES = {
     lugares: lugaresAnil, lugar: lugarAnil, aprende: aprendeAnil, intercambio: LUGAR_INTERCAMBIO_ANIL,
     // Las estadísticas base de su juego (y las de sus Pokémon propios, que no están en la Pokédex)
     especie: especieAnil
+  },
+  boundless: {
+    nombre: "Boundless Black 2", existe: existeEnBoundless, bolsillo: bolsilloBoundless, habilidades: habilidadesBoundless,
+    lugares: lugaresBoundless, lugar: (n) => LUGARES_GEN5_OTROS[n] || lugarBoundless(n), aprende: aprendeBoundless,
+    intercambio: LUGAR_INTERCAMBIO_BOUNDLESS, especie: especieBoundless,
+    // Los objetos que solo tiene él (megapiedras nuevas, MT101...), con el nombre de su ROM
+    objetosPropios: objetosPropiosBoundless
   }
 };
 const fangame = (juego) => FANGAMES[juego] || null;
@@ -169,6 +183,9 @@ export function objetosDe(juego) {
       const es = (buscarPorNombreIngles(datos.objetos, en) || {}).es || en;
       lista.push({ id, es, en, buscar: quitarAcentos(`${es} ${en}`) });
     });
+    if (esVitro(juego) && fangame(juego).objetosPropios) {
+      for (const { id, es } of fangame(juego).objetosPropios()) lista.push({ id, es, en: es, buscar: quitarAcentos(es) });
+    }
     listas.set(clave, lista);
   }
   return listas.get(clave);

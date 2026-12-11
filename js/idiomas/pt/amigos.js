@@ -143,5 +143,15 @@ export default {
   "Escribe su nombre de usuario exacto (da igual si es con mayúsculas o minúsculas).": "Digite o nome de usuário exato (tanto faz maiúsculas ou minúsculas).",
   "¿Bloquear a {nombre}? No podrá pedirte amistad ni escribirte.": "Bloquear {nombre}? Não poderá te adicionar nem te escrever.",
   "Has bloqueado a {nombre}.": "Você bloqueou {nombre}.",
-  "Has desbloqueado a {nombre}.": "Você desbloqueou {nombre}."
+  "Has desbloqueado a {nombre}.": "Você desbloqueou {nombre}.",
+  "Tú": "Você",
+  "Nuevo grupo": "Novo grupo",
+  "Nombre del grupo": "Nome do grupo",
+  "Cambiar nombre": "Renomear",
+  "Borrar grupo": "Apagar grupo",
+  "¿Borrar el grupo «{nombre}»? Sus amigos siguen en tu lista.": "Apagar o grupo «{nombre}»? Os amigos dele continuam na sua lista.",
+  "Mover a «{grupo}»": "Mover para «{grupo}»",
+  "Quitar del grupo «{grupo}»": "Tirar de «{grupo}»",
+  "Plegar": "Recolher",
+  "Desplegar": "Expandir"
 };

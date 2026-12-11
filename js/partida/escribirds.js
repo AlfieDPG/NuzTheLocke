@@ -11,10 +11,14 @@
 //
 // Nada se da por bueno: se vuelve a leer, se miran los CRC y los huecos, y fuera de lo tocado
 // no puede haber cambiado ni un byte. El pie de DeSmuME se queda como estaba.
+//
+// Boundless Black 2 (./boundless.js): los Pokémon se reciben y se dan con los números de la web (se pasan a los del
+// juego al cifrar); al cerrar, además, el SHA-256 de su módulo y la copia de seguridad, siempre igual que la principal.
 
-import { mapaDS, posicionHuecoDS, leerPartidaDS, descifrarDS, xorDS, sumaDS, ordenDS, crc16, TROZO, TAM_POKEMON } from "./nds.js";
+import { mapaDS, posicionHuecoDS, leerPartidaDS, descifrarHuecoDS, xorDS, sumaDS, ordenDS, crc16, TROZO, TAM_POKEMON } from "./nds.js";
+import { crudoAJuego, moduloActivo, revincularModulo, copiarALaCopiaBoundless, vinculoBien } from "./boundless.js";
 
-export const JUEGOS_EDITABLES_DS = ["dp", "platino", "hgss", "bw", "b2w2"];
+export const JUEGOS_EDITABLES_DS = ["dp", "platino", "hgss", "bw", "b2w2", "boundless"];
 
 const u16 = (b, i) => b[i] | (b[i + 1] << 8);
 function poner16(b, i, valor) {
@@ -77,6 +81,7 @@ export function sePuedeEditarDS(bytes) {
   if (!mapa) return { ok: false, motivo: "Ese archivo no es una partida que se sepa leer." };
   if (!JUEGOS_EDITABLES_DS.includes(mapa.id)) return { ok: false, motivo: "Todavía no se puede editar la partida de este juego." };
   if (!checksumsBienDS(bytes)) return { ok: false, motivo: "Los checksums de la partida no cuadran: mejor no tocarla." };
+  if (mapa.id === "boundless" && moduloActivo(bytes) < 0) return { ok: false, motivo: "Los checksums de la partida no cuadran: mejor no tocarla." };
   return { ok: true, motivo: "" };
 }
 
@@ -85,7 +90,11 @@ export function sePuedeEditarDS(bytes) {
 export function cerrarCambiosDS(original, nuevo, tocados) {
   const mapa = mapaDS(original);
   const cambiados = [...tocados, ...arreglarChecksumsDS(nuevo, tocados, mapa)];
-  cambiados.push(...copiarALaCopia(original, nuevo, mapa, cambiados));
+  if (mapa.id === "boundless") {
+    cambiados.push(...revincularModulo(nuevo, moduloActivo(original)));
+    cambiados.push(copiarALaCopiaBoundless(nuevo));
+    if (!vinculoBien(nuevo)) throw new Error("Los checksums no han quedado bien.");
+  } else cambiados.push(...copiarALaCopia(original, nuevo, mapa, cambiados));
 
   if (!checksumsBienDS(nuevo)) throw new Error("Los checksums no han quedado bien.");
   // En gen 4, que el juego siga cargando la copia que se ha cambiado
@@ -101,8 +110,9 @@ export function cerrarCambiosDS(original, nuevo, tocados) {
 // ---------- Un Pokémon ----------
 
 function descifrarHueco(bytes, sitio) {
-  const { inicio, largo } = posicionHuecoDS(mapaDS(bytes), sitio);
-  const v = descifrarDS(bytes.slice(inicio, inicio + largo));
+  const mapa = mapaDS(bytes);
+  const { inicio, largo } = posicionHuecoDS(mapa, sitio);
+  const v = descifrarHuecoDS(bytes, inicio, largo, mapa.id === "boundless");
   return v ? new Uint8Array(v.buffer) : null;
 }
 
@@ -116,9 +126,11 @@ export function huecoVacioDS(bytes, sitio) {
   return new Uint8Array(posicionHuecoDS(mapaDS(bytes), sitio).largo);
 }
 
-// Lo contrario de descifrar: suma, barajado y XOR. Devuelve una copia.
-export function cifrarDS(crudo) {
+// Lo contrario de descifrar: suma, barajado y XOR. Devuelve una copia. boundless: con los números de la web,
+// que se pasan a los del juego
+export function cifrarDS(crudo, boundless = false) {
   const datos = new Uint8Array(crudo);
+  if (boundless) crudoAJuego(datos);
   const v = new DataView(datos.buffer);
   v.setUint16(6, sumaDS(v), true);
   const copia = datos.slice(8, 8 + TROZO * 4);
@@ -142,7 +154,7 @@ export function editarHuecosDS(original, cambios, cuantosEquipo) {
   for (const { sitio, crudo } of cambios) {
     const { inicio, largo } = posicionHuecoDS(mapa, sitio);
     if (crudo.length !== largo) throw new Error("El Pokémon no tiene el tamaño de ese hueco.");
-    nuevo.set(cifrarDS(crudo), inicio);
+    nuevo.set(cifrarDS(crudo, mapa.id === "boundless"), inicio);
     tocados.push({ inicio, fin: inicio + largo });
   }
   if (cuantosEquipo !== undefined) {

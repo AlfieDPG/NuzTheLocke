@@ -11,9 +11,14 @@
 // su CRC detrás. Una tabla repite todos esos CRC (y lleva el suyo), y todo está dos veces: la
 // copia de seguridad empieza en 0x24000 (Negro / Blanco) o 0x26000 (Negro 2 / Blanco 2).
 // Comprobado con partidas reales de Diamante, Platino, HeartGold, Blanco y Blanco 2.
+// Boundless Black 2 (ROM hack de Negro 2, «boundless»): 1 MB, 40 cajas y lo demás en ./boundless.js.
 
 import { ORDEN } from "./tresds.js";
 import { LETRAS_GEN4 } from "./datos-ds.js";
+import {
+  TAM_BOUNDLESS, TABLA_BOUNDLESS, TABLA_CRC_BOUNDLESS, CAJAS_EXTRA, NOMBRES_EXTRA, COPIA_BOUNDLESS, bloquesBoundless,
+  crudoAWeb, leerHabilidad5, nivelBoundless
+} from "./boundless.js";
 
 export const TAM_PARTIDA = 0x80000;
 const MARCA_DESMUME = "|-DESMUME SAVE-|";
@@ -61,7 +66,7 @@ const BOLSA_GEN5 = 0x18400;
 const ENTRENADOR_GEN5 = 0x19400;
 // Las medallas (un bit cada una): en gen 4, en el entrenador (+0x1A; las de Kanto de HGSS, en
 // +0x1F); en gen 5, en el bloque de varios (dinero, medallas...), en +4
-const MEDALLAS_GEN5 = { bw: 0x21204, b2w2: 0x21104 };
+const MEDALLAS_GEN5 = { bw: 0x21204, b2w2: 0x21104, boundless: 0x21104 };
 
 export const VERSIONES = {
   1: "Zafiro", 2: "Rubí", 3: "Esmeralda", 4: "Rojo Fuego", 5: "Verde Hoja", 7: "HeartGold", 8: "SoulSilver",
@@ -85,12 +90,14 @@ const u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 
 
 // ---------- Qué juego es y dónde está cada cosa ----------
 
-// Los 512 KB de la partida, sin el pie de DeSmuME (si lo hay)
+// Los 512 KB de la partida (1 MB en Boundless Black 2), sin el pie de DeSmuME (si lo hay)
 export function sinPie(bytes) {
-  if (bytes.length === TAM_PARTIDA) return bytes;
-  if (bytes.length > TAM_PARTIDA && bytes.length < TAM_PARTIDA + 0x100) {
-    const pie = new TextDecoder("latin1").decode(bytes.subarray(TAM_PARTIDA));
-    if (pie.includes(MARCA_DESMUME)) return bytes.subarray(0, TAM_PARTIDA);
+  for (const tam of [TAM_PARTIDA, TAM_BOUNDLESS]) {
+    if (bytes.length === tam) return bytes;
+    if (bytes.length > tam && bytes.length < tam + 0x100) {
+      const pie = new TextDecoder("latin1").decode(bytes.subarray(tam));
+      if (pie.includes(MARCA_DESMUME)) return bytes.subarray(0, tam);
+    }
   }
   return null;
 }
@@ -136,6 +143,7 @@ export function mapaDS(bytes) {
   }
 
   const crcEquipo = crc16(b, EQUIPO_GEN5, LARGO_EQUIPO_GEN5);
+  if (b.length === TAM_BOUNDLESS) return mapaBoundless(b, crcEquipo);
   for (const [id, j] of Object.entries(GEN5)) {
     if (u16(b, j.tabla + 26 * 2) !== crcEquipo || u16(b, EQUIPO_GEN5 + LARGO_EQUIPO_GEN5 + 2) !== crcEquipo) continue;
     const bloques = Array.from({ length: 24 }, (_, c) => ({
@@ -158,6 +166,25 @@ export function mapaDS(bytes) {
     };
   }
   return null;
+}
+
+// Boundless Black 2: la de Negro 2 con su tabla de CRC en otro sitio, 16 cajas más y la copia en 0xC5000
+function mapaBoundless(b, crcEquipo) {
+  const t = TABLA_CRC_BOUNDLESS;
+  if (crc16(b, t.inicio, t.datos) !== u16(b, t.crc)) return null;
+  if (u16(b, TABLA_BOUNDLESS + 26 * 2) !== crcEquipo || u16(b, EQUIPO_GEN5 + LARGO_EQUIPO_GEN5 + 2) !== crcEquipo) return null;
+  if (![22, 23].includes(b[ENTRENADOR_GEN5 + 0x1f])) return null;
+  return {
+    id: "boundless", gen: 5, datos: GEN5.b2w2, numCajas: 40,
+    equipo: EQUIPO_GEN5 + 8, tamEquipo: TAM_EQUIPO_GEN5, cuantos: EQUIPO_GEN5 + 4,
+    caja: (c) => (c < 24 ? 0x400 + c * 0x1000 : CAJAS_EXTRA + (c - 24) * 0x1000),
+    nombreCaja: (c) => (c < 24 ? 4 + c * 0x28 : NOMBRES_EXTRA + (c - 24) * 0x28),
+    bolsa: BOLSA_GEN5,
+    // Todos los bloques: el SHA-256 del módulo los mira todos (./boundless.js)
+    bloques: bloquesBoundless(),
+    tabla: t,
+    copia: COPIA_BOUNDLESS
+  };
 }
 
 export function esPartidaDS(bytes) {
@@ -272,7 +299,8 @@ function huellaDS(v) {
   return h;
 }
 
-export function interpretarDS(v, gen, enEquipo) {
+// boundless: ya pasado a los números de la web (crudoAWeb de ./boundless.js): sin las mentas de Negro 2
+export function interpretarDS(v, gen, enEquipo, boundless = false) {
   const especie = v.getUint16(0x08, true);
   if (!especie) return null;
   const texto = gen === 4 ? textoGen4 : textoGen5;
@@ -294,8 +322,8 @@ export function interpretarDS(v, gen, enEquipo) {
     mote: (ivs >>> 31) ? texto(v, 0x48, 11) : "",
     huevo: Boolean((ivs >>> 30) & 1),
     shiny: (tid ^ sid ^ (pid >>> 16) ^ (pid & 0xffff)) < 8,
-    objeto: objetoWebDS(gen, v.getUint16(0x0a, true)),
-    habilidad: v.getUint8(0x15),
+    objeto: boundless ? v.getUint16(0x0a, true) : objetoWebDS(gen, v.getUint16(0x0a, true)),
+    habilidad: gen === 5 ? leerHabilidad5(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) : v.getUint8(0x15),
     naturaleza: gen === 4 ? pid % 25 : v.getUint8(0x41),
     experiencia: v.getUint32(0x10, true),
     ataques: [0x28, 0x2a, 0x2c, 0x2e].map((o) => v.getUint16(o, true)).filter(Boolean),
@@ -319,9 +347,19 @@ export function interpretarDS(v, gen, enEquipo) {
   return p;
 }
 
-function leerPokemon(b, { inicio, largo }, gen, enEquipo) {
+// Descifrado y, en Boundless, con los números de la web
+export function descifrarHuecoDS(b, inicio, largo, boundless) {
   const v = descifrarDS(b.buffer.slice(b.byteOffset + inicio, b.byteOffset + inicio + largo));
-  return v ? interpretarDS(v, gen, enEquipo) : null;
+  if (v && boundless) crudoAWeb(new Uint8Array(v.buffer));
+  return v;
+}
+
+function leerPokemon(b, { inicio, largo }, gen, enEquipo, boundless) {
+  const v = descifrarHuecoDS(b, inicio, largo, boundless);
+  const p = v ? interpretarDS(v, gen, enEquipo, boundless) : null;
+  // Los de las cajas no llevan el nivel: en Boundless, con el ritmo de crecimiento de su ROM
+  if (p && boundless && !enEquipo) p.nivel = nivelBoundless(p.especie, p.experiencia);
+  return p;
 }
 
 // ---------- Entrenador ----------
@@ -368,10 +406,11 @@ export function leerPartidaDS(bytes) {
   const gen = mapa.gen;
   const texto = gen === 4 ? textoGen4 : textoGen5;
   const ent = entrenadorDS(bytes);
+  const boundless = mapa.id === "boundless";
 
   const equipo = [];
   for (let i = 0; i < Math.min(6, b[mapa.cuantos]); i++) {
-    const p = leerPokemon(b, posicionHuecoDS(mapa, { equipo: i }), gen, true);
+    const p = leerPokemon(b, posicionHuecoDS(mapa, { equipo: i }), gen, true, boundless);
     if (p) equipo.push(p);
   }
 
@@ -379,7 +418,7 @@ export function leerPartidaDS(bytes) {
   for (let c = 0; c < mapa.numCajas; c++) {
     const pokemon = [];
     for (let s = 0; s < POR_CAJA; s++) {
-      const p = leerPokemon(b, posicionHuecoDS(mapa, { caja: c, hueco: s }), gen, false);
+      const p = leerPokemon(b, posicionHuecoDS(mapa, { caja: c, hueco: s }), gen, false, boundless);
       if (p) pokemon.push({ ...p, hueco: s });
     }
     cajas.push({ nombre: texto(v, mapa.nombreCaja(c), 20) || `Caja ${c + 1}`, pokemon });

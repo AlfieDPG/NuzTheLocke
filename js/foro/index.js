@@ -32,6 +32,7 @@ import { t, LOCALE } from "../comun/idioma.js";
 import * as foro from "../comun/foro.js";
 import { abrirCapa, cerrarCapa } from "../comun/atras.js";
 import { cargarSugerencias, borrarSugerencia } from "../comun/sugerencias.js";
+import { estadoGuardado, guardarEstado, aTiempo } from "../comun/recordar.js";
 
 const REFRESCO = 60 * 1000;          // al volver a la sección se recarga si hace más de esto
 const COMENTARIOS_POR_PAGINA = 40;   // de un hilo principal, de más nuevo a más viejo
@@ -54,6 +55,17 @@ let filtroJuego = "";
 let soloAbiertos = false;
 let busqueda = "";
 let filtroEtiqueta = "";      // "" (todas) o una de foro.ETIQUETAS
+// Al recargar, los filtros y el hilo que tenías abierto (js/comun/recordar.js)
+const deAntes = estadoGuardado("foro", { tipo: "", juego: "", etiqueta: "", abiertos: false, hilo: null });
+filtroTipo = deAntes.tipo || "";
+filtroJuego = deAntes.juego || "";
+filtroEtiqueta = deAntes.etiqueta || "";
+soloAbiertos = Boolean(deAntes.abiertos);
+let hiloDeAntes = deAntes.hilo; // se abre en cuanto carga la lista (si aún se está a tiempo)
+
+function guardarForo() {
+  guardarEstado("foro", { tipo: filtroTipo, juego: filtroJuego, etiqueta: filtroEtiqueta, abiertos: soloAbiertos, hilo: hiloDeAntes || idAbierto });
+}
 let selectEtiqueta = null;
 
 let hilos = [];               // la lista que se ha ido cargando (más reciente primero)
@@ -366,6 +378,7 @@ function plantillaHilo(hilo) {
 }
 
 function pintarLista() {
+  guardarForo();
   pintarPestanas();
   lista.hidden = false;
 
@@ -434,6 +447,12 @@ async function recargar() {
 
     cargadoEn = Date.now();
     await pintarVista();
+    // El hilo que tenías abierto antes de recargar
+    if (hiloDeAntes) {
+      const id = hiloDeAntes;
+      hiloDeAntes = null;
+      if (aTiempo() && !idAbierto && vista === "foro") abrirHilo(id);
+    }
   } catch (error) {
     console.error(error);
     aviso.textContent = t("No se ha podido cargar el foro.");
@@ -968,6 +987,7 @@ async function abrirHilo(id) {
   quitarAdjunto();
   pintarRespondiendo();
   idAbierto = id;
+  guardarForo();
   mostrarPanel(true);
   marcarSeleccion();
 
@@ -1160,6 +1180,7 @@ function cerrarPanel() {
   hiloAbierto = null;
   dejarDeVerHilo();
   idAbierto = null;
+  if (!hiloDeAntes) guardarForo();
   respondiendo = null;
   mostrarPanel(false);
   marcarSeleccion();
@@ -1993,6 +2014,13 @@ export function iniciar() {
   barra.querySelector(".foro-actualizar").innerHTML = icono("refrescar");
   barra.querySelector(".foro-buscar-caja").insertAdjacentHTML("afterbegin", icono("lupa"));
   construirFiltros();
+  // Los filtros de antes de recargar, puestos en sus casillas
+  if (filtroTipo && !foro.CATEGORIAS.includes(filtroTipo)) filtroTipo = "";
+  selectJuego.value = filtroJuego;
+  if (selectJuego.value !== filtroJuego) filtroJuego = "";
+  selectEtiqueta.value = filtroEtiqueta;
+  if (selectEtiqueta.value !== filtroEtiqueta) filtroEtiqueta = "";
+  barra.querySelector(".foro-abiertos input").checked = soloAbiertos;
   // En cuanto se ven (o cambian de ancho), los parches de lo elegido, a su sitio
   const deslizar = new ResizeObserver(() => deslizarElegidos(seccion, ".foro-tipos, .foro-categorias"));
   deslizar.observe(selectTipo);

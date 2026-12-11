@@ -13,6 +13,7 @@ import { FICHAS_POR_NIVEL, MARCOS } from "../comun/fichas.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { crearDetalle } from "../movil.js";
+import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 
 const vista = document.getElementById("vista-logros");
 const cabecera = vista.querySelector(".logros-cabecera");
@@ -23,9 +24,11 @@ const FILTROS = [
   { id: "conseguidos", nombre: t("Conseguidos") },
   { id: "pendientes", nombre: t("Por conseguir") }
 ];
-let filtroActual = "todos";
+// Al recargar, el filtro y la categoría que tenías (js/comun/recordar.js)
+let { filtro: filtroActual, categoria: categoriaActual } = estadoGuardado("logros", { filtro: "todos", categoria: "todas" });
+if (!FILTROS.some((cada) => cada.id === filtroActual)) filtroActual = "todos";
+if (categoriaActual !== "todas" && !CATEGORIAS.some((cada) => cada.id === categoriaActual)) categoriaActual = "todas";
 let detalleMovil = null;
-let categoriaActual = "todas"; // la categoría que se ve a la derecha, o "todas"
 let filas = [];
 let vuelta = 0; // para quedarse solo con el último cálculo si se piden varios seguidos
 
@@ -171,6 +174,7 @@ function pintar() {
     </div>`;
   // El índice y Todos / Conseguidos / Por conseguir: el parche de lo elegido se desliza
   deslizarElegidos(lista, ".logros-indice-lista, .logros-filtros");
+  guardarEstado("logros", { filtro: filtroActual, categoria: categoriaActual });
 }
 
 async function calcular() {

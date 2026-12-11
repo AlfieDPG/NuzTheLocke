@@ -34,6 +34,7 @@ import { deslizarElegidos } from "../comun/deslizadores.js";
 import { aroSVG, lucesSVG, centroDe, extrasDeDiseno } from "../comun/formas-ruleta.js";
 import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
 import { loTiene } from "../comun/fichas.js";
+import { recordar, recordado } from "../comun/recordar.js";
 
 const CLAVE = "poketeams-ruletas-v1";
 const MAX_RULETAS = 20;
@@ -916,6 +917,7 @@ async function prepararBuscador(modo) {
 
 async function cambiarModo(modo) {
   modoAnadir = modo;
+  recordar("ruleta:modo", modo);
   for (const boton of vista.querySelectorAll(".ruleta-anadir-tipos button")) {
     boton.classList.toggle("elegido", boton.dataset.tipo === modo);
   }
@@ -1137,6 +1139,9 @@ export function iniciar() {
   for (const boton of botonesTipo) boton.addEventListener("click", () => cambiarModo(boton.dataset.tipo));
   // El parche de lo elegido (se desliza): en cuanto se vea la sección, ya con su ancho
   new ResizeObserver(() => deslizarElegidos(vista, ".ruleta-anadir-tipos")).observe(vista.querySelector(".ruleta-anadir-tipos"));
+  // Al recargar, lo que estabas añadiendo (js/comun/recordar.js)
+  const modoDeAntes = recordado("ruleta:modo");
+  if (modoDeAntes && modoDeAntes !== modoAnadir && [...botonesTipo].some((boton) => boton.dataset.tipo === modoDeAntes)) cambiarModo(modoDeAntes);
 
   campoNueva.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;

@@ -5757,3 +5757,478 @@ button.cara-equipo.mvp:hover img {
 :root[data-tema="claro"] .flotante-locke:not(#_) .flotante-combate-cabeza .icono {
   color: #b7950b;
 }
+
+/* ---------- Grupos propios y tú en la lista (2026-12-11) ---------- */
+
+/* «Nuevo grupo»: como «Conectados», cuadrado y con solo el icono */
+#vista-amigos .amigos-nuevo-grupo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: var(--neutro-reborde), var(--canto);
+  color: var(--t-texto);
+  cursor: pointer;
+}
+
+#vista-amigos .amigos-nuevo-grupo:hover {
+  background: var(--t-control-2);
+}
+
+#vista-amigos .amigos-nuevo-grupo .icono {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* El nombre de un grupo propio: con su carpeta y, al final, cambiar nombre y borrar */
+#vista-amigos .amigo-grupo-propio {
+  min-height: 1.6rem;
+  border-radius: 0.5rem;
+}
+
+#vista-amigos .amigo-grupo-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#vista-amigos .amigo-grupo-nombre .icono {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+#vista-amigos .amigo-grupo-propio > button {
+  order: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.45rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-gris-2);
+  cursor: pointer;
+}
+
+#vista-amigos .amigo-grupo-propio > button:hover {
+  background: var(--t-control-2);
+  color: var(--t-texto);
+}
+
+#vista-amigos .amigo-grupo-propio > button .icono {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+/* Al arrastrar un amigo encima del nombre de un grupo: se marca donde va a entrar */
+#vista-amigos .amigo-grupo.soltar-dentro {
+  color: var(--t-texto);
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+/* Tú: no se arrastra; al pulsar, tu perfil */
+#vista-amigos .amigo-fila-yo {
+  cursor: pointer;
+}
+
+/* Con «Nuevo grupo» en la misma fila, Solicitudes tiene menos sitio: el número ya no se sale del botón
+   (el texto se corta con «…» si hace falta y el número nunca encoge) */
+#vista-amigos .amigos-columna-arriba .amigos-solicitudes-boton {
+  min-width: 0;
+  gap: 0.4rem;
+  padding-inline: 0.65rem;
+  overflow: hidden;
+}
+
+#vista-amigos .amigos-solicitudes-boton > span:not(.amigos-badge) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#vista-amigos .amigos-solicitudes-boton .amigos-badge {
+  flex: none;
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solo-conectados {
+  padding-inline: 0.6rem;
+}
+
+/* ---------- Logros por categoría y amigos centrados (2026-12-11) ----------
+   Cada categoría, una pieza en una línea: su icono en insignia, la barra (más gruesa) y cuántos lleva;
+   el nombre, al pasar el ratón. Con más aire por dentro. */
+.amigo-p:not(#_) .a-logros .amigo-logros-cat {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0 0.6rem 0 0.4rem;
+}
+
+/* El icono suelto, sin insignia: en una pieza tan baja el círculo era tan alto como ella */
+.amigo-p:not(#_) .amigo-logros-cat-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, rgb(var(--color-vista)) 75%, white);
+}
+
+.amigo-p:not(#_) .amigo-logros-cat.lleno .amigo-logros-cat-icono {
+  color: #e3a320;
+}
+
+.amigo-p:not(#_) .amigo-logros-cat-icono .icono {
+  width: 15px;
+  height: 15px;
+}
+
+.amigo-p:not(#_) .a-logros .amigo-logros-cat .logro-barra {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.amigo-p:not(#_) .amigo-logros-cat > b {
+  flex: none;
+  min-width: 2.3em;
+  color: var(--t-gris-2);
+  font-family: var(--letra-titulos);
+  font-size: 0.72rem;
+  text-align: right;
+}
+
+.amigo-p:not(#_) .amigo-logros-cat.lleno > b {
+  color: color-mix(in srgb, #f1c40f var(--t-vivo), black);
+}
+
+/* Amigos: la fila de caras, centrada entre su cabecera y la de Logros (debajo quedaba el hueco entre
+   tarjetas, 0.75rem, y encima solo el de la cabecera, 0.55rem: se le suma lo que falta arriba) */
+.amigo-p:not(#_) .a-amigos .amigo-amigos {
+  padding-top: 0.5rem;
+}
+
+/* Colección de un amigo: 9 columnas de borde a borde (empiezan donde empieza el título de la cabecera),
+   como en tu perfil: cabe una más sin que los huecos cambien de tamaño */
+.amigo-p:not(.amigo-p-mio):not(#_) .amigo-coleccion {
+  grid-template-columns: repeat(9, auto);
+  justify-content: space-between;
+  gap: 0.55rem 0.3rem;
+}
+
+.amigo-p:not(.amigo-p-mio):not(#_) .amigo-coleccion > * {
+  --hueco: min(calc((100cqw - 8 * 0.3rem - 4px) / 9), calc((100cqh - 2 * 0.55rem - 4px) / 3));
+}
+
+/* Tu colección: 2 filas de 9 (con 3, en una caja más baja que la de un amigo, las caras salían
+   pequeñas). Mismo hueco entre columnas que la de un amigo */
+.amigo-p.amigo-p-mio:not(#_) .amigo-coleccion {
+  grid-template-columns: repeat(9, auto);
+  justify-content: space-between;
+  align-content: space-between;
+  gap: 0.3rem 0.3rem;
+}
+
+/* Tres filas: las caras, un pelín más pequeñas que con dos (filas más juntas para no perder tanto) */
+.amigo-p.amigo-p-mio:not(#_) .amigo-coleccion > * {
+  --hueco: min(calc((100cqw - 8 * 0.3rem - 4px) / 9), calc((100cqh - 2 * 0.3rem - 4px) / 3));
+}
+
+/* Colección: los shiny, con un aro amarillo (en vez del blanco) para que se noten */
+.amigo-p:not(#_) .amigo-coleccion .perfil-coleccion-poke.shiny,
+#dialogo-amigo-todo .perfil-coleccion-poke.shiny {
+  box-shadow: 0 0 0 2px #f1c40f;
+}
+
+/* Tu perfil: los equipos destacados, del mismo alto que en el de un amigo. Tu rejilla es más baja
+   porque debajo va «Editar perfil» (2.6rem + 0.85rem de hueco): la primera fila se calcula como si no
+   estuviera, y lo que falta lo pierde la de abajo («En marcha» y los logros) */
+@media (min-width: 1201px) {
+  .amigo-p.amigo-p-mio:not(#_) .amigo-rejilla {
+    grid-template-rows: minmax(0, calc((100% + 3.45rem - 0.9rem) * 1.3 / 2.3)) minmax(0, 1fr);
+  }
+}
+
+/* Grupos propios: el nombre es un botón que pliega y despliega (con su flechita); el grupo se arrastra
+   por su cabecera para cambiarlo de sitio */
+#vista-amigos .amigo-grupo-propio {
+  cursor: grab;
+}
+
+#vista-amigos button.amigo-grupo-nombre {
+  flex: 0 1 auto;
+  padding: 0.1rem 0.2rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+#vista-amigos button.amigo-grupo-nombre:hover {
+  color: var(--t-texto);
+}
+
+#vista-amigos .amigo-grupo-propio.arrastrando {
+  opacity: 0.5;
+}
+
+#vista-amigos .amigo-grupo-propio.soltar-antes {
+  box-shadow: inset 0 3px 0 #fff;
+}
+
+#vista-amigos .amigo-grupo-propio.soltar-despues {
+  box-shadow: inset 0 -3px 0 #fff;
+}
+
+/* ---------- Grupos propios (2026-12-11) ----------
+   Cada grupo, una cabecera de color (banda con su costura blanca) que entera es un botón: pliega y
+   despliega. El nombre a la izquierda; cambiar nombre y borrar, a la derecha. Desplegado, sus amigos
+   debajo, sueltos como los demás (sin caja alrededor). */
+#vista-amigos .amigo-grupo-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio {
+  position: relative;
+  gap: 0.3rem;
+  margin: 0;
+  min-height: 2.6rem;
+  box-sizing: border-box;
+  padding: 0.45rem 0.5rem 0.45rem 0.65rem;
+  border-radius: 0.7rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 75%, black), var(--canto);
+  color: #fff;
+  font-size: 0.85rem;
+  letter-spacing: normal;
+  text-transform: none;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio:hover {
+  background: color-mix(in srgb, var(--banda) 92%, white);
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* La costura blanca por dentro (en vez de la raya gris del separador) */
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  flex: none;
+  height: auto;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 0.45rem;
+  background: none;
+  pointer-events: none;
+}
+
+/* El nombre, a la izquierda y ocupando lo que quede */
+#vista-amigos .amigo-grupo-bloque .amigo-grupo-nombre {
+  order: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+#vista-amigos .amigo-grupo-flecha {
+  flex: none;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s;
+}
+
+#vista-amigos .amigo-grupo-flecha .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+#vista-amigos .amigo-grupo-propio.plegado .amigo-grupo-flecha {
+  transform: rotate(-90deg);
+}
+
+#vista-amigos .amigo-grupo-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--letra-marca);
+  font-size: 1rem;
+  font-weight: normal;
+}
+
+#vista-amigos .amigo-grupo-bloque .amigo-grupo-cuenta {
+  flex: none;
+  min-width: 1.4rem;
+  padding: 0.1rem 0.4rem;
+  box-sizing: border-box;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+/* Cambiar nombre y borrar, a la derecha */
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio > button {
+  order: 1;
+  position: relative;
+  z-index: 1;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  box-shadow: none;
+  color: #fff;
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio > button:hover {
+  background: color-mix(in srgb, var(--banda) 65%, white);
+  color: #fff;
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio > button.amigo-grupo-borrar:hover {
+  background: #d24b4b;
+}
+
+/* Arrastrar encima de la cabecera: la marca sin perder el borde de la banda */
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio.soltar-dentro {
+  box-shadow: inset 0 0 0 3px #fff, var(--canto);
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio.soltar-antes {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 75%, black), 0 -3px 0 #fff;
+}
+
+#vista-amigos .amigo-grupo-bloque > .amigo-grupo-propio.soltar-despues {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 75%, black), 0 3px 0 #fff;
+}
+
+/* Sacar a un amigo de su grupo: al llevarlo a un hueco de la lista fuera de los grupos, se marca */
+#vista-amigos .amigos-lista.soltar-fuera {
+  border-radius: 0.7rem;
+  box-shadow: inset 0 0 0 2px rgba(var(--t-tinte), 0.35);
+}
+
+/* ---------- Solicitudes, Conectados y Nuevo grupo, en una fila (2026-12-11) ----------
+   Solicitudes, con su texto entero; Conectados, un botón que se queda pulsado (con el color de la
+   sección). Los dos algo más pequeños para que quepa «Nuevo grupo» al lado. */
+#vista-amigos .amigos-columna-arriba {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solicitudes-caja {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solicitudes-boton {
+  gap: 0.35rem;
+  padding-inline: 0.55rem;
+  overflow: visible;
+  font-size: 0.8rem;
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solicitudes-boton .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+#vista-amigos .amigos-solicitudes-boton > span:not(.amigos-badge) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solo-conectados {
+  flex: none;
+  justify-content: center;
+  gap: 0.35rem;
+  padding-inline: 0.55rem;
+  color: var(--t-texto);
+  font-size: 0.8rem;
+}
+
+#vista-amigos .amigos-conectados-punto {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #3fbf5f;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.3);
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solo-conectados[aria-pressed="true"] {
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 75%, black), var(--canto);
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-solo-conectados[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--banda) 90%, white);
+}
+
+#vista-amigos .amigos-columna-arriba .amigos-nuevo-grupo {
+  width: 2.3rem;
+}
+
+/* ---------- Logros en tu perfil (2026-12-11) ----------
+   En el tuyo (y al editarlo) hay menos sitio: iconos más pequeños y barras más finas */
+.amigo-p.amigo-p-mio:not(#_) .a-logros .amigo-logros-cat {
+  gap: 0.4rem;
+  padding: 0 0.5rem 0 0.35rem;
+}
+
+.amigo-p.amigo-p-mio:not(#_) .amigo-logros-cat-icono .icono {
+  width: 11px;
+  height: 11px;
+}
+
+.amigo-p.amigo-p-mio:not(#_) .a-logros .amigo-logros-cat .logro-barra {
+  height: 5px;
+}
+
+.amigo-p.amigo-p-mio:not(#_) .amigo-logros-cat > b {
+  font-size: 0.65rem;
+}
+
+/* ---------- Rayas de la lista (2026-12-11) ----------
+   Una raya separa la fila de botones (Solicitudes, Conectados...) de la lista, y otra, tu fila del
+   resto de amigos (en vez del título «Tú») */
+#vista-amigos .amigos-columna-arriba {
+  padding-bottom: 0.6rem;
+  border-bottom: var(--costura-parche) dashed var(--costura-color);
+}
+
+#vista-amigos .amigos-raya {
+  flex: none;
+  margin: 0.15rem 0;
+  border-top: var(--costura-parche) dashed var(--costura-color);
+}

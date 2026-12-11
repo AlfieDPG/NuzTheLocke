@@ -19,6 +19,7 @@ export default {
   "2.º": "2º",
   "3.º": "3º",
   "Va {puesto}": "{puesto} posto",
+  "Acabó {puesto}": "Arrivato {puesto}",
   "victorias: {n}": "vittorie: {n}",
   "(en toda la cadena)": "(in tutta la catena)",
   "Va {puesto}: más vidas": "{puesto} posto: più vite rimaste",

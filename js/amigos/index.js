@@ -31,7 +31,8 @@ import {
 } from "../comun/perfiles.js";
 import { haySinLeer, alCambiarChats, estaBloqueado, bloquear, desbloquear } from "../comun/chat.js";
 import { misLockes, estadoDe as estadoEnLocke, puestosDe, puestoFinal, alCambiarLockes } from "../comun/lockes.js";
-import { confirmar } from "../comun/ventanas.js";
+import { confirmar, preguntar } from "../comun/ventanas.js";
+import { recordar, recordado } from "../comun/recordar.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { crearDetalle, ES_MOVIL } from "../movil.js";
@@ -120,7 +121,7 @@ function plantillaFlotante(ganado, ficha) {
             const vidas = p.vidas === null ? "∞" : p.vidas === "" || p.vidas === undefined ? "" : p.vidas;
             const gano = p.nombre === ganador;
             // El dueño del locke apuntado: el de la ficha o, si es una copia del de un amigo, ese amigo
-            const suyo = equipoPropio(ganado.de || ficha.clave, ganado.id, p);
+            const suyo = equipoPropio(ganado.de || ficha.clave, ganado.id, p) || equipoDelSalon(ganado.id, p);
             const equipo = suyo ? suyo.equipo : p.equipo;
             const mvp = suyo ? suyo.mvp : p.mvp;
             // En el locke de otro en el que sales tú, pones tu equipo final
@@ -202,6 +203,17 @@ function equipoPropio(dueno, idGanado, participante) {
   if (!uid || !usuario) return null;
   const perfil = uid === usuario.uid ? miPerfil() : perfilesDeAmigos().get(uid);
   return ((perfil && perfil.equiposAjenos) || {})[claveAjena(dueno, idGanado)] || null;
+}
+
+// El equipo final que puso en el locke (su salón de la fama, en su perfil), si se ve: tuyo o de un amigo
+function equipoDelSalon(idGanado, participante) {
+  const usuario = usuarioActual();
+  const uid = participante.uid || participante.id;
+  if (!uid || !usuario) return null;
+  const perfil = uid === usuario.uid ? miPerfil() : perfilesDeAmigos().get(uid);
+  const entrada = ((perfil && perfil.salon) || []).find((cada) => cada.id === idGanado);
+  if (!entrada || !(entrada.pokemon || []).length) return null;
+  return { equipo: { nombre: entrada.nombre || "", pokemon: entrada.pokemon }, mvp: entrada.mvp ?? -1 };
 }
 
 async function elegirMiEquipo(boton, dueno, ganado) {
@@ -357,7 +369,7 @@ function fichaDePerfil(perfil, mia) {
 // has pulsado: lo que tenéis en común (el cara a cara y los lockes en marcha) y sus lockes. Su perfil
 // entero se abre con su foto o con «Ver perfil»; aquí no se repite.
 
-let elegido = "";            // uid del amigo que se ve a la derecha
+let elegido = recordado("amigos:elegido") || ""; // uid del amigo que se ve a la derecha (al recargar, el de antes)
 let filtroLista = "todos";   // "todos" | "conectados"
 let columna = null;          // la lista de amigos
 let panel = null;            // el amigo elegido
@@ -403,12 +415,14 @@ function tituloEnFila(perfil) {
   return placa ? `<span class="amigo-fila-titulo">${placa}</span>` : "";
 }
 
-function plantillaFila(ficha, perfil) {
+// zona: dónde está en la lista, para arrastrar (su situación, «g:<grupo>» o «yo»)
+function plantillaFila(ficha, perfil, zona = situacionDe(ficha.clave)) {
   const situacion = situacionDe(ficha.clave);
+  const yo = zona === "yo";
   // Su fondo, en la tarjeta misma (como en la portada de su perfil)
   const fondo = fondoVisual(perfil);
   return `
-    <button class="amigo-fila ${fondo.clase} ${situacion} ${ficha.clave === elegido ? "elegida" : ""} ${haySinLeer(ficha.clave) ? "sin-leer" : ""}" data-clave="${escaparHTML(ficha.clave)}" data-situacion="${situacion}" draggable="true" style="--color-vista: ${rgbDePerfil(perfil)}; ${fondo.estilo}">
+    <button class="amigo-fila ${yo ? "amigo-fila-yo" : ""} ${fondo.clase} ${situacion} ${ficha.clave === elegido ? "elegida" : ""} ${!yo && haySinLeer(ficha.clave) ? "sin-leer" : ""}" data-clave="${escaparHTML(ficha.clave)}" data-situacion="${escaparHTML(zona)}" draggable="${yo ? "false" : "true"}" style="--color-vista: ${rgbDePerfil(perfil)}; ${fondo.estilo}">
       ${plantillaFoto(ficha, 2.7)}
       <span class="amigo-fila-quien">
         <b class="amigo-fila-nombre">${escaparHTML(ficha.nombre)}</b>
@@ -506,8 +520,8 @@ const HUECOS_LOCKES_MIO = 8;  // en tu perfil, los lockes ocupan la columna ente
 const HUECOS_LOCKES = 7;      // los lockes del amigo, finitos, debajo del cara a cara
 const HUECOS_EN_MARCHA = 2;   // en tu perfil, tus lockes en marcha (con sitio para el tipo y el juego)
 const HUECOS_TIPOS = 6;   // en la portada, dos columnas de tres; con más, cinco y «+n»
-const HUECOS_COLECCION = 24; // 3 filas de 8
-const HUECOS_COLECCION_MIA = 27; // en tu perfil la caja es más ancha: 3 filas de 9 (con 8 sobraba sitio a los lados)
+const HUECOS_COLECCION = 27; // 3 filas de 9 (2026-12-11: de borde a borde, desde donde empiezan los títulos)
+const HUECOS_COLECCION_MIA = 27; // en tu perfil: 3 filas de 9, con las caras un pelín más pequeñas que con 2
 const HUECOS_AMIGOS = 5;     // el quinto, si tiene más, es «+n»
 
 function cabezaCaja(titulo, cuenta = "", boton = "") {
@@ -643,6 +657,7 @@ export async function pulsarEnVentana(boton, uid) {
     const { verDirecto } = await import("../jugar/directo.js");
     verDirecto(uid, perfil ? perfil.nombre : "", directoDe(uid));
   } else if (boton.classList.contains("accion-estadisticas")) abrirEstadisticas(uid, htmlComparacion(uid));
+  else if (boton.classList.contains("accion-grupo")) moverAGrupo(uid, boton.dataset.grupo);
   else if (boton.classList.contains("accion-quitar")) {
     if (perfil) await quitarAmigo(fichaDePerfil(perfil, false));
   } else return false;
@@ -740,6 +755,7 @@ function plantillaRejilla(ficha, perfil, piezas, esMio, donde = esMio ? "mio" : 
             <button class="menu-mas-boton amigo-mas-boton" aria-haspopup="true" aria-expanded="false" title="${t("Más opciones")}" aria-label="${t("Más opciones")}">${icono("puntos")}</button>
             <div class="menu-mas-lista" hidden>
               <button class="accion-estadisticas">${icono("estadisticas")} ${t("Estadísticas y cara a cara")}</button>
+              ${opcionesDeGrupo(ficha.clave)}
               <button class="accion-quitar">${icono("aspa")} ${t("Quitar de amigos")}</button>
             </div>
           </div>
@@ -804,9 +820,10 @@ function plantillaRejilla(ficha, perfil, piezas, esMio, donde = esMio ? "mio" : 
           ${piezas.logros.categorias
             .map(
               (categoria) => `
-                <span class="amigo-logros-cat ${categoria.hechos === categoria.total ? "lleno" : ""}">
-                  <span class="amigo-logros-cat-texto"><span>${escaparHTML(categoria.nombre)}</span><b>${categoria.hechos}/${categoria.total}</b></span>
+                <span class="amigo-logros-cat ${categoria.hechos === categoria.total ? "lleno" : ""}" title="${escaparHTML(`${categoria.nombre}: ${categoria.hechos}/${categoria.total}`)}">
+                  <span class="amigo-logros-cat-icono">${icono(ICONOS_LOGROS[categoria.id] || "estrella")}</span>
                   <span class="logro-barra"><span style="width: ${Math.round((categoria.hechos / Math.max(1, categoria.total)) * 100)}%"></span></span>
+                  <b>${categoria.hechos}/${categoria.total}</b>
                 </span>`
             )
             .join("")}
@@ -818,6 +835,13 @@ function plantillaRejilla(ficha, perfil, piezas, esMio, donde = esMio ? "mio" : 
   return `<div class="amigo-p ${esMio ? "amigo-p-mio" : ""}">${portada}${tarjetas}${editar}</div>`;
 }
 
+
+// El icono de cada categoría de logros (en la tarjeta de logros: icono, barra y cuántos; el nombre, al pasar el ratón)
+const ICONOS_LOGROS = {
+  versus: "espadas", cementerio: "calavera", equipos: "pokeball", rutas: "mapa", personalizados: "lapiz",
+  partida: "consola", social: "amigos", otros: "estrella", pokedex: "pokedex", tipos: "etiqueta",
+  retos: "calendario", tienda: "tienda", coleccion: "huevo", logros: "trofeo"
+};
 
 const TITULOS_GRUPO = { vivo: "En directo", on: "Conectados", off: "Desconectados" };
 
@@ -842,11 +866,25 @@ function pintarAmigos() {
 
   const conectados = fichas.filter((ficha) => situacionDe(ficha.clave) !== "off").length;
   const soloConectados = seccion.querySelector(".amigos-solo-conectados");
-  soloConectados.innerHTML = `<span class="amigos-interruptor"></span>${t("Conectados")}`;
+  soloConectados.innerHTML = `<span class="amigos-conectados-punto"></span>${t("Conectados")}`;
   soloConectados.setAttribute("aria-pressed", String(filtroLista === "conectados"));
   soloConectados.title = filtroLista === "conectados" ? t("Ver todos ({n})", { n: fichas.length }) : t("Ver solo los conectados ({n})", { n: conectados });
 
-  if (!fichas.some((ficha) => ficha.clave === elegido)) elegido = fichas.length ? fichas[0].clave : "";
+  // Tú también se te puede elegir (arriba de la lista): a la derecha, tu perfil
+  const mio = miPerfil();
+  const usuario = usuarioActual();
+  const fichaMia = mio && usuario ? fichaDePerfil({ ...mio, uid: usuario.uid }, true) : null;
+  // Sin ninguno elegido (al cargar), el primero de la lista tal como se ve: el del primer grupo propio
+  // que tenga a alguien y, si no hay, el primero por situación
+  // (Los perfiles de los amigos llegan poco a poco: el elegido se mira entre tus amistades, no entre los ya
+  // llegados, o al recargar se iba a otro mientras llegaba el suyo)
+  const amistades = new Set(amigosAceptados().map((amistad) => amistad.otro));
+  if (!(fichaMia && elegido === fichaMia.clave) && !amistades.has(elegido)) {
+    const grupo = gruposDeAmigos().find((cada) => (cada.uids || []).some((uid) => amistades.has(uid)));
+    const delGrupo = grupo ? (grupo.uids || []).filter((uid) => amistades.has(uid)) : [];
+    const llegado = fichas.find((ficha) => delGrupo.includes(ficha.clave));
+    elegido = grupo ? (llegado ? llegado.clave : delGrupo[0]) : (fichas[0] || {}).clave || "";
+  }
   const busca = textoFiltro.trim().toLocaleLowerCase(LOCALE);
   const visibles = fichas.filter(
     (ficha) =>
@@ -856,15 +894,42 @@ function pintarAmigos() {
 
   // Solo se repinta lo que ha cambiado: la presencia avisa a menudo y repintar sin motivo hacía
   // parpadear la barra de desplazamiento (y volvía a pedir las fotos)
-  const htmlLista = ["vivo", "on", "off"]
+  // Arriba tú, luego tus grupos y, al final, los que no están en ninguno, por situación
+  const tu = fichaMia && (!busca || fichaMia.nombre.toLocaleLowerCase(LOCALE).includes(busca))
+    ? `${plantillaFila(fichaMia, mio, "yo")}<div class="amigos-raya"></div>`
+    : "";
+  const grupos = gruposDeAmigos();
+  const htmlGrupos = grupos
+    .map((grupo) => {
+      const delGrupo = visibles.filter((ficha) => (grupo.uids || []).includes(ficha.clave));
+      if (!delGrupo.length && busca) return "";
+      // Plegado: solo su nombre (al buscar, se abre para enseñar lo encontrado)
+      const plegado = Boolean(grupo.plegado) && !busca;
+      // Cada grupo, una cabecera de color que entera pliega y despliega (nombre a la izquierda; cambiar
+      // nombre y borrar, a la derecha) y, debajo, sus amigos sueltos como los demás
+      return `
+        <div class="amigo-grupo-bloque ${plegado ? "plegado" : ""}">
+          <div class="amigo-grupo amigo-grupo-propio ${plegado ? "plegado" : ""}" data-zona="g:${escaparHTML(grupo.id)}" data-grupo-id="${escaparHTML(grupo.id)}" data-plegar="${escaparHTML(grupo.id)}" draggable="true" role="button" tabindex="0" aria-expanded="${String(!plegado)}" title="${plegado ? t("Desplegar") : t("Plegar")}">
+            <span class="amigo-grupo-nombre"><span class="amigo-grupo-flecha">${icono("abajo")}</span><span class="amigo-grupo-texto">${escaparHTML(grupo.nombre)}</span><span class="amigo-grupo-cuenta">${delGrupo.length}</span></span>
+            <button type="button" class="amigo-grupo-renombrar" data-grupo="${escaparHTML(grupo.id)}" title="${t("Cambiar nombre")}" aria-label="${t("Cambiar nombre")}">${icono("lapiz")}</button>
+            <button type="button" class="amigo-grupo-borrar" data-grupo="${escaparHTML(grupo.id)}" title="${t("Borrar grupo")}" aria-label="${t("Borrar grupo")}">${icono("aspa")}</button>
+          </div>
+          ${plegado ? "" : delGrupo.map((ficha) => plantillaFila(ficha, perfiles.get(ficha.clave), `g:${grupo.id}`)).join("")}
+        </div>`;
+    })
+    .join("");
+  const enGrupo = new Set(grupos.flatMap((grupo) => grupo.uids || []));
+  const htmlSituaciones = ["vivo", "on", "off"]
     .map((situacion) => {
-      const delGrupo = visibles.filter((ficha) => situacionDe(ficha.clave) === situacion);
+      const delGrupo = visibles.filter((ficha) => !enGrupo.has(ficha.clave) && situacionDe(ficha.clave) === situacion);
       if (!delGrupo.length) return "";
       return `
-        <span class="amigo-grupo">${t(TITULOS_GRUPO[situacion])} · ${delGrupo.length}</span>
+        <span class="amigo-grupo" data-zona="sin">${t(TITULOS_GRUPO[situacion])} · ${delGrupo.length}</span>
         ${delGrupo.map((ficha) => plantillaFila(ficha, perfiles.get(ficha.clave))).join("")}`;
     })
-    .join("") || `<p class="amigo-nota amigo-nota-lista">${!fichas.length ? "" : busca ? t("Ningún amigo se llama así.") : t("Ninguno conectado ahora.")}</p>`;
+    .join("");
+  const htmlLista = tu + htmlGrupos + (htmlSituaciones || (visibles.length && grupos.length) ? htmlSituaciones
+    : `<p class="amigo-nota amigo-nota-lista">${!fichas.length ? "" : busca ? t("Ningún amigo se llama así.") : t("Ninguno conectado ahora.")}</p>`);
   if (htmlLista !== ultimaLista && !arrastrando) {
     const bajado = columna.scrollTop;
     columna.innerHTML = htmlLista;
@@ -872,9 +937,14 @@ function pintarAmigos() {
     ultimaLista = htmlLista;
   }
 
-  const ficha = fichas.find((cada) => cada.clave === elegido);
+  const soyYo = Boolean(fichaMia && elegido === fichaMia.clave);
+  const ficha = soyYo ? fichaMia : fichas.find((cada) => cada.clave === elegido);
   fichasPintadas = new Map(ficha ? [[ficha.clave, ficha]] : []);
-  const htmlPanel = ficha
+  const htmlPanel = soyYo
+    ? modPerfil ? plantillaMiPerfil(modPerfil.piezasDelPerfil(null)) : `<p class="perfil-vacio amigo-cargando">${t("Cargando...")}</p>`
+    : !ficha && amistades.has(elegido)
+    ? `<p class="perfil-vacio amigo-cargando">${t("Cargando...")}</p>` // su perfil aún no ha llegado
+    : ficha
     ? plantillaPanel(ficha, perfiles.get(ficha.clave))
     : `
       <div class="amigos-vacio">
@@ -889,10 +959,10 @@ function pintarAmigos() {
   panel.innerHTML = htmlPanel;
   panel.dataset.clave = ficha ? ficha.clave : "";
   // Del color que haya elegido (como en su ventana) y con el aviso de chat sin leer
-  if (ficha) panel.style.setProperty("--color-vista", rgbDePerfil(perfiles.get(ficha.clave)));
+  if (ficha) panel.style.setProperty("--color-vista", rgbDePerfil(soyYo ? mio : perfiles.get(ficha.clave)));
   else panel.style.removeProperty("--color-vista");
   const chat = panel.querySelector(".perfil-chat");
-  if (chat) chat.classList.toggle("sin-leer", haySinLeer(ficha.clave));
+  if (chat && ficha) chat.classList.toggle("sin-leer", haySinLeer(ficha.clave));
   panel.scrollTop = mismoAmigo ? bajadoPanel : 0;
   ultimoPanel = htmlPanel;
   if (ficha && conTodosAbierto.has(ficha.clave)) {
@@ -909,6 +979,7 @@ function pintarAmigos() {
 const CLAVE_ORDEN = "poketeams-amigos-vista-v1";
 let fichasEnOrden = [];   // los uid tal como salen en la lista ahora
 let arrastrando = null;   // { clave, situacion } mientras se arrastra uno
+let arrastrandoGrupo = null; // el id del grupo propio que se arrastra
 
 function ordenDeAmigos() {
   const guardado = leer(CLAVE_ORDEN, null);
@@ -920,15 +991,123 @@ function moverAmigo(clave, junto, detras) {
   const donde = lista.indexOf(junto);
   if (donde < 0) return;
   lista.splice(detras ? donde + 1 : donde, 0, clave);
-  escribir(CLAVE_ORDEN, { orden: lista });
+  escribir(CLAVE_ORDEN, { ...vistaGuardada(), orden: lista });
+}
+
+// ---------- Grupos propios ----------
+//
+// Cada uno hace los grupos que quiera con sus amigos (2026-12-11). Van en la misma clave que el orden
+// (ya sincronizada con tu cuenta): { orden, grupos: [{ id, nombre, uids }] }. Un amigo, en un grupo
+// como mucho. Se mete arrastrándolo al grupo (o a uno de sus amigos) o desde el «⋯» de su ficha.
+
+function vistaGuardada() {
+  const guardado = leer(CLAVE_ORDEN, null);
+  return guardado && typeof guardado === "object" ? guardado : {};
+}
+
+function gruposDeAmigos() {
+  const grupos = vistaGuardada().grupos;
+  return Array.isArray(grupos) ? grupos : [];
+}
+
+function guardarGrupos(grupos) {
+  escribir(CLAVE_ORDEN, { ...vistaGuardada(), grupos });
+  ultimaLista = null;
+  ultimoPanel = null;
+  pintarAmigos();
+}
+
+function grupoDe(uid) {
+  return gruposDeAmigos().find((grupo) => (grupo.uids || []).includes(uid)) || null;
+}
+
+// idGrupo vacío: lo saca de su grupo
+function moverAGrupo(uid, idGrupo) {
+  guardarGrupos(gruposDeAmigos().map((grupo) => ({
+    ...grupo,
+    uids: [...(grupo.uids || []).filter((otro) => otro !== uid), ...(grupo.id === idGrupo ? [uid] : [])]
+  })));
+}
+
+async function nuevoGrupo() {
+  const nombre = ((await preguntar(t("Nombre del grupo"))) || "").trim().slice(0, 30);
+  if (!nombre) return;
+  guardarGrupos([...gruposDeAmigos(), { id: nuevoId(), nombre, uids: [] }]);
+}
+
+async function renombrarGrupo(id) {
+  const grupo = gruposDeAmigos().find((cada) => cada.id === id);
+  if (!grupo) return;
+  const nombre = ((await preguntar(t("Nombre del grupo"), grupo.nombre)) || "").trim().slice(0, 30);
+  if (!nombre) return;
+  guardarGrupos(gruposDeAmigos().map((cada) => (cada.id === id ? { ...cada, nombre } : cada)));
+}
+
+async function borrarGrupo(id) {
+  const grupo = gruposDeAmigos().find((cada) => cada.id === id);
+  if (!grupo) return;
+  if (!(await confirmar(t("¿Borrar el grupo «{nombre}»? Sus amigos siguen en tu lista.", { nombre: grupo.nombre })))) return;
+  guardarGrupos(gruposDeAmigos().filter((cada) => cada.id !== id));
+}
+
+// Las opciones del «⋯» de su ficha para cambiarlo de grupo
+function opcionesDeGrupo(uid) {
+  const suyo = grupoDe(uid);
+  return [
+    ...gruposDeAmigos()
+      .filter((grupo) => !suyo || grupo.id !== suyo.id)
+      .map((grupo) => `<button class="accion-grupo" data-grupo="${escaparHTML(grupo.id)}">${icono("carpeta")} ${escaparHTML(t("Mover a «{grupo}»", { grupo: grupo.nombre }))}</button>`),
+    suyo ? `<button class="accion-grupo" data-grupo="">${icono("aspa")} ${escaparHTML(t("Quitar del grupo «{grupo}»", { grupo: suyo.nombre }))}</button>` : ""
+  ].join("");
 }
 
 function activarArrastre() {
   const limpiar = () => {
-    for (const fila of columna.querySelectorAll(".arrastrando, .soltar-antes, .soltar-despues")) {
-      fila.classList.remove("arrastrando", "soltar-antes", "soltar-despues");
+    for (const fila of columna.querySelectorAll(".arrastrando, .soltar-antes, .soltar-despues, .soltar-dentro")) {
+      fila.classList.remove("arrastrando", "soltar-antes", "soltar-despues", "soltar-dentro");
     }
   };
+  // Un grupo propio, arrastrado por su nombre encima de otro: cambia de sitio
+  columna.addEventListener("dragstart", (e) => {
+    const cabecera = e.target.closest && e.target.closest(".amigo-grupo-propio");
+    if (!cabecera || e.target.closest(".amigo-fila")) return;
+    arrastrandoGrupo = cabecera.dataset.grupoId;
+    cabecera.classList.add("arrastrando");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", arrastrandoGrupo);
+  });
+  const grupoDestino = (e) => {
+    const cabecera = e.target.closest(".amigo-grupo-propio");
+    return arrastrandoGrupo && cabecera && cabecera.dataset.grupoId !== arrastrandoGrupo ? cabecera : null;
+  };
+  columna.addEventListener("dragover", (e) => {
+    if (!arrastrandoGrupo) return;
+    const cabecera = grupoDestino(e);
+    if (!cabecera) return;
+    e.preventDefault();
+    const caja = cabecera.getBoundingClientRect();
+    const detras = e.clientY > caja.top + caja.height / 2;
+    for (const otra of columna.querySelectorAll(".soltar-antes, .soltar-despues")) {
+      if (otra !== cabecera) otra.classList.remove("soltar-antes", "soltar-despues");
+    }
+    cabecera.classList.toggle("soltar-antes", !detras);
+    cabecera.classList.toggle("soltar-despues", detras);
+  });
+  columna.addEventListener("drop", (e) => {
+    if (!arrastrandoGrupo) return;
+    const cabecera = grupoDestino(e);
+    if (!cabecera) return;
+    e.preventDefault();
+    const grupos = gruposDeAmigos();
+    const movido = grupos.find((grupo) => grupo.id === arrastrandoGrupo);
+    const resto = grupos.filter((grupo) => grupo.id !== arrastrandoGrupo);
+    const donde = resto.findIndex((grupo) => grupo.id === cabecera.dataset.grupoId);
+    if (!movido || donde < 0) return;
+    resto.splice(cabecera.classList.contains("soltar-despues") ? donde + 1 : donde, 0, movido);
+    arrastrandoGrupo = null;
+    guardarGrupos(resto);
+  });
+
   columna.addEventListener("dragstart", (e) => {
     const fila = e.target.closest(".amigo-fila");
     if (!fila) return;
@@ -937,10 +1116,52 @@ function activarArrastre() {
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", fila.dataset.clave);
   });
-  columna.addEventListener("dragover", (e) => {
+  // Al nombre de un grupo: entra en él; al de una situación (En directo, Conectados...): sale de su grupo
+  // Desde un grupo, soltarlo en un hueco de la lista fuera de los grupos: sale del grupo
+  const fueraDestino = (e) => {
+    if (!arrastrando || !arrastrando.situacion.startsWith("g:")) return false;
+    // Tu fila y las rayas también valen: son de fuera de los grupos
+    if (e.target.closest(".amigo-fila-yo, .amigos-raya")) return true;
+    return !e.target.closest(".amigo-grupo-bloque, .amigo-fila, .amigo-grupo");
+  };
+  const cabeceraDestino = (e) => {
+    const cabecera = e.target.closest(".amigo-grupo[data-zona]");
+    if (!arrastrando || !cabecera || cabecera.dataset.zona === arrastrando.situacion) return null;
+    // Salir de un grupo solo tiene sentido si está en uno
+    return cabecera.dataset.zona === "sin" && !arrastrando.situacion.startsWith("g:") ? null : cabecera;
+  };
+  const filaDestino = (e) => {
     const fila = e.target.closest(".amigo-fila");
-    if (!arrastrando || !fila || fila.dataset.situacion !== arrastrando.situacion || fila.dataset.clave === arrastrando.clave) return;
+    if (!arrastrando || !fila || fila.dataset.situacion === "yo" || fila.dataset.clave === arrastrando.clave) return null;
+    // A otro amigo: del mismo sitio, para ordenar; de un grupo, para entrar en él; o, desde un grupo, para salir
+    const mismo = fila.dataset.situacion === arrastrando.situacion;
+    const aGrupo = fila.dataset.situacion.startsWith("g:");
+    const deGrupo = arrastrando.situacion.startsWith("g:");
+    return mismo || aGrupo || deGrupo ? fila : null;
+  };
+  columna.addEventListener("dragover", (e) => {
+    const fuera = fueraDestino(e);
+    columna.classList.toggle("soltar-fuera", fuera);
+    if (fuera) {
+      e.preventDefault();
+      for (const otra of columna.querySelectorAll(".soltar-antes, .soltar-despues, .soltar-dentro")) {
+        otra.classList.remove("soltar-antes", "soltar-despues", "soltar-dentro");
+      }
+      return;
+    }
+    const cabecera = cabeceraDestino(e);
+    if (cabecera) {
+      e.preventDefault();
+      for (const otra of columna.querySelectorAll(".soltar-antes, .soltar-despues, .soltar-dentro")) {
+        if (otra !== cabecera) otra.classList.remove("soltar-antes", "soltar-despues", "soltar-dentro");
+      }
+      cabecera.classList.add("soltar-dentro");
+      return;
+    }
+    const fila = filaDestino(e);
+    if (!fila) return;
     e.preventDefault();
+    for (const otra of columna.querySelectorAll(".soltar-dentro")) otra.classList.remove("soltar-dentro");
     const caja = fila.getBoundingClientRect();
     const detras = e.clientY > caja.top + caja.height / 2;
     for (const otra of columna.querySelectorAll(".soltar-antes, .soltar-despues")) {
@@ -950,13 +1171,30 @@ function activarArrastre() {
     fila.classList.toggle("soltar-despues", detras);
   });
   columna.addEventListener("drop", (e) => {
-    const fila = e.target.closest(".amigo-fila");
-    if (!arrastrando || !fila || fila.dataset.situacion !== arrastrando.situacion) return;
+    if (fueraDestino(e)) {
+      e.preventDefault();
+      columna.classList.remove("soltar-fuera");
+      moverAGrupo(arrastrando.clave, "");
+      return;
+    }
+    const cabecera = cabeceraDestino(e);
+    if (cabecera) {
+      e.preventDefault();
+      const zona = cabecera.dataset.zona;
+      moverAGrupo(arrastrando.clave, zona.startsWith("g:") ? zona.slice(2) : "");
+      return;
+    }
+    const fila = filaDestino(e);
+    if (!fila) return;
     e.preventDefault();
+    const destino = fila.dataset.situacion;
+    if (destino !== arrastrando.situacion) moverAGrupo(arrastrando.clave, destino.startsWith("g:") ? destino.slice(2) : "");
     moverAmigo(arrastrando.clave, fila.dataset.clave, fila.classList.contains("soltar-despues"));
   });
   columna.addEventListener("dragend", () => {
     arrastrando = null;
+    arrastrandoGrupo = null;
+    columna.classList.remove("soltar-fuera");
     limpiar();
     pintarAmigos();
   });
@@ -986,6 +1224,7 @@ function elegirAmigo(uid) {
   if (detalleMovil) detalleMovil.abrir();
   if (uid === elegido) return;
   elegido = uid;
+  recordar("amigos:elegido", uid);
   pintarAmigos();
   if (!ES_MOVIL.matches && matchMedia("(max-width: 900px)").matches) panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -1634,9 +1873,32 @@ async function elegirEquipoPalmares(boton) {
 
 // ---------- Clicks en la lista y en el amigo elegido ----------
 
+function plegarGrupo(id) {
+  guardarGrupos(gruposDeAmigos().map((grupo) => (grupo.id === id ? { ...grupo, plegado: !grupo.plegado } : grupo)));
+}
+
 function activarCuerpo() {
+  // La cabecera de un grupo, con el teclado (Intro o espacio), como un botón
+  lista.addEventListener("keydown", (e) => {
+    if ((e.key !== "Enter" && e.key !== " ") || !e.target.matches("[data-plegar]")) return;
+    e.preventDefault();
+    plegarGrupo(e.target.dataset.plegar);
+  });
   lista.addEventListener("click", async (e) => {
-    // Otro amigo de la lista
+    // Los botones de un grupo propio
+    const deGrupo = e.target.closest(".amigo-grupo-renombrar, .amigo-grupo-borrar");
+    if (deGrupo) {
+      if (deGrupo.classList.contains("amigo-grupo-renombrar")) await renombrarGrupo(deGrupo.dataset.grupo);
+      else await borrarGrupo(deGrupo.dataset.grupo);
+      return;
+    }
+    // Plegar o desplegar un grupo propio (su cabecera entera)
+    const plegar = e.target.closest("[data-plegar]");
+    if (plegar) {
+      plegarGrupo(plegar.dataset.plegar);
+      return;
+    }
+    // Otro amigo de la lista; tú, tu perfil
     const fila = e.target.closest(".amigo-fila");
     if (fila) {
       elegirAmigo(fila.dataset.clave);
@@ -1659,9 +1921,13 @@ function activarCuerpo() {
     const menu = boton.closest(".amigo-mas .menu-mas-lista");
     if (menu) menu.hidden = true;
 
+    // Tu perfil elegido: lo de tu ventana de perfil (editar, ver la colección, los logros...)
+    const soyYo = elegido === (usuarioActual() || {}).uid;
+    if (soyYo && modPerfil && modPerfil.pulsarEnMiPerfilFuera(boton)) return;
+
     // «Ver todos» o «+n» de una tarjeta: una ventana con todo
     if (boton.classList.contains("amigo-ver-mas")) {
-      abrirTodo(boton.dataset.ver);
+      abrirTodo(boton.dataset.ver, soyYo ? "mio" : "amigo");
       return;
     }
 
@@ -1690,6 +1956,7 @@ function activarCuerpo() {
         abrirChat(elegido);
       } else if (boton.classList.contains("accion-invitar") || boton.classList.contains("perfil-retar")) await invitarAUnLocke(elegido);
       else if (boton.classList.contains("accion-estadisticas")) abrirEstadisticas(elegido, htmlComparacion(elegido));
+      else if (boton.classList.contains("accion-grupo")) moverAGrupo(elegido, boton.dataset.grupo);
       else if (boton.classList.contains("accion-quitar")) await quitarAmigo(datos);
       else if (boton.classList.contains("junto-abrir")) await abrirElLocke(boton.dataset.locke);
     } catch (error) {
@@ -1797,6 +2064,13 @@ export function iniciar() {
   botonAgregar.setAttribute("aria-label", t("Agregar amigos"));
   botonAgregar.addEventListener("click", abrirAgregar);
   activarAgregar();
+
+  // Crear un grupo de amigos
+  const botonGrupo = seccion.querySelector(".amigos-nuevo-grupo");
+  botonGrupo.innerHTML = icono("carpetaMas");
+  botonGrupo.title = t("Nuevo grupo");
+  botonGrupo.setAttribute("aria-label", t("Nuevo grupo"));
+  botonGrupo.addEventListener("click", () => nuevoGrupo().catch((error) => console.error(error)));
 
   // Todos o solo los conectados: un interruptor al lado de las solicitudes
   seccion.querySelector(".amigos-solo-conectados").addEventListener("click", () => {

@@ -8,7 +8,7 @@
 
 // El último número de la Pokédex Nacional que hay en cada juego
 const ULTIMA = {
-  frlg: 386, hgss: 493, dp: 493, platino: 493, bdsp: 493, bw: 649, b2w2: 649,
+  frlg: 386, hgss: 493, dp: 493, platino: 493, bdsp: 493, bw: 649, b2w2: 649, boundless: 1025,
   xy: 721, oras: 721, sm: 802, usum: 807, swsh: 898
 };
 
