@@ -37,6 +37,7 @@ function marcaArm9(datos) {
 }
 
 const ALINEADO = 0x200;
+const PRIMERO_LEGIBLE = 0x8000; // lo de antes, la consola no lo lee como los demás archivos (ver hueco)
 const alinear = (n) => Math.ceil(n / ALINEADO) * ALINEADO;
 
 export class RomNDS {
@@ -101,10 +102,12 @@ export class RomNDS {
     return b[0x12] & 2 && u16(b, 0x90) ? u16(b, 0x90) * 0x80000 : b.length;
   }
 
-  // El primer hueco libre de «largo» bytes, alineado, dentro de la parte de DS
+  // El primer hueco libre de «largo» bytes, alineado, dentro de la parte de DS. Nunca antes de
+  // 0x8000: la consola no puede leer de ahí (pide 0x4000-0x7FFF y le llega lo de 0x8000 en
+  // adelante). Suele estar el ARM9, pero hay hacks que lo llevan al final (Boundless) y lo dejan libre.
   hueco(largo) {
     const tope = this.tope();
-    let desde = 0;
+    let desde = PRIMERO_LEGIBLE;
     for (const [inicio, fin] of this.ocupado()) {
       if (inicio >= alinear(desde) + largo && alinear(desde) + largo <= tope) return alinear(desde);
       desde = Math.max(desde, fin);
