@@ -9,7 +9,8 @@
 //     .elegido o .activa). Lo llaman js/comun/deslizadores.js y js/comun/pestanas-deslizantes.js, así
 //     que vale para todos los de la web sin tocar cada sección: al pulsar una opción se apunta y, al
 //     recargar, la primera vez que se pinta esa fila se vuelve a pulsar la que estaba (si no lo está ya).
-//     Solo los de las secciones (no los de las ventanas, que se abren de nuevas).
+//     Solo los de las secciones (no los de las ventanas, que se abren de nuevas). Con data-sin-recordar, tampoco
+//     (los que guardan lo suyo y pueden cambiar solos, como la dificultad de Level caps).
 
 const CLAVE = "nuz-donde-estaba-v1";
 const PLAZO = 15000; // pasado esto desde que carga la página, ya no se vuelve a nada (el usuario ya se ha movido)
@@ -71,7 +72,7 @@ function buscar(fila, id) {
 }
 
 export function vigilarSelector(fila, claveFila) {
-  if (!fila || fila.closest("dialog")) return;
+  if (!fila || "sinRecordar" in fila.dataset || fila.closest("dialog")) return;
   const seccion = fila.closest("main section[id]");
   if (!seccion) return;
   const clave = `sel:${seccion.id}:${claveFila}`;

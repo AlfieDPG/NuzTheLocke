@@ -33,7 +33,7 @@
 import { leer } from "../comun/almacen.js";
 import { CLAVE_MULTIPLICADOR_CAPS } from "../comun/selector-juego.js";
 import { tieneMedallas } from "../comun/medallas.js";
-import { combatesDelJuego, claveCombate } from "../levelcaps/datos.js";
+import { combatesDelJuego, claveCombate, dificultadDeCaps, nivelDeCombate } from "../levelcaps/datos.js";
 import { conKanto, claveDeProgreso } from "../comun/lockes.js";
 import { completarReglas } from "../randomizer/reglas.js";
 
@@ -92,8 +92,10 @@ const nombreDe = (p) => p.mote || p.nombre || "";
 // que leer (el tope no se movería nunca) y listas de level caps propias.
 export function nivelTope(locke) {
   if (locke.capsPropios || !tieneMedallas(locke.juego)) return null;
-  const superados = new Set((leer(CLAVE_SUPERADOS, {}) || {})[claveDeProgreso(locke.juego, locke.id, "capsPropios")] || []);
-  const combates = combatesDelJuego(locke.juego, superados, { conKanto: conKanto(locke) }).filter((c) => !c.seccion);
+  const clave = claveDeProgreso(locke.juego, locke.id, "capsPropios");
+  const superados = new Set((leer(CLAVE_SUPERADOS, {}) || {})[clave] || []);
+  const combates = combatesDelJuego(locke.juego, superados, { conKanto: conKanto(locke), dificultad: dificultadDeCaps(clave) })
+    .filter((c) => !c.seccion);
   const pendientes = combates.filter((c) => !superados.has(claveCombate(c)));
   if (!pendientes.length) return null;
 
@@ -103,7 +105,6 @@ export function nivelTope(locke) {
     // Sin gimnasios que hacer: la Liga entera cuenta, hasta el Campeón
     hasta = pendientes.find((c) => c.tipo === "campeon") || pendientes[pendientes.length - 1];
   }
-  const tope = Math.max(...pendientes.slice(0, pendientes.indexOf(hasta) + 1).map((c) => c.nivel));
 
   let multiplicador = 1;
   if (locke.randomizer) {
@@ -112,7 +113,7 @@ export function nivelTope(locke) {
   } else {
     multiplicador = ((leer(CLAVE_MULTIPLICADOR_CAPS, {}) || {})[locke.juego]) || 1;
   }
-  return Math.min(100, Math.round(tope * multiplicador));
+  return Math.max(...pendientes.slice(0, pendientes.indexOf(hasta) + 1).map((c) => nivelDeCombate(c, multiplicador)));
 }
 
 // Qué ha visto el árbitro en esta lectura.

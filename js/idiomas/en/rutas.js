@@ -34,6 +34,8 @@ export default {
 
   // Level caps
   "Nivel original: {nivel}": "Original level: {nivel}",
+  "Dificultad": "Difficulty",
+  "Reto": "Challenge",
   "Nivel aproximado, sin verificar del todo": "Approximate level, not fully verified",
   "¡Has superado todos los combates de este juego!": "You've beaten every battle in this game!",
   "Próximo combate": "Next battle",

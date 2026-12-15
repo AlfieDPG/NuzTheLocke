@@ -28,6 +28,8 @@ export default {
   "¿Desmarcar todos los lugares de {juego}?": "Desmarcar todos os locais de {juego}?",
   "Apuntar captura": "Anotar captura",
   "Nivel original: {nivel}": "Nível original: {nivel}",
+  "Dificultad": "Dificuldade",
+  "Reto": "Desafio",
   "Nivel aproximado, sin verificar del todo": "Nível aproximado, não totalmente verificado",
   "¡Has superado todos los combates de este juego!": "Você venceu todas as batalhas deste jogo!",
   "Próximo combate": "Próxima batalha",

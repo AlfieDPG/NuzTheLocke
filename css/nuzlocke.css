@@ -4811,6 +4811,82 @@
   flex: 1;
 }
 
+/* La dificultad del juego (Boundless): un surco como el de los juegos, con el parche que se desliza */
+#vista-levelcaps .caps-dificultad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  padding: 0.3rem;
+  border-radius: 0.95rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-levelcaps .caps-dificultad[hidden] {
+  display: none;
+}
+
+#vista-levelcaps .caps-dificultad::before {
+  --pestana: rgb(var(--color-vista));
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--ancho, 0);
+  height: var(--alto, 0);
+  border-radius: 0.7rem;
+  background: var(--pestana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--pestana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -5px;
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+
+#vista-levelcaps .caps-dificultad.desliza::before {
+  transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #vista-levelcaps .caps-dificultad.desliza::before {
+    transition: none;
+  }
+}
+
+#vista-levelcaps .caps-dificultad button {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 1.95rem;
+  padding: 5px 0.8rem 0; /* (como los juegos) */
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--t-gris-2);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-dificultad button:hover:not(.elegido) {
+  color: var(--t-texto);
+}
+
+#vista-levelcaps .caps-dificultad button.elegido {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-tema="claro"] #vista-levelcaps .caps-dificultad button.elegido {
+  color: var(--t-tinta);
+  text-shadow: none;
+}
+
 #vista-levelcaps .barra-nuzlocke .progreso-lockes {
   margin: 0;
 }

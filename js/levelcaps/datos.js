@@ -11,6 +11,7 @@
 //   libre: true       -> gimnasio que se puede hacer en cualquier orden (GS Vitro): su nivel no es suyo, sino el
 //                        tope de cuántas medallas llevas (TOPES_LIBRES)
 // tramo: "..."        -> título que sale en la lista antes de ese combate (como «Alto Mando»)
+// zona: 4             -> niveles que la dificultad del juego suma en ese combate en Reto (en Fácil, los resta)
 
 import { TEXTOS_EN, TEXTOS_OTROS } from "./textos-en.js";
 import { LUGARES_EN } from "../rutas/lugares-en.js";
@@ -53,6 +54,9 @@ const prueba = (etiqueta, nombre, nivel) => ({ tipo: "prueba", etiqueta, nombre,
 const extra = (etiqueta, nombre, nivel, lugar) => ({ tipo: "extra", etiqueta, nombre, nivel, lugar });
 // Un gimnasio en cualquier orden: su nivel lo pone combatesDelJuego
 const libre = (nombre, lugar) => ({ tipo: "gimnasio", etiqueta: "Gimnasio", nombre, lugar, nivel: 0, libre: true });
+
+// Los combates de zonas con esos niveles de dificultad
+const enZona = (zona, ...combates) => combates.map((c) => ({ ...c, zona }));
 
 // Los topes de los gimnasios en cualquier orden: el de la 1.ª medalla, la 2.ª... (los de HeartGold / SoulSilver,
 // tal cual: Fredo, el 7.º, por debajo de Yasmina)
@@ -230,31 +234,31 @@ const DATOS = [
   },
   {
     // Pokémon Boundless Black 2 (ROM hack de Negro 2). Los niveles, de los equipos de su ROM (v1.0.9; el as de cada
-    // uno). El juego pone de tope el nivel del as +1 hasta la Liga (15, 21, 28...) y ninguno después. Johto llega
-    // después de la Liga, con sus líderes en el orden de sus niveles, y Rojo en el Monte Plateado
+    // uno). El tope que pone el juego va por medallas (15, 21, 28, 34, 38, 45, 53, 58 y 74) y no cambia con la
+    // dificultad; después de la Liga, ninguno. Johto llega después de la Liga, con sus líderes en el orden de sus
+    // niveles, y Rojo en el Monte Plateado. Lo de enZona, de la cabecera de la zona de cada combate (a/0/1/2, los
+    // 3 bits altos de +0x22)
     id: "boundless",
     combates: [
-      gim(1, "Cheren", "Ciudad Engobe", 14),
-      gim(2, "Hiedra", "Ciudad Hormigón", 20),
-      gim(3, "Camus", "Ciudad Porcelana", 27),
-      gim(4, "Camila", "Ciudad Mayólica", 33),
-      gim(5, "Yakón", "Ciudad Fayenza", 37),
-      gim(6, "Gerania", "Ciudad Loza", 44),
-      gim(7, "Lirio", "Ciudad Caolín", 53),
-      gim(8, "Ciprián", "Ciudad Marga", 57),
-      am("Anís", 72), am("Lotto", 72), am("Catleya", 72), am("Marshal", 72),
-      campeona("Iris", 74),
-      { ...gim(9, "Aníbal", "Ciudad Orquídea", 82), tramo: "Johto" },
-      gim(10, "Yasmina", "Ciudad Olivo", 83),
-      gim(11, "Morti", "Ciudad Iris", 84),
-      gim(12, "Pegaso", "Ciudad Malva", 84),
-      gim(13, "Antón", "Pueblo Azalea", 89),
-      gim(14, "Blanca", "Ciudad Trigal", 92),
-      gim(15, "Fredo", "Pueblo Caoba", 93),
-      gim(16, "Débora", "Ciudad Endrino", 93),
-      am("Mento", 95), am("Koga", 96), am("Bruno", 97), am("Karen", 98),
-      campeon("Lance", 99),
-      extra("Monte Plateado", "Rojo", 103, "Monte Plateado")
+      ...enZona(1, gim(1, "Cheren", "Ciudad Engobe", 14), gim(2, "Hiedra", "Ciudad Hormigón", 20)),
+      ...enZona(2, gim(3, "Camus", "Ciudad Porcelana", 27), gim(4, "Camila", "Ciudad Mayólica", 33)),
+      ...enZona(3, gim(5, "Yakón", "Ciudad Fayenza", 37), gim(6, "Gerania", "Ciudad Loza", 44)),
+      ...enZona(4,
+        gim(7, "Lirio", "Ciudad Caolín", 53),
+        gim(8, "Ciprián", "Ciudad Marga", 57),
+        am("Anís", 72), am("Lotto", 72), am("Catleya", 72), am("Marshal", 72),
+        campeona("Iris", 74),
+        { ...gim(9, "Aníbal", "Ciudad Orquídea", 82), tramo: "Johto" },
+        gim(10, "Yasmina", "Ciudad Olivo", 83),
+        gim(11, "Morti", "Ciudad Iris", 84),
+        gim(12, "Pegaso", "Ciudad Malva", 84),
+        gim(13, "Antón", "Pueblo Azalea", 89),
+        gim(14, "Blanca", "Ciudad Trigal", 92),
+        gim(15, "Fredo", "Pueblo Caoba", 93),
+        gim(16, "Débora", "Ciudad Endrino", 93),
+        am("Mento", 95), am("Koga", 96), am("Bruno", 97), am("Karen", 98),
+        campeon("Lance", 99),
+        extra("Monte Plateado", "Rojo", 103, "Monte Plateado"))
     ]
   },
   {
@@ -348,14 +352,49 @@ export function cambiarKantoEnCaps(si) {
   escribir(CLAVE_AJUSTES, { ...(leer(CLAVE_AJUSTES, {}) || {}), kantoHgss: Boolean(si) });
 }
 
+// ---------- La dificultad del juego (Boundless Black 2) ----------
+//
+// En Reto, los Pokémon de los entrenadores suben tantos niveles como diga la zona (zona, arriba); en Fácil, los
+// bajan. Con la partida vinculada se pone sola (js/partida/partidas.js); si no, se elige en «Level caps». Va con
+// los ajustes (se guarda en la cuenta), por clave de progreso: cada locke del mismo juego, la suya.
+
+export const DIFICULTADES = [["facil", "Fácil"], ["normal", "Normal"], ["reto", "Reto"]];
+const SUMA_DIFICULTAD = { facil: -1, normal: 0, reto: 1 };
+
+export function tieneDificultad(idJuego) {
+  return (COMBATES[idJuego] || []).some((c) => c.zona);
+}
+
+// clave: la de js/comun/lockes.js, claveDeProgreso
+export function dificultadDeCaps(clave) {
+  const dificultad = ((leer(CLAVE_AJUSTES, {}) || {}).dificultadCaps || {})[clave];
+  return dificultad in SUMA_DIFICULTAD ? dificultad : "normal";
+}
+
+export function cambiarDificultadDeCaps(clave, dificultad) {
+  if (!(dificultad in SUMA_DIFICULTAD) || dificultadDeCaps(clave) === dificultad) return;
+  const ajustes = leer(CLAVE_AJUSTES, {}) || {};
+  escribir(CLAVE_AJUSTES, { ...ajustes, dificultadCaps: { ...ajustes.dificultadCaps, [clave]: dificultad } });
+}
+
+// El nivel de un combate de combatesDelJuego: el del juego por el multiplicador del randomizer (que cambia el equipo)
+// y, encima, lo que sume o reste la dificultad (que lo hace el juego al empezar el combate). Entre 1 y 100
+export function nivelDeCombate(c, multiplicador = 1) {
+  return Math.max(1, Math.min(100, Math.round(c.nivel * multiplicador) + (c.suma || 0)));
+}
+
 // Los combates de un juego tal y como cuentan ahora, para saber el próximo y su tope:
 //   · sin conKanto, fuera los de Kanto de HeartGold / SoulSilver
 //   · los gimnasios en cualquier orden (libre): primero los ya superados, cada uno con el tope de su
 //     medalla (el 1.º, 13; el 2.º, 17...), y después los que faltan, todos con el de la siguiente
 //     medalla: vayas al que vayas, ese es tu tope
+//   · con otra dificultad, «suma»: los niveles que cambia en cada uno (ver nivelDeCombate)
 // superados: claves (claveCombate) de los combates superados
-export function combatesDelJuego(idJuego, superados = new Set(), { conKanto = false } = {}) {
-  const lista = (COMBATES[idJuego] || []).filter((c) => conKanto || c.opcional !== "kanto");
+export function combatesDelJuego(idJuego, superados = new Set(), { conKanto = false, dificultad = "normal" } = {}) {
+  const signo = SUMA_DIFICULTAD[dificultad] || 0;
+  const lista = (COMBATES[idJuego] || [])
+    .filter((c) => conKanto || c.opcional !== "kanto")
+    .map((c) => (signo && c.zona ? { ...c, suma: signo * c.zona } : c));
   const topes = TOPES_LIBRES[idJuego];
   if (!topes) return lista;
   const libres = lista.filter((c) => c.libre);

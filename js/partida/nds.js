@@ -68,6 +68,14 @@ const ENTRENADOR_GEN5 = 0x19400;
 // +0x1F); en gen 5, en el bloque de varios (dinero, medallas...), en +4
 const MEDALLAS_GEN5 = { bw: 0x21204, b2w2: 0x21104, boundless: 0x21104 };
 
+// La dificultad elegida en el Sistema Clave (solo se usa en Boundless: js/levelcaps/datos.js): un u32 cifrado con
+// el que hay 0xC bytes detrás. Si no es ninguna de las tres, el juego hace como si fuera Normal.
+// Comprobado con dos partidas reales de Boundless, en Normal y en Reto.
+const DIFICULTAD = 0x25850;
+const CLAVES_DIFICULTAD = { 0x31239: "facil", 0x15657: "normal", 0x49589: "reto" };
+const leerDificultad = (v) =>
+  CLAVES_DIFICULTAD[(v.getUint32(DIFICULTAD, true) ^ v.getUint32(DIFICULTAD + 0xc, true)) >>> 0] || "normal";
+
 export const VERSIONES = {
   1: "Zafiro", 2: "Rubí", 3: "Esmeralda", 4: "Rojo Fuego", 5: "Verde Hoja", 7: "HeartGold", 8: "SoulSilver",
   10: "Diamante", 11: "Perla", 12: "Platino", 15: "Colosseum",
@@ -435,6 +443,7 @@ export function leerPartidaDS(bytes) {
     gen,
     entrenador: texto(new DataView(ent.nombre.buffer), 0, 8),
     medallas,
+    dificultad: boundless ? leerDificultad(v) : null,
     abiertas: mapa.numCajas,
     equipo,
     cajas

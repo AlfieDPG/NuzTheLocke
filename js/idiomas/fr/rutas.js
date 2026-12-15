@@ -28,6 +28,8 @@ export default {
   "¿Desmarcar todos los lugares de {juego}?": "Décocher tous les lieux de {juego} ?",
   "Apuntar captura": "Noter la capture",
   "Nivel original: {nivel}": "Niveau d'origine : {nivel}",
+  "Dificultad": "Difficulté",
+  "Reto": "Défi",
   "Nivel aproximado, sin verificar del todo": "Niveau approximatif, pas entièrement vérifié",
   "¡Has superado todos los combates de este juego!": "Tu as gagné tous les combats de ce jeu !",
   "Próximo combate": "Prochain combat",

@@ -5,11 +5,16 @@
 // la misma lista pasa a tener casillas: título, nombre, lugar, nivel e imagen (un personaje
 // de la web o una subida), y botones para moverlos, quitarlos y añadir más.
 
-import { COMBATES, textoDeCombate, etiquetaDe, claveCombate, combatesDelJuego, kantoEnCaps, cambiarKantoEnCaps } from "./datos.js";
+import {
+  COMBATES, textoDeCombate, etiquetaDe, claveCombate, combatesDelJuego, kantoEnCaps, cambiarKantoEnCaps,
+  DIFICULTADES, tieneDificultad, dificultadDeCaps, cambiarDificultadDeCaps, nivelDeCombate
+} from "./datos.js";
 import { retratoDeLaWeb } from "./retratos.js";
 import { abrirElegirImagen } from "./elegir-imagen.js";
 import { crearSelectorJuego, CLAVE_MULTIPLICADOR_CAPS } from "../comun/selector-juego.js";
-import { leer, escribir } from "../comun/almacen.js";
+import { leer, escribir, alCambiar } from "../comun/almacen.js";
+import { CLAVE_AJUSTES } from "../comun/claves-ajustes.js";
+import { deslizarElegidos } from "../comun/deslizadores.js";
 import { imagenConRespaldo } from "../comun/imagenes.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { icono } from "../comun/iconos.js";
@@ -52,6 +57,7 @@ let juego = null;
 let combates = [];
 let superados = new Set();
 let multiplicador = 1;
+let dificultad = "normal"; // la del juego, si la tiene (Boundless): ver ./datos.js
 const guardados = leer(CLAVE_SUPERADOS, {});
 const multiplicadores = leer(CLAVE_MULTIPLICADOR, {});
 
@@ -59,9 +65,9 @@ let editando = false;       // la lista propia abierta, con casillas para cambia
 let abrirEditando = false;  // la próxima lista que se abra, ya en modo editar (al crearla)
 let callado = false;        // guardando desde el editor: no se vuelve a pintar (se perdería el foco)
 
-// Nivel con el multiplicador aplicado (redondeado y como mucho 100)
+// Nivel con el multiplicador y la dificultad aplicados
 function nivel(c) {
-  return Math.min(100, Math.round(c.nivel * multiplicador));
+  return nivelDeCombate(c, multiplicador);
 }
 
 function textoNivel(c) {
@@ -70,7 +76,7 @@ function textoNivel(c) {
 
 function tituloNivel(c) {
   const partes = [];
-  if (multiplicador !== 1) partes.push(t("Nivel original: {nivel}", { nivel: c.nivel }));
+  if (multiplicador !== 1 || c.suma) partes.push(t("Nivel original: {nivel}", { nivel: c.nivel }));
   if (c.aprox) partes.push(t("Nivel aproximado, sin verificar del todo"));
   return partes.length ? `title="${partes.join(". ")}"` : "";
 }
@@ -89,6 +95,30 @@ function cambiarMultiplicador(paso) {
   escribir(CLAVE_MULTIPLICADOR, multiplicadores);
   pintarMultiplicador();
   pintarLista();
+}
+
+// ---------- Dificultad ----------
+//
+// Fácil, Normal o Reto, en los juegos que la tienen (Boundless), al lado de los juegos. Con la partida vinculada se
+// pone sola al leerla, así que no se vuelve a la de antes al recargar (data-sin-recordar).
+
+const selectorDificultad = document.createElement("div");
+selectorDificultad.className = "caps-dificultad";
+selectorDificultad.hidden = true;
+selectorDificultad.dataset.sinRecordar = "";
+selectorDificultad.setAttribute("role", "group");
+selectorDificultad.setAttribute("aria-label", t("Dificultad"));
+selectorDificultad.innerHTML = DIFICULTADES
+  .map(([id, nombre]) => `<button type="button" data-dificultad="${id}">${escaparHTML(t(nombre))}</button>`).join("");
+
+function pintarDificultad() {
+  selectorDificultad.hidden = !juego || juego.propio || !tieneDificultad(juego.id);
+  for (const boton of selectorDificultad.children) {
+    const elegido = boton.dataset.dificultad === dificultad;
+    boton.classList.toggle("elegido", elegido);
+    boton.setAttribute("aria-pressed", elegido);
+  }
+  deslizarElegidos(barra, ".caps-dificultad");
 }
 
 // ---------- Medallas ----------
@@ -582,7 +612,23 @@ export function iniciar() {
   barra.prepend(juegosEn);
   const hueco = document.createElement("span");
   hueco.className = "caps-barra-hueco";
-  barra.append(hueco, resumen, editar);
+  barra.append(selectorDificultad, hueco, resumen, editar);
+
+  selectorDificultad.addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-dificultad]");
+    if (!boton || !juego || boton.dataset.dificultad === dificultad) return;
+    dificultad = boton.dataset.dificultad;
+    cambiarDificultadDeCaps(claveGuardado(), dificultad);
+    pintarDificultad();
+    pintarLista();
+  });
+  // Al volver a la sección (escondida no se puede medir): el parche del elegido, a su sitio
+  new ResizeObserver(() => deslizarElegidos(barra, ".caps-dificultad")).observe(selectorDificultad);
+
+  // Con la sección abierta, al leerse la partida vinculada: sus medallas y su dificultad
+  alCambiar((clave) => {
+    if ((clave === CLAVE_SUPERADOS || clave === CLAVE_AJUSTES) && !vista.hidden) ponerAlDia();
+  });
 
   // Con varios lockes abiertos del mismo juego: de cuál es lo que se ve (ver js/rutas/index.js). En la
   // barra, al lado de los juegos
@@ -671,7 +717,7 @@ let selectorJuego = null;
 // Los personalizados sin título ni nombre (recién añadidos) no salen fuera del editor
 function visibles() {
   if (!juego) return [];
-  if (!juego.propio) return combatesDelJuego(juego.id, superados, { conKanto: kantoEnCaps() });
+  if (!juego.propio) return combatesDelJuego(juego.id, superados, { conKanto: kantoEnCaps(), dificultad });
   return (juego.combates || []).filter((c) => c.etiqueta || c.nombre);
 }
 
@@ -706,24 +752,43 @@ function elegirJuego(nuevo) {
   firmaPintada = firmaLockes(juego.id, "capsPropios");
   if (filaLockes) pintarFilaLockes(filaLockes, juego.id, "capsPropios");
   superados = new Set(guardados[claveGuardado()] || []);
+  dificultad = dificultadGuardada();
+  pintarDificultad();
   combates = visibles();
   multiplicador = multiplicadores[juego.id] || 1;
   pintarMultiplicador();
   pintarLista();
 }
 
-export function mostrar() {
-  // Las medallas de una partida vinculada pueden haber marcado gimnasios desde fuera
+function dificultadGuardada() {
+  return juego && !juego.propio && tieneDificultad(juego.id) ? dificultadDeCaps(claveGuardado()) : "normal";
+}
+
+// Una partida vinculada puede haber marcado gimnasios (sus medallas) y cambiado la dificultad desde fuera
+function leerGuardados() {
   for (const clave of Object.keys(guardados)) delete guardados[clave];
   Object.assign(guardados, leer(CLAVE_SUPERADOS, {}) || {});
+}
+
+function ponerAlDia() {
+  leerGuardados();
+  if (!juego || editando) return;
+  const ahora = guardados[claveGuardado()] || [];
+  const otros = ahora.length !== superados.size || ahora.some((clave) => !superados.has(clave));
+  const otra = dificultadGuardada() !== dificultad;
+  if (!otros && !otra) return;
+  superados = new Set(ahora);
+  dificultad = dificultadGuardada();
+  pintarDificultad();
+  pintarLista();
+}
+
+export function mostrar() {
+  leerGuardados();
   // Si se ha llegado desde un locke de «Lockes», el juego viene apuntado en CLAVE_JUEGO.
   // Si es el mismo que ya había, no hace nada.
   selectorJuego.elegirPorId(leer(CLAVE_JUEGO, null));
-  const ahora = juego ? guardados[claveGuardado()] || [] : [];
-  if (juego && !editando && (ahora.length !== superados.size || ahora.some((clave) => !superados.has(clave)))) {
-    superados = new Set(ahora);
-    pintarLista();
-  }
+  ponerAlDia();
   // Un locke con randomizer puede haber cambiado el multiplicador desde fuera
   for (const clave of Object.keys(multiplicadores)) delete multiplicadores[clave];
   Object.assign(multiplicadores, leer(CLAVE_MULTIPLICADOR, {}));

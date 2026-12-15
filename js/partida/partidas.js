@@ -24,6 +24,8 @@ import { cargarPokedex } from "../pokedex/datos.js";
 import { marcarCapturas } from "./rutas.js";
 import { revisar, nivelTope } from "./arbitro.js";
 import { marcarMedallasNuevas } from "../comun/medallas.js";
+import { claveDeProgreso } from "../comun/lockes.js";
+import { cambiarDificultadDeCaps } from "../levelcaps/datos.js";
 import { hierbaEnPueblos } from "../randomizer/reglas.js";
 import { CLAVE_HIERBA_RUTAS } from "../comun/selector-juego.js";
 import { nombreDeJuego } from "../comun/juegos.js";
@@ -209,6 +211,8 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
   // Las medallas nuevas: su gimnasio, superado en «Level caps»
   const medallasVistas = new Set(anterior.medallasVistas || []);
   marcarMedallasNuevas(leida.juego, nueva.medallas, medallasVistas, locke.id);
+  // Y la dificultad del juego (Boundless), que cambia los niveles de los combates
+  if (leida.dificultad) cambiarDificultadDeCaps(claveDeProgreso(leida.juego, locke.id, "capsPropios"), leida.dificultad);
 
   // El árbitro de normas (./arbitro.js). La primera lectura solo toma nota: lo que ya había
   // antes de vincular no se acusa
