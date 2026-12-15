@@ -89,6 +89,9 @@ export default {
   "Entrenadores": "Trainers",
   "Pokémon de entrenadores": "Trainer Pokémon",
   "Sin legendarios": "No legendaries",
+  "Los que megaevolucionan, por otros que también": "Mega Evolvers swapped for other Mega Evolvers",
+  "El Pokémon de un entrenador que lleva su megapiedra (para megaevolucionar en el combate) se cambia por otro que también megaevoluciona, y lleva la suya.":
+    "A trainer Pokémon holding its Mega Stone (to Mega Evolve in battle) is swapped for another Pokémon that can Mega Evolve, holding its own Mega Stone.",
   "Líderes y Alto Mando de un tipo": "Type-themed leaders and Elite Four",
   "Cada gimnasio (el líder y sus entrenadores), cada miembro del Alto Mando y el campeón usan Pokémon de un único tipo, elegido al azar.":
     "Each gym (the leader and their trainers), each Elite Four member and the champion use Pokémon of a single type, chosen at random.",
@@ -144,6 +147,8 @@ export default {
   "Varios": "Miscellaneous",
   "Pokédex Nacional desde el principio": "National Pokédex from the start",
   "Texto instantáneo": "Instant text",
+  "Bolsa en los combates contra entrenadores": "Bag in trainer battles",
+  "Boundless Black 2 no deja usar la Bolsa en los combates contra entrenadores (ni contra los líderes) si la dificultad no es Fácil. Con esta opción se puede usar siempre, como en los demás juegos.": "Boundless Black 2 doesn't let you use the Bag in trainer battles (gym leaders included) unless the difficulty is Easy. With this option you can always use it, as in the other games.",
 
   // Resumen de lo que cambian unas normas
   "estadísticas": "stats",

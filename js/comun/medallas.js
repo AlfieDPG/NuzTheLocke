@@ -37,7 +37,7 @@ const SINNOH = [
   [29, "Reliquia", "Relic"], [30, "Mina", "Mine"], [31, "Carámbano", "Icicle"], [32, "Faro", "Beacon"]
 ];
 const TESELIA = {
-  trio: [33, "Trío", "Trio"], basica: [34, "Básica", "Basic"], elitro: [35, "Élitro", "Insect"], toxi: [36, "Toxi", "Toxic"],
+  trio: [33, "Trío", "Trio"], basica: [34, "Básica", "Basic"], toxi: [35, "Toxi", "Toxic"], elitro: [36, "Élitro", "Insect"],
   voltio: [37, "Voltio", "Bolt"], temblor: [38, "Temblor", "Quake"], jet: [39, "Jet", "Jet"], tempano: [40, "Témpano", "Freeze"],
   leyenda: [41, "Leyenda", "Legend"], ola: [42, "Ola", "Wave"]
 };

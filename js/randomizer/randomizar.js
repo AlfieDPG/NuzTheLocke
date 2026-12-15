@@ -298,6 +298,12 @@ const METODOS_OBJETO = new Set([EVO.piedra, EVO.piedraMacho, EVO.piedraHembra, E
 // Los que llevan un nivel en el dato
 const METODOS_NIVEL = new Set([4, 9, 10, 11, 12, 13, 14, 15, 23, 24, 28, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 46, 47]);
 const conGeneros = (e) => e.genero > 0 && e.genero < 254;
+// Los de cada juego, si los numera a su manera (Boundless Black 2: perfil.evoMetodos)
+function metodosDe(datos) {
+  const propios = datos.perfil.evoMetodos;
+  if (!propios) return { nivel: METODOS_NIVEL, amistad: METODOS_AMISTAD, objeto: METODOS_OBJETO, complejos: METODOS_COMPLEJOS };
+  return { nivel: new Set(propios.nivel), amistad: new Set(propios.amistad), objeto: new Set(propios.objeto), complejos: new Set(propios.complejos) };
+}
 
 // Facilitar evoluciones: la forma de siempre no se quita nunca, se le suma otra.
 // · Con objeto: además por nivel, sin el objeto. Las de piedra de solo machos o solo hembras, por
@@ -312,6 +318,7 @@ const conGeneros = (e) => e.genero > 0 && e.genero < 254;
 //   500 o más) y 36 la segunda de tres (45 si suma 600 o más).
 function randomizarEvoluciones(datos, reglas) {
   const { dificiles, objetos, niveles } = reglas.evoluciones;
+  const { nivel: METODOS_NIVEL, amistad: METODOS_AMISTAD, objeto: METODOS_OBJETO, complejos: METODOS_COMPLEJOS } = metodosDe(datos);
   const cabe = datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
   const destino = (evo) => `${evo.especie}/${evo.forma || 0}`;
   // El suyo si ya lo llevaba (Pancham, Sliggo...); si no, el que tiene sentido por la fuerza del destino
@@ -738,12 +745,21 @@ function randomizarEntrenadores(datos, reglas, azar, lineas, objetos, azarJefes)
   const megas = datos.perfil.megas;
   const piedras = new Set(megas ? [...megas.values()].flat() : []);
   const conGigamax = (especies) => (gigamax ? especies.filter((e) => gigamax.has(e.id)) : []);
+  // Con «megas» (X / Y, Rubí Omega / Zafiro Alfa, Boundless), el que lleva megapiedra, por otro que también megaevolucione
+  // (del tipo del gimnasio si hay alguno; si no, de cualquiera). Luego se le da la suya (más abajo)
+  const conMega = (especies) => (megas ? especies.filter((e) => megas.has(e.id)) : []);
+  const megasTodos = conMega(lista);
+  const llevaMega = (poke) => Boolean(r.megas && megas && piedras.has(poke.objeto));
   // Los que combaten en pareja: como mucho tres Pokémon cada uno (seis entre los dos)
   const enPareja = new Set([...datos.multiples.siempre, ...datos.multiples.posibles]);
   const siempreEnPareja = new Set(datos.multiples.siempre);
   const topeEquipo = (t) => (enPareja.has(t.indice) ? MAX_EN_PAREJA : MAX_EQUIPO);
   const gigamaxTodos = conGigamax(lista);
   const candidatasDe = (poke, suyos) => {
+    if (llevaMega(poke)) {
+      const delGimnasio = conMega(suyos);
+      return delGimnasio.length ? delGimnasio : megasTodos.length ? megasTodos : suyos;
+    }
     if (!poke.gigamax || !gigamax) return suyos;
     const delGimnasio = conGigamax(suyos);
     return delGimnasio.length ? delGimnasio : gigamaxTodos.length ? gigamaxTodos : suyos;
@@ -792,7 +808,8 @@ function randomizarEntrenadores(datos, reglas, azar, lineas, objetos, azarJefes)
         const e = datos.especies[poke.especie];
         // (el que se gigamaxiza no: Pikachu, Meowth o Eevee lo hacen sin evolucionar)
         const sigueGigamax = poke.gigamax && gigamax && gigamax.has(poke.especie);
-        if (poke.nivel >= r.nivelEvolucionados && e && e.evoluciones.length && !sigueGigamax) {
+        const sigueMega = llevaMega(poke) && megas.has(poke.especie); // (Eevee o Pikachu con la suya)
+        if (poke.nivel >= r.nivelEvolucionados && e && e.evoluciones.length && !sigueGigamax && !sigueMega) {
           poke.especie = finalDe(azar, datos, poke.especie).id;
           // (la forma de antes, de una regional por ejemplo, puede no existir en la nueva)
           poke.forma = 0;
@@ -863,13 +880,17 @@ function compatibilidad(datos, parte, reglas, azar, ataqueDe) {
   for (const e of todas(datos)) {
     if (parte === "mt") {
       const bloques = datos.perfil.bloquesMT || BLOQUES_MT_DS;
+      // Las MO (las que van detrás de las MT y, en Boundless, la MO07: moSueltas) no se tocan salvo en «total»; los bits
+      // que no son de ninguna, tampoco
+      const { tm, hm, extra = 0, moSueltas = [] } = bitsMT(datos);
+      const deMT = (i) => i < tm || (i >= tm + hm && i < tm + hm + extra);
+      const deMO = (i) => (i >= tm && i < tm + hm) || moSueltas.includes(i);
+      const antes = (i) => Boolean(e.mt[i >> 3] & (1 << (i & 7)));
       const bits = ponerBits(datos, bloques * 8, (i) => {
-        if (reglas.mt.compat === "total") return true; // todas, las MO también
-        return aprendeAlAzar(azar, e, ataqueDe(i), reglas.mt);
+        if (reglas.mt.compat === "total") return deMT(i) || deMO(i) || antes(i); // todas, las MO también
+        const al = aprendeAlAzar(azar, e, ataqueDe(i), reglas.mt);
+        return deMT(i) ? al : antes(i);
       });
-      // Las MO (las que van detrás de las MT) no se tocan salvo en «total»
-      const { tm, hm } = bitsMT(datos);
-      if (reglas.mt.compat !== "total") for (let i = tm; i < tm + hm; i++) bits[i >> 3] = (bits[i >> 3] & ~(1 << (i & 7))) | (e.mt[i >> 3] & (1 << (i & 7)));
       e.mt = bits.slice(0, bloques);
     } else if (datos.perfil.tutorInfo) {
       // 4.ª generación: un solo bloque de bits, uno por tutor; los fijos (Golpe Cabeza) se quedan como están
@@ -1004,8 +1025,8 @@ function venderSiempre(datos, azar, pedidos, primera) {
 
 // Todas las MO, para todos (las que van detrás de las 92 primeras MT)
 function moParaTodos(datos) {
-  const { tm, hm } = bitsMT(datos);
-  for (const e of todas(datos)) for (let i = tm; i < tm + hm; i++) e.mt[i >> 3] |= 1 << (i & 7);
+  const { tm, hm, moSueltas = [] } = bitsMT(datos);
+  for (const e of todas(datos)) for (const i of [...Array.from({ length: hm }, (_, k) => tm + k), ...moSueltas]) e.mt[i >> 3] |= 1 << (i & 7);
 }
 
 function equilibrarPrecios(datos, objetos) {
@@ -1033,7 +1054,10 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   let datosObjetos = await cargarDatosRandomizer();
   // Un datos/randomizer.json viejo (de la caché) no trae estadísticas ni ataques: a PokeAPI
   if (!datosObjetos.statsAntes || !datosObjetos.ataquesAntes || !datosObjetos.objetosGen) datosObjetos = await montarDatosRandomizer();
-  const objetos = clasificarObjetos(datosObjetos, datos.perfil.ultimoObjeto, datos.perfil.objetosGen || datos.perfil.gen);
+  // (Boundless: con sus números de objeto, su propia tabla: perfil.tablaObjetos)
+  const objetos = datos.perfil.tablaObjetos
+    ? clasificarObjetos({ objetos: datos.perfil.tablaObjetos(datosObjetos, datos.precios) }, datos.perfil.ultimoObjeto, 5)
+    : clasificarObjetos(datosObjetos, datos.perfil.ultimoObjeto, datos.perfil.objetosGen || datos.perfil.gen);
   // Los que no existen en este juego (en Diamante y Perla, los números 112 a 134)
   if (datos.perfil.objetosInexistentes) {
     const existe = (id) => !datos.perfil.objetosInexistentes(id);
@@ -1163,6 +1187,7 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   // Retoques del programa
   hacer("combates dobles", r.entrenadores.dobles, () => M.ponerCombatesDobles(rom, yaDobles));
   hacer("texto rápido", r.varios.texto, () => M.ponerTextoRapido(rom));
+  hacer("Bolsa en los combates", r.varios.bolsa && M.ponerBolsaEnCombates, () => M.ponerBolsaEnCombates(rom));
 
   // Que lo que se lee cuadre: descripciones de las MT, tipo de las iniciales y diálogos de los
   // intercambios
@@ -1221,7 +1246,8 @@ export function tablaMT(datos, M, rom, movimientos) {
   if (datos.perfil.sinMT) return null;
   try {
     const lista = movimientos ? movimientos.mt : M.leerMovimientos(rom).mt;
-    const objetos = objetosMT(datos).slice(0, lista.length);
+    // (los números de objeto, los de la web: en Boundless no son los mismos)
+    const objetos = objetosMT(datos).slice(0, lista.length).map((id) => (datos.perfil.objetoWeb ? datos.perfil.objetoWeb(id) : id));
     if (!objetos.length) return null;
     const { tm, hm } = bitsMT(datos);
     const bitDe = (k) => (k < tm ? k : k + hm); // las MT de después de las MO van detrás de ellas

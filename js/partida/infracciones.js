@@ -3,7 +3,7 @@
 // Aparte de ./arbitro.js (que es grande) porque lo usan también la campana de notificaciones,
 // que carga al entrar en la web. Un aviso es un suceso «infraccion» de la actividad de un locke
 // con el «detalle» «regla|dato|dato...»:
-//   nivel: Pokémon|nivel|level cap · captura: Pokémon|zona · motes: Pokémon · repetidos: Pokémon|el primero de su línea
+//   nivel: Pokémon|nivel|level cap · captura: Pokémon|zona · motes: (sin nombre) · repetidos: Pokémon|el primero de su línea
 
 import { nombreDeLugar } from "../rutas/datos.js";
 import { t } from "../comun/idioma.js";
@@ -19,7 +19,7 @@ export function textoInfraccion(detalle, formato = (dato) => dato) {
     case "captura":
       return t("{pokemon} es una segunda captura en {lugar}", { pokemon, lugar: formato(nombreDeLugar(dos || "")) });
     case "motes":
-      return t("{pokemon} no tiene mote", { pokemon });
+      return t("Un Pokémon no tiene mote");
     case "repetidos":
       return t("{pokemon} está en el equipo y es repetido de {primero}, que sigue vivo", { pokemon, primero: formato(dos) });
     default:

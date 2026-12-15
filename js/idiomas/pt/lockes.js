@@ -357,7 +357,7 @@ export default {
   "Si el árbitro se ha equivocado, lo borra para todos": "Se o árbitro se enganou, isto o tira para todos",
   "{pokemon} (nv. {nivel}) está por encima del level cap ({cap})": "{pokemon} (Nv. {nivel}) passa do level cap ({cap})",
   "{pokemon} es una segunda captura en {lugar}": "{pokemon} é uma segunda captura em {lugar}",
-  "{pokemon} no tiene mote": "{pokemon} não tem apelido",
+  "Un Pokémon no tiene mote": "Um Pokémon não tem apelido",
   "{pokemon} está en el equipo y es repetido de {primero}, que sigue vivo": "{pokemon} está no time e é repetido de {primero}, que ainda está vivo",
   "Un repetido en el equipo mientras el primero de su línea sigue vivo": "Um repetido no time enquanto o primeiro da sua linha ainda está vivo",
   "Ir a Lockes": "Ir para Lockes",

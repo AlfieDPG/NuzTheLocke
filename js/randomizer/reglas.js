@@ -33,7 +33,8 @@ export const REGLAS_VACIAS = {
   captura: { minimo: 0 },
   entrenadores: {
     // extras y objetos: a quién, cualquiera de «lideres», «rivales» y «normales» (vacío: a nadie)
-    modo: "no", sinLegendarios: true, lideresTipo: false, extras: [], cuantos: 1, objetos: [], evolucionados: false,
+    // megas: el que lleva megapiedra, por otro que también megaevolucione (con la suya)
+    modo: "no", sinLegendarios: true, lideresTipo: false, megas: false, extras: [], cuantos: 1, objetos: [], evolucionados: false,
     nivelEvolucionados: 40, nivel: 0, dobles: false, nombres: false
   },
   // pueblos: hierba en los pueblos que no tienen (DS, X/Y y ROZA; Sol/Luna no). unico: en Espada y Escudo, todos los
@@ -44,7 +45,7 @@ export const REGLAS_VACIAS = {
   tutores: { ataques: false, compat: "no", deSuTipo: false, tipo: 90 },
   // mentas: objetos de otra generación que el juego no tiene (de momento, en Rojo Fuego / Verde Hoja, la 4.ª y la 5.ª generación)
   objetos: { suelo: false, sinMalos: false, tiendas: false, sinNormales: false, piedras: false, caramelos: false, precios: false, mentas: false },
-  varios: { pokedex: false, texto: false }
+  varios: { pokedex: false, texto: false, bolsa: false }
 };
 
 const QUIENES_ANTES = { lideres: ["lideres", "rivales"], normales: ["normales"], todos: ["lideres", "rivales", "normales"] };

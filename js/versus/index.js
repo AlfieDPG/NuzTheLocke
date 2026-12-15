@@ -603,8 +603,8 @@ async function crearEtapa() {
 // ---------- La lista: tarjetas ----------
 //
 // Cada locke, una tarjeta pequeña: arriba su franja (tipo, nombre, juego y tu puesto) con el degradado
-// del color del tipo; debajo las caras de quienes juegan (tres como mucho y «+N»), tus cifras, tu equipo
-// (si tienes la partida vinculada) y tu próxima medalla. Al pulsarla se abre el locke entero.
+// del color del tipo; debajo las caras de quienes juegan (tres como mucho y «+N»), tus cifras, las medallas
+// del juego, tu equipo (si tienes la partida vinculada) y tu próxima medalla. Al pulsarla se abre el locke entero.
 // De una cadena, la tarjeta es la de su etapa de ahora. Los terminados van todos abajo, plegados.
 
 const MAX_CARAS = 3;
@@ -646,6 +646,13 @@ function plantillaTarjeta(locke, cadena = null) {
   const delJuego = medallasDelLocke(locke, versionDeMedallas(locke, uid));
   const tiene = delJuego.length ? medallasDe(locke, uid).tiene.filter((i) => i < delJuego.length) : [];
   const proxima = delJuego.find((_, i) => !tiene.includes(i));
+  // Todas las del juego en fila, como dentro del locke: apagadas hasta conseguirlas
+  const medallas = delJuego.length
+    ? `<div class="locke-tarjeta-medallas" style="--medallas: ${delJuego.length}">${delJuego.map((m, i) => {
+        const titulo = escaparHTML(tiene.includes(i) ? m.nombre : t("{medalla} (sin conseguir)", { medalla: m.nombre }));
+        return `<span class="locke-medalla ${tiene.includes(i) ? "conseguida" : ""}" title="${titulo}"><img src="${escaparHTML(m.imagen)}" alt="" loading="lazy"></span>`;
+      }).join("")}</div>`
+    : "";
 
   const partida = !cerrado ? partidaDe(locke.id) : null;
   const equipo = (partida && partida.equipo) || [];
@@ -682,9 +689,9 @@ function plantillaTarjeta(locke, cadena = null) {
           <span class="locke-tarjeta-cifras">
             ${jugadores.length > 1 ? `<span class="victorias"><b>${victoriasDe(locke, uid)}</b><small>${t("Victorias")}</small></span>` : ""}
             <span class="vidas"><b>${vidas}</b><small>${t("Vidas")}</small></span>
-            ${delJuego.length ? `<span class="medallas"><b>${tiene.length}/${delJuego.length}</b><small>${t("Medallas")}</small></span>` : ""}
           </span>
         </div>
+        ${medallas}
         ${cerrado ? "" : `<div class="locke-tarjeta-equipo" title="${partida ? t("Equipo de la partida") : t("Sin vincular")}">${huecos}</div>`}
       </div>
       ${pie ? `<footer class="locke-tarjeta-pie">${pie}</footer>` : ""}

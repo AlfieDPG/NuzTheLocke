@@ -30,21 +30,21 @@ import { t, LOCALE, nombre as nombreDe } from "../comun/idioma.js";
 
 // La última especie de cada juego (para elegir las iniciales a mano). Sin ROM ni locke, la del
 // más nuevo: al randomizar, la que no exista en el juego sale al azar (randomizar.js)
-const ULTIMA_ESPECIE = { frlg: 386, dp: 493, platino: 493, hgss: 493, bw: 649, b2w2: 649, xy: 721, oras: 721, sm: 802, usum: 807, bdsp: 493, swsh: 898 };
+const ULTIMA_ESPECIE = { frlg: 386, dp: 493, platino: 493, hgss: 493, bw: 649, b2w2: 649, boundless: 1025, xy: 721, oras: 721, sm: 802, usum: 807, bdsp: 493, swsh: 898 };
 const ULTIMA_DE_TODAS = Math.max(...Object.values(ULTIMA_ESPECIE));
 
 const CLAVE_SEMILLAS = "poketeams-randomizer-semillas-v1";
 
 // Juego de js/comun/juegos.js por las tres primeras letras del código de la ROM (las de GBA: Rojo Fuego y Verde Hoja)
 const JUEGO_DE_CODIGO = {
-  IRE: "b2w2", IRD: "b2w2", IRB: "bw", IRA: "bw", ADA: "dp", APA: "dp", CPU: "platino", IPK: "hgss", IPG: "hgss",
+  IRE: "b2w2", IRD: "b2w2", IRB: "bw", IRA: "bw", IMW: "boundless", ADA: "dp", APA: "dp", CPU: "platino", IPK: "hgss", IPG: "hgss",
   BPR: "frlg", BPG: "frlg"
 };
 const GEN4 = ["dp", "platino", "hgss"];
 // Juego de js/comun/juegos.js por el código de producto de un .3ds («CTR-P-EK2A»)
 const JUEGO_DE_CODIGO_3DS = { EK: "xy", EC: "oras", BN: "sm", A2: "usum" };
-// La generación de cada juego (las actualizaciones de datos son a las siguientes)
-const GENERACION_DE = { frlg: 3, dp: 4, platino: 4, hgss: 4, bw: 5, b2w2: 5, xy: 6, oras: 6, sm: 7, usum: 7, bdsp: 8, swsh: 8 };
+// La generación de cada juego (las actualizaciones de datos son a las siguientes; Boundless Black 2 ya trae las de 9.ª)
+const GENERACION_DE = { frlg: 3, dp: 4, platino: 4, hgss: 4, bw: 5, b2w2: 5, boundless: 9, xy: 6, oras: 6, sm: 7, usum: 7, bdsp: 8, swsh: 8 };
 // Los de Switch (se elige su carpeta «romfs» y sale un .zip, un mod)
 const SWITCH = ["swsh", "bdsp"];
 // Lo que no tiene cada juego (no sale en su pestaña): no tienen tutores de ataques Negro y Blanco, Diamante y Perla,
@@ -60,9 +60,11 @@ const ALEATORIO = [["no", "Sin cambios"], ["azar", "Aleatorio"]];
 const SI_NO = [[false, "Sin cambios"], [true, "Aleatorio"]];
 // Las mentas (objetos de la 8.ª generación que se añaden al juego): de momento, en Rojo Fuego / Verde Hoja, la 4.ª y la 5.ª generación, X / Y, Rubí Omega / Zafiro Alfa, Sol / Luna y Ultrasol / Ultraluna (en Espada / Escudo y
 // Diamante Brillante / Perla Reluciente ya están)
-const SIN_MENTAS = [...SWITCH];
+const SIN_MENTAS = [...SWITCH, "boundless"];
+// Megapiedras que llevan los entrenadores: solo en X / Y, Rubí Omega / Zafiro Alfa y Boundless Black 2
+const SIN_MEGAS = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "sm", "usum", ...SWITCH];
 // Solo Sol, Luna, Ultrasol y Ultraluna tienen tótems
-const SIN_TOTEMS = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", ...SWITCH];
+const SIN_TOTEMS = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "boundless", "xy", "oras", ...SWITCH];
 // Las generaciones a las que se puede actualizar (las de después del juego)
 const GENERACIONES = (juego) => [
   [0, t("Sin cambios")], ...[5, 6, 7, 8, 9].filter((g) => g > (GENERACION_DE[juego] || 5)).map((g) => [g, t("{n}.ª generación", { n: g })])
@@ -240,7 +242,11 @@ const PESTANAS = [
             k: "modo", tipo: "opciones", opciones: PARECIDA_ALEATORIO, abre: (r) => r.entrenadores.modo !== "no",
             hijos: [
               { k: "sinLegendarios", tipo: "casilla", texto: "Sin legendarios" },
-              { k: "lideresTipo", tipo: "casilla", texto: "Líderes y Alto Mando de un tipo", ayuda: "Cada gimnasio (el líder y sus entrenadores), cada miembro del Alto Mando y el campeón usan Pokémon de un único tipo, elegido al azar." }
+              { k: "lideresTipo", tipo: "casilla", texto: "Líderes y Alto Mando de un tipo", ayuda: "Cada gimnasio (el líder y sus entrenadores), cada miembro del Alto Mando y el campeón usan Pokémon de un único tipo, elegido al azar." },
+              {
+                k: "megas", tipo: "casilla", texto: "Los que megaevolucionan, por otros que también", no: SIN_MEGAS,
+                ayuda: "El Pokémon de un entrenador que lleva su megapiedra (para megaevolucionar en el combate) se cambia por otro que también megaevoluciona, y lleva la suya."
+              }
             ]
           },
           { k: "nivel", texto: "Multiplicador de niveles", ...MULTIPLICADOR }
@@ -283,7 +289,7 @@ const PESTANAS = [
           },
           { k: "nivel", texto: "Multiplicador de niveles", ...MULTIPLICADOR },
           {
-            k: "unico", tipo: "casilla", texto: "Un solo Pokémon por zona en el campo", no: ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", "sm", "usum", "bdsp"],
+            k: "unico", tipo: "casilla", texto: "Un solo Pokémon por zona en el campo", no: ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "boundless", "xy", "oras", "sm", "usum", "bdsp"],
             ayuda: "En Espada y Escudo los Pokémon salvajes se ven por el campo, así que podrías elegir contra cuál luchar. Con esta opción, todos los que se ven en cada zona son de la misma especie, elegida al azar: te toca la que te toca.\n\nLos que salen de la hierba alta con «!» siguen siendo al azar entre los de la zona."
           },
           {
@@ -292,7 +298,7 @@ const PESTANAS = [
           },
           { k: "objetos", tipo: "casilla", texto: "Objetos de los Pokémon salvajes aleatorios" },
           {
-            k: "pueblos", tipo: "casilla", texto: "Hierba en los pueblos", no: ["frlg", "sm", "usum", ...SWITCH],
+            k: "pueblos", tipo: "casilla", texto: "Hierba en los pueblos", no: ["frlg", "boundless", "sm", "usum", ...SWITCH],
             ayuda: "Añade una zona de hierba alta invisible en los pueblos y ciudades que no tienen Pokémon salvajes. Salen los mismos Pokémon que en la ruta por la que se llega a ese pueblo."
           }
         ]
@@ -339,8 +345,12 @@ const PESTANAS = [
       {
         id: "varios", titulo: "Varios", icono: "pokedex",
         campos: [
-          { k: "pokedex", tipo: "casilla", texto: "Pokédex Nacional desde el principio", no: [...GEN4, "sm", "usum", ...SWITCH] },
-          { k: "texto", tipo: "casilla", texto: "Texto instantáneo", no: [...GEN4, ...SWITCH] }
+          { k: "pokedex", tipo: "casilla", texto: "Pokédex Nacional desde el principio", no: [...GEN4, "boundless", "sm", "usum", ...SWITCH] },
+          { k: "texto", tipo: "casilla", texto: "Texto instantáneo", no: [...GEN4, ...SWITCH] },
+          {
+            k: "bolsa", tipo: "casilla", texto: "Bolsa en los combates contra entrenadores", no: Object.keys(ULTIMA_ESPECIE).filter((j) => j !== "boundless"),
+            ayuda: "Boundless Black 2 no deja usar la Bolsa en los combates contra entrenadores (ni contra los líderes) si la dificultad no es Fácil. Con esta opción se puede usar siempre, como en los demás juegos."
+          }
         ]
       }
     ]

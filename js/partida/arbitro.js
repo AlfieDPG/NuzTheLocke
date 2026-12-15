@@ -183,7 +183,7 @@ export function revisar({
     for (const p of vivos) {
       if (p.mote) continue;
       sinMote.push(p.llave);
-      if (estabanSin.has(p.llave)) apuntar(`mote|${p.llave}`, "motes", nombreDe(p));
+      if (estabanSin.has(p.llave)) apuntar(`mote|${p.llave}`, "motes");
     }
   }
 

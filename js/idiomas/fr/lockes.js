@@ -357,7 +357,7 @@ export default {
   "Si el árbitro se ha equivocado, lo borra para todos": "Si l'arbitre s'est trompé, ceci le retire pour tout le monde",
   "{pokemon} (nv. {nivel}) está por encima del level cap ({cap})": "{pokemon} (N. {nivel}) dépasse le level cap ({cap})",
   "{pokemon} es una segunda captura en {lugar}": "{pokemon} est une deuxième capture à {lugar}",
-  "{pokemon} no tiene mote": "{pokemon} n'a pas de surnom",
+  "Un Pokémon no tiene mote": "Un Pokémon n'a pas de surnom",
   "{pokemon} está en el equipo y es repetido de {primero}, que sigue vivo": "{pokemon} est dans l'équipe et est un doublon de {primero}, qui est toujours en vie",
   "Un repetido en el equipo mientras el primero de su línea sigue vivo": "Un doublon dans l'équipe alors que le premier de sa famille est toujours en vie",
   "Ir a Lockes": "Aller aux Lockes",

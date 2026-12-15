@@ -391,7 +391,7 @@ export default {
   "Si el árbitro se ha equivocado, lo borra para todos": "If the referee got it wrong, this removes it for everyone",
   "{pokemon} (nv. {nivel}) está por encima del level cap ({cap})": "{pokemon} (Lv. {nivel}) is above the level cap ({cap})",
   "{pokemon} es una segunda captura en {lugar}": "{pokemon} is a second catch in {lugar}",
-  "{pokemon} no tiene mote": "{pokemon} has no nickname",
+  "Un Pokémon no tiene mote": "A Pokémon has no nickname",
   "{pokemon} está en el equipo y es repetido de {primero}, que sigue vivo":
     "{pokemon} is on the team and is a duplicate of {primero}, which is still alive",
   "Un repetido en el equipo mientras el primero de su línea sigue vivo": "A duplicate on the team while the first of its line is still alive",

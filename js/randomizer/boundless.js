@@ -1,0 +1,253 @@
+// ---------- Pokémon Boundless Black 2 (hack de Negro 2): lo que tiene distinto ----------
+//
+// Casi todo va como en Negro 2 (los mismos archivos con el mismo formato); lo que cambia:
+//   · Sus números de especie: del 1 al 649, los de siempre; del 650 al 709, vacíos; del 710 al 1085, los de 6.ª a 9.ª
+//     generación en otro orden (ESPECIES). La web trabaja con los nacionales: se traducen al leer y al escribir.
+//   · Las habilidades, de 16 bits: el byte alto de cada una en 0x35-0x37 de los datos de la especie, si en 0x39-0x3B
+//     está la marca «B2» 1.
+//   · Los estáticos y los regalos: sus scripts no son los de Negro 2, así que se buscan por la orden que los da
+//     (estaticosBoundless).
+//   · Los dibujos de las especies nuevas (para la pantalla de elegir inicial) van detrás de todos los de Negro 2.
+//   · Sus objetos (del 639 al 1178: megapiedras, mentas, objetos de 6.ª a 9.ª, MT96-119...), sus MT96-119 y MO07 (otra
+//     tabla y otro archivo de compatibilidad) y sus tiendas (de la 80 a la 102, con precios): se randomizan como los
+//     de Negro 2.
+//   · No deja usar la Bolsa contra entrenadores si la dificultad no es Fácil: se puede quitar (abrirBolsa).
+// Sacado comparando con Negro 2, con lo que cambia el randomizer del propio hack (CoachDex) y con su código.
+
+// Especie nacional de cada número del hack, del 710 al 1085
+const ESPECIES = [
+  656, 657, 658, 661, 662, 663, 669, 670, 671, 674, 675, 742, 743, 744, 745, 819, 820, 862, 919, 920,
+  921, 922, 923, 928, 929, 930, 980, 690, 691, 751, 752, 767, 768, 833, 834, 846, 847, 938, 939, 960,
+  961, 672, 673, 749, 750, 821, 822, 823, 827, 828, 915, 916, 917, 918, 926, 927, 940, 941, 781, 659,
+  660, 831, 832, 835, 836, 682, 683, 734, 735, 771, 965, 966, 684, 685, 837, 838, 839, 702, 731, 732,
+  733, 736, 737, 738, 843, 844, 872, 873, 932, 933, 934, 667, 668, 694, 695, 924, 925, 759, 760, 650,
+  651, 652, 653, 654, 655, 686, 687, 950, 764, 757, 758, 747, 748, 779, 863, 852, 853, 878, 879, 848,
+  849, 935, 936, 937, 957, 958, 959, 904, 753, 754, 856, 857, 858, 714, 715, 850, 851, 707, 777, 944,
+  945, 969, 970, 903, 859, 860, 861, 962, 948, 949, 692, 693, 829, 830, 870, 845, 871, 677, 678, 942,
+  943, 755, 756, 778, 704, 705, 706, 876, 968, 703, 769, 946, 840, 664, 665, 666, 953, 824, 825, 826,
+  877, 955, 956, 967, 696, 697, 854, 855, 761, 762, 763, 679, 680, 681, 999, 1000, 954, 739, 740, 766,
+  813, 814, 815, 868, 869, 676, 710, 711, 708, 709, 951, 952, 701, 700, 981, 973, 971, 972, 774, 741,
+  931, 776, 884, 775, 885, 886, 887, 963, 964, 746, 977, 978, 782, 783, 784, 875, 780, 688, 689, 976,
+  712, 713, 841, 842, 983, 975, 883, 882, 902, 897, 717, 786, 892, 698, 699, 890, 788, 719, 1015, 787,
+  773, 802, 896, 900, 795, 724, 770, 722, 723, 725, 726, 727, 728, 729, 730, 810, 811, 812, 816, 817,
+  818, 906, 907, 908, 909, 910, 911, 912, 913, 914, 716, 791, 792, 888, 889, 998, 1007, 1008, 718, 899,
+  979, 901, 785, 801, 1001, 1003, 1004, 794, 793, 865, 1018, 721, 765, 864, 866, 880, 881, 996, 997, 1016,
+  905, 982, 807, 974, 1011, 1013, 1019, 796, 797, 798, 799, 803, 804, 805, 806, 808, 809, 893, 898, 947,
+  1012, 1017, 789, 790, 800, 984, 985, 986, 987, 988, 989, 1005, 1009, 1020, 1021, 720, 772, 867, 874, 891,
+  894, 895, 990, 991, 992, 993, 994, 995, 1002, 1006, 1010, 1014, 1022, 1023, 1024, 1025
+];
+const PRIMERA_NUEVA = 710;
+export const ULTIMA_DEL_HACK = PRIMERA_NUEVA + ESPECIES.length - 1; // 1085
+const DEL_HACK = new Map(ESPECIES.map((nacional, k) => [nacional, PRIMERA_NUEVA + k]));
+
+// Número del hack -> nacional (0 si no es una especie: los huecos y las formas)
+export function delJuego(id) {
+  if (id >= 1 && id <= 649) return id;
+  return ESPECIES[id - PRIMERA_NUEVA] || 0;
+}
+// Nacional -> número del hack
+export function alJuego(nacional) {
+  if (nacional >= 1 && nacional <= 649) return nacional;
+  return DEL_HACK.get(nacional) || 0;
+}
+export const especieDelHack = (id) => delJuego(id) > 0;
+
+// Los dibujos de cada especie (a/0/0/4, 20 archivos por especie): los de las nuevas, detrás de los 15065 de Negro 2
+export const dibujoDe = (id) => (id >= PRIMERA_NUEVA ? 15065 + (id - PRIMERA_NUEVA) * 20 : id * 20);
+
+// ---------- Los objetos ----------
+//
+// Del 1 al 638, los de Negro 2. Del 639 al 1178, los suyos (sacado de su lista de objetos, la de datos/partida-boundless.json):
+// en tramos [primero del hack, su número en la web (el de las 6.ª a 9.ª generación; los que solo tiene el hack, 40000 + el
+// suyo), categoría (vacía: la que tiene ese número en la 7.ª generación), es clave (1), cuántos seguidos].
+// Las categorías son las de PokeAPI (./datos.js decide con ellas cuáles salen al randomizar).
+const TRAMOS_OBJETOS = [
+  [639, 656, "", 0, 30], [669, 752, "", 0, 13], [682, 767, "", 0, 4], [686, 40686, "mega-stones", 0, 45], [731, 1611, "evolution", 0, 1],
+  [732, 647, "", 0, 1], [733, 646, "", 0, 1], [734, 1117, "evolution", 0, 1], [735, 1116, "evolution", 0, 1], [736, 40736, "evolution", 0, 4],
+  [740, 849, "evolution", 0, 1], [741, 1692, "evolution", 0, 1], [742, 40742, "held-items", 0, 1], [743, 1691, "evolution", 0, 1],
+  [744, 1253, "evolution", 0, 1], [745, 40745, "evolution", 0, 1], [746, 1109, "evolution", 0, 1], [747, 40747, "evolution", 0, 2],
+  [749, 1231, "nature-mints", 0, 21], [770, 40770, "vitamins", 0, 1], [771, 1606, "vitamins", 0, 1], [772, 1777, "species-specific", 0, 2],
+  [774, 1103, "species-specific", 0, 2], [776, 40776, "species-specific", 0, 4], [780, 765, "", 1, 1], [781, 904, "", 0, 17], [798, 644, "", 0, 1],
+  [799, 943, "", 1, 2], [801, 40801, "gameplay", 1, 2], [803, 879, "", 0, 1], [804, 1590, "gameplay", 1, 1], [805, 40805, "gameplay", 1, 1],
+  [806, 853, "", 1, 4], [810, 40810, "evolution", 0, 1], [811, 795, "", 0, 2], [813, 640, "", 0, 1], [814, 1120, "held-items", 0, 1],
+  [815, 639, "", 0, 1], [816, 650, "", 0, 1], [817, 1582, "evolution", 0, 1], [818, 1592, "evolution", 0, 1], [819, 881, "", 0, 4],
+  [823, 40823, "vitamins", 0, 1], [850, 40850, "mega-stones", 0, 31], [881, 40881, "gameplay", 1, 5], [886, 923, "", 0, 1],
+  // (el Caramelo Raro infinito del hack no sale ni se mueve)
+  [887, 40887, "gameplay", 0, 1], [1000, 41000, "status-cures", 0, 1], [1001, 773, "", 1, 1], [1002, 41002, "gameplay", 1, 3],
+  [1024, 690, "all-machines", 0, 5], [1029, 41029, "all-machines", 0, 19], [1178, 737, "all-machines", 0, 1]
+];
+export const ULTIMO_OBJETO = 1178;
+const CLAVE = 8; // el bolsillo de los objetos clave en las tablas de ./datos.js
+
+// Número de la web de un objeto del hack (para la bolsa y el analizador: tablaMT)
+const WEB_DE = new Map();
+for (const [desde, web, , , cuantos] of TRAMOS_OBJETOS) for (let k = 0; k < cuantos; k++) WEB_DE.set(desde + k, web + k);
+export const objetoWeb = (id) => (id <= 638 ? id : WEB_DE.get(id) || 0);
+
+// La tabla de objetos de ./datos.js con los números del hack: [categoría, precio, bolsillo]. Los de Negro 2 y los que
+// tienen número de la 7.ª generación, como en PokeAPI; los demás, con su precio de la ROM (precios: en decenas)
+export function tablaObjetosBoundless(datosObjetos, precios) {
+  const tabla = {};
+  for (let id = 1; id <= 638; id++) if (datosObjetos.objetos[id]) tabla[id] = datosObjetos.objetos[id];
+  const g7 = (datosObjetos.objetosGen && datosObjetos.objetosGen[7]) || {};
+  for (const [desde, web, categoria, clave, cuantos] of TRAMOS_OBJETOS) {
+    for (let k = 0; k < cuantos; k++) {
+      const id = desde + k;
+      const suyo = g7[web + k];
+      const precio = suyo && suyo[1] ? suyo[1] : (precios[id] || 0) * 10;
+      tabla[id] = [categoria || (suyo ? suyo[0] : "gameplay"), precio, clave ? CLAVE : (suyo ? suyo[2] : 0)];
+    }
+  }
+  return tabla;
+}
+
+// Las MT: las 95 de Negro 2 (328-419 y 618-620) y las 24 suyas (MT96-119, del 1024 al 1047)
+const rango = (desde, cuantos) => Array.from({ length: cuantos }, (_, k) => desde + k);
+export const MT_BOUNDLESS = [...rango(328, 92), ...rango(618, 3), ...rango(1024, 24)];
+
+// Quién megaevoluciona y con qué megapiedra (números del hack): las de X / Y y Rubí Omega / Zafiro Alfa, las suyas (de
+// Leyendas Z-A) y las «G» (las de los Gigamax)
+export const MEGAS_BOUNDLESS = [
+  [3, [642, 856]], [6, [643, 661, 854]], [9, [644, 857]], [12, [855]], [15, [685]], [18, [679]], [25, [850]], [26, [715, 716]], [36, [686]],
+  [52, [858]], [65, [662]], [68, [851]], [71, [687]], [80, [677]], [94, [639, 859]], [99, [860]], [115, [658]], [121, [688]], [127, [654]],
+  [130, [659]], [131, [861]], [133, [853]], [142, [655]], [143, [852]], [149, [689]], [150, [645, 646]], [154, [690]], [160, [691]],
+  [181, [641]], [208, [678]], [212, [653]], [214, [663]], [227, [692]], [229, [649]], [248, [652]], [254, [670]], [257, [647]], [260, [669]],
+  [282, [640]], [302, [671]], [303, [664]], [306, [650]], [308, [648]], [310, [665]], [319, [676]], [323, [682]], [334, [672]], [354, [651]],
+  [358, [717]], [359, [660, 718]], [362, [680]], [373, [684]], [376, [675]], [380, [667]], [381, [668]], [398, [719]], [428, [683]],
+  [445, [666, 720]], [448, [656, 721]], [460, [657]], [475, [673]], [478, [693]], [485, [694]], [491, [695]], [500, [696]], [530, [697]],
+  [531, [674]], [545, [698]], [560, [699]], [569, [862]], [604, [700]], [609, [701]], [623, [722]], [652, [702]], [655, [703]], [658, [704]],
+  [668, [705]], [670, [706]], [678, [723]], [687, [707]], [689, [708]], [691, [709]], [701, [710]], [718, [711]], [719, [681]], [740, [724]],
+  [768, [725]], [780, [712]], [801, [726]], [807, [713]], [809, [863]], [812, [864]], [815, [865]], [818, [866]], [823, [867]], [826, [868]],
+  [834, [869]], [839, [870]], [844, [871]], [849, [877]], [851, [874]], [858, [872]], [861, [875]], [869, [879]], [870, [714]], [879, [876]],
+  [884, [873]], [892, [878]], [952, [727]], [970, [730]], [978, [729]], [998, [728]], [1024, [880]]
+];
+
+// ---------- Las MT96-119 y la MO07 ----------
+//
+// Qué enseña cada una: una tabla suya en el programa principal (en lo que se copia a 0x02213012 al arrancar), de 25
+// filas de 6 bytes: [objeto u16] [ataque u16] [nº de máquina] [nº de MT; +0x80 si es MO]. Se busca por los objetos.
+// Quién puede aprenderlas: el archivo 1535 de a/0/2/5 («TML1» [n.º de datos de especie u16] [bytes por fila u16] y una
+// fila de bits por máquina, del 101 al 254, con un bit por dato de especie: n.º del hack, formas incluidas). Las
+// MT96-119 son las máquinas 101-124; la MO07, la 254. Sacado de su código (lo que se usa con las máquinas de más de 100).
+export const ARCHIVO_COMPAT = 1535;
+export const FILAS_MT_EXTRA = 24;
+export const FILA_MO07 = 153;
+
+export function sitioMTExtra(arm9) {
+  for (let i = 0; i + 30 <= arm9.length; i += 2) {
+    let bien = true;
+    for (let k = 0; k < 25 && bien; k++) bien = u16(arm9, i + k * 6) === (k < 24 ? 1024 + k : 1178);
+    if (bien) return i;
+  }
+  return -1;
+}
+
+// La fila de bits de una máquina en el archivo «TML1»: get/set del bit de un dato de especie
+export function compatExtra(archivo) {
+  if (!archivo || archivo.length < 8 || u16(archivo, 0) !== 0x4d54 || u16(archivo, 2) !== 0x314c) return null;
+  const cuantos = u16(archivo, 4);
+  const ancho = u16(archivo, 6);
+  const sitio = (fila, especie) => 8 + fila * ancho + (especie >> 3);
+  return {
+    cuantos,
+    leer: (fila, especie) => especie < cuantos && (archivo[sitio(fila, especie)] >> (especie & 7)) & 1,
+    poner: (fila, especie, si) => {
+      if (especie >= cuantos) return;
+      const i = sitio(fila, especie);
+      archivo[i] = si ? archivo[i] | (1 << (especie & 7)) : archivo[i] & ~(1 << (especie & 7));
+    }
+  };
+}
+
+// ---------- La Bolsa en los combates contra entrenadores ----------
+//
+// El hack la bloquea si la dificultad (la del Sistema Clave: 0 Fácil, 1 Normal, 2 Reto) no es Fácil: envuelve la
+// función del combate que dice si se puede usar la Bolsa (la que mira si es contra un entrenador, en el metro o por
+// conexión) con una suya que, contra un entrenador, devuelve 0 en Normal y en Reto. Con el parche, la suya
+// devuelve lo mismo que la original (un salto tras su primera llamada). La otra regla del hack con la misma
+// comprobación (el estilo de combate «Fijo», sin preguntar si cambias de Pokémon) se queda como está.
+//   push {r4-r6,lr}; ldr r3; mov r5,r0; blx r3; subs r4,r0,#0; beq FIN; mov r0,r5 (→ b FIN); ldr r3; blx r3;
+//   cmp r0,#1; bne FIN; ... ; FIN: mov r0,r4; pop {r4-r6,pc}
+const BOLSA = "70b5??4b05009847041e??d02800??4b98470128??d12800??4b98470028??d1??f7??ff4342584140420440200070bd";
+const BOLSA_ABIERTA = BOLSA.slice(0, 24) + "0ee0" + BOLSA.slice(28);
+
+function buscarConHuecos(bytes, patron) {
+  const p = patron.match(/../g).map((x) => (x === "??" ? -1 : parseInt(x, 16)));
+  let sitio = -1;
+  for (let i = 0; i + p.length <= bytes.length; i += 2) {
+    if (bytes[i] !== p[0] || !p.every((b, k) => b < 0 || bytes[i + k] === b)) continue;
+    if (sitio >= 0) return -2;
+    sitio = i;
+  }
+  return sitio;
+}
+
+// Cambia el programa principal (descomprimido); false si ya estaba hecho
+export function abrirBolsa(arm9) {
+  if (buscarConHuecos(arm9, BOLSA_ABIERTA) >= 0) return false;
+  const i = buscarConHuecos(arm9, BOLSA);
+  // El «beq FIN» (en +10) tiene que saltar al «mov r0,r4» del final (+44)
+  if (i < 0 || arm9[i + 10] !== 0x0f) throw new Error("No se ha encontrado el bloqueo de la Bolsa en esta versión de Boundless.");
+  arm9[i + 12] = 0x0e; // b +0x1c → FIN
+  arm9[i + 13] = 0xe0;
+  return true;
+}
+
+// ---------- Los estáticos y los regalos ----------
+//
+// Se buscan en todos los scripts (menos los de las iniciales y los objetos) por la orden que los da:
+//   0x174 combate         [especie] [nivel] [...]
+//   0x297 combate (forma) [especie] [nivel] [forma]
+//   0x10C / 0x10E regalo  [variable] [especie] [forma] [nivel]
+//   0x10F huevo           [variable] [especie]
+//   0x2EA regalo (Zorua)  [variable] [especie] [nivel]
+// y los fósiles: «fijar 0x8023 = especie» en el script que da el Pokémon de esa variable. Los combates, de nivel 5 o
+// más (o con el nivel en una variable, como los Foongus que se hacen pasar por un objeto): así no se confunde con una
+// de esas órdenes un número cualquiera. En cada script, los de la misma especie son un mismo estático (el mismo
+// Pokémon en varias ramas del script), y también cambia su grito («ab 00 [especie]») en ese script.
+// Comprobado con la ROM: salen todos los que cambia CoachDex y 25 más (huevos, fósiles, formas, Zorua, Eevee...).
+const SALTAR = new Set([854, 1240, 1241]);
+const u16 = (b, i) => b[i] | (b[i + 1] << 8);
+
+export function estaticosBoundless(scripts) {
+  const grupos = new Map();
+  const anadir = (archivo, tipo, especie, nivel, forma) => {
+    const clave = `${archivo}:${u16(scripts[archivo], especie)}`;
+    if (!grupos.has(clave)) grupos.set(clave, { nombre: `script ${archivo}`, archivo, especie: [], nivel: [], forma: [], huevo: tipo === "huevo" });
+    const g = grupos.get(clave);
+    g.especie.push([archivo, especie]);
+    if (nivel !== undefined) g.nivel.push([archivo, nivel]);
+    if (forma !== undefined) g.forma.push([archivo, forma]);
+  };
+  const vale = (s, i) => especieDelHack(u16(s, i));
+  const nivel = (s, i, min) => s[i] >= min && s[i] <= 100 && s[i + 1] === 0;
+  const variable = (s, i) => s[i + 1] === 0x80;
+  const forma = (s, i) => s[i] < 32 && s[i + 1] === 0;
+  scripts.forEach((s, archivo) => {
+    if (SALTAR.has(archivo) || !s) return;
+    let fosiles = -1; // dónde va el nivel del regalo que sale de 0x8023
+    for (let i = 0; i + 10 <= s.length; i++) {
+      const orden = u16(s, i);
+      if (orden === 0x174 && vale(s, i + 2) && (nivel(s, i + 4, 5) || variable(s, i + 4))) anadir(archivo, "combate", i + 2, nivel(s, i + 4, 5) ? i + 4 : undefined);
+      else if (orden === 0x297 && vale(s, i + 2) && nivel(s, i + 4, 5) && forma(s, i + 6)) anadir(archivo, "combate", i + 2, i + 4, i + 6);
+      else if ((orden === 0x10c || orden === 0x10e) && variable(s, i + 2) && u16(s, i + 4) === 0x8023 && nivel(s, i + 8, 1)) fosiles = i + 8;
+      else if ((orden === 0x10c || orden === 0x10e) && variable(s, i + 2) && vale(s, i + 4) && forma(s, i + 6) && nivel(s, i + 8, 1)) anadir(archivo, "regalo", i + 4, i + 8, i + 6);
+      else if (orden === 0x10f && variable(s, i + 2) && vale(s, i + 4)) anadir(archivo, "huevo", i + 4);
+      else if (orden === 0x2ea && variable(s, i + 2) && vale(s, i + 4) && nivel(s, i + 6, 1)) anadir(archivo, "regalo", i + 4, i + 6);
+    }
+    if (fosiles >= 0) {
+      for (let i = 0; i + 6 <= s.length; i++) {
+        if (u16(s, i) === 0x28 && u16(s, i + 2) === 0x8023 && vale(s, i + 4)) anadir(archivo, "regalo", i + 4, fosiles);
+      }
+    }
+  });
+  // Su grito en el mismo script
+  for (const g of grupos.values()) {
+    const s = scripts[g.archivo];
+    const especie = u16(s, g.especie[0][1]);
+    for (let i = 0; i + 6 <= s.length; i++) {
+      if (u16(s, i) === 0xab && u16(s, i + 2) === especie && u16(s, i + 4) === 0) g.especie.push([g.archivo, i + 2]);
+    }
+  }
+  return [...grupos.values()];
+}

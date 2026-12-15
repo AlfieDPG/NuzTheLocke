@@ -67,6 +67,9 @@ export default {
   "Entrenadores": "Treinadores",
   "Pokémon de entrenadores": "Pokémon dos treinadores",
   "Sin legendarios": "Sem lendários",
+  "Los que megaevolucionan, por otros que también": "Os que megaevoluem, por outros que também",
+  "El Pokémon de un entrenador que lleva su megapiedra (para megaevolucionar en el combate) se cambia por otro que también megaevoluciona, y lleva la suya.":
+    "O Pokémon de um treinador que segura a sua megapedra (para megaevoluir na batalha) é trocado por outro que também megaevolui, com a sua.",
   "Líderes y Alto Mando de un tipo": "Líderes e Elite dos Quatro de um tipo",
   "Cada gimnasio (el líder y sus entrenadores), cada miembro del Alto Mando y el campeón usan Pokémon de un único tipo, elegido al azar.": "Cada ginásio (o líder e seus treinadores), cada membro da Elite dos Quatro e o campeão usam Pokémon de um único tipo, escolhido ao acaso.",
   "Multiplicador de niveles": "Multiplicador de níveis",
@@ -107,6 +110,8 @@ export default {
   "Varios": "Diversos",
   "Pokédex Nacional desde el principio": "Pokédex Nacional desde o começo",
   "Texto instantáneo": "Texto instantâneo",
+  "Bolsa en los combates contra entrenadores": "Bolsa nas batalhas contra Treinadores",
+  "Boundless Black 2 no deja usar la Bolsa en los combates contra entrenadores (ni contra los líderes) si la dificultad no es Fácil. Con esta opción se puede usar siempre, como en los demás juegos.": "Boundless Black 2 não deixa usar a Bolsa nas batalhas contra Treinadores (Líderes de Ginásio incluídos) se a dificuldade não for Fácil. Com esta opção, pode-se usá-la sempre, como nos outros jogos.",
   "estadísticas": "atributos",
   "tipos": "tipos",
   "habilidades": "habilidades",

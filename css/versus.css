@@ -5270,7 +5270,6 @@ button.locke-caidos:hover .locke-caidos-caras img {
 .locke-tarjeta-cifras small { color: rgba(var(--t-texto-rgb), 0.6); font-size: 0.58rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
 .locke-tarjeta-cifras .victorias b { color: #f0c43c; }
 .locke-tarjeta-cifras .vidas b { color: #e05a4a; }
-.locke-tarjeta-cifras .medallas b { color: #f0964a; }
 .locke-tarjeta-equipo { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; }
 .locke-tarjeta-poke { display: grid; place-items: center; aspect-ratio: 1; border-radius: 0.6rem; background: var(--t-fondo-2); overflow: hidden; }
 .locke-tarjeta-poke img { width: 85%; height: 85%; object-fit: contain; image-rendering: pixelated; }
@@ -5852,15 +5851,34 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
   border-left: none;
 }
 
-/* El equipo: casillas neutras y macizas con su canto; los huecos, de puntos */
+/* El equipo: casillas neutras y macizas con su canto (también los huecos) */
 #vista-lockes .locke-tarjeta .locke-tarjeta-poke {
   background: var(--inicio-tarjeta);
   box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
+/* Sin Pokémon, la misma casilla vacía */
 #vista-lockes .locke-tarjeta .locke-tarjeta-poke.hueco {
-  background: none;
-  box-shadow: none;
+  border: none;
+}
+
+/* Las medallas, encima del equipo y como dentro del locke: en una fila, cada una tan grande
+   como su columna (con 16, HGSS con Kanto, más pequeñas) */
+#vista-lockes .locke-tarjeta-medallas {
+  display: grid;
+  grid-template-columns: repeat(var(--medallas, 8), minmax(0, 1fr));
+  gap: 0.1rem;
+  margin-bottom: 0.35rem;
+}
+
+#vista-lockes .locke-tarjeta-medallas .locke-medalla {
+  aspect-ratio: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#vista-lockes .locke-tarjeta-medallas .locke-medalla img {
+  display: block;
 }
 
 /* El pie (la próxima medalla o quién ganó): una tarjeta neutra más */

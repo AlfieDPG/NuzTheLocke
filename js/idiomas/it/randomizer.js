@@ -67,6 +67,9 @@ export default {
   "Entrenadores": "Allenatori",
   "Pokémon de entrenadores": "Pokémon degli allenatori",
   "Sin legendarios": "Senza leggendari",
+  "Los que megaevolucionan, por otros que también": "Chi megaevolve, sostituito da altri che lo fanno",
+  "El Pokémon de un entrenador que lleva su megapiedra (para megaevolucionar en el combate) se cambia por otro que también megaevoluciona, y lleva la suya.":
+    "Il Pokémon di un allenatore che tiene la sua megapietra (per megaevolversi in lotta) viene sostituito da un altro che può megaevolversi, con la sua.",
   "Líderes y Alto Mando de un tipo": "Capipalestra e Superquattro di un tipo",
   "Cada gimnasio (el líder y sus entrenadores), cada miembro del Alto Mando y el campeón usan Pokémon de un único tipo, elegido al azar.": "Ogni palestra (il capopalestra e i suoi allenatori), ogni membro dei Superquattro e il campione usano Pokémon di un solo tipo, scelto a caso.",
   "Multiplicador de niveles": "Moltiplicatore di livello",
@@ -107,6 +110,8 @@ export default {
   "Varios": "Varie",
   "Pokédex Nacional desde el principio": "Pokédex Nazionale dall'inizio",
   "Texto instantáneo": "Testo istantaneo",
+  "Bolsa en los combates contra entrenadores": "Borsa nelle lotte contro gli Allenatori",
+  "Boundless Black 2 no deja usar la Bolsa en los combates contra entrenadores (ni contra los líderes) si la dificultad no es Fácil. Con esta opción se puede usar siempre, como en los demás juegos.": "Boundless Black 2 non permette di usare la Borsa nelle lotte contro gli Allenatori (Capipalestra compresi) se la difficoltà non è Facile. Con questa opzione si può usare sempre, come negli altri giochi.",
   "estadísticas": "statistiche",
   "tipos": "tipi",
   "habilidades": "abilità",

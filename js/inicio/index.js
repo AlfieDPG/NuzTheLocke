@@ -106,6 +106,165 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 
 const NOVEDADES = [
   {
+    fecha: "2026-12-15", vista: "randomizer", icono: "mezclar", color: "160, 205, 80",
+    es: `<b>Randomizer de Boundless Black 2</b>: todo lo que trae el hack (Pokémon de la 1.ª a la 9.ª
+      generación, sus objetos, sus MT nuevas, megapiedras y tiendas) se randomiza como lo demás.`,
+    en: `<b>Boundless Black 2 Randomizer</b>: everything the hack adds (Pokémon from Gen 1 to 9, its items,
+      its new TMs, Mega Stones and shops) is randomized like the rest.`
+  },
+  {
+    fecha: "2026-12-15", vista: "randomizer", icono: "mochila", color: "160, 205, 80",
+    es: `En Boundless Black 2 ya puedes usar la <b>Bolsa</b> contra entrenadores y líderes, aunque no
+      juegues en Fácil (opción del Randomizer).`,
+    en: `In Boundless Black 2 you can now use the <b>Bag</b> against trainers and gym leaders, even if you
+      don't play on Easy (a Randomizer option).`
+  },
+  {
+    fecha: "2026-12-15", vista: "randomizer", icono: "mega", color: "160, 205, 80",
+    es: `<b>Randomizer</b>: el Pokémon de un entrenador que megaevoluciona se puede cambiar por otro que
+      también megaevolucione, con su megapiedra (X / Y, Rubí Omega / Zafiro Alfa y Boundless).`,
+    en: `<b>Randomizer</b>: a trainer's Pokémon that Mega Evolves can be swapped for another one that also
+      Mega Evolves, with its Mega Stone (X / Y, Omega Ruby / Alpha Sapphire and Boundless).`
+  },
+  {
+    fecha: "2026-12-15", vista: "lockes", icono: "bandera", color: "214, 88, 76",
+    es: `Las tarjetas de <b>Lockes</b> enseñan todas las medallas del juego, encendidas las que ya tienes.`,
+    en: `<b>Locke</b> cards show all the game's badges, lit up the ones you already have.`
+  },
+  {
+    fecha: "2026-12-11", vista: "lockes", icono: "enlace", color: "214, 88, 76",
+    es: `Nuevo juego: <b>Pokémon Boundless Black 2</b>. Vincula y edita tu partida, con sus rutas y sus
+      level caps.`,
+    en: `New game: <b>Pokémon Boundless Black 2</b>. Link and edit your save, with its routes and level
+      caps.`
+  },
+  {
+    fecha: "2026-12-11", vista: "inicio", icono: "refrescar", color: "231, 76, 60",
+    es: `Al <b>recargar</b> la página vuelves a donde estabas: la misma pestaña, el mismo amigo, el mismo
+      locke...`,
+    en: `When you <b>reload</b> the page you're back where you were: the same tab, the same friend, the same
+      locke...`
+  },
+  {
+    fecha: "2026-12-11", vista: "lockes", icono: "imagen", color: "214, 88, 76",
+    es: `La <b>crónica</b> de un locke terminado estrena imagen para compartir, bordada como la web.`,
+    en: `A finished locke's <b>recap</b> has a new image to share, embroidered like the site.`
+  },
+  {
+    fecha: "2026-12-10", vista: "tienda", icono: "tienda", color: "200, 118, 74",
+    es: `<b>Tienda</b>: marcos animados nuevos (Corona real, Sakura, Órbita, Arrecife...), títulos de cada
+      región y más diseños y efectos para la ruleta, cada cosa en su estante.`,
+    en: `<b>Shop</b>: new animated frames (Royal crown, Sakura, Orbit, Reef...), titles for every region and
+      more designs and effects for the wheel, each in its own shelf.`
+  },
+  {
+    fecha: "2026-12-10", vista: "calculadora", icono: "calculadora", color: "155, 110, 230",
+    es: `La <b>Calculadora</b> calcula los ataques de potencia variable (Patada Baja, Giro Bola, Azote,
+      Estallido...) con cómo están los dos Pokémon.`,
+    en: `The <b>Calculator</b> works out variable-power moves (Low Kick, Gyro Ball, Flail, Eruption...)
+      from how both Pokémon are.`
+  },
+  {
+    fecha: "2026-12-09", vista: "inicio", icono: "casa", color: "231, 76, 60",
+    es: `La web, en <b>francés, italiano y portugués</b>.`,
+    en: `The site, in <b>French, Italian and Portuguese</b>.`
+  },
+  {
+    fecha: "2026-12-09", vista: "lucha", icono: "lucha", color: "196, 88, 34",
+    es: `<b>Combates dobles</b> en «Combates».`,
+    en: `<b>Double battles</b> in “Battles”.`
+  },
+  {
+    fecha: "2026-12-09", vista: "juegos", icono: "mando", color: "76, 182, 92",
+    es: `<b>Juegos con amigos</b> nuevos: Contrarreloj de tipos y Grito a dos.`,
+    en: `New <b>games with friends</b>: Type time attack and Cry duel.`
+  },
+  {
+    fecha: "2026-12-09", vista: "equipos", icono: "estrella", color: "64, 112, 214",
+    es: `<b>Buscar equipo</b> y «Para mejorarlo», más listos: objetos y ataques que casan, otras opciones
+      para cada Pokémon y solo evoluciones que existen en tu juego.`,
+    en: `<b>Find a team</b> and “To improve it”, smarter: items and moves that fit together, other
+      options for each Pokémon and only evolutions that exist in your game.`
+  },
+  {
+    fecha: "2026-12-09", vista: "randomizer", icono: "mezclar", color: "160, 205, 80",
+    es: `<b>Randomizer</b> con opciones nuevas: captura más fácil, banear ataques malos y datos de los
+      ataques al azar (potencia, precisión y tipo).`,
+    en: `<b>Randomizer</b> with new options: easier catching, ban bad moves and random move data (power,
+      accuracy and type).`
+  },
+  {
+    fecha: "2026-12-09", vista: "overlays", icono: "capas", color: "230, 90, 175",
+    es: `<b>Overlays</b> con temas bordados: Bosque, Noche, Fuego, Mar y Nieve.`,
+    en: `<b>Overlays</b> with embroidered themes: Forest, Night, Fire, Sea and Snow.`
+  },
+  {
+    fecha: "2026-12-09", vista: "tienda", icono: "huevo", color: "200, 118, 74",
+    es: `<b>Huevo shiny</b> en la Tienda: un shiny seguro, de uno que aún no tengas.`,
+    en: `<b>Shiny egg</b> in the Shop: a guaranteed shiny, of one you don't have yet.`
+  },
+  {
+    fecha: "2026-12-09", vista: "logros", icono: "trofeo", color: "241, 196, 15",
+    es: `Logro nuevo, <b>Intocable</b>: pásate la ROM de un locke sin perder ni una vida.`,
+    en: `New achievement, <b>Untouchable</b>: beat a locke's ROM without losing a single life.`
+  },
+  {
+    fecha: "2026-12-08", vista: "inicio", icono: "casa", color: "231, 76, 60",
+    es: `La web en el <b>móvil</b>, como una app: letra más grande, ventanas que salen desde abajo y
+      listas que se abren en su propia pantalla.`,
+    en: `The site on <b>mobile</b>, like an app: bigger text, windows that slide up from the bottom and
+      lists that open on their own screen.`
+  },
+  {
+    fecha: "2026-12-08", vista: "juegos", icono: "mando", color: "76, 182, 92",
+    es: `Reto diario nuevo: <b>¿De qué región es?</b>`,
+    en: `New daily challenge: <b>Which region is it from?</b>`
+  },
+  {
+    fecha: "2026-12-03", vista: "tienda", icono: "tienda", color: "200, 118, 74",
+    es: `Los fondos de la <b>Tienda</b>, bordados: cada uno con su tela y sus costuras.`,
+    en: `The <b>Shop</b> backgrounds, embroidered: each with its own fabric and stitching.`
+  },
+  {
+    fecha: "2026-12-02", vista: "tienda", icono: "estrella", color: "200, 118, 74",
+    es: `Los marcos de foto y los títulos, <b>bordados</b>: con su hilo y su costura, a juego con la web.`,
+    en: `Photo frames and titles, <b>embroidered</b>: with their thread and stitching, to match the site.`
+  },
+  {
+    fecha: "2026-12-02", vista: "lockes", icono: "ojo", color: "214, 88, 76",
+    es: `<b>Lockes</b> «A la vista»: si quien lo crea lo enciende, todos veis el equipo y
+      las capturas de los demás.`,
+    en: `<b>Lockes</b> “In the open”: if the creator turns it on, you all see each other's team and
+      catches.`
+  },
+  {
+    fecha: "2026-12-02", vista: "foro", icono: "mensaje", color: "196, 128, 214",
+    es: `<b>Foro</b>: añade una imagen a tus respuestas, con el botón o pegándola.`,
+    en: `<b>Forum</b>: add a picture to your replies, with the button or by pasting it.`
+  },
+  {
+    fecha: "2026-11-26", vista: "lucha", icono: "trofeo", color: "196, 88, 34",
+    es: `<b>Torneos</b> de 4 u 8 jugadores en «Combates».`,
+    en: `<b>Tournaments</b> for 4 or 8 players in “Battles”.`
+  },
+  {
+    fecha: "2026-11-26", vista: "foro", icono: "mensaje", color: "196, 128, 214",
+    es: `<b>Foro</b>: me gusta, encuestas y etiquetas en los hilos.`,
+    en: `<b>Forum</b>: likes, polls and tags in threads.`
+  },
+  {
+    fecha: "2026-11-26", vista: "juegos", icono: "mando", color: "76, 182, 92",
+    es: `<b>Juegos con amigos</b> con apuesta: jugaos Pokédólares.`,
+    en: `<b>Games with friends</b> with a bet: play for Pokédollars.`
+  },
+  {
+    fecha: "2026-11-26", vista: "equipos", icono: "potencial", color: "64, 112, 214",
+    es: `En un randomlocke, el <b>analizador</b> marca los Pokémon con potencial (les falta nivel o
+      evolucionar) y lee las MT de tu mod, también de 3DS y Switch.`,
+    en: `In a randomlocke, the <b>analyzer</b> flags Pokémon with potential (they need levels or to evolve)
+      and reads your mod's TMs, also from 3DS and Switch.`
+  },
+  {
     fecha: "2026-11-27", vista: "inicio", icono: "casa", color: "231, 76, 60",
     es: `La web estrena <b>estilo</b>: todo hecho de parches cosidos, como los de una mochila, con sus
       costuras y su relieve.`,

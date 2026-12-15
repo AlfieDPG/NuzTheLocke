@@ -67,6 +67,9 @@ export default {
   "Entrenadores": "Dresseurs",
   "Pokémon de entrenadores": "Pokémon des dresseurs",
   "Sin legendarios": "Sans légendaires",
+  "Los que megaevolucionan, por otros que también": "Les méga-évolutions remplacées par d'autres",
+  "El Pokémon de un entrenador que lleva su megapiedra (para megaevolucionar en el combate) se cambia por otro que también megaevoluciona, y lleva la suya.":
+    "Le Pokémon d'un dresseur qui tient sa méga-gemme (pour méga-évoluer en combat) est remplacé par un autre qui peut méga-évoluer, avec la sienne.",
   "Líderes y Alto Mando de un tipo": "Champions et Conseil 4 d'un type",
   "Cada gimnasio (el líder y sus entrenadores), cada miembro del Alto Mando y el campeón usan Pokémon de un único tipo, elegido al azar.": "Chaque arène (le champion et ses dresseurs), chaque membre du Conseil 4 et le maître utilisent des Pokémon d'un seul type, choisi au hasard.",
   "Multiplicador de niveles": "Multiplicateur de niveau",
@@ -107,6 +110,8 @@ export default {
   "Varios": "Divers",
   "Pokédex Nacional desde el principio": "Pokédex National dès le début",
   "Texto instantáneo": "Texte instantané",
+  "Bolsa en los combates contra entrenadores": "Sac dans les combats contre des Dresseurs",
+  "Boundless Black 2 no deja usar la Bolsa en los combates contra entrenadores (ni contra los líderes) si la dificultad no es Fácil. Con esta opción se puede usar siempre, como en los demás juegos.": "Boundless Black 2 ne laisse pas utiliser le Sac dans les combats contre des Dresseurs (Champions d'Arène compris) si la difficulté n'est pas Facile. Avec cette option, on peut toujours l'utiliser, comme dans les autres jeux.",
   "estadísticas": "statistiques",
   "tipos": "types",
   "habilidades": "talents",

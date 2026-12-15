@@ -2,12 +2,15 @@
 //
 // Lo que cambia de un juego a otro (dónde está cada archivo, qué script lleva qué, qué entrenadores
 // son importantes...). El resto del código es el mismo para todos. Se elige por las tres primeras
-// letras del código de la ROM: IRB / IRA (Negro / Blanco) e IRE / IRD (Negro 2 / Blanco 2).
+// letras del código de la ROM: IRB / IRA (Negro / Blanco), IRE / IRD (Negro 2 / Blanco 2) e IMW (Boundless Black 2).
 // Los números de scripts, textos y offsets salen de la tabla de UPR-ZX (gen5_offsets.ini) y se han
 // comprobado con las ROM españolas.
 
 import { ESTATICOS_BW1 } from "./estaticos-bw1.js";
 import { ESTATICOS_BW2 } from "./estaticos-bw2.js";
+import {
+  delJuego, alJuego, ULTIMA_DEL_HACK, dibujoDe, estaticosBoundless, ULTIMO_OBJETO, tablaObjetosBoundless, objetoWeb, MT_BOUNDLESS, MEGAS_BOUNDLESS
+} from "./boundless.js";
 
 // Dónde empieza la lista de objetos de cada tienda de Blanco / Negro (en el overlay 21), por código
 // de ROM completo: cambia de un idioma a otro
@@ -216,7 +219,83 @@ const BW1 = {
   aspectoIniciales: { dibujos: "a/2/0/5", overlay: 223, prefijo: [0x08, 0x0a, 0x07, 0x00, 0x08, 0x00, 0x00] }
 };
 
-const PERFILES = { IRE: BW2, IRD: BW2, IRB: BW1, IRA: BW1 };
+// ---------- Pokémon Boundless Black 2 (hack de Negro 2, ver ./boundless.js) ----------
+//
+// Lo de Negro 2, con sus números de especie (traducidos a los nacionales), las especies, ataques y habilidades hasta la
+// 9.ª generación y el tipo hada. Lo suyo (sus objetos, sus MT96-119 y sus tiendas) va como lo demás.
+
+// Las habilidades que no salen: las de una sola especie (cambiar de forma, Unidad Ecuestre...) y las que el hack no
+// tiene (279 y 303, sin nombre). Del 304 en adelante el hack las numera a su manera: hasta la 307 (Títere Tóxico)
+const HABILIDADES_NUNCA_BOUNDLESS = [176, 197, 208, 209, 210, 211, 225, 241, 248, 258, 266, 267, 278, 279, 303, 304, 305, 306];
+const rango = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, k) => desde + k);
+const BOUNDLESS = {
+  ...BW2,
+  id: "boundless",
+  juegos: { IMW: "Boundless Black 2" },
+  especies: { delJuego, alJuego, ultimaDelJuego: ULTIMA_DEL_HACK },
+  ultimaEspecie: 1025,
+  ultimoAtaque: 919,
+  ultimaHabilidad: 307,
+  habilidad16: true,
+  habilidadesNunca: HABILIDADES_NUNCA_BOUNDLESS,
+  maxEvoluciones: 7,
+  tipos: [
+    "normal", "fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel",
+    "fire", "water", "grass", "electric", "psychic", "ice", "dragon", "dark", "fairy"
+  ],
+  // Legendarios y singulares de 6.ª a 9.ª (los de antes ya los sabe ./randomizar.js); también los paradoja legendarios
+  legendarios: [
+    ...rango(716, 721), 772, 773, ...rango(785, 809), ...rango(888, 898), 905, ...rango(1001, 1004), ...rango(1007, 1010),
+    ...rango(1014, 1017), ...rango(1020, 1025)
+  ],
+  // Sus métodos de evolución (los de 5.ª y los suyos del 32 al 45): por nivel (de día, de noche, con lluvia, al
+  // anochecer), con amistad (y de día o de noche), con un objeto (también el que da su forma regional) y los que en un
+  // locke no se pueden o casi (pasos, un tipo en el equipo, un ataque de tipo hada...)
+  evoMetodos: {
+    nivel: [4, 9, 10, 11, 12, 13, 14, 15, 23, 24, 32, 33, 35, 43],
+    amistad: [1, 2, 3, 36, 37, 39],
+    objeto: [6, 8, 17, 18, 19, 20, 41, 44],
+    complejos: [5, 7, 16, 21, 22, 32, 33, 34, 35, 38, 42, 43, 45]
+  },
+  // Sus objetos: los de Negro 2 y los suyos (megapiedras, mentas, objetos de 6.ª a 9.ª...), con sus categorías
+  ultimoObjeto: ULTIMO_OBJETO,
+  tablaObjetos: tablaObjetosBoundless,
+  objetoWeb,
+  // Sus MT96-119 (ataque en su tabla del programa; quién las aprende, en su archivo de a/0/2/5) y su MO07: van en los
+  // bits 101-124 y 125 de la compatibilidad de cada especie (16 bytes)
+  mtItems: MT_BOUNDLESS,
+  mtExtra: true,
+  bitsMT: { tm: 92, hm: 6, extra: 27, moSueltas: [125] },
+  bloquesMT: 16,
+  rutas: { ...BW2.rutas, compatMT: "a/0/2/5" },
+  megas: new Map(MEGAS_BOUNDLESS),
+  sinMentas: true, // ya las tiene
+  parcheNacional: null,
+  sinHierba: true,
+  bolsaBloqueada: true, // contra entrenadores, si no es en Fácil (./boundless.js, abrirBolsa)
+  textos: { ...BW2.textos, ataques: 403 },
+  // Cada inicial: en el script 854 donde la de Negro 2 (corridas) y en los sitios donde el hack la vuelve a nombrar
+  iniciales: [
+    [[854, 0x597], [854, 0x59c], [854, 0x5a1], [854, 0x7f6], [854, 0xb95], [854, 0xed8], [854, 0x1097]],
+    [[854, 0x5cc], [854, 0x5d1], [854, 0x5d6], [854, 0x814], [854, 0xb59], [854, 0xef6], [854, 0x10b5]],
+    [[854, 0x5ee], [854, 0x5f3], [854, 0x5f8], [854, 0x81f], [854, 0xb77], [854, 0xf01], [854, 0x10c0]]
+  ],
+  estaticos: estaticosBoundless,
+  // Los de Negro 2 y los de Johto que añade
+  textosIntercambios: () => [529, 555, 193, 594, 628, 746, 778, 815, 839],
+  // Las 32 de Negro 2 y las suyas (de la 32 a la 79, vacías; de la 80 a la 102, con su precio de cada objeto detrás:
+  // conPrecios). Normales, como las de Negro 2, las tres que venden lo de siempre (curas, Poké Balls, repelentes)
+  tiendas: {
+    ...BW2.tiendas,
+    conPrecios: 32,
+    normales: [...BW2.tiendas.normales, 81, 82, 97],
+    historia: [...BW2.tiendas.historia, 80, 83, 84, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 98, 99, 100, 101, 102],
+    mt: [...BW2.tiendas.mt, 85]
+  },
+  aspectoIniciales: { ...BW2.aspectoIniciales, dibujoDe }
+};
+
+const PERFILES = { IRE: BW2, IRD: BW2, IRB: BW1, IRA: BW1, IMW: BOUNDLESS };
 
 // El perfil de una ROM, o null si no se sabe randomizar
 export function perfilDe(rom) {
