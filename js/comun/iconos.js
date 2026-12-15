@@ -173,10 +173,20 @@ const IMAGENES = {
   mega: new URL("../../img/iconos/mega.png", import.meta.url).href // el símbolo de la megaevolución
 };
 
+// Su máscara va UNA vez en la página, en un <svg> sin tamaño al final del <body>. Dentro de cada
+// icono, todas tendrían el mismo id y el navegador usaría la primera: si está en una vista oculta
+// (p. ej. Novedades de Inicio), no la encuentra y pinta el cuadrado entero.
+function ponerMascara(nombre) {
+  if (typeof document === "undefined" || !document.body || document.getElementById(`mascara-${nombre}`)) return;
+  document.body.insertAdjacentHTML("beforeend",
+    `<svg class="icono-mascaras" width="0" height="0" style="position: absolute; width: 0; height: 0; overflow: hidden"
+      aria-hidden="true" focusable="false"><mask id="mascara-${nombre}"><image href="${IMAGENES[nombre]}" width="24" height="24"/></mask></svg>`);
+}
+
 export function icono(nombre) {
   if (IMAGENES[nombre]) {
+    ponerMascara(nombre);
     return `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <mask id="mascara-${nombre}"><image href="${IMAGENES[nombre]}" width="24" height="24"/></mask>
       <rect width="24" height="24" fill="currentColor" mask="url(#mascara-${nombre})"/></svg>`;
   }
   return `<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor"

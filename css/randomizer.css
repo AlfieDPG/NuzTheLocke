@@ -1368,3 +1368,23 @@
   max-height: none;
   overflow: visible;
 }
+
+/* Los botones pegados: cada uno, del ancho de su texto (y lo que sobra, repartido). Todos iguales,
+   uno largo («Con dos evoluciones») se salía de su botón y del parche de lo elegido. Si no cabe,
+   parte en dos líneas por los espacios, nunca dentro de una palabra. */
+#vista-randomizer .random-opciones .random-segmentado button {
+  flex: 1 1 auto;
+  min-width: min-content;
+  line-height: 1.15;
+  overflow-wrap: normal;
+}
+
+/* Lo que aún no se puede usar (cuelga de algo sin marcar): siempre a la vista, apagado. Así nada
+   aparece ni se mueve al elegir. */
+#vista-randomizer .random-fila.apagada {
+  opacity: 0.45;
+}
+
+#vista-randomizer .random-fila.apagada .random-interruptor:disabled {
+  opacity: 1;
+}

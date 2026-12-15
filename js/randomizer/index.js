@@ -594,10 +594,12 @@ function plantillaIniciales(a, c, valor, dis) {
     .join("")}</div>`;
 }
 
-// Los que cuelgan de un campo (si los tiene y están abiertos), sangrados y con su línea
-function plantillaHijos(a, c, reglas, bloqueado) {
-  if (!c.hijos || !c.abre(reglas)) return "";
-  const filas = c.hijos.map((h) => plantillaFila(a, h, reglas, bloqueado)).join("");
+// Los que cuelgan de un campo, sangrados y con su línea. Siempre a la vista (apagados mientras no
+// se pueden usar): si salieran al elegir, la tarjeta crecería y todo lo de debajo se movería.
+function plantillaHijos(a, c, reglas, bloqueado, apagado = false) {
+  if (!c.hijos) return "";
+  const cerrado = apagado || !c.abre(reglas);
+  const filas = c.hijos.map((h) => plantillaFila(a, h, reglas, bloqueado, cerrado)).join("");
   return filas ? `<div class="random-hijos">${filas}</div>` : "";
 }
 
@@ -619,16 +621,17 @@ function botonInfo(texto) {
   return texto ? `<button class="random-info" data-info="${escaparHTML(texto)}" aria-label="${t("Qué es esto")}" title="${t("Qué es esto")}">i</button>` : "";
 }
 
-// Una fila: el nombre a la izquierda y el control a la derecha; debajo, lo que cuelga de ella
-function plantillaFila(a, c, reglas, bloqueado) {
-  if (c.si && !c.si(reglas)) return "";
+// Una fila: el nombre a la izquierda y el control a la derecha; debajo, lo que cuelga de ella.
+// La que aún no se puede usar («si» o lo que la abre, sin marcar) sale igual, apagada.
+function plantillaFila(a, c, reglas, bloqueado, apagado = false) {
   if (noLoTiene(c)) return "";
+  const apagada = apagado || Boolean(c.si && !c.si(reglas));
   return `
-    <div class="random-fila">
+    <div class="random-fila ${apagada ? "apagada" : ""}">
       <span class="random-nombre">${escaparHTML(c.texto || "")}${botonInfo(c.ayuda)}</span>
-      ${plantillaControl(a, c, reglas, bloqueado)}
+      ${plantillaControl(a, c, reglas, bloqueado || apagada)}
     </div>
-    ${plantillaHijos(a, c, reglas, bloqueado)}`;
+    ${plantillaHijos(a, c, reglas, bloqueado, apagada)}`;
 }
 
 function plantillaControl(a, c, reglas, bloqueado) {
@@ -678,7 +681,7 @@ function tarjetaCambiada(a, reglas) {
 
 // Una tarjeta por apartado. Si el primer campo son opciones sin nombre, es la principal: va en la
 // cabecera, al lado del título, y lo que cuelga de ella, justo debajo. Los demás, una fila cada uno.
-function plantillaApartado(a, reglas, bloqueado) {
+function plantillaApartado(a, reglas, bloqueado, clave) {
   const [primero, ...resto] = a.campos;
   // (si el juego no la tiene, no hay principal: sale como fila, y la fila no se pinta)
   const principal = primero.tipo === "opciones" && !primero.texto && !noLoTiene(primero) ? primero : null;
@@ -686,7 +689,7 @@ function plantillaApartado(a, reglas, bloqueado) {
   // La explicación del apartado y la de su opción principal, juntas en la «i» del título
   const ayuda = [a.ayuda, principal && principal.ayuda].filter(Boolean).join("\n\n");
   return `
-    <section class="random-tarjeta ${tarjetaCambiada(a, reglas) ? "encendida" : ""}">
+    <section class="random-tarjeta ${tarjetaCambiada(a, reglas) ? "encendida" : ""}" data-tarjeta="${clave}">
       <header>
         <h3><span class="random-insignia">${icono(a.icono)}</span> ${escaparHTML(a.titulo)}${botonInfo(ayuda)}</h3>
         ${principal ? plantillaControl(a, principal, reglas, bloqueado) : ""}
@@ -734,7 +737,7 @@ function pintar() {
           <nav class="random-subpestanas" aria-label="${t("Apartados del Randomizer")}">
             ${visibles.map((p) => `<button data-pestana="${p.id}" class="${p.id === actual.id ? "activa elegido" : ""}">${escaparHTML(p.titulo)}${cuentas.get(p.id) ? `<b>${cuentas.get(p.id)}</b>` : ""}</button>`).join("")}
           </nav>
-          <div class="random-tarjetas">${actual.apartados.filter(apartadoVisible).map((a) => plantillaApartado(a, reglas, bloqueado)).join("")}</div>
+          <div class="random-tarjetas">${actual.apartados.filter(apartadoVisible).map((a, i) => plantillaApartado(a, reglas, bloqueado, `${actual.id}.${i}`)).join("")}</div>
         </section>
       </div>
       ${plantillaLado(reglas)}
@@ -746,8 +749,10 @@ function pintar() {
 
 // Las tarjetas, encajadas como piezas: en tantas columnas como quepan, cada una bajo la columna más corta
 // (en vez de filas con huecos cuando una es más baja que la de al lado). Se mide con las tarjetas ya
-// en su ancho de columna.
+// en su ancho de columna. El reparto se recuerda (por pestaña, tarjetas y columnas): al cambiar
+// opciones, ninguna tarjeta salta a otra columna.
 const ANCHO_TARJETA = 25; // rem
+const repartos = new Map();
 
 // Los selectores (pestañas, «Empezar con» y las opciones de una sola): su parche de lo elegido se desliza
 function deslizar() {
@@ -762,7 +767,9 @@ function empaquetar() {
 function encajar() {
   const contenedor = vista && vista.querySelector(".random-tarjetas");
   if (!contenedor || !contenedor.offsetWidth) return;
-  const tarjetas = [...contenedor.querySelectorAll(".random-tarjeta")];
+  // (en su orden de siempre: al cambiar el ancho, ya están repartidas por columnas)
+  const orden = (tarjeta) => Number(tarjeta.dataset.tarjeta.split(".").pop());
+  const tarjetas = [...contenedor.querySelectorAll(".random-tarjeta")].sort((x, y) => orden(x) - orden(y));
   for (const tarjeta of tarjetas) contenedor.append(tarjeta);
   contenedor.querySelectorAll(".random-columna").forEach((columna) => columna.remove());
 
@@ -774,19 +781,23 @@ function encajar() {
   contenedor.style.setProperty("--columnas", columnas);
   if (columnas < 2) return;
 
-  // Con las tarjetas sueltas en la rejilla de ese ancho, se miden y se reparten
-  const alturas = tarjetas.map((tarjeta) => tarjeta.offsetHeight);
+  // La primera vez, con las tarjetas sueltas en la rejilla de ese ancho, se miden y se reparten
+  const clave = `${columnas}|${tarjetas.map((tarjeta) => tarjeta.dataset.tarjeta).join(",")}`;
+  if (!repartos.has(clave)) {
+    const alturas = tarjetas.map((tarjeta) => tarjeta.offsetHeight);
+    const llevan = new Array(columnas).fill(0);
+    repartos.set(clave, alturas.map((alto) => {
+      const mas = llevan.indexOf(Math.min(...llevan));
+      llevan[mas] += alto + hueco;
+      return mas;
+    }));
+  }
   const cajas = Array.from({ length: columnas }, () => {
     const columna = document.createElement("div");
     columna.className = "random-columna";
     return columna;
   });
-  const llevan = new Array(columnas).fill(0);
-  tarjetas.forEach((tarjeta, i) => {
-    const mas = llevan.indexOf(Math.min(...llevan));
-    cajas[mas].append(tarjeta);
-    llevan[mas] += alturas[i] + hueco;
-  });
+  repartos.get(clave).forEach((mas, i) => cajas[mas].append(tarjetas[i]));
   contenedor.append(...cajas);
 }
 // ---------- ROM ----------
