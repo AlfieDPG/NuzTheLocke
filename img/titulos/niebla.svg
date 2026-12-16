@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 26">
+  <!-- La niebla de la Torre Pokémon (Médium de Pueblo Lavanda): una tesela que corre a lo ancho, baja y tenue (lo que
+       se sale por un lado entra por el otro) -->
+  <g fill="#e6d6ff" opacity="0.2">
+    <ellipse cx="14" cy="23" rx="17" ry="5"/>
+    <ellipse cx="94" cy="23" rx="17" ry="5"/>
+    <ellipse cx="42" cy="25" rx="20" ry="6"/>
+    <ellipse cx="70" cy="22" rx="14" ry="4.5"/>
+    <ellipse cx="-10" cy="22" rx="14" ry="4.5"/>
+    <ellipse cx="28" cy="8" rx="13" ry="2.6"/>
+    <ellipse cx="63" cy="5" rx="11" ry="2.2"/>
+  </g>
+</svg>

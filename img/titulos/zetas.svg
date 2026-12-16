@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+  <!-- Los ronquidos de Snorlax (Siesta de Snorlax): una tesela que sube sin cortes por detrás de las letras -->
+  <g fill="none" stroke="#fff1cf" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 8 H15 L6 18 H15" stroke-width="2.6" opacity="0.42"/>
+    <path d="M28 25 H34.5 L28 32 H34.5" stroke-width="2" opacity="0.34"/>
+    <path d="M47 12 H52 L47 17.4 H52" stroke-width="1.6" opacity="0.28"/>
+    <path d="M44 42 H53 L44 52 H53" stroke-width="2.6" opacity="0.4"/>
+    <path d="M9 41 H15 L9 47.6 H15" stroke-width="1.9" opacity="0.32"/>
+    <path d="M26 51 H31 L26 56.4 H31" stroke-width="1.6" opacity="0.28"/>
+  </g>
+</svg>

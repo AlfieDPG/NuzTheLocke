@@ -1724,8 +1724,6 @@
   gap: 0.8rem;
 }
 
-/* «Lo tuyo | Todo»: el selector de dos de toda la web (css/layout.css, .selector-doble) */
-
 /* Con algo que no tienes puesto: «Ir a la Tienda», del color de la Tienda */
 .editar-guardar.editar-a-tienda {
   background: rgb(200, 118, 74);
@@ -1871,7 +1869,7 @@
   gap: 0.75rem;
 }
 
-#dialogo-perfil .editar-apartados {
+#dialogo-perfil :is(.editar-apartados, .editar-accesos) {
   --pestana: rgb(var(--color-vista));
   position: relative;
   display: flex;
@@ -1888,7 +1886,7 @@
   margin-top: auto;
 }
 
-#dialogo-perfil .editar-apartados::before {
+#dialogo-perfil :is(.editar-apartados, .editar-accesos)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -1904,12 +1902,12 @@
   pointer-events: none;
 }
 
-#dialogo-perfil .editar-apartados.desliza::before {
+#dialogo-perfil :is(.editar-apartados, .editar-accesos).desliza::before {
   transition: transform 0.25s ease, width 0.25s ease, height 0.25s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #dialogo-perfil .editar-apartados.desliza::before {
+  #dialogo-perfil :is(.editar-apartados, .editar-accesos).desliza::before {
     transition: none;
   }
 }
@@ -1976,51 +1974,64 @@
   margin: 0.75rem 0 0.9rem;
 }
 
-/* Personalización: la cabecera a lo ancho y, debajo, «Lo tuyo | Todo» */
-#dialogo-perfil .perfil-cuerpo.editando .editar-aspecto-cabeza {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
+/* Personalización: la cabecera con su interruptor «Ver todo» al lado y, debajo, los accesos a cada bloque, que se
+   quedan arriba al bajar (2026-12-16) */
 #dialogo-perfil .perfil-cuerpo.editando .editar-aspecto-cabeza h3 {
-  align-self: stretch;
+  flex: 1;
+  min-width: 0;
 }
 
-/* «Lo tuyo | Todo»: un surco hundido; lo elegido, un parche de color con costura que se desliza */
-#dialogo-perfil .perfil-cuerpo.editando .editar-ver {
-  gap: 0.25rem;
-  padding: 0.3rem;
-  border-radius: 0.95rem;
-  background: var(--t-hundido);
-  box-shadow: var(--hundido);
-}
-
-#dialogo-perfil .perfil-cuerpo.editando .editar-ver::before {
-  top: 0.3rem;
-  bottom: 0.3rem;
-  left: 0.3rem;
-  width: calc(50% - 0.425rem);
-  border-radius: 0.7rem;
-  background: rgb(var(--color-vista));
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
-  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
-  outline-offset: -5px;
-}
-
-#dialogo-perfil .perfil-cuerpo.editando .editar-ver.en-segundo::before {
-  transform: translateX(calc(100% + 0.25rem));
-}
-
-#dialogo-perfil .perfil-cuerpo.editando .editar-ver button {
-  height: 2.1rem;
-  padding: 3px 0.9rem 0;
-  border-radius: 0.7rem;
+#dialogo-perfil .editar-ver-todo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--t-gris-2);
+  font-size: 0.9rem;
   font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-#dialogo-perfil .perfil-cuerpo.editando .editar-ver button.elegido {
+/* Fija: tapa lo que pasa por debajo, también el hueco de arriba del panel (--arriba) */
+#dialogo-perfil .editar-accesos-fijo {
+  --arriba: calc(0.5 * var(--hueco-parche));
+  position: sticky;
+  top: calc(-1 * var(--arriba));
+  z-index: 5;
+  margin: calc(0.7rem - var(--arriba)) calc(-0.5 * var(--hueco-parche)) -0.45rem;
+  padding: var(--arriba) calc(0.5 * var(--hueco-parche)) 0.45rem;
+  background: var(--t-fondo-2);
+}
+
+#dialogo-perfil .editar-accesos {
+  flex-direction: row;
+}
+
+#dialogo-perfil .editar-accesos button {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.2rem;
+  box-sizing: border-box;
+  padding: 3px 0.5rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--t-gris-2);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#dialogo-perfil .editar-accesos button:hover:not(.elegido) {
+  color: var(--t-texto);
+}
+
+#dialogo-perfil .editar-accesos button.elegido {
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
@@ -2267,8 +2278,35 @@
     height: auto;
   }
 
-  #dialogo-perfil .perfil-cuerpo.editando .editar-panel {
+  /* Baja la ventana entera: los accesos se quedan arriba de ella */
+  #dialogo-perfil .perfil-cuerpo.editando :is(.editar-caja, .editar-panel) {
     overflow: visible;
+  }
+
+  #dialogo-perfil .editar-accesos-fijo {
+    --arriba: calc(2 * var(--hueco-ventana) + 2px); /* el relleno de la ventana */
+    margin-top: 0; /* (ese hueco ya separa de la cabecera, sin taparla) */
+  }
+}
+
+/* En el móvil, «Ver todo» en su fila y los accesos de tres en tres */
+@media (max-width: 600px) {
+  #dialogo-perfil .perfil-cuerpo.editando .editar-aspecto-cabeza {
+    flex-wrap: wrap;
+  }
+
+  #dialogo-perfil .perfil-cuerpo.editando .editar-aspecto-cabeza h3,
+  #dialogo-perfil .editar-ver-todo {
+    flex: 1 1 100%;
+  }
+
+  #dialogo-perfil .editar-ver-todo {
+    justify-content: space-between;
+  }
+
+  #dialogo-perfil .editar-accesos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

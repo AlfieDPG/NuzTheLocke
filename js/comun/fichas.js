@@ -242,7 +242,7 @@ export async function borrarMisJugadas() {
 //     telaraña...) y sin movimiento: css/marcos-dibujo.css, de herramientas/generar-marcos.mjs.
 //     Todos al mismo precio.
 //   · Los animados (con movimiento), todos al mismo precio, más caro.
-//   · No se compran (ni salen en la Tienda): los de tipo lisos (borde y aro del color del tipo con un
+//   · No se compran (ni salen en la Tienda: solo en «Personalización»): los de tipo lisos (borde y aro del color del tipo con un
 //     brillo suave: css/juegos.css, .marco-de-tipo), que vienen con el logro de ese tipo (como su
 //     fondo), y los de metal. Los lisos se vendían antes: quien compró alguno lo conserva.
 const PRECIO_MARCO_DIBUJO = 300;
@@ -252,7 +252,7 @@ const MARCO_DE_TIPO = {
   normal: "marco-normal", fire: "marco-brasa", water: "marco-burbuja", electric: "marco-rayo",
   grass: "marco-hoja", ice: "marco-hielo", fighting: "marco-lucha", poison: "marco-veneno",
   ground: "marco-tierra", flying: "marco-volador", psychic: "marco-psiquico", bug: "marco-bicho",
-  rock: "marco-roca", ghost: "marco-sombra", dragon: "marco-dragon", dark: "marco-noche",
+  rock: "marco-roca", ghost: "marco-sombra", dragon: "marco-dragonoriental", dark: "marco-noche",
   steel: "marco-acero", fairy: "marco-hada"
 };
 
@@ -286,6 +286,26 @@ export const MARCOS = [
   { id: "marco-tormenta", nombre: t("Tormenta"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-arrecife", nombre: t("Arrecife"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-fuegos", nombre: t("Noche de fuegos"), precio: PRECIO_MARCO_ANIMADO },
+  // 2026-12-16 (Rosquilla, Lacito y Girasol, quietos: como los de tipo, pero de ninguno)
+  { id: "marco-rosquilla", nombre: t("Rosquilla"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-lacito", nombre: t("Lacito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-atrapado", nombre: t("¡Atrapado!"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-navidad", nombre: t("Corona navideña"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-kraken", nombre: t("Kraken"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-girasol", nombre: t("Girasol"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-gatito", nombre: t("Gatito"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-ojodebuey", nombre: t("Ojo de buey"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-vinilo", nombre: t("Vinilo"), precio: PRECIO_MARCO_ANIMADO },
+  // 2026-12-16, tercera tanda (los tres primeros, quietos)
+  { id: "marco-sandia", nombre: t("Sandía"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-huevofrito", nombre: t("Huevo frito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-panda", nombre: t("Panda"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-dragonoriental", nombre: t("Dragón enroscado"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-engranajes", nombre: t("Engranajes"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-noria", nombre: t("Noria"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-boladenieve", nombre: t("Bola de nieve"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-calabaza", nombre: t("Calabaza"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-ovni", nombre: t("Abducción"), precio: PRECIO_MARCO_ANIMADO },
   // Los de metal no se compran: vienen con los mismos logros que los fondos de metal
   // (25 logros, 50 y todos: ver LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
   { id: "marco-plata", nombre: t("Plata"), logro: "m-30" },
@@ -339,7 +359,26 @@ export const TITULOS = [
   { id: "titulo-rocket", nombre: t("Agente del Team Rocket"), nivel: "platino", acabado: "adornado" },
   { id: "titulo-red", nombre: t("Entrenador legendario"), nivel: "oro", acabado: "adornado" },
   { id: "titulo-ash", nombre: t("Maestro Pokémon"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-criador", nombre: t("Criador Pokémon"), nivel: "oro", acabado: "adornado" }
+  { id: "titulo-criador", nombre: t("Criador Pokémon"), nivel: "oro", acabado: "adornado" },
+  // 2026-12-16
+  { id: "titulo-bichos", nombre: t("Cazabichos"), nivel: "bronce", acabado: "sencillo" },
+  { id: "titulo-pantalon", nombre: t("Fan del pantalón corto"), nivel: "bronce", acabado: "sencillo" },
+  { id: "titulo-guay", nombre: t("Entrenador guay"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-safari", nombre: t("Explorador del Safari"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-missingno", nombre: t("MissingNo."), nivel: "platino", acabado: "animado" },
+  { id: "titulo-siesta", nombre: t("Siesta de Snorlax"), nivel: "oro", acabado: "animado" },
+  { id: "titulo-arceus", nombre: t("Elegido de Arceus"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-almas", nombre: t("Alma gemela"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-pescador", nombre: t("Maestro pescador"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-medium", nombre: t("Médium de Pueblo Lavanda"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-suerte", nombre: t("Suerte de novato"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-unps", nombre: t("Vivo con 1 PS"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-cinturon", nombre: t("Maestro karateka"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-concurso", nombre: t("Estrella de Concurso"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-montanero", nombre: t("Montañero"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-fallo", nombre: t("Fallo al 95 %"), nivel: "oro", acabado: "animado" },
+  { id: "titulo-domadragon", nombre: t("Domadragón"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-ultimo", nombre: t("Último en pie"), nivel: "platino", acabado: "adornado" }
 ].map((titulo) => ({ ...titulo, precio: PRECIO_TITULO[titulo.acabado] }));
 
 // Las clases con las que se pinta un título (el de un logro o uno de la Tienda), donde salga
@@ -347,7 +386,7 @@ export function claseTitulo(titulo) {
   if (!titulo) return "";
   const tienda = titulo.id && titulo.id.startsWith("titulo-");
   // placa-bordada: los de hilo y costura (css/juegos.css, «bordados»)
-  const bordada = tienda && ["sencillo", "detallado"].includes(titulo.acabado);
+  const bordada = tienda && ["sencillo", "detallado", "animado"].includes(titulo.acabado);
   return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${bordada ? "placa-bordada" : ""} ${titulo.acabado === "adornado" ? "placa-adornada" : ""}`;
 }
 
@@ -367,8 +406,14 @@ export function plantillaTituloDe(perfil, clase = "") {
   const titulo = tituloDe(perfil);
   if (!titulo) return "";
   const nombre = String(titulo.nombre).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  return `<span class="perfil-titulo ${claseTitulo(titulo)} ${clase}" title="${nombre}">${nombre}</span>`;
+  return `<span class="perfil-titulo ${claseTitulo(titulo)} ${clase}" style="--letras: ${titulo.nombre.length}" title="${nombre}">${nombre}</span>`;
 }
+
+// El nombre en una fila de la lista de amigos (la de verdad y las muestras de la Tienda y de «Editar perfil»), con cómo
+// está en un puntito a su derecha: verde, gris o, si juega, rojo (el texto, al pasar el ratón). 2026-12-16, pedido: en una
+// línea aparte, el título no tenía sitio. El color del puntito, de la clase de la fila: on, off, vivo. Todo, ya escapado
+export const nombreEnFila = (nombre, situacion) =>
+  `<span class="amigo-fila-linea" title="${situacion}"><b class="amigo-fila-nombre">${nombre}</b><span class="amigo-punto" role="img" aria-label="${situacion}"></span></span>`;
 
 // El color de cada perfil (perfil.color; se elige en el probador de la Tienda, js/tienda/index.js): el de su
 // ficha, sus botones y sus apartados, se abra desde donde se abra. Son los colores de las

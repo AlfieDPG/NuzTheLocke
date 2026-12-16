@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 31">
+  <!-- Un fantasma de la Torre Pokémon (Médium de Pueblo Lavanda), que aparece y se desvanece en la esquina -->
+  <path d="M3.5 28.5 V14 C3.5 6.6, 8.4 2, 15 2 C21.6 2, 26.5 6.6, 26.5 14 V28.5 L22.6 24.8 L18.8 28.5 L15 24.8 L11.2 28.5 L7.4 24.8 Z"
+        fill="#efe5ff" stroke="#4a2c86" stroke-width="2.1" stroke-linejoin="round"/>
+  <path d="M8.4 11.2 L13 13.4 C12.8 16, 8.8 15.6, 8.4 11.2 Z M21.6 11.2 L17 13.4 C17.2 16, 21.2 15.6, 21.6 11.2 Z" fill="#2a1240"/>
+  <path d="M11 19 C13 21.4, 17 21.4, 19 19" fill="none" stroke="#2a1240" stroke-width="1.7" stroke-linecap="round"/>
+</svg>

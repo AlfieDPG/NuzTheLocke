@@ -1,4 +1,4 @@
-/* Los marcos de tipo con dibujo (los de la Tienda; js/comun/fichas.js, MARCOS).
+/* Los marcos quietos con dibujo: los de tipo, Rosquilla, Lacito, Girasol, Sandía, Huevo frito y Panda (los de la Tienda; js/comun/fichas.js, MARCOS).
    GENERADO por herramientas/generar-marcos.mjs: no se toca a mano, se cambia allí y se vuelve a
    ejecutar. El dibujo (img/marcos/tipo-*.svg) va en un ::after DETRÁS de la foto, como en Jungla y
    Celestial; la foto deja de recortar y se redondea la imagen. En las fotos que son un <img> suelto
@@ -358,4 +358,160 @@
   width: 170%;
   height: 140%;
   background-image: url("../img/marcos/tipo-fairy.svg");
+}
+
+.con-marco.marco-rosquilla {
+  border-color: #ff8fc0 !important;
+  box-shadow: none;
+}
+
+.con-marco.marco-rosquilla::after {
+  left: -16%;
+  top: -16%;
+  width: 132%;
+  height: 132%;
+  background-image: url("../img/marcos/rosquilla.svg");
+}
+
+.con-marco.marco-rosquilla::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -16%;
+  top: -16%;
+  width: 132%;
+  height: 132%;
+  background: url("../img/marcos/rosquilla-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.con-marco.marco-lacito {
+  border-color: #ff9ec8 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #a8326a;
+}
+
+.con-marco.marco-lacito::after {
+  left: -28%;
+  top: -32%;
+  width: 160%;
+  height: 160%;
+  background-image: url("../img/marcos/lacito.svg");
+}
+
+.con-marco.marco-lacito::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -28%;
+  top: -32%;
+  width: 160%;
+  height: 160%;
+  background: url("../img/marcos/lacito-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.con-marco.marco-girasol {
+  border-color: #7a4a1e !important;
+  box-shadow: none;
+}
+
+.con-marco.marco-girasol::after {
+  left: -21%;
+  top: -21%;
+  width: 142%;
+  height: 142%;
+  background-image: url("../img/marcos/girasol.svg");
+}
+
+.con-marco.marco-girasol::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -21%;
+  top: -21%;
+  width: 142%;
+  height: 142%;
+  background: url("../img/marcos/girasol-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.con-marco.marco-sandia {
+  border-color: #4fae4a !important;
+  box-shadow: none;
+}
+
+.con-marco.marco-sandia::after {
+  left: -19%;
+  top: -19%;
+  width: 138%;
+  height: 138%;
+  background-image: url("../img/marcos/sandia.svg");
+}
+
+.con-marco.marco-sandia::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -19%;
+  top: -19%;
+  width: 138%;
+  height: 138%;
+  background: url("../img/marcos/sandia-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.con-marco.marco-huevofrito {
+  border-color: #ffbe26 !important;
+  box-shadow: none;
+}
+
+.con-marco.marco-huevofrito::after {
+  left: -21%;
+  top: -20%;
+  width: 142%;
+  height: 142%;
+  background-image: url("../img/marcos/huevofrito.svg");
+}
+
+.con-marco.marco-huevofrito::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -21%;
+  top: -20%;
+  width: 142%;
+  height: 142%;
+  background: url("../img/marcos/huevofrito-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.con-marco.marco-panda {
+  border-color: #fbf8f2 !important;
+  box-shadow: none;
+}
+
+.con-marco.marco-panda::after {
+  left: -21%;
+  top: -28%;
+  width: 142%;
+  height: 146%;
+  background-image: url("../img/marcos/panda.svg");
+}
+
+.con-marco.marco-panda::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -21%;
+  top: -28%;
+  width: 142%;
+  height: 146%;
+  background: url("../img/marcos/panda-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }

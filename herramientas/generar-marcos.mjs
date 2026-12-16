@@ -577,6 +577,789 @@ function fuegos() {
   return { id: "fuegos", ancho, alto, cx, cy, formas: base, estallidos: { ancho, alto, grupos, css } };
 }
 
+// ---------- Los cinco de 2026-12-16: Rosquilla y Lacito (quietos) y ¡Atrapado!, Corona navideña y Kraken ----------
+
+// Una estrella de cinco puntas (la de arriba, recta) y un lazo con sus dos colas, puestos donde toque
+const estrella5 = (centro, R, giro = 0) => Array.from({ length: 10 }, (_, k) => polar(centro, k % 2 ? R * 0.46 : R, -90 + giro + k * 36));
+function lazo([x, y], escala, giro, relleno, borde) {
+  const sitio = (puntos) => girar(puntos.map(([a, b]) => [a * escala, b * escala]), giro).map(([a, b]) => [x + a, y + b]);
+  const orejas = [[2, -4], ...curva([2, -4], [25, -16], [11, -18]), ...curva([25, -16], [27, 9], [35, -5]), ...curva([27, 9], [2, 5], [15, 14])];
+  const cola = [[0, 3], [19, 17], [12.5, 18.5], [11, 25], [-2, 8]];
+  const otro = (puntos) => puntos.map(([a, b]) => [-a, b]);
+  return [
+    ...[cola, otro(cola), orejas, otro(orejas)].map((puntos) => poligono(sitio(puntos), relleno, borde, 1.6)),
+    // El pliegue de cada oreja, y el nudo
+    ...[[[7, -1], [17, -4]], [[7, 2], [16, 3.5]]].flatMap((pliegue) => [trazo(sitio(pliegue), borde, 1.3), trazo(sitio(otro(pliegue)), borde, 1.3)]),
+    elipse(x, y, 5.4 * escala, 6.6 * escala, giro, relleno, borde, 1.6)
+  ];
+}
+
+// Rosquilla: el marco ES una rosquilla, con su glaseado rosa de borde ondulado, sus fideos de colores y un
+// mordisco arriba a la derecha. 2026-12-16 (pedido: se salía demasiado): más pequeña; a cambio, el glaseado de
+// dentro va por DELANTE, encima del borde de la foto
+function rosquilla() {
+  const [ancho, alto, cx, cy] = [132, 132, 66, 66];
+  const c = [cx, cy];
+  const MORDISCO = [309, 321, 333].map((g) => polar([0, 0], 65.5, g));
+  // Hasta dónde llega el mordisco en ese ángulo: lo más cerca que corta alguna de sus tres dentelladas
+  const hasta = (g, radio, mas) => {
+    const [dx, dy] = polar([0, 0], 1, g);
+    return MORDISCO.reduce((r, [px, py]) => {
+      const b = px * dx + py * dy;
+      const disc = b * b - (px * px + py * py - (7 + mas) ** 2);
+      return b < 0 || disc < 0 ? r : Math.min(r, b - Math.sqrt(disc));
+    }, radio);
+  };
+  const capa = (radio, mas, relleno, borde) => poligono(Array.from({ length: 180 }, (_, k) => polar(c, hasta(k * 2, radio(k * 2), mas), k * 2)), relleno, borde, 1.6);
+  const formas = [
+    capa(() => 64, 0, "#e8b262", "#8a5a20"),
+    capa((g) => 57.8 + 1.5 * Math.sin(rad(g * 9)) + 0.9 * Math.sin(rad(g * 5 + 40)), 1.6, "#ff8fc0", "#b8406e"),
+    ...alante([{ ...arco(c, 44.6, 0, 360, "#b8406e", 2.6), sinBordar: true }, { ...arco(c, 48.6, 0, 360, "#ff8fc0", 6.6), bordado: { giro: 45, costura: null, hilo: "#ffffff" } }])
+  ];
+  const COLORES = [["#ffffff", "#b8406e"], ["#ffe14d", "#a87a00"], ["#6fd0ff", "#1f6a9a"], ["#8be070", "#2f7a2a"], ["#b78aff", "#5a2fa8"]];
+  for (let k = 0; k < 24; k++) {
+    const g = k * 15 + 4;
+    const fuera = k % 2 === 1;
+    if (fuera && g > 296 && g < 346) continue;
+    const [x, y] = polar(c, fuera ? 53.8 : 49, g);
+    const giro = g + 35 + azarDe(k, 3) * 110;
+    const [relleno, borde] = COLORES[(k * 2) % 5];
+    formas.push({ ...capsula(polar([x, y], 1.9, giro), polar([x, y], 1.9, giro + 180), 1.45, relleno, borde, 0.8), sinBordar: true, delante: true });
+  }
+  return { id: "rosquilla", color: "#ff8fc0", oscuro: null, ancho, alto, cx, cy, formas };
+}
+
+// Lacito: un aro rosa con puntilla blanca alrededor y, arriba a la derecha, un lazo grande por DELANTE de la foto
+function lacito() {
+  const [ancho, alto, cx, cy] = [160, 160, 78, 82];
+  const c = [cx, cy];
+  const formas = Array.from({ length: 24 }, (_, k) => circulo(polar(c, 60.5, k * 15), 7, "#ffffff", "#c77a9c", 1.3));
+  formas.push(arco(c, 54, 0, 360, "#a8326a", 10), arco(c, 54, 0, 360, "#ff9ec8", 7));
+  formas.push(...alante(lazo(polar(c, 54, 311), 0.98, 33, "#ff4f86", "#9a1648")));
+  return { id: "lacito", color: "#ff9ec8", oscuro: "#a8326a", ancho, alto, cx, cy, formas };
+}
+
+// ¡Atrapado!: una Poké Ball con la foto de botón: media roja, media blanca, la banda y el aro negros. Se sacude tres
+// veces y, al final, saltan tres estrellas, como al capturar. 2026-12-16 (pedido: se salía mucho): más pequeña, y
+// entera por delante de la foto, comiéndole el borde; así la bola y las estrellas van en el mismo dibujo, a la vez
+function atrapado() {
+  const [ancho, alto, cx, cy] = [156, 156, 78, 78];
+  const c = [cx, cy];
+  const R = 65;
+  const DENTRO = 48;
+  const medio = (desde) => [
+    ...Array.from({ length: 46 }, (_, k) => polar(c, R, desde + k * 4)),
+    ...Array.from({ length: 46 }, (_, k) => polar(c, DENTRO, desde + 180 - k * 4))
+  ];
+  const bola = [
+    poligono(medio(0), "#f7f3ee", "#5c5660", 2),
+    poligono(medio(180), "#e8382e", "#74100c", 2)
+  ];
+  for (const lado of [-1, 1]) {
+    const x = (dy) => cx + lado * Math.sqrt(R * R - dy * dy);
+    bola.push(poligono([[cx + lado * 49, cy - 5.5], [x(5.5), cy - 5.5], [cx + lado * R, cy], [x(5.5), cy + 5.5], [cx + lado * 49, cy + 5.5]], "#34313c", "#121016", 1.8));
+  }
+  bola.push(arco(c, 48, 0, 360, "#121016", 9.4), arco(c, 48, 0, 360, "#34313c", 6.4));
+  const estrellas = [[228, 64, 7.5, -14], [270, 66, 9.5, 0], [312, 64, 7.5, 14]].map(([g, r, tam, giro]) => poligono(estrella5(polar(c, r, g), tam, giro), "#ffe14d", "#a87a00", 1.6));
+  const css = `.bola { transform-origin: ${cx}px ${cy}px; animation: sacude 4.2s ease-in-out infinite; }
+    .estrellas { transform-origin: ${cx}px ${cy}px; animation: saltan 4.2s ease-out infinite; }
+    @keyframes sacude {
+      0%, 8%, 22%, 30%, 44%, 52%, 66%, 100% { transform: rotate(0deg); filter: none; }
+      12%, 34%, 56% { transform: rotate(-15deg); }
+      17%, 39%, 61% { transform: rotate(12deg); }
+      70% { filter: brightness(0.6); }
+      76% { filter: none; }
+    }
+    @keyframes saltan {
+      0%, 71% { transform: scale(0.6); opacity: 0; }
+      78% { transform: scale(1.06); opacity: 1; }
+      83%, 94% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bola, .estrellas { animation: none; } }`;
+  return { id: "atrapado", ancho, alto, cx, cy, css, grupos: [{ clase: "bola", estilo: "", formas: bola }, { clase: "estrellas", estilo: "", formas: estrellas }] };
+}
+
+// ---------- La segunda tanda de 2026-12-16: Girasol (quieto), Gatito, Ojo de buey y Vinilo ----------
+// Pegados a la foto: lo que no cabe por fuera, por delante, encima de su borde
+
+// Girasol: el marco ES un girasol, con la foto en medio: dos filas de pétalos y, encima del borde de la foto, el
+// aro de pipas
+function girasol() {
+  const [ancho, alto, cx, cy] = [142, 142, 71, 71];
+  const c = [cx, cy];
+  const petalo = (g, largo, w, relleno, borde) => poligono(enAro(c, 51, g, alisar([[-w * 0.6, 2], [-w, -largo * 0.45], [-w * 0.55, -largo * 0.82], [0, -largo], [w * 0.55, -largo * 0.82], [w, -largo * 0.45], [w * 0.6, 2]], 2)), relleno, borde, 1.4);
+  const formas = [
+    ...Array.from({ length: 18 }, (_, k) => petalo(k * 20 + 10, 18, 7.6, "#f2a21c", "#8a4f08")),
+    ...Array.from({ length: 18 }, (_, k) => petalo(k * 20, 16.5, 6.6, "#ffd23a", "#a86f08"))
+  ];
+  const pipas = [[46.2, 0], [51.8, 5]].flatMap(([r, desfase]) => Array.from({ length: 36 }, (_, k) => ({ ...elipse(...polar(c, r, k * 10 + desfase), 1.7, 1.15, k * 10 + desfase, "#d89a48", "#3a1f0a", 0.5), sinBordar: true })));
+  formas.push(...alante([arco(c, 49, 0, 360, "#3a1f0a", 12.5), arco(c, 49, 0, 360, "#7a4a1e", 9.5), ...pipas]));
+  return { id: "girasol", color: "#7a4a1e", oscuro: null, ancho, alto, cx, cy, formas };
+}
+
+// Gatito: el aro de pelo naranja con sus rayas, las orejas (que se mueven), la cola (que se balancea) y las dos
+// patitas apoyadas en el borde de la foto, amasando por turnos. Orejas y cola, detrás (gatito.svg); lo demás, delante
+function gatito() {
+  const [ancho, alto, cx, cy] = [156, 148, 76, 82];
+  const c = [cx, cy];
+  const [PELO, BORDE, RAYA, ROSA, BLANCO, GRIS] = ["#f4a552", "#8a4514", "#c96a20", "#ffb3ac", "#fff5e8", "#9a7350"];
+  const oreja = (g, lado, clase) => {
+    const punta = alisar([[-21, 8], [-15, -11], [lado * 4, -29], [15, -11], [21, 8]], 2);
+    const dentro = alisar([[-12, 2], [-8.5, -10], [lado * 3, -21], [8.5, -10], [12, 2]], 2);
+    const [x, y] = polar(c, 52, g);
+    return { clase, estilo: `transform-origin: ${redondo(x)}px ${redondo(y)}px`, formas: [poligono(enAro(c, 49, g, punta), PELO, BORDE, 1.8), poligono(enAro(c, 49, g, dentro), ROSA, "#c2605a", 1.2)] };
+  };
+  const cola = alisar([polar(c, 50, 58), polar(c, 62, 44), polar(c, 67, 26), polar(c, 63, 10), polar(c, 65, -4), polar(c, 72, -10)], 3);
+  const punta = cola.slice(Math.round(cola.length * 0.78));
+  const base = polar(c, 52, 55);
+  const detras = [
+    { clase: "cola", estilo: `transform-origin: ${redondo(base[0])}px ${redondo(base[1])}px`, formas: [trazo(cola, BORDE, 10.5), trazo(cola, PELO, 7.4), trazo(punta, BLANCO, 7.4)] },
+    oreja(235, -1, "oreja"),
+    oreja(305, 1, "oreja2")
+  ];
+  const rayas = [258, 270, 282].map((g, k) => [polar(c, 46.8, g), polar(c, k === 1 ? 55 : 53.5, g)]).concat([[173, 1], [186, 1], [-6, 1], [7, 1]].map(([g]) => [polar(c, 49, g), polar(c, 55, g)]));
+  const aro = { clase: "aro", estilo: "", formas: [arco(c, 50.5, 0, 360, BORDE, 12), arco(c, 50.5, 0, 360, PELO, 9), ...rayas.map((puntos) => ({ ...trazo(puntos, RAYA, 3.6), sinBordar: true }))] };
+  const patita = (g, clase) => {
+    const [x, y] = polar(c, 49, g);
+    return { clase, estilo: "", formas: [elipse(x, y, 11, 9, 0, BLANCO, GRIS, 1.7), ...[-3.6, 3.6].map((dx) => trazo([[x + dx, y - 7.6], [x + dx, y - 3]], GRIS, 1.5))] };
+  };
+  const css = `.cola { animation: cola 2.6s ease-in-out infinite alternate; }
+    .oreja { animation: oreja 3.8s ease-in-out infinite; }
+    .oreja2 { animation: oreja2 3.8s ease-in-out -1.5s infinite; }
+    .pata { animation: amasa 1.5s ease-in-out infinite; }
+    .pata2 { animation: amasa 1.5s ease-in-out -0.75s infinite; }
+    @keyframes cola { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+    @keyframes oreja { 0%, 78%, 100% { transform: rotate(0deg); } 84% { transform: rotate(-11deg); } 90% { transform: rotate(4deg); } }
+    @keyframes oreja2 { 0%, 78%, 100% { transform: rotate(0deg); } 84% { transform: rotate(11deg); } 90% { transform: rotate(-4deg); } }
+    @keyframes amasa { 0%, 55%, 100% { transform: translateY(0); } 28% { transform: translateY(-5px); } }
+    @media (prefers-reduced-motion: reduce) { .cola, .oreja, .oreja2, .pata, .pata2 { animation: none; } }`;
+  return { id: "gatito", ancho, alto, cx, cy, detras: { ancho, alto, css, grupos: detras }, delante: { ancho, alto, css, grupos: [aro, patita(112, "pata"), patita(68, "pata2")] } };
+}
+
+// Ojo de buey: la ventana redonda de un barco, de latón con sus tornillos, la bisagra y el cierre; dentro, por
+// delante de la foto, el agua que se mece, un pez que va y viene y burbujas. Todo se mueve dentro del SVG
+function ojodebuey() {
+  const [ancho, alto, cx, cy] = [144, 136, 72, 68];
+  const c = [cx, cy];
+  const [LATON, BORDE, CLARO] = ["#dca640", "#6a4510", "#ffe29a"];
+  // El agua: lo de abajo del círculo, con la superficie en ondas; se mece girando (así no se sale nunca del círculo)
+  const agua = (nivel, onda, fase, color, borde) => {
+    const arriba = [];
+    for (let x = -47; x <= 47; x += 2) {
+      const y = nivel + onda * Math.sin(x / 6.5 + fase);
+      if (Math.hypot(x, y) < 47.5) arriba.push([cx + x, cy + y]);
+    }
+    const [a0, a1] = [arriba[0], arriba[arriba.length - 1]].map(([x, y]) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI);
+    const abajo = [];
+    for (let g = a1; g < a0; g += 4) abajo.push(polar(c, 47.5, g));
+    return [{ ...poligono([...arriba, ...abajo], color, color, 0.4), sinBordar: true }, { ...trazo(arriba, borde, 1.8), sinBordar: true }];
+  };
+  const [px, py] = [cx, cy + 32];
+  const pez = [
+    poligono(alisar([[px + 4, py], [px + 11, py - 5], [px + 9.5, py], [px + 11, py + 5], [px + 4, py]], 1), "#ff8a3a", "#8a3408", 1.2),
+    elipse(px, py, 7, 4.6, 0, "#ff8a3a", "#8a3408", 1.3),
+    { ...trazo([[px + 1, py - 3.6], [px + 1, py + 3.6]], "#ffffff", 2), sinBordar: true },
+    { ...circulo([px - 4, py - 1], 1.1, "#2a1408", "#2a1408", 0.2), sinBordar: true }
+  ];
+  const burbujas = [[-16, 1.9, 0], [8, 2.5, -1.3], [21, 1.7, -2.2]].map(([x, r, retraso]) => ({
+    clase: "burbuja", estilo: `animation-delay: ${retraso}s`, formas: [{ ...circulo([cx + x, cy + 41], r, "#e8f8ff", "#3f9bd8", 0.9), sinBordar: true }]
+  }));
+  const tornillos = Array.from({ length: 8 }, (_, k) => {
+    const p = polar(c, 53.5, k * 45 + 22.5);
+    const giro = k * 67;
+    return [circulo(p, 3.9, CLARO, BORDE, 1.3), { ...trazo([polar(p, 2.2, giro), polar(p, 2.2, giro + 180)], BORDE, 1.2), sinBordar: true }];
+  }).flat();
+  const ventana = [
+    capsula(polar(c, 63.5, 171), polar(c, 63.5, 189), 3.8, LATON, BORDE, 1.6),
+    poligono([[cx + 58, cy - 4.5], [cx + 66, cy - 3.5], [cx + 66, cy + 3.5], [cx + 58, cy + 4.5]], LATON, BORDE, 1.6),
+    circulo([cx + 66.5, cy], 4.2, CLARO, BORDE, 1.5),
+    arco(c, 53.5, 0, 360, BORDE, 17), arco(c, 53.5, 0, 360, LATON, 14), { ...arco(c, 46.6, 0, 360, CLARO, 1.8), sinBordar: true },
+    ...tornillos
+  ];
+  const css = `.agua, .agua2 { transform-origin: ${cx}px ${cy}px; animation: mece 4.4s ease-in-out infinite alternate; }
+    .agua { opacity: 0.55; }
+    .agua2 { opacity: 0.5; animation: mece2 3.6s ease-in-out infinite alternate; }
+    .pez { transform-origin: ${px}px ${py}px; animation: nada 11s linear infinite; }
+    .burbuja { opacity: 0; animation: sube 3.4s ease-in infinite; }
+    @keyframes mece { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+    @keyframes mece2 { from { transform: rotate(5deg); } to { transform: rotate(-7deg); } }
+    @keyframes nada {
+      0% { transform: translateX(50px); }
+      46% { transform: translateX(-50px); }
+      46.01% { transform: translateX(-50px) scaleX(-1); }
+      92% { transform: translateX(50px) scaleX(-1); }
+      92.01%, 100% { transform: translateX(50px); }
+    }
+    @keyframes sube { 0% { transform: translateY(0); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .agua, .agua2, .pez, .burbuja { animation: none; } }`;
+  return {
+    id: "ojodebuey", ancho, alto, cx, cy, css,
+    grupos: [
+      { clase: "agua", estilo: "", formas: agua(17, 2.4, 0, "#2f8fd6", "#bfe9ff") },
+      { clase: "pez", estilo: "", formas: pez },
+      ...burbujas,
+      { clase: "agua2", estilo: "", formas: agua(21.5, 2.2, 2, "#5cc0f0", "#ffffff") },
+      { clase: "ventana", estilo: "", formas: ventana }
+    ]
+  };
+}
+
+// Vinilo: la foto es la galleta de un disco que gira (los reflejos y las marcas de la galleta dan la vuelta), con el
+// brazo del tocadiscos encima y notas que salen. Todo por delante, dentro del SVG
+function vinilo() {
+  const [ancho, alto, cx, cy] = [156, 146, 78, 78];
+  const c = [cx, cy];
+  const sector = (g, abre, r0, r1, color) => ({ ...poligono([...Array.from({ length: 7 }, (_, k) => polar(c, r1, g - abre + (k * abre) / 3)), ...Array.from({ length: 7 }, (_, k) => polar(c, r0, g + (abre - (k * abre) / 3) * 0.8))], color, color, 0.3), sinBordar: true });
+  const disco = [
+    arco(c, 56.5, 0, 360, "#0b090d", 20), arco(c, 56.5, 0, 360, "#26212d", 17),
+    sector(40, 11, 50, 64.6, "#544c62"), sector(220, 11, 50, 64.6, "#544c62"), sector(126, 5, 50, 64.6, "#3f3849"), sector(306, 5, 50, 64.6, "#3f3849"),
+    ...[53, 60.5].map((r) => ({ ...arco(c, r, 0, 360, "#0f0c12", 0.9), sinBordar: true })),
+    { ...arco(c, 56.5, 0, 360, "#8a80a0", 0.9), discontinuo: true },
+    arco(c, 47, 0, 360, "#6e0c1e", 6.6), { ...arco(c, 47, 0, 360, "#f0405c", 4.4), sinBordar: true },
+    ...[0, 120, 240].map((g) => ({ ...arco(c, 47, g, g + 24, "#ffe9c0", 2), sinBordar: true }))
+  ];
+  disco[0].sinBordar = true;
+  disco[1] = { ...disco[1], bordado: { giro: 45, costura: null, hilo: "#6a6078" } };
+  const pivote = polar(c, 63, 317);
+  const codo = [cx + 60, cy - 12];
+  const aguja = polar(c, 55, 20);
+  const brazo = [
+    trazo([pivote, codo, aguja], "#3a3446", 6), { ...trazo([pivote, codo, aguja], "#e6e2f0", 3.2), sinBordar: true },
+    poligono(girar([[-3.6, -5], [3.6, -5], [3, 6], [-3, 6]], 24).map(([x, y]) => [x + aguja[0], y + aguja[1]]), "#ffc93a", "#7a5408", 1.4),
+    circulo(pivote, 8.4, "#cfc9dc", "#3a3446", 1.7), circulo(pivote, 3.4, "#f0405c", "#6e0c1e", 1.2)
+  ];
+  const nota = ([x, y], color, borde, retraso, clase) => ({
+    clase, estilo: `animation-delay: ${retraso}s`,
+    formas: [trazo([[x + 3.4, y], [x + 3.4, y - 13]], borde, 3.4), poligono(alisar([[x + 2, y - 14.5], [x + 10.5, y - 10.5], [x + 9.5, y - 4], [x + 8, y - 8], [x + 2, y - 9.5]], 1), color, borde, 1.2), { ...trazo([[x + 3.4, y], [x + 3.4, y - 12.4]], color, 1.5), sinBordar: true }, elipse(x, y, 4.8, 3.8, -18, color, borde, 1.4)]
+  });
+  const css = `.disco { transform-origin: ${cx}px ${cy}px; animation: gira 5s linear infinite; }
+    .brazo { transform-origin: ${redondo(pivote[0])}px ${redondo(pivote[1])}px; animation: brazo 5s ease-in-out infinite; }
+    .nota { opacity: 0; animation: nota 3.6s ease-out infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    @keyframes brazo { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.6deg); } }
+    @keyframes nota {
+      0% { transform: translate(8px, 10px) rotate(8deg); opacity: 0; }
+      20%, 62% { opacity: 1; }
+      50% { transform: translate(-2px, -2px) rotate(-8deg); }
+      100% { transform: translate(-5px, -11px) rotate(6deg); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .disco, .brazo, .nota { animation: none; } .nota { opacity: 1; } }`;
+  return {
+    id: "vinilo", ancho, alto, cx, cy, css,
+    grupos: [{ clase: "disco", estilo: "", formas: disco }, { clase: "brazo", estilo: "", formas: brazo }, nota(polar(c, 64, 198), "#ff7aa8", "#8a1a4a", 0, "nota"), nota(polar(c, 60, 238), "#5ad0ff", "#14608a", -1.8, "nota")]
+  };
+}
+
+// Corona navideña: una corona de abeto con bolas rojas y doradas, la estrella arriba y un lazo rojo abajo, los dos
+// por delante de la foto; aparte, las luces (navidad-luces.svg), que se encienden por turnos dentro del SVG
+function navidad() {
+  const [ancho, alto, cx, cy] = [170, 170, 85, 88];
+  const c = [cx, cy];
+  const formas = [arco(c, 58, 0, 360, "#0f3d1c", 18)];
+  // Las ramitas: hojas en punta, tumbadas a lo largo del aro, las de detrás hacia fuera y las de delante más juntas
+  const hoja = (g, r, inclina, largo, w, relleno) => {
+    const [x, y] = polar(c, r, g);
+    return poligono(girar([[0, -w], [largo * 0.55, -w * 0.8], [largo, 0], [largo * 0.55, w * 0.8], [0, w]], g + 90 + inclina).map(([a, b]) => [x + a, y + b]), relleno, "#0f3d1c", 1.1);
+  };
+  for (let k = 0; k < 26; k++) formas.push(hoja((k * 360) / 26, 61, -38, 17, 3.4, k % 2 ? "#2a8040" : "#1f6a34"));
+  for (let k = 0; k < 26; k++) formas.push(hoja((k * 360) / 26 + 7, 56, -12, 15, 3.2, k % 2 ? "#46a858" : "#36944a"));
+  [[18, 63], [52, 59], [128, 59], [162, 63], [206, 61], [334, 61]].forEach(([g, r], k) => {
+    formas.push(circulo(polar(c, r, g), 6.2, k % 2 ? "#f6c83c" : "#e2303a", k % 2 ? "#8a6410" : "#760c14", 1.5));
+  });
+  formas.push(...alante([
+    ...lazo(polar(c, 56, 90), 0.72, 0, "#d8232f", "#6a0a12"),
+    poligono(estrella5(polar(c, 60, 270), 14), "#ffdf4a", "#a87a00", 1.8)
+  ]));
+  const LUCES = ["#ffe14d", "#ff6a5a", "#6ad8ff", "#9aff7a"];
+  const OSCUROS = ["#a87a00", "#8a1a14", "#1a6a9a", "#2a8a1a"];
+  const luces = [2, 35, 70, 110, 145, 184, 224, 244, 296, 316, 352].map((g, k) => ({
+    clase: "luz",
+    estilo: `color: ${LUCES[k % 4]}; animation-delay: ${redondo(-(k % 3) * 0.8)}s`,
+    formas: [{ ...circulo(polar(c, k % 2 ? 69 : 56.5, g), 3.1, LUCES[k % 4], OSCUROS[k % 4], 1), sinBordar: true }]
+  }));
+  const css = `.luz { animation: luce 2.4s ease-in-out infinite; }
+    @keyframes luce { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px currentColor); } 50% { opacity: 0.35; filter: none; } }
+    @media (prefers-reduced-motion: reduce) { .luz { animation: none; } }`;
+  return { id: "navidad", ancho, alto, cx, cy, formas, luces: { ancho, alto, grupos: luces, css } };
+}
+
+// Kraken: dos tentáculos grandes que salen de abajo y abrazan la foto por los lados, con la punta enroscada hacia
+// fuera, y dos pequeños que se asoman por delante. Cada uno se mece desde su base, dentro del SVG (kraken.svg y
+// kraken-delante.svg)
+function kraken() {
+  const [ancho, alto, cx, cy] = [180, 170, 90, 86];
+  const c = [cx, cy];
+  const [PIEL, BORDE, VENTOSA, BORDE_VENTOSA] = ["#b0468f", "#541444", "#ffc9e6", "#8f3a74"];
+  // Un tentáculo: desde un punto y con un rumbo, avanza curvándose por tramos [largo, curva del principio, curva del
+  // final] (grados por unidad) y se va afinando; las ventosas, por un lado
+  const tentaculo = (inicio, rumbo, tramos, grueso, lado) => {
+    const total = tramos.reduce((suma, [largo]) => suma + largo, 0);
+    const medio = [];
+    let [x, y, g, hecho] = [...inicio, rumbo, 0];
+    for (const [largo, de, a] of tramos) {
+      for (let s = 0; s < largo; s += 1) {
+        const w = grueso * Math.max(0.16, (1 - hecho / total) ** 0.7);
+        medio.push([x, y, g, w]);
+        g += de + ((a - de) * s) / largo;
+        [x, y] = [x + Math.cos(rad(g)), y + Math.sin(rad(g))];
+        hecho += 1;
+      }
+    }
+    const orilla = (signo) => medio.filter((_, k) => k % 3 === 0 || k === medio.length - 1).map(([px, py, pg, w]) => polar([px, py], w, pg + signo * 90));
+    const [fx, fy, fg, fw] = medio[medio.length - 1];
+    const ventosas = [];
+    for (let s = 5; s < medio.length - 14;) {
+      const [px, py, pg, w] = medio[s];
+      ventosas.push({ ...circulo(polar([px, py], w * 0.42, pg + lado * 90), w * 0.36, VENTOSA, BORDE_VENTOSA, 0.9), sinBordar: true });
+      s += Math.max(4, Math.round(w * 1.15));
+    }
+    const arranque = [120, 150, 180, 210, 240].map((a) => polar(inicio, medio[0][3], rumbo + a)); // redondo
+    return [poligono([...orilla(-1), polar([fx, fy], fw, fg), ...orilla(1).reverse(), ...arranque], PIEL, BORDE, 1.7), ...ventosas];
+  };
+  const mece = (formas, [x, y], clase, retraso) => ({ clase, estilo: `transform-origin: ${redondo(x)}px ${redondo(y)}px; animation-delay: ${retraso}s`, formas });
+  const aro = { clase: "aro", estilo: "", formas: [arco(c, 53, 0, 360, "#231038", 8.5), arco(c, 53, 0, 360, "#5a3a8a", 5.5)] };
+  // Los grandes: siguen el aro desde abajo hacia arriba y se enroscan hacia fuera (el de la derecha, más corto)
+  const base = polar(c, 61, 76);
+  const base2 = polar(c, 61, 96);
+  const grande = (desde, rumbo, abraza) => tentaculo(desde, rumbo, [[abraza, 0.94, 0.94], [16, 0.4, -2], [46, -3.5, -13]], 8.6, 1);
+  // Los pequeños salen de detrás de los grandes (que les tapan el arranque): dos hacia dentro, por encima del borde
+  // de la foto, y cuatro hacia fuera
+  const chico = (g, rumbo, tramos, grueso, lado) => {
+    const inicio = polar(c, 59, g);
+    return [tentaculo(inicio, rumbo, tramos, grueso, lado), inicio];
+  };
+  const dentro = chico(122, -78, [[16, 1, 2], [32, 4, 15]], 6, -1);
+  const fuera = chico(146, 168, [[14, 1, 2], [30, 3, 14]], 5.8, 1);
+  const fuera2 = chico(188, 172, [[12, 1, 3], [26, 4, 15]], 5, 1);
+  const deEspejo = ([formas, [x, y]]) => [espejo(formas, ancho), [ancho - x, y]];
+  const css = `.t { animation: mece 2.8s ease-in-out infinite alternate; }
+    .t2 { animation: mece2 2.8s ease-in-out infinite alternate; }
+    .c { animation: asoma 2.2s ease-in-out infinite alternate; }
+    .c2 { animation: asoma2 2.2s ease-in-out infinite alternate; }
+    @keyframes mece { from { transform: rotate(-1.5deg); } to { transform: rotate(2.5deg); } }
+    @keyframes mece2 { from { transform: rotate(1.5deg); } to { transform: rotate(-2.5deg); } }
+    @keyframes asoma { from { transform: rotate(-8deg); } to { transform: rotate(7deg); } }
+    @keyframes asoma2 { from { transform: rotate(8deg); } to { transform: rotate(-7deg); } }
+    @media (prefers-reduced-motion: reduce) { .t, .t2, .c, .c2 { animation: none; } }`;
+  return {
+    id: "kraken", ancho, alto, cx, cy,
+    detras: { ancho, alto, css, grupos: [aro, mece(...fuera, "c", -0.6), mece(...deEspejo(fuera), "c2", -1.6), mece(...fuera2, "c", -1.9), mece(...deEspejo(fuera2), "c2", -0.3)] },
+    delante: {
+      ancho, alto, css,
+      grupos: [mece(...dentro, "c", 0), mece(...deEspejo(dentro), "c2", -1.1), mece(espejo(grande(polar(c, 61, 84), 174, 118), ancho), base2, "t2", -0.7), mece(grande(base, 166, 146), base, "t", 0)]
+    }
+  };
+}
+
+// ---------- Los nueve del 2026-12-16 (tercera tanda): Sandía, Huevo frito y Panda (quietos) y Dragón, Engranajes,
+// Noria, Bola de nieve, Calabaza y Ovni (enteros por delante de la foto; se mueven por dentro) ----------
+
+// Sandía: la foto, la pulpa: alrededor, la corteza con sus vetas, lo blanco y un aro rojo con sus pepitas
+function sandia() {
+  const [ancho, alto, cx, cy] = [138, 138, 69, 69];
+  const c = [cx, cy];
+  const formas = [arco(c, 59, 0, 360, "#164a1c", 12), arco(c, 59, 0, 360, "#4fae4a", 9.4)];
+  // Las vetas oscuras de la corteza, en zigzag
+  for (let k = 0; k < 14; k++) {
+    const g = (k * 360) / 14;
+    const ancha = k % 2 ? 4.6 : 6.2;
+    formas.push({ ...poligono(alisar([polar(c, 55, g - ancha * 0.7), polar(c, 58, g - ancha), polar(c, 61, g - ancha * 0.5), polar(c, 63.4, g - ancha), polar(c, 63.4, g + ancha * 0.7), polar(c, 60.6, g + ancha), polar(c, 57.6, g + ancha * 0.5), polar(c, 55, g + ancha)], 1), "#267a30", "#1c5f26", 0.6), sinBordar: true });
+  }
+  const pipas = Array.from({ length: 18 }, (_, k) => {
+    const g = k * 20 + 7;
+    return { ...poligono(enAro(c, k % 2 ? 46.2 : 48.6, g, alisar([[0, -3.1], [1.7, 0.6], [0, 2.4], [-1.7, 0.6]], 2)), "#3a1a14", "#1c0a08", 0.5), sinBordar: true };
+  });
+  formas.push(...alante([arco(c, 53.6, 0, 360, "#eef7cf", 3.4), arco(c, 48, 0, 360, "#b0202e", 9.6), { ...arco(c, 48, 0, 360, "#ff5a5f", 8), bordado: { giro: 45, costura: null, hilo: "#ffffff" } }, ...pipas]));
+  return { id: "sandia", color: "#4fae4a", oscuro: null, ancho, alto, cx, cy, formas };
+}
+
+// Huevo frito: la foto es la yema; alrededor, la clara con su puntilla tostada, y una loncha de beicon
+function huevofrito() {
+  const [ancho, alto, cx, cy] = [142, 142, 71, 70];
+  const c = [cx, cy];
+  const orilla = (mas) => alisar(Array.from({ length: 60 }, (_, k) => {
+    const g = k * 6;
+    return polar(c, 60.4 + mas + 2.6 * Math.sin(rad(g * 3 + 20)) + 1.7 * Math.sin(rad(g * 7 + 80)) + 0.9 * Math.sin(rad(g * 11)), g);
+  }), 1);
+  const formas = [poligono(orilla(1.4), "#e0a04a", "#8a5414", 1.5), poligono(orilla(-1), "#fffdf7", "#e6d3b0", 0.8)];
+  for (const [g, r, tam] of [[152, 58.6, 2.1], [163, 60.6, 1.4], [206, 58.4, 1.7], [262, 59.6, 2.2], [274, 58, 1.3], [318, 59.4, 1.8], [100, 58.4, 1.5]]) {
+    formas.push({ ...circulo(polar(c, r, g), tam, "#ffffff", "#d9c49c", 0.9), sinBordar: true });
+  }
+  // El beicon: tres tiras pegadas, en ondas, siguiendo el borde
+  const tira = (r, color, grueso) => trazo(Array.from({ length: 45 }, (_, k) => polar(c, r + 2.1 * Math.sin(k * 0.56), 8 + k * 1.5)), color, grueso);
+  const beicon = [{ ...tira(58.8, "#5e1410", 14), sinBordar: true }, tira(58.8, "#c8443a", 11.4), { ...tira(60.4, "#ffc2a8", 3), sinBordar: true }, { ...tira(55.6, "#ffc2a8", 2), sinBordar: true }];
+  formas.push(...alante([
+    arco(c, 49.4, 0, 360, "#b56a00", 9.6), { ...arco(c, 49.4, 0, 360, "#ffbe26", 7), bordado: { giro: 45, costura: "#fff3c8", hilo: "#ffffff" } },
+    { ...arco(c, 49.4, 205, 240, "#fff6d8", 2.6), sinBordar: true }, { ...arco(c, 49.4, 250, 256, "#fff6d8", 2.6), sinBordar: true }, ...beicon
+  ]));
+  return { id: "huevofrito", color: "#ffbe26", oscuro: null, ancho, alto, cx, cy, formas };
+}
+
+// Panda: el aro de pelo blanco, las orejas negras, los brazos que abrazan la foto por abajo y su caña de bambú
+function panda() {
+  const [ancho, alto, cx, cy] = [142, 146, 71, 78];
+  const c = [cx, cy];
+  const [NEGRO, BORDE, GRIS] = ["#3a3742", "#17151c", "#6a6676"];
+  const formas = [];
+  for (const g of [229, 311]) {
+    const [x, y] = polar(c, 59, g);
+    formas.push(circulo([x, y], 14.5, NEGRO, BORDE, 1.8), circulo(polar([x, y], 1.6, g + 180), 8, GRIS, BORDE, 1.2));
+  }
+  const brazo = (lado) => {
+    const punto = (r, g) => polar(c, r, lado > 0 ? g : 180 - g);
+    const mano = punto(49.5, 68);
+    const trozos = [22, 34, 46, 57, 66].map((g) => punto(54, g));
+    return [
+      trazo(trozos, BORDE, 18), trazo(trozos, NEGRO, 14.6),
+      circulo(mano, 9.6, NEGRO, BORDE, 1.7), { ...elipse(mano[0], mano[1] + 1.6, 4.1, 3.2, 0, "#ffb3bd", "#a8505e", 0.9), sinBordar: true },
+      ...[-4.4, 0, 4.4].map((dx) => ({ ...circulo([mano[0] + dx, mano[1] - 4.4 - (dx ? 0 : 1.2)], 1.5, "#ffb3bd", "#a8505e", 0.6), sinBordar: true }))
+    ];
+  };
+  // El bambú: una caña con sus nudos y tres hojas, sujeta con la mano derecha
+  const [bx, by] = polar(c, 49.5, 68);
+  const cana = (d) => [bx + d * 0.5, by - d * 0.87];
+  const hoja = (d, giro, largo) => poligono(girar(alisar([[0, 0], [largo * 0.4, -largo * 0.2], [largo, 0], [largo * 0.4, largo * 0.2]], 2), giro).map(([x, y]) => [x + cana(d)[0], y + cana(d)[1]]), "#6fc04a", "#2c6a1c", 1.1);
+  const bambu = [
+    trazo([cana(-17), cana(31)], "#2c6a1c", 7.6), trazo([cana(-17), cana(31)], "#97d460", 4.8),
+    ...[-7, 12, 22].map((d) => ({ ...trazo([[cana(d)[0] - 2.9, cana(d)[1] - 1.7], [cana(d)[0] + 2.9, cana(d)[1] + 1.7]], "#2c6a1c", 1.5), sinBordar: true })),
+    hoja(30, -98, 14), hoja(29, -32, 13), hoja(21, -150, 12)
+  ];
+  formas.push(...alante([
+    arco(c, 51.4, 0, 360, "#6a6676", 13), { ...arco(c, 51.4, 0, 360, "#fbf8f2", 10.4), bordado: { giro: 45, costura: "#c9c2b6", hilo: "#8a8494" } },
+    ...brazo(-1), ...bambu, ...brazo(1)
+  ]));
+  return { id: "panda", color: "#fbf8f2", oscuro: null, ancho, alto, cx, cy, formas };
+}
+
+// Dragón: un dragón enroscado alrededor de la foto: el cuerpo con su vientre dorado y su cresta, las garras agarradas al
+// borde y la cabeza arriba, por delante, que se mece, mueve los bigotes, parpadea y echa una llamarada
+function dragonEnroscado() {
+  const [ancho, alto, cx, cy] = [150, 150, 74, 82];
+  const c = [cx, cy];
+  const [PIEL, BORDE, ORO, FUEGO, FUEGO_BORDE] = ["#2aa884", "#0b4738", "#ffd98a", "#ff8a3a", "#9a3208"];
+  const cresta = Array.from({ length: 23 }, (_, k) => {
+    const g = -28 + k * 12.6;
+    const t = Math.max(0.5, 1 - Math.max(0, k - 15) * 0.07);
+    return poligono(enAro(c, 58.5, g, [[-4.6 * t, 1], [1.8 * t, -7.6 * t], [5 * t, 1]]), FUEGO, FUEGO_BORDE, 1.1);
+  });
+  // El cuerpo, de la cabeza (arriba a la derecha) a la cola, en el sentido de las agujas del reloj y afinándose al final
+  const medio = (g) => (g < 190 ? 8 : 8 - ((g - 190) / 92) * 6.2);
+  const lomo = (signo) => Array.from({ length: 78 }, (_, k) => -26 + k * 4).map((g) => polar(c, 54 + signo * medio(g), g));
+  const cola = polar(c, 55, 288);
+  const cuerpo = [
+    poligono([...lomo(1), cola, ...lomo(-1).reverse()], PIEL, BORDE, 1.9),
+    { ...arco(c, 49.2, -22, 196, "#b8862a", 4.6), sinBordar: true }, { ...arco(c, 49.2, -22, 196, ORO, 3), sinBordar: true },
+    ...Array.from({ length: 21 }, (_, k) => ({ ...trazo([polar(c, 47.8, -16 + k * 10), polar(c, 50.6, -16 + k * 10)], "#b8862a", 0.9), sinBordar: true })),
+    // Las escamas: medias lunas por el lomo
+    ...Array.from({ length: 22 }, (_, k) => ({ ...arco(polar(c, 56.4, -12 + k * 10.4), 2.5, -12 + k * 10.4 - 160, -12 + k * 10.4 - 20, BORDE, 1.1), sinBordar: true }))
+  ];
+  const punta = poligono([polar(c, 55, 280), polar(c, 61, 283), polar(c, 59, 291), polar(c, 65, 298), polar(c, 55.5, 300), polar(c, 49, 296), polar(c, 52, 288)], FUEGO, FUEGO_BORDE, 1.3);
+  const garra = (g) => {
+    const [x, y] = polar(c, 48.5, g);
+    const unas = [-34, 0, 34].map((de) => {
+      const raiz = polar([x, y], 5.4, g + 180 + de);
+      return { ...poligono([polar(raiz, 2.2, g + 90 + de), polar(raiz, 6.4, g + 180 + de), polar(raiz, 2.2, g - 90 + de)], "#fff6dc", "#7a6a3a", 0.9), sinBordar: true };
+    });
+    return [...unas, elipse(x, y, 6.4, 8.2, g, PIEL, BORDE, 1.6)];
+  };
+  // La cabeza, de perfil, mirando a la izquierda (0 0: donde se une al cuello)
+  const [hx, hy] = polar(c, 54, -42);
+  const E = 1.06;
+  const sitio = (puntos) => girar(puntos.map(([x, y]) => [x * E, y * E]), 12).map(([x, y]) => [x + hx, y + hy]);
+  const melena = poligono(sitio([[2, -11], [13, -20], [11, -11], [22, -12], [16, -4], [25, 1], [16, 4], [20, 12], [8, 11]]), FUEGO, FUEGO_BORDE, 1.5);
+  const cuernos = [[[-1, -10], [2, -18], [9, -24], [7, -16], [6, -9]], [[5, -9], [9, -17], [18, -21], [13, -13], [11, -6]]].map((p) => poligono(sitio(alisar(p, 1)), "#ffd23f", "#8a6410", 1.3));
+  const mandibula = poligono(sitio(alisar([[0, 5], [-12, 6], [-20, 7.5], [-19, 11], [-10, 12.5], [2, 11]], 2)), ORO, "#8a6410", 1.4);
+  const cara = poligono(sitio(alisar([[13, -5], [6, -11], [-3, -11], [-9, -6], [-17, -7.5], [-23, -4], [-23.5, 2], [-18, 5.5], [-8, 5], [-1, 9], [7, 11], [13, 8]], 2)), PIEL, BORDE, 1.7);
+  const [ojo, pupila, nariz] = [[-3.6, -4.4], [-4.4, -4.2], [-19.4, -3]].map((p) => sitio([p])[0]);
+  const colmillos = [-15, -9.5].map((x) => ({ ...poligono(sitio([[x - 1.7, 4.8], [x, 9], [x + 1.7, 4.8]]), "#ffffff", "#7a6a3a", 0.7), sinBordar: true }));
+  const cabeza = [
+    melena, ...cuernos, mandibula, ...colmillos, cara,
+    { ...circulo(ojo, 3.5, "#fff3a0", BORDE, 1.2), sinBordar: true }, { ...elipse(...pupila, 1, 2.4, 12, "#1a0f08", "#1a0f08", 0.2), sinBordar: true },
+    { ...trazo(sitio([[-8, -8.6], [-3, -8.8], [1, -6.4]]), BORDE, 1.8), sinBordar: true }, { ...circulo(nariz, 1.1, BORDE, BORDE, 0.2), sinBordar: true }
+  ];
+  const parpado = [{ ...circulo(ojo, 3.9, PIEL, BORDE, 1), sinBordar: true, deVezEnCuando: true }];
+  const bigote = (puntos) => [["#9a3208", 2.8], ["#ffb04d", 1.5]].map(([color, grueso]) => ({ ...trazo(sitio(alisar(puntos, 2)), color, grueso), sinBordar: true }));
+  const raiz = sitio([[-20, 2]])[0];
+  const bigotes = [...bigote([[-20, 2], [-26, 9], [-24, 17], [-30, 22]]), ...bigote([[-21, 0], [-29, 0], [-33, -7], [-39, -6]])];
+  const boca = sitio([[-21, 6]])[0];
+  const fuego = [["#e8432a", "#8a1a08", 1], [FUEGO, FUEGO_BORDE, 0.72], ["#ffe14d", "#b8860b", 0.42]].map(([color, borde, k]) => {
+    const llama = alisar([[0, -2.6], [-9, -7.5], [-14, -4.5], [-24, -6], [-20, 0], [-25, 5], [-14, 4.6], [-9, 7], [0, 2.6]], 1).map(([x, y]) => [x * k, y * k]);
+    return poligono(girar(llama, -4).map(([x, y]) => [x + boca[0], y + boca[1]]), color, borde, 1.1);
+  });
+  const css = `.cabeza, .parpado { transform-origin: ${redondo(hx)}px ${redondo(hy)}px; animation: mira 5s ease-in-out infinite; }
+    .parpado { animation: mira 5s ease-in-out infinite, parpadea 5s linear infinite; opacity: 0; }
+    .bigotes { transform-origin: ${redondo(raiz[0])}px ${redondo(raiz[1])}px; animation: ondea 2.2s ease-in-out infinite alternate; }
+    .fuego { transform-origin: ${redondo(boca[0])}px ${redondo(boca[1])}px; animation: escupe 5s ease-out infinite; transform: scale(0); }
+    .cola { transform-origin: ${redondo(cola[0])}px ${redondo(cola[1])}px; animation: cola 2.4s ease-in-out infinite alternate; }
+    @keyframes mira { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(4deg); } 60%, 78% { transform: rotate(-4deg); } }
+    @keyframes parpadea { 0%, 22%, 27%, 100% { opacity: 0; } 23.5%, 25.5% { opacity: 1; } }
+    @keyframes ondea { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+    @keyframes cola { from { transform: rotate(-9deg); } to { transform: rotate(8deg); } }
+    @keyframes escupe { 0%, 60% { transform: scale(0); opacity: 1; } 66% { transform: scale(1.05); } 70% { transform: scale(0.9); } 75% { transform: scale(1.05); opacity: 1; } 82%, 100% { transform: translateX(-8px) scale(0.7); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .cabeza, .bigotes, .parpado, .fuego, .cola { animation: none; } }`;
+  return {
+    id: "dragonoriental", ancho, alto, cx, cy, css,
+    grupos: [
+      { clase: "cola", estilo: "", formas: [punta] }, { clase: "cuerpo", estilo: "", formas: [...cresta, ...cuerpo, ...garra(28), ...garra(152)] },
+      { clase: "fuego", estilo: "", formas: fuego }, { clase: "bigotes", estilo: "", formas: bigotes }, { clase: "cabeza", estilo: "", formas: cabeza }, { clase: "parpado", estilo: "", formas: parpado, escondido: true }
+    ]
+  };
+}
+
+// Engranajes: un aro dentado que gira alrededor de la foto y cuatro ruedas pequeñas, en las esquinas, que engranan con él
+// (giran al revés y más deprisa, en la proporción de sus dientes)
+function engranajes() {
+  const [ancho, alto, cx, cy] = [138, 138, 69, 69];
+  const c = [cx, cy];
+  const [DIENTES, CHICOS, R] = [36, 6, 58];
+  const PASO = 360 / DIENTES;
+  const r = (R * CHICOS) / DIENTES; // los radios, en la misma proporción que los dientes
+  // Un diente en el ángulo g: de la base (pie) a la punta, en trapecio; «medio», su medio ancho en grados
+  const diente = (centro, g, pie, cima, medio) => [polar(centro, pie, g - medio), polar(centro, cima, g - medio * 0.5), polar(centro, cima, g + medio * 0.5), polar(centro, pie, g + medio)];
+  const [LATON, LATON_B] = ["#dba63e", "#6a4510"];
+  const aro = [
+    ...Array.from({ length: DIENTES }, (_, k) => ({ ...poligono(diente(c, k * PASO, 54, R + 2.6, PASO * 0.3), LATON, LATON_B, 1.5), sinBordar: true })),
+    arco(c, 51, 0, 360, LATON_B, 10.4), arco(c, 51, 0, 360, LATON, 7.6),
+    ...Array.from({ length: 12 }, (_, k) => ({ ...circulo(polar(c, 51, k * 30 + 15), 1.7, "#ffe9a8", LATON_B, 0.8), sinBordar: true }))
+  ];
+  const ruedas = [[-45, "#cf7440", "#5e2810"], [45, "#b4bcc8", "#454d5a"], [135, "#cf7440", "#5e2810"], [225, "#b4bcc8", "#454d5a"]].map(([g, color, borde], i) => {
+    const centro = polar(c, R + r + 0.4, g);
+    // El diente del aro más cercano al punto donde se tocan (a «de» grados de él): ahí, un hueco de la pequeña
+    const de = Math.round(g / PASO) * PASO - g;
+    const hueco = g + 180 - (de * DIENTES) / CHICOS;
+    const puntos = Array.from({ length: CHICOS }, (_, k) => diente(centro, hueco + (k + 0.5) * (360 / CHICOS), r - 1.6, r + 2.4, (360 / CHICOS) * 0.33)).flat();
+    return {
+      clase: "rueda", estilo: `transform-origin: ${redondo(centro[0])}px ${redondo(centro[1])}px`,
+      formas: [{ ...poligono(puntos, color, borde, 1.5), sinBordar: true }, { ...circulo(centro, 3.6, i % 2 ? "#ffd65a" : "#f0e6d0", borde, 1.3), sinBordar: true }, { ...circulo(centro, 0.9, borde, borde, 0.2), sinBordar: true }]
+    };
+  });
+  const bisel = [{ ...arco(c, 45.8, 0, 360, "#3a2408", 3), sinBordar: true }, { ...arco(c, 45.8, 0, 360, "#f4d27a", 1.2), sinBordar: true }];
+  const css = `.aro { transform-origin: ${cx}px ${cy}px; animation: gira 42s linear infinite; }
+    .rueda { animation: alreves 7s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    @keyframes alreves { to { transform: rotate(-360deg); } }
+    @media (prefers-reduced-motion: reduce) { .aro, .rueda { animation: none; } }`;
+  return { id: "engranajes", ancho, alto, cx, cy, css, grupos: [...ruedas, { clase: "aro", estilo: "", formas: aro }, { clase: "bisel", estilo: "", formas: bisel }] };
+}
+
+// Noria: la foto es el eje de una noria: el aro con sus bombillas gira y las ocho cabinas dan la vuelta siempre derechas;
+// las patas, abajo
+function noria() {
+  const [ancho, alto, cx, cy] = [148, 152, 74, 76];
+  const c = [cx, cy];
+  const R = 59;
+  const patas = [-1, 1].flatMap((lado) => ["#3a2350", "#8a6ab8"].map((color, k) => trazo([[cx + lado * 30, cy + 40], [cx + lado * 41, cy + 70]], color, k ? 4.4 : 7)));
+  patas.push(poligono([[cx - 50, cy + 67], [cx + 50, cy + 67], [cx + 53, cy + 73.5], [cx - 53, cy + 73.5]], "#8a6ab8", "#3a2350", 1.5));
+  const aro = [
+    ...Array.from({ length: 8 }, (_, k) => ({ ...trazo([polar(c, 54, k * 45), polar(c, R - 1, k * 45)], "#7a1430", 4.4), sinBordar: true })),
+    arco(c, 51.4, 0, 360, "#7a1430", 10.4), arco(c, 51.4, 0, 360, "#f2506a", 7.8)
+  ];
+  const luces = [0, 1].map((par) => ({
+    clase: `luces luz${par}`, estilo: "",
+    formas: Array.from({ length: 12 }, (_, k) => ({ ...circulo(polar(c, 51.4, k * 30 + par * 15 + 7.5), 1.9, "#fff0a0", "#a86a08", 0.8), sinBordar: true }))
+  }));
+  const COLORES = [["#ffd23f", "#8a6410"], ["#4db8ff", "#14558a"], ["#7bd86a", "#2a6a1c"], ["#ff8a3a", "#8a3a08"]];
+  const cabinas = Array.from({ length: 8 }, (_, k) => {
+    const [color, borde] = COLORES[k % 4];
+    const g = (k * 360) / 8;
+    return {
+      clase: "cabina", estilo: `animation-delay: ${redondo(-(g / 360) * 24)}s`, muestra: polar([0, 0], R, g),
+      formas: [
+        poligono([[cx - 6.4, cy + 2.8], [cx + 6.4, cy + 2.8], [cx + 5.2, cy + 9.6], [cx - 5.2, cy + 9.6]], color, borde, 1.3),
+        { ...poligono([[cx - 4.8, cy - 2.4], [cx + 4.8, cy - 2.4], [cx + 4.8, cy + 2.8], [cx - 4.8, cy + 2.8]], "#e8f6ff", borde, 1), sinBordar: true },
+        poligono(alisar([[cx - 7.8, cy - 1.8], [cx - 4.8, cy - 6.4], [cx, cy - 8.2], [cx + 4.8, cy - 6.4], [cx + 7.8, cy - 1.8]], 1), color, borde, 1.3)
+      ]
+    };
+  });
+  const css = `.aro, .luces { transform-origin: ${cx}px ${cy}px; animation: gira 24s linear infinite; }
+    .luz0 { animation: gira 24s linear infinite, luce 1.6s ease-in-out infinite alternate; }
+    .luz1 { animation: gira 24s linear infinite, luce 1.6s ease-in-out -1.6s infinite alternate; }
+    .cabina { transform-origin: ${cx}px ${cy}px; animation: lleva 24s linear infinite; }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    @keyframes luce { from { opacity: 1; } to { opacity: 0.25; } }
+    @keyframes lleva { from { transform: rotate(0deg) translateX(${R}px) rotate(0deg); } to { transform: rotate(360deg) translateX(${R}px) rotate(-360deg); } }
+    @media (prefers-reduced-motion: reduce) { .aro, .luces { animation: none; } .cabina { animation-play-state: paused; } }`;
+  return { id: "noria", ancho, alto, cx, cy, css, grupos: [{ clase: "patas", estilo: "", formas: patas }, { clase: "aro", estilo: "", formas: aro }, ...luces, ...cabinas] };
+}
+
+// Bola de nieve: el cristal alrededor de la foto, la peana de madera y, dentro, el suelo nevado con una casita y dos
+// abetos, y los copos que caen
+function boladenieve() {
+  const [ancho, alto, cx, cy] = [132, 142, 66, 64];
+  const c = [cx, cy];
+  const dentro = (puntos) => puntos.map(([x, y]) => [cx + x, cy + y]);
+  // El suelo: del borde de la bola a una loma
+  const loma = Array.from({ length: 41 }, (_, k) => -40 + k * 2).map((x) => [x, 31 + 2.6 * Math.cos(x / 9) + (x * x) / 260]).filter(([x, y]) => Math.hypot(x, y) < 49.5);
+  const [a0, a1] = [loma[0], loma[loma.length - 1]].map(([x, y]) => (Math.atan2(y, x) * 180) / Math.PI);
+  const suelo = [...loma];
+  for (let g = a1; g < a0; g += 5) suelo.push(polar([0, 0], 49.5, g));
+  const abeto = (x, y, e) => [
+    { ...poligono(dentro([[x - 1.6 * e, y - 3 * e], [x + 1.6 * e, y - 3 * e], [x + 1.6 * e, y + 1], [x - 1.6 * e, y + 1]]), "#8a5a30", "#4a2c12", 0.8), sinBordar: true },
+    ...[[0, 7.4, 8], [-5, 6.2, 7.4], [-9.6, 4.6, 6.6]].map(([sube, w, h]) => poligono(dentro([[x - w * e, y - 3 * e + sube * e], [x, y - 3 * e + (sube - h) * e], [x + w * e, y - 3 * e + sube * e]]), "#3a9a54", "#14502a", 1.1)),
+    { ...poligono(dentro([[x - 2.2 * e, y - 16.6 * e], [x, y - 19.8 * e], [x + 2.2 * e, y - 16.6 * e], [x, y - 15.4 * e]]), "#ffffff", "#9fc4d8", 0.5), sinBordar: true }
+  ];
+  const casa = [
+    poligono(dentro([[-7, 23], [7, 23], [7, 35], [-7, 35]]), "#e8604a", "#7a2012", 1.2),
+    { ...poligono(dentro([[4, 12], [7.4, 12], [7.4, 20], [4, 18]]), "#b8705a", "#5a2a1c", 0.9), sinBordar: true },
+    poligono(dentro([[-10, 24], [0, 14], [10, 24]]), "#ffffff", "#7fa8bf", 1.3),
+    { ...poligono(dentro([[-2, 28], [2, 28], [2, 35], [-2, 35]]), "#6a3a1a", "#3a1c08", 0.8), sinBordar: true }
+  ];
+  const ventanas = [-4.6, 4.6].map((x) => ({ ...poligono(dentro([[x - 1.5, 26.4], [x + 1.5, 26.4], [x + 1.5, 29.6], [x - 1.5, 29.6]]), "#ffe680", "#8a5a08", 0.7), sinBordar: true }));
+  const copos = Array.from({ length: 15 }, (_, k) => {
+    const x = -38 + ((k * 29) % 77);
+    const arriba = -Math.sqrt(46 ** 2 - x * x) + 2;
+    const cae = 33 + (x * x) / 260 - arriba;
+    const dura = 4.4 + azarDe(k, 5) * 2.6;
+    const va = 0.04 + azarDe(k, 3) * 0.86;
+    return {
+      clase: "copo", estilo: `--cae: ${redondo(cae)}px; --va: ${k % 2 ? 5 : -5}px; animation-duration: ${redondo(dura)}s; animation-delay: ${redondo(-va * dura)}s`, muestra: [0, cae * va],
+      formas: [{ ...circulo([cx + x, cy + arriba], 1.3 + azarDe(k, 9) * 1.1, "#ffffff", "#8fb8d0", 0.6), sinBordar: true }]
+    };
+  });
+  const cristal = [
+    arco(c, 51.6, 0, 360, "#4a86a8", 7.8), { ...arco(c, 51.6, 0, 360, "#cdeeff", 5), bordado: { giro: 45, costura: "#6fa8c8", hilo: "#ffffff" } },
+    { ...arco(c, 43, 206, 240, "#ffffff", 3.4), sinBordar: true }, { ...arco(c, 43, 249, 255, "#ffffff", 3.4), sinBordar: true }
+  ];
+  const peana = [
+    poligono(dentro(alisar([[-35, 44], [-39, 47], [-39, 53], [39, 53], [39, 47], [35, 44]], 1)), "#b8743a", "#5a3010", 1.5),
+    poligono(dentro([[-42, 53], [42, 53], [47, 69], [-47, 69]]), "#9a5a2a", "#5a3010", 1.7),
+    poligono(dentro(alisar([[-19, 57.4], [19, 57.4], [19, 65], [-19, 65]], 1)), "#ffd65a", "#8a6410", 1.2),
+    { ...poligono(estrella5([cx, cy + 61.3], 3), "#8a6410", "#8a6410", 0.2), sinBordar: true }
+  ];
+  const css = `.copo { animation: cae 6s linear infinite; }
+    .ventanas { animation: luce 3s ease-in-out infinite alternate; }
+    @keyframes cae {
+      0% { transform: translate(0, 0); opacity: 0; }
+      8% { opacity: 1; }
+      35% { transform: translate(var(--va), calc(var(--cae) * 0.35)); }
+      70% { transform: translate(calc(var(--va) * -0.4), calc(var(--cae) * 0.7)); }
+      92% { opacity: 1; }
+      100% { transform: translate(0, var(--cae)); opacity: 0; }
+    }
+    @keyframes luce { from { opacity: 1; } to { opacity: 0.55; } }
+    @media (prefers-reduced-motion: reduce) { .copo, .ventanas { animation: none; } }`;
+  return {
+    id: "boladenieve", ancho, alto, cx, cy, css,
+    grupos: [
+      { clase: "suelo", estilo: "", formas: [poligono(dentro(suelo), "#ffffff", "#8fb8d0", 1.3), ...abeto(-20, 36, 0.95), ...abeto(21, 37, 1.1), ...casa] },
+      { clase: "ventanas", estilo: "", formas: ventanas }, ...copos, { clase: "cristal", estilo: "", formas: cristal }, { clase: "peana", estilo: "", formas: peana }
+    ]
+  };
+}
+
+// Calabaza: una calabaza de Halloween con la foto dentro: los gajos, el rabo con su hoja, los ojos y la sonrisa, que se
+// encienden como con una vela, y dos murciélagos que aletean
+function calabaza() {
+  const [ancho, alto, cx, cy] = [150, 146, 75, 78];
+  const c = [cx, cy];
+  const GAJOS = 10;
+  const gajo = (k) => {
+    const medio = 180 / GAJOS;
+    const g = 270 + (k * 360) / GAJOS;
+    const fuera = Array.from({ length: 13 }, (_, i) => -1 + i / 6).map((t) => polar(c, 59 + 4.4 * Math.sqrt(Math.max(0, 1 - t * t * 0.96)), g + t * medio));
+    const dentro = Array.from({ length: 7 }, (_, i) => 1 - i / 3).map((t) => polar(c, 46.5, g + t * medio));
+    return poligono([...fuera, ...dentro], k % 2 ? "#ef7d1a" : "#ff9a34", "#8a3a06", 1.7);
+  };
+  const zarcillo = alisar([[cx + 5, cy - 62], [cx + 16, cy - 70], [cx + 23, cy - 62], [cx + 17, cy - 58], [cx + 15, cy - 64]], 3);
+  const rabo = [
+    poligono(alisar([[cx - 6, cy - 59], [cx - 4, cy - 68], [cx + 3, cy - 75], [cx + 9, cy - 72], [cx + 5, cy - 66], [cx + 7, cy - 59]], 1), "#6a9a3a", "#2c5214", 1.5),
+    trazo(zarcillo, "#2c5214", 3), { ...trazo(zarcillo, "#8cc04e", 1.5), sinBordar: true },
+    poligono(alisar([[cx - 5, cy - 61], [cx - 12, cy - 70], [cx - 20, cy - 68], [cx - 25, cy - 61], [cx - 17, cy - 59], [cx - 12, cy - 55]], 1), "#8cc04e", "#2c5214", 1.4)
+  ];
+  // Los ojos (arriba) y la sonrisa dentada (abajo), recortados en los gajos
+  const boca = Array.from({ length: 25 }, (_, k) => 42 + k * 4);
+  const cara = [
+    ...[222, 318].map((g) => poligono(enAro(c, 54.4, g, [[-7, 4], [0, -6.4], [7, 4]]), "#ffe14d", "#6a2404", 1.6)),
+    poligono([...boca.map((g, k) => polar(c, [0, 1].includes(k % 6) && k > 2 && k < 22 ? 55.6 : 60, g)), ...boca.map((g, k) => polar(c, [3, 4].includes(k % 6) && k > 2 && k < 22 ? 54.6 : 50.4, g)).reverse()], "#ffe14d", "#6a2404", 1.5)
+  ].map((forma) => ({ ...forma, sinBordar: true }));
+  const vela = [{ ...arco(c, 46.6, 0, 360, "#6a2404", 4.6), sinBordar: true }, { ...arco(c, 46.6, 0, 360, "#ffc83a", 2.4), sinBordar: true }];
+  const murcielago = ([x, y], e, clase, giro) => {
+    const en = (puntos) => girar(puntos.map(([a, b]) => [a * e, b * e]), giro).map(([a, b]) => [x + a, y + b]);
+    const ala = [[0.5, -1.5], [6, -7.5], [12, -6], [17, 3], [13.5, 0], [11, 4], [8.2, 0.2], [5.4, 4.6], [3.6, 1.6], [0.5, 3.4]];
+    return {
+      clase, estilo: `transform-origin: ${redondo(x)}px ${redondo(y)}px`,
+      formas: [
+        poligono(en(ala), "#8a63d2", "#2a1650", 1.1), poligono(en(ala.map(([a, b]) => [-a, b])), "#8a63d2", "#2a1650", 1.1),
+        poligono(en([[-3.2, -1], [-3.2, -7], [-0.8, -4.2], [0.8, -4.2], [3.2, -7], [3.2, -1], [2.2, 4.4], [0, 6], [-2.2, 4.4]]), "#8a63d2", "#2a1650", 1),
+        ...[-1.3, 1.3].map((dx) => circulo(en([[dx, -1]])[0], 0.8 * e, "#ffe14d", "#ffe14d", 0.1))
+      ].map((forma) => ({ ...forma, sinBordar: true }))
+    };
+  };
+  const css = `.cara, .vela { animation: vela 2.7s ease-in-out infinite; }
+    .m1 { animation: vuela 3.4s ease-in-out infinite alternate, aletea 0.5s ease-in-out infinite alternate; }
+    .m2 { animation: vuela2 2.9s ease-in-out infinite alternate, aletea 0.44s ease-in-out infinite alternate; }
+    @keyframes vela { 0%, 100% { filter: brightness(1); } 18% { filter: brightness(0.8); } 30% { filter: brightness(1.12); } 46% { filter: brightness(0.72); } 64% { filter: brightness(1.1); } 82% { filter: brightness(0.86); } }
+    @keyframes vuela { from { translate: 0 2px; } to { translate: -3px -5px; } }
+    @keyframes vuela2 { from { translate: 0 -5px; } to { translate: 3px 3px; } }
+    @keyframes aletea { from { transform: scaleX(1); } to { transform: scaleX(0.62); } }
+    @media (prefers-reduced-motion: reduce) { .cara, .vela, .m1, .m2 { animation: none; } }`;
+  return {
+    id: "calabaza", ancho, alto, cx, cy, css,
+    grupos: [
+      { clase: "rabo", estilo: "", formas: rabo }, { clase: "gajos", estilo: "", formas: [5, 4, 6, 3, 7, 2, 8, 1, 9, 0].map(gajo) }, { clase: "cara", estilo: "", formas: cara }, { clase: "vela", estilo: "", formas: vela },
+      murcielago([cx - 54, cy - 48], 0.86, "m1", -12), murcielago([cx + 55, cy - 45], 0.78, "m2", 12)
+    ]
+  };
+}
+
+// Ovni: un platillo encima de la foto, con sus luces, que sube y baja; el rayo ilumina la foto y se lleva una vaca
+function ovni() {
+  const [ancho, alto, cx, cy] = [144, 144, 72, 80];
+  const c = [cx, cy];
+  const aro = [
+    arco(c, 51.6, 0, 360, "#14102e", 8.4), arco(c, 51.6, 0, 360, "#3b3478", 5.6),
+    ...[[12, 1.5], [38, 1], [140, 1.2], [172, 1.6], [196, 1], [345, 1.1]].map(([g, r]) => ({ ...circulo(polar(c, 51.6, g), r, "#fff6b0", "#fff6b0", 0.1), sinBordar: true }))
+  ];
+  // El prado: lo de abajo del círculo
+  const loma = Array.from({ length: 47 }, (_, k) => -46 + k * 2).map((x) => [x, 36 + 1.6 * Math.sin(x / 7) + (x * x) / 300]).filter(([x, y]) => Math.hypot(x, y) < 55);
+  const [a0, a1] = [loma[0], loma[loma.length - 1]].map(([x, y]) => (Math.atan2(y, x) * 180) / Math.PI);
+  const prado = loma.map(([x, y]) => [cx + x, cy + y]);
+  for (let g = a1; g < a0; g += 4) prado.push(polar(c, 56.5, g));
+  const suelo = [poligono(prado, "#5cb84a", "#1f5a20", 1.6), ...[-27, -14, 17, 29].map((x, k) => ({ ...trazo([[cx + x - 1.6, cy + 44 + (k % 2) * 3], [cx + x, cy + 41 + (k % 2) * 3], [cx + x + 1.6, cy + 44 + (k % 2) * 3]], "#1f5a20", 1.2), sinBordar: true }))];
+  const rayo = [{ ...poligono([[cx - 15, cy - 44], [cx + 15, cy - 44], [cx + 31, cy + 37], [cx - 31, cy + 37]], "#c8ffb0", "#eaffd8", 0.8), sinBordar: true }];
+  const [vx, vy] = [cx, cy + 28];
+  const v = (puntos) => puntos.map(([a, b]) => [vx + a, vy + b]);
+  const [BLANCO, MANCHA, ROSA, ROSA_B] = ["#fffaf2", "#4a4048", "#ffb3bd", "#a8505e"];
+  const vaca = [
+    ...[-6, -2.6, 3, 6.4].map((dx) => ({ ...poligono(v([[dx - 1.3, 3], [dx + 1.3, 3], [dx + 1, 9], [dx - 1, 9]]), BLANCO, MANCHA, 0.9), sinBordar: true })),
+    { ...trazo(v(alisar([[9, -1], [13, -3], [12.6, 3]], 2)), MANCHA, 1.4), sinBordar: true },
+    poligono(v(alisar([[-9, -3], [-6, -5.4], [7, -5.4], [10, -3], [10, 3], [7, 5.6], [-7, 5.6], [-9.6, 3]], 1)), BLANCO, MANCHA, 1.3),
+    { ...poligono(v(alisar([[-1, -5], [5, -5], [6, -1], [2, 1.4], [-1.6, -1]], 2)), MANCHA, MANCHA, 0.2), sinBordar: true }, { ...circulo([vx + 7.2, vy + 2.4], 1.9, MANCHA, MANCHA, 0.2), sinBordar: true },
+    { ...elipse(vx + 2.4, vy + 5.6, 2.4, 1.6, 0, ROSA, ROSA_B, 0.8), sinBordar: true },
+    ...[-1, 1].map((l) => ({ ...poligono(v([[-11 + l * 3.4, -7], [-11 + l * 7, -8.6], [-11 + l * 4.4, -4.6]]), MANCHA, "#2a2228", 0.6), sinBordar: true })),
+    elipse(vx - 11, vy - 4, 4.6, 5, 0, BLANCO, MANCHA, 1.2), { ...elipse(vx - 11, vy - 1.2, 3.8, 2.6, 0, ROSA, ROSA_B, 0.9), sinBordar: true },
+    ...[-12.7, -9.3].map((dx) => ({ ...circulo([vx + dx, vy - 5.2], 0.9, "#1c161a", "#1c161a", 0.1), sinBordar: true }))
+  ];
+  const [ox, oy] = [cx, cy - 51];
+  const plato = [
+    poligono(Array.from({ length: 19 }, (_, k) => [ox + 17 * Math.cos(rad(180 + k * 10)), oy - 3 + 18 * Math.sin(rad(180 + k * 10))]), "#a8f0ff", "#1f6a8a", 1.6),
+    // El marciano, dentro de la cúpula
+    { ...elipse(ox, oy - 8.5, 5.4, 6.6, 0, "#7bdc5a", "#2a6a1c", 1.1), sinBordar: true }, ...[-1, 1].map((l) => ({ ...elipse(ox + l * 2.3, oy - 9, 1.3, 2.1, l * 18, "#14200e", "#14200e", 0.1), sinBordar: true })),
+    { ...trazo([[ox - 10, oy - 14], [ox - 12.4, oy - 9]], "#ffffff", 1.8), sinBordar: true },
+    elipse(ox, oy + 5.4, 18, 5, 0, "#6a6f9a", "#23264a", 1.5),
+    elipse(ox, oy, 40, 8.6, 0, "#c3c8e0", "#3c4070", 1.8), { ...elipse(ox, oy - 2.4, 24, 3.6, 0, "#e6e9f6", "#8a90b8", 0.8), sinBordar: true }
+  ];
+  const LUZ = ["#ff5a6e", "#ffe14d", "#5affc8"];
+  const luces = [-31, -20, -8, 8, 20, 31].map((dx, k) => ({
+    clase: "plato luz", estilo: `--t: ${redondo(-k * 0.3)}s`,
+    formas: [{ ...circulo([ox + dx, oy + 4.6 - (dx * dx) / 290], 2.2, LUZ[k % 3], "#23264a", 0.9), sinBordar: true }]
+  }));
+  const css = `.plato { transform-origin: ${redondo(ox)}px ${redondo(oy)}px; animation: flota 3.6s ease-in-out infinite; }
+    .luz { animation: flota 3.6s ease-in-out infinite, luce 0.9s ease-in-out var(--t) infinite alternate; }
+    .rayo { opacity: 0.3; animation: rayo 1.8s ease-in-out infinite alternate; }
+    .vaca { transform-origin: ${cx}px ${redondo(vy)}px; animation: abduce 7.2s ease-in-out infinite; }
+    @keyframes flota { 0%, 100% { transform: translateY(1.5px) rotate(-2.5deg); } 50% { transform: translateY(-2.5px) rotate(2.5deg); } }
+    @keyframes luce { from { opacity: 1; } to { opacity: 0.3; } }
+    @keyframes rayo { from { opacity: 0.2; } to { opacity: 0.42; } }
+    @keyframes abduce { 0%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-5px) rotate(-12deg); } 50% { transform: translateY(-9px) rotate(8deg); } 75% { transform: translateY(-4px) rotate(14deg); } }
+    @media (prefers-reduced-motion: reduce) { .plato, .luz, .rayo, .vaca { animation: none; } }`;
+  return {
+    id: "ovni", ancho, alto, cx, cy, css,
+    grupos: [{ clase: "rayo", estilo: "", formas: rayo, tenue: true }, { clase: "aro", estilo: "", formas: aro }, { clase: "suelo", estilo: "", formas: suelo }, { clase: "vaca", estilo: "", formas: vaca }, { clase: "plato", estilo: "", formas: plato }, ...luces]
+  };
+}
+
 // ---------- Los de tipo ----------
 //
 // Uno por tipo, sin movimiento: el aro del color del tipo y, alrededor, algo suyo (burbujas,
@@ -1119,8 +1902,23 @@ const FUEGOS = (() => {
   const marco = bordado(fuegos());
   return { ...marco, estallidos: bordarGrupos(marco.estallidos, [marco.cx, marco.cy]) };
 })();
-const todasDe = (parte) => parte.grupos.flatMap((grupo) => grupo.formas);
-const MARCOS = [bordado(jungla()), bordado(celestial()), bordado(demoniaco()), ...NUEVOS, SAKURA, TORMENTA, ARRECIFE, ...MARCOS_TIPO];
+// Los de 2026-12-16: Corona navideña (con sus luces) y Kraken y Gatito (dos partes que se animan por dentro); los que
+// van enteros por delante de la foto, en un solo dibujo que se anima por dentro (¡Atrapado!, Ojo de buey y Vinilo); y
+// los quietos, que van con los de tipo (mismo precio y mismo CSS, marcos-dibujo.css)
+const NAVIDAD = bordado(navidad());
+const enDosPartes = (marco) => {
+  const centro = [marco.cx, marco.cy];
+  return { ...marco, detras: bordarGrupos(marco.detras, centro), delante: bordarGrupos(marco.delante, centro) };
+};
+const KRAKEN = enDosPartes(kraken());
+const GATITO = enDosPartes(gatito());
+const DELANTEROS = [atrapado(), ojodebuey(), vinilo(), dragonEnroscado(), engranajes(), noria(), boladenieve(), calabaza(), ovni()].map((marco) => bordarGrupos(marco, [marco.cx, marco.cy]));
+const QUIETOS = [bordado(rosquilla()), bordado(lacito()), bordado(girasol()), bordado(sandia()), bordado(huevofrito()), bordado(panda())];
+// (muestra: lo que mueve el CSS a esos grupos, p. ej. las cabinas de Noria, para verlos en su sitio; tenue: transparente;
+// escondido: solo se ve un momento, p. ej. el párpado de Dragón)
+const todasDe = (parte) => parte.grupos.filter((grupo) => !grupo.escondido)
+  .flatMap((grupo) => (grupo.muestra ? mover(grupo.formas, ...grupo.muestra) : grupo.formas).map((forma) => (grupo.tenue ? { ...forma, tenue: true } : forma)));
+const MARCOS = [bordado(jungla()), bordado(celestial()), bordado(demoniaco()), ...NUEVOS, SAKURA, TORMENTA, ARRECIFE, NAVIDAD, ...MARCOS_TIPO, ...QUIETOS];
 const LLAMARADA = (() => {
   const marco = llamarada();
   return { ...marco, fotogramas: marco.fotogramas.map((formas) => bordarTodo(formas, [marco.cx, marco.cy])) };
@@ -1138,14 +1936,22 @@ function limites(formas) {
     [caja[0], caja[1], caja[2], caja[3]] = [Math.min(caja[0], x - m), Math.min(caja[1], y - m), Math.max(caja[2], x + m), Math.max(caja[3], y + m)];
   };
   for (const forma of formas) {
-    if (forma.elipse) meter(forma.elipse[0], forma.elipse[1], Math.max(forma.elipse[2], forma.elipse[3]) + forma.grueso / 2);
+    if (forma.elipse) {
+      // (sin girar, cada radio por su lado)
+      const [x, y, rx, ry, giro] = forma.elipse;
+      const m = forma.grueso / 2;
+      const [mx, my] = giro % 180 ? [Math.max(rx, ry), Math.max(rx, ry)] : [rx, ry];
+      meter(x - mx, y - my, m);
+      meter(x + mx, y + my, m);
+    }
     else for (const [x, y] of forma.poligono || forma.trazo) meter(x, y, forma.grueso / 2);
   }
   return caja;
 }
 const conFotogramas = (marco, fotogramas) => fotogramas.map((formas) => ({ ...marco, formas }));
 for (const marco of [...MARCOS, ...conFotogramas(LLAMARADA, LLAMARADA.fotogramas), FUEGOS, { ...FUEGOS, formas: todasDe(FUEGOS.estallidos) }, ESCARCHA,
-  { ...TORMENTA, formas: TORMENTA.rayos.formas }, { ...ARRECIFE.peces, id: "arrecife-peces" }]) {
+  { ...TORMENTA, formas: TORMENTA.rayos.formas }, { ...ARRECIFE.peces, id: "arrecife-peces" }, { ...NAVIDAD, formas: todasDe(NAVIDAD.luces) },
+  ...[KRAKEN, GATITO].map((marco) => ({ ...marco, formas: [...todasDe(marco.detras), ...todasDe(marco.delante)] })), ...DELANTEROS.map((marco) => ({ ...marco, formas: todasDe(marco) }))]) {
   const [x0, y0, x1, y1] = limites(marco.formas);
   if (x0 < 0 || y0 < 0 || x1 > marco.ancho || y1 > marco.alto) console.warn(`¡${marco.id} se sale del lienzo! ${[x0, y0, x1, y1].map((v) => Math.round(v)).join(", ")} (lienzo ${marco.ancho}×${marco.alto})`);
 }
@@ -1243,12 +2049,18 @@ writeFileSync(join(CARPETA, "arrecife-peces.svg"), svg(ARRECIFE.peces));
 writeFileSync(join(CARPETA, "arrecife-burbujas.svg"), svg(ARRECIFE.burbujas));
 writeFileSync(join(CARPETA, "fuegos.svg"), svg(FUEGOS));
 writeFileSync(join(CARPETA, "fuegos-estallidos.svg"), svg(FUEGOS.estallidos));
-for (const marco of [jungla(), celestial(), demoniaco(), LLAMARADA, ESCARCHA, ...NUEVOS, SAKURA, TORMENTA, ARRECIFE, { ...ARRECIFE.peces, id: "arrecife-peces" }, FUEGOS]) {
+writeFileSync(join(CARPETA, "navidad-luces.svg"), svg(NAVIDAD.luces));
+for (const marco of [KRAKEN, GATITO]) {
+  writeFileSync(join(CARPETA, `${marco.id}.svg`), svg(marco.detras));
+  writeFileSync(join(CARPETA, `${marco.id}-delante.svg`), svg(marco.delante));
+}
+for (const marco of DELANTEROS) writeFileSync(join(CARPETA, `${marco.id}.svg`), svg(marco));
+for (const marco of [...DELANTEROS, GATITO, NAVIDAD, KRAKEN, jungla(), celestial(), demoniaco(), LLAMARADA, ESCARCHA, ...NUEVOS, SAKURA, TORMENTA, ARRECIFE, { ...ARRECIFE.peces, id: "arrecife-peces" }, FUEGOS]) {
   console.log(`marco-${marco.id}: width ${pct(marco.ancho)}; height ${pct(marco.alto)}; left ${pct(-(marco.cx - 50))}; top ${pct(-(marco.cy - 50))}`);
 }
 
 // El CSS de los de tipo (los de Jungla y Celestial, que se mueven, están a mano en css/juegos.css)
-const css = [`/* Los marcos de tipo con dibujo (los de la Tienda; js/comun/fichas.js, MARCOS).
+const css = [`/* Los marcos quietos con dibujo: los de tipo, Rosquilla, Lacito, Girasol, Sandía, Huevo frito y Panda (los de la Tienda; js/comun/fichas.js, MARCOS).
    GENERADO por herramientas/generar-marcos.mjs: no se toca a mano, se cambia allí y se vuelve a
    ejecutar. El dibujo (img/marcos/tipo-*.svg) va en un ::after DETRÁS de la foto, como en Jungla y
    Celestial; la foto deja de recortar y se redondea la imagen. En las fotos que son un <img> suelto
@@ -1272,7 +2084,7 @@ const css = [`/* Los marcos de tipo con dibujo (los de la Tienda; js/comun/ficha
   background: center / 100% 100% no-repeat;
 }
 `];
-for (const marco of MARCOS_TIPO) {
+for (const marco of [...MARCOS_TIPO, ...QUIETOS]) {
   css.push(`.con-marco.marco-${marco.id} {
   border-color: ${marco.color} !important;
   box-shadow: ${marco.oscuro ? `0 0 0 calc(var(--g) * 2) ${marco.oscuro}` : "none"};
@@ -1410,7 +2222,11 @@ function posicionEn(puntos, x, y, r, cerrado = false) {
 const ARO_CSS = {
   jungla: ["#3f8f3a", "#24581f"], celestial: ["#fff3c4", "#d8b04a"], demoniaco: ["#ff6a3d", "#5a0a12"], llamarada: ["#ffb347", "#c2321b"], escarcha: ["#bfefff", "#3a8ab8"],
   corona: ["#f2c230", "#8a6a12"], sakura: ["#ffc4d8", "#c2547a"], orbita: ["#4b3d8f", "#14183a"], espectro: ["#8a4fe0", "#2a1240"], arcano: ["#6a4ae0", "#2a1a6a"],
-  tormenta: ["#5a6a9a", "#1c2240"], arrecife: ["#2fb8c8", "#0e4a6a"], fuegos: ["#3a3f8f", "#141838"]
+  tormenta: ["#5a6a9a", "#1c2240"], arrecife: ["#2fb8c8", "#0e4a6a"], fuegos: ["#3a3f8f", "#141838"],
+  atrapado: ["#34313c", "#121016"], navidad: ["#2a8040", "#0f3d1c"], kraken: ["#5a3a8a", "#231038"],
+  gatito: ["#f4a552", "#8a4514"], ojodebuey: ["#dca640", "#6a4510"], vinilo: ["#26212d", "#0b090d"],
+  dragonoriental: ["#2aa884"], engranajes: ["#6a4510"], noria: ["#f2506a"],
+  boladenieve: ["#cdeeff"], calabaza: ["#ef7d1a"], ovni: ["#3b3478"]
 };
 const [BORDE_CSS, SOMBRA_CSS] = [6, 4];
 function colorDe(marco, x, y, fondo) {
@@ -1421,7 +2237,10 @@ function colorDe(marco, x, y, fondo) {
   else if (sombra && r <= 50 + BORDE_CSS + SOMBRA_CSS) color = sombra;
   for (const forma of marco.formas) if (!forma.delante) color = colorEn(forma, x, y) || color;
   if (r <= 50) color = "#7a7a88"; // la foto, encima
-  for (const forma of marco.formas) if (forma.delante) color = colorEn(forma, x, y) || color;
+  for (const forma of marco.formas) {
+    const pinta = forma.delante && colorEn(forma, x, y);
+    if (pinta) color = forma.tenue ? mezcla(color, pinta, 0.3) : pinta;
+  }
   return color;
 }
 
@@ -1439,7 +2258,11 @@ if (carpetaMuestra) {
     // Tormenta, con la lluvia y los rayos; Arrecife, con las burbujas y los peces (su lienzo, centrado en la foto)
     { ...TORMENTA, id: "tormenta-con-rayos", formas: [...todasDe(TORMENTA.lluvia), ...TORMENTA.formas, ...TORMENTA.rayos.formas.map((forma) => ({ ...forma, delante: true }))] },
     { ...ARRECIFE, id: "arrecife-con-peces", formas: [...ARRECIFE.formas, ...todasDe(ARRECIFE.burbujas), ...mover(ARRECIFE.peces.formas, ARRECIFE.cx - 90, ARRECIFE.cy - 90).map((forma) => ({ ...forma, delante: true }))] },
-    { ...FUEGOS, id: "fuegos-grande", formas: [...FUEGOS.formas, ...FUEGOS.estallidos.grupos.filter((grupo) => grupo.clase === "estallido").flatMap((grupo) => grupo.formas)] }
+    { ...FUEGOS, id: "fuegos-grande", formas: [...FUEGOS.formas, ...FUEGOS.estallidos.grupos.filter((grupo) => grupo.clase === "estallido").flatMap((grupo) => grupo.formas)] },
+    // Corona navideña, con las luces; Kraken y Gatito, enteros; y los que van por delante (el agua de Ojo de buey, opaca)
+    { ...NAVIDAD, id: "navidad-con-luces", formas: [...NAVIDAD.formas, ...todasDe(NAVIDAD.luces)] },
+    ...[KRAKEN, GATITO].map((marco) => ({ ...marco, formas: [...todasDe(marco.detras), ...alante(todasDe(marco.delante))] })),
+    ...DELANTEROS.map((marco) => ({ ...marco, formas: alante(todasDe(marco)) }))
   ];
   const lista = process.argv[3] ? todos.filter((marco) => process.argv[3].split(",").some((id) => marco.id.startsWith(id))) : todos;
   const CELDA = 180;

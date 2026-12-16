@@ -198,7 +198,7 @@ service cloud.firestore {
         let compras = request.resource.data.get('compras', {});
         let huevos = request.resource.data.get('huevos', {});
         let antes = resource == null ? {} : resource.data.get('huevos', {});
-        return compras is map && compras.size() <= 100
+        return compras is map && compras.size() <= 400
           && request.resource.data.get('marco', '') is string && request.resource.data.get('marco', '').size() <= 40
           && huevos is map && huevos.keys().hasOnly(['gastados', 'devueltos'])
           && huevos.get('gastados', 0) is int && huevos.get('gastados', 0) >= antes.get('gastados', 0)

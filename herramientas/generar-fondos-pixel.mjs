@@ -1587,6 +1587,580 @@ function montesMagma(l, cual) {
   return monte(cual === "cerca" ? l : nada, azar, { base: 36, alto: 14, ondas: [[3, 0.3], [7, 0.15], [17, 0.06]], color: "#2e1a18", claro: "#4a2a22", a: 1 });
 }
 
+// ---------- Piezas de los tres de 2026-12-16 (Estanque de koi, Pastelería y Mapa del tesoro) ----------
+
+// Un nenúfar visto desde arriba: redondo, con su corte (hacia «corte», en radianes) y los nervios claros
+function nenufar(l, cx, cy, r, corte, [oscuro, medio, claro]) {
+  for (let y = -r; y <= r; y++) {
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y);
+      if (d > r + 0.2) continue;
+      const a = Math.atan2(y, x);
+      const lejosDelCorte = Math.abs(Math.atan2(Math.sin(a - corte), Math.cos(a - corte)));
+      if (d > 1.5 && lejosDelCorte < 0.3) continue;
+      const nervio = d > 2 && d < r - 1.5 && Math.abs(Math.sin((a - corte) * 3.5)) * d < 0.75;
+      l.poner(cx + x, cy + y, d > r - 1 ? oscuro : nervio ? claro : medio);
+    }
+  }
+}
+
+// Una flor de loto abierta: dos vueltas de pétalos en punta y el centro amarillo
+function loto(l, cx, cy, r, [fuera, dentro] = [["#d8588c", "#f48ab2", "#ffc2d8"], ["#f48ab2", "#ffd0e0", "#ffffff"]]) {
+  for (let k = 0; k < 8; k++) hojaOval(l, cx, cy, r, (k * Math.PI) / 4 + Math.PI / 8, fuera);
+  for (let k = 0; k < 6; k++) hojaOval(l, cx, cy, Math.round(r * 0.68), (k * Math.PI) / 3, dentro);
+  disco(l, cx, cy, 1, "#ffd23a");
+}
+
+// Una carpa koi vista desde arriba, nadando hacia «lado» (1, a la derecha): el cuerpo se ondula de la
+// cabeza a la cola (fase, en radianes). manchas: [color, [[a lo largo 0…1, a lo ancho -1…1, medio largo, medio ancho], ...]]
+function koi(l, cx, cy, largo, fase, lado, { cuerpo, sombra, aleta, manchas = [] }) {
+  const ondula = (s) => Math.sin(Math.PI * 1.7 * s - fase) * 3 * s ** 1.2;
+  const medio = (s) => {
+    const W0 = largo * 0.135;
+    if (s < 0.16) return W0 * Math.sqrt(Math.max(0, 1 - ((0.16 - s) / 0.16) ** 2)) * 0.9 + 0.3;
+    if (s < 0.4) return W0 * (0.9 + 0.1 * Math.sin(((s - 0.16) / 0.24) * Math.PI));
+    if (s < 0.8) return W0 * (0.9 - ((s - 0.4) / 0.4) * 0.62);
+    return W0 * (0.28 + ((s - 0.8) / 0.2) * 0.95);
+  };
+  const en = (s, v) => [Math.round(cx + lado * (largo / 2 - s * largo)), Math.round(cy + ondula(s) + v)];
+  // Las aletas de los lados, por debajo del cuerpo
+  for (const arriba of [-1, 1]) {
+    const [ax, ay] = en(0.3, arriba * largo * 0.1);
+    const abre = 0.75 + Math.sin(fase + arriba) * 0.18;
+    hojaOval(l, ax, ay, Math.round(largo * 0.24), lado > 0 ? Math.PI + arriba * -abre : arriba * abre, aleta);
+  }
+  for (let k = 0; k <= largo * 3; k++) {
+    const s = k / (largo * 3);
+    const w = medio(s);
+    for (let v = -w; v <= w; v += 0.34) {
+      if (s > 0.92 && Math.abs(v) < w * ((s - 0.92) / 0.08) * 0.5) continue; // la cola, en dos puntas
+      const n = v / w;
+      let color = s > 0.82 ? aleta[Math.abs(n) > 0.6 ? 0 : 1] : n > 0.55 ? sombra : cuerpo;
+      if (s <= 0.82) for (const [c, sitios] of manchas) for (const [ms, mv, rs, rv] of sitios) if (((s - ms) / rs) ** 2 + ((n - mv) / rv) ** 2 <= 1) color = c;
+      l.poner(...en(s, v), color);
+    }
+  }
+  for (const v of [-1, 1]) l.poner(...en(0.1, v * largo * 0.085), "#1c1a22");
+}
+
+// El borde de piedras del estanque (redondas, de varios tamaños y grises, con musgo)
+function bordeDePiedras(l, azar) {
+  const TONOS = [["#8f9aa0", "#b6c0c4", "#6e797f"], ["#a3a79c", "#c8ccc0", "#80857a"], ["#7f8f9a", "#a6b6c0", "#62717c"]];
+  let x = 0;
+  for (let i = 0; x < l.ancho; i++) {
+    const ancho = Math.min(12 + Math.floor(azar() * 11), l.ancho - x < 24 ? l.ancho - x : 99);
+    const alto = 6 + Math.floor(azar() * 4);
+    const [medio, luz, sombra] = TONOS[i % TONOS.length];
+    for (let dx = 0; dx < ancho; dx++) {
+      const u = ((dx + 0.5) / ancho) * 2 - 1;
+      const h = Math.round(alto * (1 - Math.abs(u) ** 2.6) + 0.6);
+      for (let dy = 0; dy < h; dy++) l.poner(x + dx, l.alto - 1 - dy, dy === h - 1 || (dy === h - 2 && u < 0.2) ? luz : u > 0.72 ? sombra : medio);
+    }
+    if (i % 3 === 1) for (let dx = 2; dx < ancho * 0.6; dx++) l.poner(x + dx, l.alto - alto + (dx % 2), dx % 3 ? "#7cb356" : "#a4d274");
+    x += ancho;
+  }
+}
+
+// El glaseado que chorrea desde arriba: goterones de varios largos, con su brillo y sus fideos de colores
+const FIDEOS = ["#ffffff", "#ffe066", "#7ad8e8", "#b48cf0", "#8ce08a"];
+function fideo(l, x, y, color, postura) {
+  const [dx, dy] = [[1, 0], [0, 1], [1, 1], [1, -1]][postura % 4];
+  for (let k = 0; k < 3; k++) l.poner(x + dx * k, y + dy * k, color);
+}
+function glaseado(l, azar) {
+  const gotas = [];
+  for (let x = 6; x < l.ancho - 4;) {
+    const w = 4 + Math.floor(azar() * 3);
+    gotas.push([x + w, w, [4, 9, 6, 13, 5, 10][gotas.length % 6] + Math.floor(azar() * 3)]);
+    x += w * 2 + 3 + Math.floor(azar() * 5);
+  }
+  const base = 6;
+  const hasta = (x) => Math.max(base, ...gotas.flatMap(([cx, w, largo]) => [-l.ancho, 0, l.ancho].map((v) => {
+    const dx = Math.abs(x - cx - v);
+    if (dx <= w) return base + largo - w + Math.sqrt(w * w - dx * dx);
+    return dx <= w + 2 ? base + [2, 1][dx - w - 1] : base; // el remate redondo entre gota y gota
+  })));
+  for (let x = 0; x < l.ancho; x++) {
+    const h = Math.round(hasta(x));
+    for (let y = 0; y < h; y++) l.poner(x, y, y >= h - 1 ? "#e0679c" : y < 2 ? "#ffa6cb" : "#ff8dba");
+  }
+  for (const [cx, w, largo] of gotas) if (largo > 5) for (let y = base - 1; y < base + largo - w; y++) l.poner(cx - w + 2, y, "#ffd2e4");
+  for (let i = 0; i < 34; i++) {
+    const x = Math.floor(azar() * l.ancho);
+    fideo(l, x, 2 + Math.floor(azar() * Math.max(1, hasta(x) - 7)), FIDEOS[i % FIDEOS.length], i);
+  }
+}
+
+function fresa(l, cx, base) {
+  mapa(l, cx - 3, base - 7, [".vv.vv.", "..vvv..", ".rrrrr.", "rlrrrrs", "rrrlrrs", ".rrrrs.", "..rrs..", "...r..."], { v: "#4aa44a", r: "#f0405c", l: "#ffd0d4", s: "#c42844" });
+}
+
+// Una magdalena con su copete de crema (tres vueltas) y su guinda
+function magdalena(l, cx, base, [papel, papelRaya], [crema, luz, sombra]) {
+  for (let y = 0; y < 8; y++) {
+    const w = 5 + Math.round(y / 3.5);
+    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, base - 1 - y, (dx + 40) % 3 === 0 ? papelRaya : papel);
+  }
+  [[8, 9], [6, 13], [4, 17]].forEach(([w, alto]) => {
+    for (let dy = 0; dy < 5; dy++) {
+      const ww = w - (dy === 0 || dy === 4 ? 1 : 0);
+      for (let dx = -ww; dx <= ww; dx++) l.poner(cx + dx, base - alto - 3 + dy, dy === 4 ? sombra : dx < -ww + 3 && dy < 3 ? luz : crema);
+    }
+  });
+  disco(l, cx, base - 22, 2, "#e8304c");
+  l.poner(cx - 1, base - 23, "#ffc0c8");
+  l.poner(cx + 1, base - 25, "#4a8a3a");
+  l.poner(cx + 2, base - 26, "#4a8a3a");
+}
+
+function macaron(l, cx, base, [color, luz, sombra]) {
+  [[4, color], [6, color], [7, color], [7, sombra], [6, "#fff4de"], [6, "#f2dcb8"], [7, luz], [7, color], [6, sombra]].forEach(([w, c], i) => {
+    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, base - 9 + i, i < 3 && dx < -w + 4 && dx > -w ? luz : c);
+  });
+}
+
+// La tarta de tres pisos, con su crema en ondas, sus fresas y (aparte, en otra capa) la llama de su vela
+function tarta(l, cx, base) {
+  rect(l, cx - 25, base - 3, 51, 2, "#f4f8ff");
+  rect(l, cx - 25, base - 1, 51, 1, "#b8c6dc");
+  const piso = (w, y, alto, [masa, sombra], [crema, remate], paso) => {
+    for (let dy = 0; dy < alto; dy++) for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, y - dy, dx > w - 4 ? sombra : masa);
+    for (let dx = -w; dx <= w; dx++) {
+      const onda = Math.round(Math.abs(Math.sin(((dx + w) * Math.PI) / paso)) * 3);
+      for (let k = 0; k < 2 + onda; k++) l.poner(cx + dx, y - alto + 1 + k, k === 1 + onda ? remate : crema);
+    }
+    for (let dx = -w + 2; dx <= w - 2; dx += 4) disco(l, cx + dx, y - 1, 1, crema);
+  };
+  piso(21, base - 4, 13, ["#f7a8c6", "#e588ae"], ["#fffaf0", "#ecd8c4"], 6);
+  piso(14, base - 17, 11, ["#c68a5c", "#a66e44"], ["#fffaf0", "#ecd8c4"], 7);
+  piso(8, base - 28, 9, ["#f7a8c6", "#e588ae"], ["#fffaf0", "#ecd8c4"], 5.4);
+  fresa(l, cx - 18, base - 16);
+  fresa(l, cx + 18, base - 16);
+  rect(l, cx - 1, base - 44, 3, 8, "#8ad8f0");
+  for (let k = 0; k < 8; k += 3) rect(l, cx - 1, base - 43 + k, 3, 1, "#ffffff");
+}
+
+// El mostrador: la balda y, colgando, la blonda de encaje
+function mostrador(l) {
+  rect(l, 0, 0, l.ancho, 2, "#ffffff");
+  rect(l, 0, 2, l.ancho, 1, "#e9cfdc");
+  rect(l, 0, 3, l.ancho, l.alto - 3, "#f58fb4");
+  for (let x = 0; x < l.ancho; x += 8) {
+    for (let dx = 0; dx < 8; dx++) for (let y = 3; y < 3 + Math.round(Math.sin(((dx + 0.5) * Math.PI) / 8) * 4.4); y++) l.poner(x + dx, y, "#fff6fa");
+    l.poner(x + 3, 5, "#f58fb4");
+    l.poner(x + 4, 5, "#f58fb4");
+  }
+}
+
+// La rosa de los vientos: ocho puntas (cuatro largas y cuatro cortas), cada una mitad clara y mitad oscura
+function rosaDeLosVientos(l, cx, cy, r) {
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(Math.hypot(x, y) - r * 0.66) < 0.55) l.poner(cx + x, cy + y, "#8a5a2c");
+  const punta = (largo, ancho, giro, claro, oscuro) => {
+    for (let k = 0; k < 4; k++) {
+      const a = giro + (k * Math.PI) / 2;
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+        const u = x * Math.cos(a) + y * Math.sin(a);
+        const v = -x * Math.sin(a) + y * Math.cos(a);
+        if (u >= 0 && u <= largo && Math.abs(v) <= (1 - u / largo) * ancho) l.poner(cx + x, cy + y, v > 0 ? oscuro : claro);
+      }
+    }
+  };
+  punta(r * 0.62, r * 0.2, Math.PI / 4, "#d8a45c", "#a8743a");
+  punta(r, r * 0.22, 0, "#f4e4bc", "#7a4a24");
+  for (let k = 0; k < r; k++) for (let v = 0; v <= (1 - k / r) * r * 0.22; v++) l.poner(cx + v, cy - k, "#c8342c");
+  disco(l, cx, cy, 1, "#ffd86a");
+}
+
+// Una isla del mapa: la orilla de arena y, dentro, la hierba (discos que se juntan: [x, y, radio])
+function isla(l, cx, cy, trozos) {
+  for (const [x, y, r] of trozos) disco(l, cx + x, cy + y, r + 2, "#f9e7b4");
+  for (const [x, y, r] of trozos) disco(l, cx + x, cy + y, r, "#93bd62");
+  for (const [x, y, r] of trozos) disco(l, cx + x - 1, cy + y - 1, Math.max(1, r - 3), "#a9cf76");
+}
+
+function volcan(l, cx, base, alto) {
+  for (let y = 0; y < alto; y++) {
+    const w = 2 + Math.round(((alto - y) / alto) * alto * 0.62);
+    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, base - y, dx > w * 0.25 ? "#7c5636" : "#a0744a");
+  }
+  rect(l, cx - 2, base - alto, 5, 1, "#e8542c");
+  for (const [dx, dy] of [[-1, 1], [-1, 2], [1, 1], [1, 2], [1, 3], [0, 1]]) l.poner(cx + dx, base - alto + dy, "#ff8a3a");
+}
+
+function barquito(l, x, y) {
+  mapa(l, x, y, [
+    ".......r........",
+    ".......prr......",
+    ".......p........",
+    "...bbbbpbbb.....",
+    "..bbbbbpbbbb....",
+    "..bbcbbpbbcb....",
+    "..bbbbbpbbbb....",
+    "...bbbbpbbb.....",
+    ".......p........",
+    "mm.....p......mm",
+    "mmmmmmmmmmmmmmm.",
+    ".mooomooomooomm.",
+    "..mmmmmmmmmmm...",
+    "...mmmmmmmmm...."
+  ], { r: "#c8342c", p: "#5c3a1e", b: "#fffaf0", c: "#e0c8a0", m: "#8a5228", o: "#c88a4a" });
+}
+
+// El borde quemado del pergamino (abajo: dado la vuelta)
+function bordeTostado(l, abajo) {
+  const t = espejado(l, false, abajo);
+  for (let x = 0; x < l.ancho; x++) {
+    const u = (x * 2 * Math.PI) / l.ancho;
+    const h = Math.round(2.6 + Math.sin(u * 5) * 1.1 + Math.sin(u * 13 + 1) * 0.9 + Math.sin(u * 31 + 2) * 0.7);
+    for (let y = 0; y < Math.max(1, h); y++) t.poner(x, y, y === h - 1 ? "#a8743c" : "#7c4e26");
+  }
+}
+
+// La equis del tesoro, a brochazos
+function equis(l, cx, cy, r) {
+  for (const s of [1, -1]) for (let k = -r; k <= r; k += 0.5) {
+    const g = 2.1 - Math.abs(k) * 0.07;
+    for (let v = -g; v <= g; v += 0.5) l.poner(cx + k + v * 0.7, cy + s * k - s * v * 0.7, v > g - 1 ? "#a01f1c" : "#dc3a30");
+  }
+}
+
+// ---------- Piezas de los seis de 2026-12-16 (Cuaderno, Laboratorio, Plataformas, Campo de lavanda, Tren de vapor y Barra de sushi) ----------
+
+// Una línea de un punto a otro, de un grosor
+function rayaEntre(l, [x0, y0], [x1, y1], color, grueso = 1, a = 1) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+  for (let k = 0; k <= n; k++) {
+    const [x, y] = [x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n];
+    for (let dx = 0; dx < grueso; dx++) for (let dy = 0; dy < grueso; dy++) l.poner(Math.round(x - (grueso - 1) / 2 + dx), Math.round(y - (grueso - 1) / 2 + dy), color, a);
+  }
+}
+
+// Una estrella de cinco puntas rellena, con su borde y su luz
+function estrella5Pixel(l, cx, cy, r, [color, luz, borde]) {
+  const dentro = (x, y, rr) => {
+    const a = (((Math.atan2(y, x) + Math.PI / 2) % ((Math.PI * 2) / 5)) + (Math.PI * 2) / 5) % ((Math.PI * 2) / 5);
+    const k = Math.abs(a - Math.PI / 5) / (Math.PI / 5); // 0, en el entrante; 1, en la punta
+    const corte = (rr * 0.5) / (1 - 0.5 * k ** 0.8);
+    return Math.hypot(x, y) <= corte;
+  };
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    if (!dentro(x, y, r)) continue;
+    l.poner(cx + x, cy + y, dentro(x, y, r - 2) ? (x + y < -2 ? luz : color) : borde);
+  }
+}
+
+// Un lápiz, desde la goma (x, y) hacia el ángulo a: goma, virola, madera (con su raya de luz) y punta
+function lapiz(l, x, y, largo, a, [color, luz, sombra]) {
+  const [ux, uy] = [Math.cos(a), Math.sin(a)];
+  for (let s = 0; s <= largo; s += 0.4) {
+    const queda = largo - s;
+    const w = queda < 9 ? (queda / 9) * 3.2 : 3.2;
+    for (let v = -w; v <= w; v += 0.4) {
+      const tono = s < 4 ? "#f58fa8" : s < 7 ? "#c9ced8" : queda < 2.6 ? "#3a3440" : queda < 9 ? "#f6d9a8" : v < -1.2 ? luz : v > 1.4 ? sombra : color;
+      l.poner(Math.round(x + ux * s - uy * v), Math.round(y + uy * s + ux * v), tono);
+    }
+  }
+}
+
+// Un matraz redondo, de cuello largo, con su líquido (a una altura) y sus burbujas
+function matraz(l, cx, base, r, [liquido, luz, sombra], nivel = 0.1) {
+  const VIDRIO = "#7f95c8";
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const d = Math.hypot(x, y);
+    if (d > r + 0.3) continue;
+    l.poner(cx + x, base - r + y, d > r - 1 ? VIDRIO : y < r * nivel ? "#f4f9ff" : y < r * nivel + 1.2 ? luz : x > r * 0.45 ? sombra : liquido);
+  }
+  const alto = Math.round(r * 1.15);
+  rect(l, cx - 3, base - r * 2 - alto + 2, 7, alto, "#f4f9ff");
+  rect(l, cx - 3, base - r * 2 - alto + 2, 1, alto, VIDRIO);
+  rect(l, cx + 3, base - r * 2 - alto + 2, 1, alto, VIDRIO);
+  rect(l, cx - 4, base - r * 2 - alto, 9, 2, VIDRIO);
+  for (let k = 0; k < r * 0.7; k++) l.poner(cx - Math.round(r * 0.62), base - r - Math.round(r * 0.35) + k, "#ffffff", 0.85);
+  for (const [x, y] of [[-0.3, 0.5], [0.25, 0.35], [0, 0.7]]) l.poner(cx + Math.round(x * r), base - r + Math.round(y * r), "#ffffff");
+}
+
+// Un matraz en cono (erlenmeyer)
+function matrazConico(l, cx, base, alto, [liquido, luz, sombra]) {
+  const VIDRIO = "#7f95c8";
+  const cuello = Math.round(alto * 0.36);
+  for (let y = 0; y < alto; y++) {
+    const w = y < cuello ? 2 : 2 + Math.round(((y - cuello) / (alto - cuello)) * alto * 0.42);
+    for (let dx = -w; dx <= w; dx++) {
+      const borde = Math.abs(dx) === w || y === alto - 1;
+      l.poner(cx + dx, base - alto + y, borde ? VIDRIO : y < alto * 0.6 ? "#f4f9ff" : y < alto * 0.6 + 1 ? luz : dx > w * 0.4 ? sombra : liquido);
+    }
+  }
+  rect(l, cx - 3, base - alto - 1, 7, 2, VIDRIO);
+}
+
+// El microscopio del laboratorio
+function microscopio(l, x, base) {
+  const [GRIS, LUZ, OSCURO] = ["#5f6fa8", "#93a4dc", "#3d4a7c"];
+  rect(l, x - 11, base - 4, 23, 4, GRIS);
+  rect(l, x - 11, base - 4, 23, 1, LUZ);
+  for (let y = 0; y < 22; y++) {
+    const dx = Math.round(Math.sin((y / 22) * Math.PI) * 6);
+    rect(l, x + 3 + dx, base - 5 - y, 4, 1, GRIS);
+    l.poner(x + 3 + dx, base - 5 - y, LUZ);
+  }
+  rect(l, x - 8, base - 12, 13, 3, OSCURO);
+  rect(l, x - 6, base - 13, 7, 1, "#8ee0b0");
+  rayaEntre(l, [x - 2, base - 17], [x + 4, base - 32], OSCURO, 7);
+  rayaEntre(l, [x - 2, base - 17], [x + 4, base - 32], GRIS, 5);
+  rayaEntre(l, [x - 3, base - 18], [x + 2, base - 31], LUZ, 1);
+  rayaEntre(l, [x + 4, base - 33], [x + 6, base - 37], "#f2f5ff", 5);
+  rayaEntre(l, [x - 2, base - 15], [x - 2, base - 16], "#ffd25a", 3);
+}
+
+// Una balda de la pared con sus botes
+function balda(l, x0, x1, y) {
+  rect(l, x0, y, x1 - x0, 3, "#c98d5a");
+  rect(l, x0, y, x1 - x0, 1, "#eebd8c");
+  rect(l, x0, y + 3, x1 - x0, 1, "#96623a");
+  for (const x of [x0 + 5, x1 - 9]) mapa(l, x, y + 4, ["ooo", ".oo", "..o"], { o: "#96623a" });
+}
+
+// Un bloque de ladrillos (12×12) y el de premio, con su estrella
+function ladrillo(l, x, y) {
+  rect(l, x, y, 12, 12, "#d9744a");
+  rect(l, x, y, 12, 1, "#f7a878");
+  rect(l, x, y, 1, 12, "#f7a878");
+  rect(l, x, y + 11, 12, 1, "#9a4526");
+  rect(l, x + 11, y, 1, 12, "#9a4526");
+  rect(l, x + 1, y + 5, 10, 1, "#9a4526");
+  rect(l, x + 6, y + 1, 1, 4, "#9a4526");
+  rect(l, x + 3, y + 6, 1, 5, "#9a4526");
+  rect(l, x + 8, y + 6, 1, 5, "#9a4526");
+}
+function bloquePremio(l, x, y) {
+  rect(l, x, y, 12, 12, "#ffc22e");
+  rect(l, x, y, 12, 1, "#fff0a8");
+  rect(l, x, y, 1, 12, "#fff0a8");
+  rect(l, x, y + 11, 12, 1, "#b4700c");
+  rect(l, x + 11, y, 1, 12, "#b4700c");
+  for (const [dx, dy] of [[2, 2], [9, 2], [2, 9], [9, 9]]) l.poner(x + dx, y + dy, "#b4700c");
+  mapa(l, x + 3, y + 3, ["..w..w", ".wwww.", "wwwww.", ".www..", "ww.ww."].map((f) => f), { w: "#ffffff" });
+}
+
+// La moneda, en cada momento de su giro (0, de frente; 1 y 3, de medio lado; 2, de canto)
+function monedaQueGira(l, cx, cy, cuadro) {
+  const w = [4, 3, 1, 3][cuadro];
+  for (let y = -5; y <= 5; y++) {
+    const ww = Math.round(w * Math.sqrt(Math.max(0, 1 - (y / 5.6) ** 2)));
+    for (let x = -ww; x <= ww; x++) l.poner(cx + x, cy + y, Math.abs(x) === ww || Math.abs(y) === 5 ? "#b4700c" : x < 0 ? "#ffe680" : "#ffc22e");
+  }
+  if (w > 1) rect(l, cx - (w > 3 ? 1 : 0), cy - 2, w > 3 ? 2 : 1, 5, "#b4700c");
+}
+
+// Un tubo de plataformas, con su boca
+function tubo(l, cx, base, alto, [color, luz, sombra]) {
+  const cuerpo = (x0, w, y, h) => {
+    rect(l, x0, y, w, h, color);
+    rect(l, x0 + 2, y, 3, h, luz);
+    rect(l, x0 + w - 4, y, 3, h, sombra);
+    rect(l, x0, y, 1, h, "#1f6a5c");
+    rect(l, x0 + w - 1, y, 1, h, "#1f6a5c");
+  };
+  cuerpo(cx - 8, 17, base - alto, alto);
+  cuerpo(cx - 11, 23, base - alto - 8, 8);
+  rect(l, cx - 11, base - alto - 9, 23, 1, "#1f6a5c");
+  rect(l, cx - 11, base - alto, 23, 1, "#1f6a5c");
+}
+
+// Una espiga de lavanda: el tallo (curvado) y, arriba, las florecitas por pisos
+const LAVANDAS = [["#7a52c0", "#a67ee6", "#d0b4fa"], ["#8a5fd0", "#b792f0", "#dcc6ff"], ["#6a4ab0", "#9672dc", "#c4a6f6"]];
+function espiga(l, x, base, alto, curva, [oscuro, medio, claro], tallo = "#5f9a58") {
+  const en = (t) => [x + curva * t * t, base - alto * t];
+  for (let k = 0; k <= alto * 2; k++) {
+    const [px, py] = en(k / (alto * 2));
+    l.poner(Math.round(px), Math.round(py), tallo);
+  }
+  const pisos = Math.max(3, Math.round(alto * 0.15));
+  for (let i = 0; i < pisos; i++) {
+    const [px, py] = en(0.5 + (0.5 * i) / (pisos - 1)).map(Math.round);
+    const w = i === pisos - 1 ? 1 : 2;
+    for (let dx = -w; dx <= w; dx++) l.poner(px + dx, py + 1, oscuro);
+    for (let dx = -w; dx <= w; dx++) l.poner(px + dx, py, medio);
+    l.poner(px - 1, py - 1, claro);
+    l.poner(px + 1, py - 1, medio);
+  }
+}
+
+// Una mariposa volando hacia la derecha, con las alas abiertas (0), a medias (1) o juntas (2)
+function mariposaDeLado(l, x, y, cuadro, colores) {
+  mapa(l, x, y, [
+    ["..bb.....bb", ".baab...baa", ".baaabkbaab", "..baabkbab.", "...bbckcb..", "..baabkbab.", "..bab.k.bb.", "...b......."],
+    ["...bb..bb..", "..baab.bab.", "..baabkbab.", "...babkab..", "...bbckcb..", "...babkab..", "...bb.kb...", "..........."],
+    [".....bb....", "....baab...", "....baabk..", "....baab.k.", ".....bckk..", "....kkk....", "....bab....", ".....b....."]
+  ][cuadro], { a: colores[0], b: colores[1], c: colores[2], k: "#3a2a4a" });
+}
+
+// Un ramo de lavanda colgado del techo, boca abajo, con su lazo
+function ramoColgado(l, cx, cuelga, largo) {
+  rect(l, cx, 0, 1, cuelga, "#b89a6a");
+  for (let k = -3; k <= 3; k++) {
+    const [oscuro, medio, claro] = LAVANDAS[(k + 3) % 3];
+    const abre = k * 2.1;
+    const fin = largo - Math.abs(k) * 1.6;
+    for (let s = 0; s <= fin; s += 0.5) l.poner(Math.round(cx + (abre * s) / largo + k * 0.5), Math.round(cuelga + s), "#6ea564");
+    for (let i = 0; i < 4; i++) {
+      const s = fin - i * 3;
+      const [px, py] = [Math.round(cx + (abre * s) / largo + k * 0.5), Math.round(cuelga + s)];
+      for (let dx = -1; dx <= 1; dx++) { l.poner(px + dx, py, medio); l.poner(px + dx, py + 1, oscuro); }
+      l.poner(px - 1, py, claro);
+    }
+  }
+  mapa(l, cx - 5, cuelga + 2, [".rr...rr.", "rllr.rllr", "rrrrorrrr", ".rr.o.rr.", "...r.r...", "..r...r.."], { r: "#f07aa8", l: "#ffc2d8", o: "#c84a7c" });
+}
+
+// El tren de vapor (hacia la derecha), de la cola a la locomotora; x: el morro; base: el carril
+function trenDeVapor(l, x, base) {
+  const rueda = (cx, r) => {
+    disco(l, cx, base - r, r, "#3a3444");
+    disco(l, cx, base - r, Math.max(1, r - 2), "#c8505a");
+    l.poner(cx, base - r, "#ffe08a");
+  };
+  const vagon = (x0, ancho, [color, luz, sombra], techo) => {
+    rect(l, x0 - 4, base - 6, 4, 2, "#3a3444");
+    rect(l, x0, base - 21, ancho, 16, color);
+    rect(l, x0, base - 21, ancho, 1, luz);
+    rect(l, x0, base - 10, ancho, 2, "#fff0c4");
+    rect(l, x0, base - 6, ancho, 1, sombra);
+    rect(l, x0 + ancho - 2, base - 21, 2, 16, sombra);
+    rect(l, x0 - 1, base - 24, ancho + 2, 3, techo);
+    rect(l, x0 + 1, base - 25, ancho - 2, 1, techo);
+    for (let k = 0; k < Math.floor((ancho - 4) / 9); k++) {
+      rect(l, x0 + 4 + k * 9, base - 19, 6, 6, "#fffbe6");
+      rect(l, x0 + 4 + k * 9, base - 19, 6, 1, sombra);
+    }
+    rueda(x0 + 7, 4);
+    rueda(x0 + ancho - 8, 4);
+  };
+  vagon(x - 154, 40, ["#4f8fd0", "#8fc0f0", "#2f62a0"], "#8a4a34");
+  vagon(x - 110, 40, ["#3fa07c", "#7fd0ac", "#24704f"], "#8a4a34");
+  // El ténder, con su carbón
+  rect(l, x - 70, base - 6, 4, 2, "#3a3444");
+  rect(l, x - 66, base - 17, 18, 12, "#4a4458");
+  rect(l, x - 66, base - 17, 18, 1, "#7a7290");
+  for (const [dx, dy] of [[2, 0], [5, 1], [8, 2], [11, 1], [14, 0]]) disco(l, x - 65 + dx, base - 17 - dy, 2, "#26222e");
+  rueda(x - 61, 4);
+  rueda(x - 52, 4);
+  // La locomotora: cabina, caldera con sus aros dorados, chimenea, domo, faro y rastrillo
+  rect(l, x - 48, base - 6, 3, 2, "#3a3444");
+  rect(l, x - 45, base - 25, 14, 20, "#c83a48");
+  rect(l, x - 45, base - 25, 14, 1, "#f08a90");
+  rect(l, x - 42, base - 22, 8, 7, "#fffbe6");
+  rect(l, x - 47, base - 28, 18, 3, "#3a3444");
+  rect(l, x - 31, base - 19, 26, 13, "#d8485a");
+  rect(l, x - 31, base - 19, 26, 2, "#f59aa2");
+  rect(l, x - 31, base - 8, 26, 2, "#9a2436");
+  rect(l, x - 5, base - 18, 3, 11, "#3a3444");
+  for (const dx of [-25, -16]) rect(l, x + dx, base - 19, 2, 13, "#ffd25a");
+  rect(l, x - 11, base - 28, 5, 9, "#3a3444");
+  rect(l, x - 13, base - 31, 9, 3, "#3a3444");
+  rect(l, x - 13, base - 31, 9, 1, "#7a7290");
+  rect(l, x - 22, base - 22, 5, 3, "#ffd25a");
+  rect(l, x - 21, base - 23, 3, 1, "#ffec9a");
+  rect(l, x - 2, base - 16, 3, 4, "#ffec9a");
+  mapa(l, x - 3, base - 6, ["gg.....", "ggg....", ".gggg..", ".ggggg.", "ggggggg"], { g: "#ffb82e" });
+  rect(l, x - 44, base - 5, 41, 1, "#3a3444");
+  rueda(x - 38, 5);
+  rueda(x - 26, 5);
+  rueda(x - 13, 3);
+  rayaEntre(l, [x - 38, base - 4], [x - 24, base - 4], "#e8ecf4", 1);
+}
+
+// El reloj de la estación, colgado de su brazo de hierro
+function relojDeEstacion(l, cx, cy) {
+  const HIERRO = "#4a4458";
+  rect(l, cx - 1, 0, 3, cy - 11, HIERRO);
+  for (const s of [-1, 1]) for (let k = 0; k <= 12; k++) {
+    const a = (k / 12) * Math.PI;
+    l.poner(Math.round(cx + s * (5 + Math.cos(a) * 3.4)), Math.round(4 + Math.sin(a) * 3.4), HIERRO);
+  }
+  disco(l, cx, cy, 11, HIERRO);
+  disco(l, cx, cy, 9, "#ffd25a");
+  disco(l, cx, cy, 8, "#fffdf4");
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    l.poner(Math.round(cx + Math.cos(a) * 6.6), Math.round(cy + Math.sin(a) * 6.6), k % 3 ? "#b8a888" : HIERRO);
+  }
+  rayaEntre(l, [cx, cy], [cx, cy - 5], HIERRO, 1);
+  rayaEntre(l, [cx, cy], [cx + 4, cy + 1], "#c8303c", 1);
+}
+
+// La señal del tren (brazo arriba, con su farol verde)
+function semaforoDeTren(l, x, base, alto) {
+  rect(l, x, base - alto, 3, alto, "#fffbf0");
+  for (let y = 4; y < alto; y += 12) rect(l, x, base - y - 5, 3, 5, "#d8485a");
+  for (let k = 0; k < 15; k++) rect(l, x - 2 - k, base - alto + 2 + Math.round(k * -0.3), 1, 5, k > 9 && k < 12 ? "#ffffff" : "#d8485a");
+  disco(l, x + 1, base - alto + 4, 3, "#4a4458");
+  disco(l, x + 1, base - alto + 4, 1, "#7ff0a0");
+  disco(l, x + 1, base - alto - 2, 2, "#ffb82e");
+}
+
+// Un abeto de colores lisos, en tres pisos
+function abetoLiso(l, cx, base, alto, [oscuro, medio, claro]) {
+  rect(l, cx - 1, base - 4, 3, 4, "#8a5a34");
+  const copa = alto - 4;
+  for (let y = 0; y < copa; y++) {
+    const piso = copa / 3;
+    const w = Math.round(1 + (Math.floor(y / piso) * 1.6 + ((y % piso) / piso) * 5) * (alto / 30));
+    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, base - alto + y, y % piso > piso - 1.4 ? oscuro : dx < -w * 0.2 ? claro : medio);
+  }
+}
+
+// El platito de la cinta (un color por precio) y lo que lleva encima
+function platito(l, cx, base, [color, luz, sombra]) {
+  rect(l, cx - 12, base - 4, 25, 2, color);
+  rect(l, cx - 12, base - 4, 25, 1, luz);
+  rect(l, cx - 10, base - 2, 21, 1, sombra);
+  rect(l, cx - 6, base - 1, 13, 1, sombra);
+}
+function nigiri(l, cx, base, [pescado, veta, sombra], alga = false) {
+  for (const [dy, w] of [[0, 8], [1, 9], [2, 9], [3, 8]]) rect(l, cx - w, base - 4 + dy, w * 2 + 1, 1, dy === 3 ? "#e4ddd0" : "#ffffff");
+  for (const [dy, w] of [[0, 7], [1, 9], [2, 10], [3, 10], [4, 9]]) rect(l, cx - w, base - 9 + dy, w * 2 + 1, 1, dy === 4 ? sombra : pescado);
+  for (const dx of [-6, -2, 2, 6]) for (let k = 0; k < 4; k++) l.poner(cx + dx - k + 1, base - 9 + k, veta);
+  if (alga) rect(l, cx - 2, base - 9, 4, 9, "#2a4a3a");
+}
+function maki(l, cx, base, relleno, luz) {
+  disco(l, cx, base - 6, 6, "#26463a");
+  disco(l, cx, base - 6, 5, "#ffffff");
+  disco(l, cx, base - 6, 2, relleno);
+  l.poner(cx - 1, base - 7, luz);
+  for (const [dx, dy] of [[-4, 0], [3, -3], [2, 4], [-3, 3], [4, 1]]) l.poner(cx + dx, base - 6 + dy, "#ded6c6");
+}
+
+// La cortina de la entrada (noren): paños con su raja, con su círculo blanco
+function noren(l, [tela, luz, sombra], dibujo) {
+  rect(l, 0, 0, l.ancho, 2, "#a86c3c");
+  rect(l, 0, 0, l.ancho, 1, "#d8a06a");
+  for (let x = 0; x < l.ancho; x++) {
+    const u = x % 32;
+    if (u < 1) continue;
+    const alto = 17 + Math.round(Math.sin(((u - 1) / 30) * Math.PI) * 1.6);
+    for (let y = 2; y < alto; y++) l.poner(x, y, y === alto - 1 || u === 31 ? sombra : u === 1 || y === 2 ? luz : tela);
+  }
+  for (let x = 16; x < l.ancho; x += 32) {
+    disco(l, x, 9, 5, "#fffaf0");
+    dibujo(l, x, 9, (x - 16) / 32);
+  }
+}
+
+// Un farolillo de papel, con sus costillas y su borla
+function farolillo(l, cx, y, r) {
+  rect(l, cx, 0, 1, y - r, "#6a4a3a");
+  const alto = Math.round(r * 1.2);
+  for (let dy = -alto; dy <= alto; dy++) {
+    const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (alto + 1)) ** 2)));
+    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, y + dy, (dy + alto) % 4 === 3 ? "#b8202c" : dx < -w * 0.35 ? "#ff8a78" : dx > w * 0.55 ? "#cc2c38" : "#ee4450");
+  }
+  rect(l, cx - 4, y - alto - 2, 9, 3, "#3a2a2a");
+  rect(l, cx - 4, y + alto, 9, 3, "#3a2a2a");
+  rect(l, cx - 1, y + alto + 3, 3, 5, "#ffc23a");
+  mapa(l, cx - 2, y - 4, ["..w..", "wwwww", "..w..", ".www.", "w.w.w", "..w.."], { w: "#fff4dc" });
+}
+
 const CAPA_PUNTO = "punto";
 // (fuerza: cuánto se marca; 1, lo normal)
 const capaDeTela = (tela, fuerza = 1) => {
@@ -3098,6 +3672,703 @@ const TIENDA = {
         }]
     };
   })(),
+
+  // ----- Los seis de 2026-12-16 (tercera tanda) -----
+
+  cuaderno: {
+    comentario: "Cuaderno: un diseño para la tarjeta: hoja de cuadros con garabatos a boli, la espiral arriba, una nota adhesiva con una Poké Ball dibujada en la esquina, lápices de colores abajo y la regla por el borde",
+    tejido: "lino",
+    cielo: "linear-gradient(160deg, #ffffff, #f6f9ff 55%, #e6effc)",
+    capas: [
+      ...esquinas(52, 40, (l) => {
+        // La nota, con su papel celo y su dibujo
+        const [x, y] = [l.ancho - 33, 11];
+        rect(l, x + 2, y + 2, 26, 26, "#c9a83a", 0.4);
+        rect(l, x, y, 26, 26, "#ffe680");
+        rect(l, x, y + 24, 26, 2, "#f2cf52");
+        rect(l, x + 7, y - 3, 12, 6, "#ff9cc0", 0.9);
+        for (let k = 0; k < 12; k += 3) rect(l, x + 8 + k, y - 3, 1, 6, "#ffd6e4");
+        for (let a = 0; a < 360; a += 4) l.poner(Math.round(x + 12.5 + Math.cos((a * Math.PI) / 180) * 8), Math.round(y + 14 + Math.sin((a * Math.PI) / 180) * 8), "#c8383c");
+        rect(l, x + 5, y + 14, 16, 1, "#c8383c");
+        disco(l, x + 13, y + 14, 2, "#ffe680");
+        for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, -1], [2, 1]]) l.poner(x + 13 + dx, y + 14 + dy, "#c8383c");
+      }, ["arriba-derecha"]),
+      ...esquinas(40, 34, (l) => {
+        // Una pegatina de estrella y un clip
+        estrella5Pixel(l, l.ancho - 16, 21, 9, ["#ffc83a", "#fff0a8", "#d8901a"]);
+      }, ["arriba-izquierda"]),
+      ...esquinas(84, 46, (l) => {
+        lapiz(l, l.ancho - 5, l.alto - 31, 58, Math.PI * 0.91, ["#ffb82e", "#ffe08a", "#d8881a"]);
+        lapiz(l, l.ancho - 4, l.alto - 19, 46, Math.PI * 0.975, ["#4f9be0", "#a0d0f8", "#2f6cb0"]);
+      }, ["abajo-derecha"]),
+      ...esquinas(66, 44, (l) => {
+        // La goma, el sacapuntas y unas virutas
+        const [x, y] = [l.ancho - 38, l.alto - 28];
+        rect(l, x, y, 28, 14, "#f58fa8");
+        rect(l, x, y, 28, 2, "#ffc2d0");
+        rect(l, x, y + 12, 28, 2, "#cc6480");
+        rect(l, x + 12, y - 1, 17, 16, "#4f7fd8");
+        rect(l, x + 12, y - 1, 17, 2, "#8fb4f4");
+        rect(l, x + 14, y + 4, 13, 5, "#ffffff");
+        for (const [vx, vy] of [[l.ancho - 48, l.alto - 18], [l.ancho - 56, l.alto - 24]]) mapa(l, vx, vy, ["..ccc..", ".c...c.", "c.ddd.c", "cd...dc", ".d...d."], { c: "#e0653a", d: "#f6d9a8" });
+      }, ["abajo-izquierda"]), {
+        nombre: "espiral", ancho: 16, alto: 12, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 0, 16, 5, "#8fb0e8");
+          rect(l, 0, 5, 16, 1, "#5f86c8");
+          disco(l, 8, 8, 2, "#b8c8e4");
+          for (let y = 0; y < 8; y++) { l.poner(7, y, "#f4f7ff"); l.poner(8, y, "#aab6cc"); l.poner(9, y, "#7886a4"); }
+        }
+      }, {
+        nombre: "regla", ancho: 60, alto: 12, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 0, 60, 12, "#ffd25a");
+          rect(l, 0, 0, 60, 1, "#fff0b0");
+          rect(l, 0, 11, 60, 1, "#c8901e");
+          for (let x = 0; x < 60; x += 3) rect(l, x + 1, 1, 1, x % 30 === 0 ? 7 : x % 15 === 0 ? 5 : 3, "#7a5412");
+        }
+      }, {
+        nombre: "garabatos", ancho: 144, alto: 96, repetir: "xy", sitio: { x: 18, y: 14, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          const BOLI = { a: "#3f6fd0" };
+          mapa(l, 8, 8, ["....a....", "....a....", "...a.a...", "aaaa.aaaa", ".a.....a.", "..a...a..", "..a.a.a..", ".a.a.a.a.", ".aa...aa."], BOLI, 0.75);
+          mapa(l, 60, 4, [".aa...aa.", "a..a.a..a", "a...a...a", "a.......a", ".a.....a.", "..a...a..", "...a.a...", "....a...."], { a: "#e0485c" }, 0.75);
+          mapa(l, 112, 12, ["....aaa.", "...a..a.", "..a..a..", ".a..aaa.", "aaaa..a.", "..a..a..", ".a..a...", ".a.a....", "aaa.....", "a......."], BOLI, 0.75);
+          mapa(l, 34, 50, ["..aaaaa..", ".a.....a.", "a..a.a..a", "a..a.a..a", "a.......a", "a.a...a.a", "a..aaa..a", ".a.....a.", "..aaaaa.."], BOLI, 0.75);
+          mapa(l, 84, 56, ["........a...", "........aa..", "aaaaaaaaaaa.", "a..........a", "aaaaaaaaaaa.", "........aa..", "........a..."], { a: "#3c9a5c" }, 0.75);
+          mapa(l, 124, 60, ["..aaa...", ".a...a..", "a..a..a.", "a.a.a.a.", "a.a...a.", "a..aaa..", ".a......", "..aaaaa."], { a: "#e0485c" }, 0.75);
+          mapa(l, 8, 70, ["a...a", ".a.a.", "..a..", ".a.a.", "a...a"], { a: "#3c9a5c" }, 0.75);
+          mapa(l, 62, 82, ["..aaaa..", ".a....a.", "a......a", "aaaaaaaa", "a..aa..a", ".a....a.", "..aaaa.."], BOLI, 0.75);
+        }
+      }, {
+        nombre: "estampado", ancho: 8, alto: 8, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          rect(l, 0, 7, 8, 1, "#a8c8f0", 0.7);
+          rect(l, 7, 0, 1, 7, "#a8c8f0", 0.7);
+        }
+      }
+    ]
+  },
+
+  laboratorio: (() => {
+    const CX = 60; // el mechero, desde la derecha
+    const APARTE = 3000; // (las llamas que no tocan, fuera por la derecha)
+    const llamas = [0, 1, 2].map((k) => ({
+      nombre: `llama-${k}`, ancho: 11, alto: 9, repetir: "no", sitio: { x: CX - 6 - (k ? APARTE : 0), lado: "derecha", y: 15, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        mapa(l, 0, 0, [
+          [".....a.....", "....aa.....", "....aaa....", "..a.abaa...", "..aabbba...", "..abbwbba..", ".aabwwbba..", ".abbwwwba..", "..abwwwba.."],
+          ["...........", "....a..a...", "....aa.a...", "...aaaaa...", "..aabbaa...", "..abbwba...", ".aabwwbba..", ".abbwwwba..", "..abwwwba.."],
+          ["......a....", "......a....", "...a.aa....", "...aaaa....", "...abbaa.a.", "..aabwbaa..", "..abwwbba..", ".abbwwwba..", "..abwwwba.."]
+        ][k], { a: "#5aa8f8", b: "#a8dcff", w: "#ffffff" });
+      }
+    }));
+    return {
+      comentario: "Laboratorio: un diseño para la tarjeta: azulejo lila con moléculas, baldas con matraces de colores en las esquinas de arriba, un matraz grande que hierve sobre el mechero y otro en cono abajo a la derecha, el microscopio y los tubos de ensayo en la otra, la mesa por el borde y burbujas que suben",
+      tejido: "panal",
+      cielo: "linear-gradient(160deg, #f3f5ff, #dde2fb 55%, #c3cbf3)",
+      animacion: [
+        { nombre: "suben", eje: "y", duracion: 20, pasos: 512, mueve: { "burbujas-cerca": [0, -256], "burbujas-lejos": [0, -128] } },
+        { nombre: "llama", eje: "x", duracion: 0.6, pasos: 1, paradas: [0, 1 / 3, 2 / 3, 1], mueve: Object.fromEntries(llamas.map((capa, k) => [capa.nombre, (t) => [(Math.floor(t * 3 + 1e-6) % 3 === k ? 0 : APARTE) - (k ? APARTE : 0), 0]])) }
+      ],
+      capas: [
+        ...esquinas(78, 40, (l) => {
+          balda(l, l.ancho - 44, l.ancho, 25);
+          matrazConico(l, l.ancho - 12, 25, 18, ["#ff8fb4", "#ffd0e0", "#e0628e"]);
+          matraz(l, l.ancho - 32, 25, 6, ["#ffc23a", "#ffe9a0", "#e0962a"], 0);
+        }, ["arriba-derecha"]),
+        ...esquinas(62, 40, (l) => {
+          balda(l, l.ancho - 54, l.ancho, 25);
+          // Libros y una Poké Ball
+          [["#e0526a", "#f59aa8", 17], ["#4f8fd8", "#9cc8f4", 20], ["#f2b02c", "#ffe08a", 15], ["#4fa87a", "#9cdcb8", 19]].reduce((x, [c, luz, alto]) => {
+            rect(l, x, 25 - alto, 6, alto, c);
+            rect(l, x, 25 - alto, 1, alto, luz);
+            rect(l, x + 1, 25 - alto + 3, 5, 2, "#fff6dc");
+            return x + 7;
+          }, l.ancho - 30);
+          disco(l, l.ancho - 41, 18, 6, "#3a3448");
+          for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (Math.hypot(x, y) < 5.3) l.poner(l.ancho - 41 + x, 18 + y, y < 0 ? (x < -1 && y < -1 ? "#ff9a9a" : "#e8404c") : y === 0 ? "#3a3448" : "#fbf7f2");
+          disco(l, l.ancho - 41, 18, 1, "#ffffff");
+        }, ["arriba-izquierda"]),
+        ...llamas,
+        ...esquinas(84, 56, (l) => {
+          const x = l.ancho - CX;
+          // El mechero y su trípode
+          rect(l, x - 2, l.alto - 15, 5, 7, "#8a96c4");
+          rect(l, x - 5, l.alto - 10, 11, 3, "#5f6fa8");
+          rect(l, x - 12, l.alto - 26, 25, 2, "#4a5688");
+          rayaEntre(l, [x - 11, l.alto - 25], [x - 14, l.alto - 8], "#4a5688", 2);
+          rayaEntre(l, [x + 11, l.alto - 25], [x + 14, l.alto - 8], "#4a5688", 2);
+          matraz(l, x, l.alto - 26, 8, ["#7fdc6a", "#d0f8b8", "#52b048"], -0.1);
+          matrazConico(l, l.ancho - 22, l.alto - 8, 22, ["#b07af0", "#e2ccff", "#8450cc"]);
+        }, ["abajo-derecha"]),
+        ...esquinas(78, 52, (l) => {
+          microscopio(l, l.ancho - 18, l.alto - 8);
+          // Los tubos de ensayo, en su gradilla
+          [["#ff8fb4", "#ffd0e0"], ["#ffc23a", "#ffe9a0"], ["#5cc8e8", "#c0f0fc"]].forEach(([c, luz], k) => {
+            const x = l.ancho - 60 + k * 8;
+            rect(l, x, l.alto - 27, 5, 18, "#f4f9ff");
+            rect(l, x, l.alto - 18 - k * 2, 5, 9 + k * 2, c);
+            rect(l, x, l.alto - 18 - k * 2, 5, 1, luz);
+            rect(l, x - 1, l.alto - 28, 7, 1, "#7f95c8");
+            rect(l, x, l.alto - 27, 1, 18, "#7f95c8");
+            rect(l, x + 4, l.alto - 27, 1, 18, "#7f95c8");
+          });
+          rect(l, l.ancho - 63, l.alto - 22, 27, 3, "#c98d5a");
+          rect(l, l.ancho - 63, l.alto - 22, 27, 1, "#eebd8c");
+          rect(l, l.ancho - 63, l.alto - 11, 27, 3, "#c98d5a");
+        }, ["abajo-izquierda"]),
+        {
+          nombre: "mesa", ancho: 32, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l) {
+            rect(l, 0, 0, 32, 3, "#ffffff");
+            rect(l, 0, 3, 32, 1, "#8b98d0");
+            rect(l, 0, 4, 32, 5, "#6f7fc4");
+            rect(l, 0, 4, 1, 5, "#4f5fa4");
+            rect(l, 1, 4, 1, 5, "#93a2e0");
+          }
+        }, {
+          nombre: "burbujas-cerca", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            for (const [x, y, r, c] of [[16, 20, 4, "#7fdc6a"], [92, 8, 3, "#b07af0"], [58, 46, 3, "#ff8fb4"], [112, 64, 4, "#5cc8e8"], [30, 86, 3, "#b07af0"], [74, 104, 4, "#7fdc6a"]]) {
+              for (let a = 0; a < 360; a += 6) l.poner(Math.round(x + Math.cos((a * Math.PI) / 180) * r), Math.round(y + Math.sin((a * Math.PI) / 180) * r), c, 0.95);
+              disco(l, x, y, r - 1, "#ffffff", 0.5);
+              l.poner(x - 1, y - 2, "#ffffff");
+            }
+          }
+        }, {
+          nombre: "burbujas-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { x: 19, y: 9, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            for (const [x, y, c] of [[8, 10, "#8fa0f0"], [44, 26, "#7fd0e8"], [22, 48, "#a88af0"]]) {
+              disco(l, x, y, 1, c, 0.7);
+              l.poner(x, y, "#ffffff");
+            }
+          }
+        }, {
+          nombre: "estampado", ancho: 64, alto: 48, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            // Moléculas: un hexágono con sus enlaces y sus bolitas
+            const molecula = (cx, cy, gira) => {
+              const punta = (k, r) => [cx + Math.cos((k * Math.PI) / 3 + gira) * r, cy + Math.sin((k * Math.PI) / 3 + gira) * r];
+              for (let k = 0; k < 6; k++) rayaEntre(l, punta(k, 8), punta(k + 1, 8), "#8b98e0", 1, 0.5);
+              for (const k of [0, 2, 4]) rayaEntre(l, punta(k, 8), punta(k, 13), "#8b98e0", 1, 0.5);
+              for (const k of [0, 2, 4]) disco(l, ...punta(k, 14).map(Math.round), 2, "#8b98e0", 0.5);
+            };
+            molecula(16, 16, Math.PI / 6);
+            molecula(48, 38, Math.PI / 2);
+          }
+        }
+      ]
+    };
+  })(),
+
+  plataformas: (() => {
+    // Las monedas dan la vuelta sin parar: cuatro dibujos que se turnan
+    const monedas = (nombre, sitio, lista, [ancho, alto]) => [0, 1, 2, 3].map((k) => ({
+      nombre: `${nombre}-${k}`, ancho, alto, repetir: "no", sitio, sinCostura: true,
+      pintar(l) { for (const [x, y] of lista) monedaQueGira(l, x, y, k); }
+    }));
+    const arriba = monedas("monedas-arriba", { x: 0, lado: "derecha", y: 1, desde: "arriba" }, [[6, 7], [18, 7], [30, 7]], [37, 14]);
+    const abajo = monedas("monedas-abajo", { x: 46, lado: "izquierda", y: 20, desde: "abajo" }, [[6, 18], [17, 8], [30, 7], [41, 16]], [48, 26]);
+    const NUBE = ["#ffffff", "#fff4ea", "#ffd9c4"];
+    return {
+      comentario: "Plataformas: un diseño para la tarjeta, como un juego de plataformas: cielo de atardecer claro con nubes que pasan, bloques de ladrillo y de premio en las esquinas de arriba, monedas que dan vueltas, un tubo con su planta y la bandera de la meta abajo a la derecha, un monte con su seta en la otra y el suelo de ladrillos con hierba",
+      tejido: "cesta",
+      cielo: "linear-gradient(160deg, #fff3dc, #ffdcbc 55%, #ffc0a4)",
+      animacion: [
+        { nombre: "pasan", eje: "x", duracion: 44, pasos: 512, mueve: { "nubes-cerca": [-256, 0], "nubes-lejos": [-128, 0] } },
+        turnos(0.8, [{ capas: arriba, pasos: ciclo(4, 4) }, { capas: abajo, pasos: ciclo(4, 4, 1) }])
+      ],
+      capas: [
+        ...arriba, ...abajo,
+        ...esquinas(66, 36, (l) => {
+          ladrillo(l, l.ancho - 12, 16);
+          bloquePremio(l, l.ancho - 24, 16);
+          ladrillo(l, l.ancho - 36, 16);
+        }, ["arriba-derecha"]),
+        ...esquinas(54, 30, (l) => {
+          ladrillo(l, l.ancho - 12, 8);
+          ladrillo(l, l.ancho - 24, 8);
+          bloquePremio(l, l.ancho - 36, 8);
+        }, ["arriba-izquierda"]),
+        ...esquinas(80, 56, (l) => {
+          // La bandera de la meta y el tubo, con su planta
+          const x = l.ancho - 62;
+          rect(l, x, l.alto - 50, 2, 38, "#5f8fb0");
+          rect(l, x, l.alto - 50, 1, 38, "#c0e0f0");
+          disco(l, x, l.alto - 52, 2, "#ffc22e");
+          for (let dy = 0; dy < 13; dy++) rect(l, x + 2, l.alto - 48 + dy, Math.round(17 - Math.abs(dy - 6) * 2.4), 1, dy === 12 || dy === 0 ? "#c83040" : "#f0505c");
+          disco(l, x + 7, l.alto - 42, 2, "#ffffff");
+          rect(l, x - 4, l.alto - 15, 11, 4, "#b87a4a");
+          tubo(l, l.ancho - 18, l.alto - 11, 8, ["#3fb89a", "#a0ecd4", "#248a70"]);
+          hojaOval(l, l.ancho - 18, l.alto - 28, 8, Math.PI * 1.22, ["#3f8a3c", "#6cc058", "#b4ec94"]);
+          hojaOval(l, l.ancho - 18, l.alto - 28, 8, Math.PI * 1.78, ["#3f8a3c", "#6cc058", "#b4ec94"]);
+          for (let k = 0; k < 5; k++) disco(l, l.ancho - 18 + Math.round(Math.cos((k * Math.PI * 2) / 5 - Math.PI / 2) * 3.4), l.alto - 34 + Math.round(Math.sin((k * Math.PI * 2) / 5 - Math.PI / 2) * 3.4), 2, "#ff6f8c");
+          disco(l, l.ancho - 18, l.alto - 34, 2, "#ffe066");
+          rect(l, l.ancho - 18, l.alto - 30, 1, 2, "#3f8a3c");
+        }, ["abajo-derecha"]),
+        ...esquinas(84, 46, (l) => {
+          // Los montes redondos, con sus ojos de puntos, y una seta
+          for (const [cx, r, c, luz] of [[l.ancho - 10, 28, "#7fcf74", "#b4ec9c"], [l.ancho - 42, 18, "#5fb878", "#98e0a4"]]) {
+            for (let y = 0; y < r; y++) {
+              const w = Math.round(Math.sqrt(r * r - (r - y) * (r - y)) * 0.86);
+              for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, l.alto - 11 - r + y, y < 2 || dx < -w + 3 ? luz : c);
+            }
+            for (const [dx, dy] of [[-5, 8], [3, 8]]) rect(l, cx + dx, l.alto - 11 - r + dy, 2, 5, "#2f6a3c");
+          }
+          seta(l, l.ancho - 70, l.alto - 11, 7);
+        }, ["abajo-izquierda"]),
+        {
+          nombre: "suelo", ancho: 24, alto: 12, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l) {
+            rect(l, 0, 0, 24, 12, "#cf7a4a");
+            rect(l, 0, 8, 24, 1, "#a4562c");
+            for (const [x, y, h] of [[11, 4, 4], [23, 4, 4], [5, 9, 3], [17, 9, 3]]) rect(l, x, y, 1, h, "#a4562c");
+            rect(l, 0, 0, 24, 4, "#6cc058");
+            rect(l, 0, 0, 24, 1, "#b4ec94");
+            for (let x = 0; x < 24; x += 4) { rect(l, x, 4, 2, 1, "#6cc058"); rect(l, x + 2, 4, 2, 1, "#8f4a24"); }
+          }
+        }, {
+          nombre: "nubes-cerca", ancho: 256, alto: 40, repetir: "x", sitio: { y: 34, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            nubeEsponjosa(l, 60, 24, 17, NUBE);
+            nubeEsponjosa(l, 188, 34, 14, NUBE);
+          }
+        }, {
+          nombre: "nubes-lejos", ancho: 128, alto: 30, repetir: "x", sitio: { x: 30, y: 4, desde: "arriba" }, sinBordar: true,
+          pintar(l) { nubeEsponjosa(l, 64, 20, 10, ["#fffaf4", "#ffeedd", "#ffd8c0"], 0.8); }
+        }, {
+          nombre: "estampado", ancho: 32, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            for (const [x, y] of [[4, 4], [20, 20]]) mapa(l, x, y, ["..aa..", "..aa..", "aaaaaa", "aaaaaa", "..aa..", "..aa.."], { a: "#ff9a78" }, 0.35);
+            for (const [x, y] of [[22, 6], [6, 22]]) rect(l, x, y, 2, 2, "#ffffff", 0.8);
+          }
+        }
+      ]
+    };
+  })(),
+
+  lavanda: (() => {
+    // Las mariposas vuelan de lado a lado batiendo las alas: tres dibujos que se turnan
+    const mariposas = (nombre, y, desde, quienes) => [0, 1, 2].map((k) => ({
+      nombre: `${nombre}-${k}`, ancho: 256, alto: 18, repetir: "x", sitio: { x: 0, y, desde }, sinCostura: true,
+      pintar(l) { for (const [x, dy, colores, fase] of quienes) mariposaDeLado(l, x, dy, (k + fase) % 3, colores); }
+    }));
+    const altas = mariposas("mariposas-altas", 14, "arriba", [[40, 2, ["#ffb04a", "#c8701a", "#ffe9a8"], 0], [176, 8, ["#7ad0f0", "#2f86b0", "#dff6ff"], 1]]);
+    const bajas = mariposas("mariposas-bajas", 30, "abajo", [[110, 4, ["#ff9cc4", "#c84a84", "#ffe4ee"], 2], [226, 0, ["#ffe066", "#c89a1a", "#fffbe0"], 0]]);
+    const hacia = (lista, dx) => Object.fromEntries(lista.map((capa) => [capa.nombre, [dx, 0]]));
+    return {
+      comentario: "Campo de lavanda: un diseño para la tarjeta: lila clarito con ramitas de lavanda, ramos secándose colgados en las esquinas de arriba, una cesta llena y matas altas abajo, hileras de lavanda por el borde y mariposas que cruzan batiendo las alas",
+      tejido: "espiga",
+      cielo: "linear-gradient(160deg, #fbf4ff, #ecdcfc 55%, #d7bff4)",
+      animacion: [
+        { nombre: "vuelan", eje: "x", duracion: 30, pasos: 512, mueve: { ...hacia(altas, 256), ...hacia(bajas, 256) } },
+        turnos(0.64, [{ capas: altas, pasos: [[0, 0], [0.25, 1], [0.5, 2], [0.75, 1]] }, { capas: bajas, pasos: [[0, 0], [0.25, 1], [0.5, 2], [0.75, 1]] }])
+      ],
+      capas: [
+        ...altas, ...bajas,
+        ...esquinas(62, 42, (l) => {
+          ramoColgado(l, l.ancho - 14, 5, 22);
+          ramoColgado(l, l.ancho - 36, 3, 18);
+        }, ["arriba-derecha", "arriba-izquierda"]),
+        ...esquinas(76, 56, (l) => {
+          // La cesta, con su lavanda dentro
+          const x = l.ancho - 26;
+          for (let k = -4; k <= 4; k++) espiga(l, x + k * 4, l.alto - 22, 19 + ((k * k + 8) % 5) * 1.5 - Math.abs(k), k * 2, LAVANDAS[(k + 4) % 3]);
+          for (let y = 0; y < 16; y++) {
+            const w = 20 - Math.round(y / 4);
+            for (let dx = -w; dx <= w; dx++) l.poner(x + dx, l.alto - 24 + y, y < 3 ? (dx % 4 ? "#e0a866" : "#b47a3c") : (Math.floor((dx + 60) / 4) + Math.floor(y / 3)) % 2 ? "#d8985a" : "#b87c42");
+          }
+          mapa(l, x - 5, l.alto - 18, [".pp...pp.", "pqqp.pqqp", "pppprpppp", ".pp.r.pp.", "...p.p..."], { p: "#f07aa8", q: "#ffc2d8", r: "#c84a7c" });
+          for (const [dx, alto, curva, c] of [[-56, 26, -4, 0], [-50, 34, 2, 1], [-64, 18, -5, 2]]) espiga(l, l.ancho + dx, l.alto - 8, alto, curva, LAVANDAS[c]);
+        }, ["abajo-derecha"]),
+        ...esquinas(68, 54, (l) => {
+          for (const [dx, alto, curva, c] of [[-6, 44, 3, 0], [-13, 38, -2, 1], [-20, 42, 1, 2], [-27, 32, -4, 0], [-34, 36, 2, 1], [-42, 26, -3, 2], [-50, 30, -2, 0], [-58, 20, -4, 1]]) espiga(l, l.ancho + dx, l.alto - 6, alto, curva, LAVANDAS[c]);
+        }, ["abajo-izquierda"]),
+        {
+          nombre: "hileras", ancho: 128, alto: 26, repetir: "x", sitio: { y: 0, desde: "abajo" },
+          pintar(l) {
+            for (let x = 0; x < 128; x++) {
+              const h = 8 + Math.round(Math.abs(Math.sin((x * Math.PI) / 16)) * 4);
+              for (let y = 0; y < h; y++) l.poner(x, l.alto - 1 - y, y < 3 ? "#5f9a58" : y === h - 1 ? "#d0b4fa" : (x + y * 3) % 5 === 0 ? "#c4a6f6" : (x * 2 + y) % 7 === 0 ? "#7a52c0" : "#a07ae0");
+            }
+            for (let x = 8, k = 0; x < 128; x += 16, k++) for (const [dx, alto] of [[-4, 13], [0, 18], [4, 14]]) espiga(l, x + dx, l.alto - 5, alto + (k * 2 + dx + 4) % 3, dx / 3, LAVANDAS[(k + dx + 4) % 3]);
+          }
+        }, {
+          nombre: "estampado", ancho: 48, alto: 48, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            const rama = (x, y, s) => {
+              for (let k = 0; k < 16; k++) l.poner(x + Math.round(s * Math.sin(k / 6) * 2), y - k, "#8ab884", 0.6);
+              for (let i = 0; i < 4; i++) {
+                const px = x + Math.round(s * Math.sin((7 + i * 3) / 6) * 2);
+                for (const dx of [-1, 1]) { l.poner(px + dx, y - 7 - i * 3, "#9a6ee0", 0.8); l.poner(px + dx * 2, y - 8 - i * 3, "#b48cf0", 0.8); }
+              }
+            };
+            rama(12, 20, 1);
+            rama(36, 44, -1);
+            for (const [x, y] of [[34, 10], [8, 36], [24, 28]]) rect(l, x, y, 2, 2, "#ffffff", 0.8);
+          }
+        }
+      ]
+    };
+  })(),
+
+  vapor: (() => {
+    const VUELTA = 512;
+    const tren = { nombre: "tren", ancho: VUELTA, alto: 34, repetir: "x", sitio: { x: -150, y: 6, desde: "abajo" }, sinCostura: true, pintar(l) { trenDeVapor(l, 200, l.alto); } };
+    // El humo: tres dibujos que se turnan; cada bocanada se queda atrás, sube y se abre
+    const humo = [0, 1, 2].map((k) => ({
+      nombre: `humo-${k}`, ancho: VUELTA, alto: 34, repetir: "x", sitio: { x: -150, y: 38, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        for (let i = 4; i >= 0; i--) {
+          const t = (i + k / 3) / 5;
+          const [x, y, r] = [191 - t * 62, 31 - Math.sin(t * 1.9) * 21, 2 + t * 6.4];
+          const a = t > 0.75 ? (1 - t) * 3.2 + 0.1 : 0.95;
+          disco(l, Math.round(x), Math.round(y), Math.round(r), "#d8cfc0", a);
+          disco(l, Math.round(x - 1), Math.round(y - 1), Math.max(1, Math.round(r) - 1), "#ffffff", a);
+        }
+      }
+    }));
+    const PINO = [["#3f7a4c", "#5c9c5e", "#8cc67c"], ["#4f8a44", "#74ac56", "#a8d47e"]];
+    return {
+      comentario: "Tren de vapor: un diseño para la tarjeta: amarillo limón con billetes y ruedas, el reloj de la estación colgado arriba a la derecha y la señal a la izquierda, abetos y una caseta abajo, la vía por el borde y un tren de vapor que la cruza echando humo",
+      tejido: "canale",
+      cielo: "linear-gradient(160deg, #fffde9, #fdf3bf 55%, #f7e196)",
+      animacion: [
+        { nombre: "cruza", eje: "x", duracion: 26, pasos: 1024, mueve: Object.fromEntries([tren, ...humo].map((capa) => [capa.nombre, [VUELTA, 0]])) },
+        turnos(0.66, [{ capas: humo, pasos: ciclo(3, 3) }])
+      ],
+      capas: [
+        tren, ...humo,
+        ...esquinas(44, 40, (l) => { relojDeEstacion(l, l.ancho - 18, 20); }, ["arriba-derecha"]),
+        ...esquinas(52, 36, (l) => {
+          // El cartel de la estación, colgado de dos cadenas
+          for (const x of [l.ancho - 10, l.ancho - 38]) for (let y = 0; y < 12; y += 2) rect(l, x, y, 1, 1, "#8a7a5a");
+          rect(l, l.ancho - 46, 12, 44, 15, "#2f7a6a");
+          rect(l, l.ancho - 46, 12, 44, 1, "#7fd0bc");
+          rect(l, l.ancho - 46, 26, 44, 1, "#1c5246");
+          rect(l, l.ancho - 44, 14, 40, 11, "#fffbe6");
+          rect(l, l.ancho - 42, 17, 22, 2, "#2f7a6a");
+          rect(l, l.ancho - 42, 21, 15, 2, "#b8a888");
+          mapa(l, l.ancho - 15, 16, ["..a....", "..aa...", "aaaaaa.", "aaaaaaa", "aaaaaa.", "..aa...", "..a...."], { a: "#d8485a" });
+        }, ["arriba-izquierda"]),
+        ...esquinas(80, 50, (l) => {
+          abetoLiso(l, l.ancho - 11, l.alto - 9, 27, PINO[0]);
+          abetoLiso(l, l.ancho - 31, l.alto - 9, 33, PINO[1]);
+          semaforoDeTren(l, l.ancho - 50, l.alto - 9, 34);
+        }, ["abajo-derecha"]),
+        ...esquinas(80, 50, (l) => {
+          // La caseta del guardagujas
+          const x = l.ancho - 44;
+          rect(l, x, l.alto - 28, 24, 19, "#f2d09a");
+          for (let dx = 0; dx < 24; dx += 4) rect(l, x + dx, l.alto - 28, 1, 19, "#d8ac6c");
+          for (let k = 0; k < 10; k++) rect(l, x - 3 + k, l.alto - 28 - k, 30 - k * 2, 1, k % 3 === 0 ? "#b8503c" : "#d8685a");
+          rect(l, x + 3, l.alto - 23, 8, 7, "#a8e0f0");
+          rect(l, x + 3, l.alto - 23, 8, 1, "#8a5a34");
+          rect(l, x + 14, l.alto - 22, 7, 13, "#8a5a34");
+          l.poner(x + 19, l.alto - 15, "#ffd25a");
+          abetoLiso(l, l.ancho - 9, l.alto - 9, 34, PINO[1]);
+          abetoLiso(l, l.ancho - 60, l.alto - 9, 25, PINO[0]);
+        }, ["abajo-izquierda"]),
+        {
+          nombre: "via", ancho: 16, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l) {
+            rect(l, 0, 1, 16, 8, "#c8ae84");
+            for (const [x, y] of [[1, 4], [6, 6], [11, 4], [14, 7], [4, 8], [9, 8]]) rect(l, x, y, 2, 1, "#a08458");
+            rect(l, 2, 3, 6, 3, "#8a5a34");
+            rect(l, 10, 3, 6, 3, "#8a5a34");
+            rect(l, 2, 3, 6, 1, "#b47c4c");
+            rect(l, 10, 3, 6, 1, "#b47c4c");
+            rect(l, 0, 0, 16, 2, "#9aa4b4");
+            rect(l, 0, 0, 16, 1, "#e4eaf2");
+          }
+        }, {
+          nombre: "estampado", ancho: 64, alto: 48, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            // Billetes (con su muesca) y ruedas de vagón
+            for (const [x, y] of [[6, 6], [38, 30]]) mapa(l, x, y, [".aaaaaaaaaaaaa.", "a.........a...a", "a.aaaaa.......a", "a.........a...a", "a.aaa.........a", "a.........a...a", ".aaaaaaaaaaaaa."], { a: "#d8a83a", b: "#d8a83a" }, 0.5);
+            for (const [cx, cy] of [[46, 10], [14, 35]]) {
+              for (let a = 0; a < 360; a += 8) l.poner(Math.round(cx + Math.cos((a * Math.PI) / 180) * 6), Math.round(cy + Math.sin((a * Math.PI) / 180) * 6), "#d8a83a", 0.5);
+              for (let k = 0; k < 4; k++) rayaEntre(l, [cx - Math.cos((k * Math.PI) / 4) * 5, cy - Math.sin((k * Math.PI) / 4) * 5], [cx + Math.cos((k * Math.PI) / 4) * 5, cy + Math.sin((k * Math.PI) / 4) * 5], "#d8a83a", 1, 0.35);
+            }
+          }
+        }
+      ]
+    };
+  })(),
+
+  sushi: (() => {
+    const PLATOS = [["#4f8fd8", "#a4ccf6", "#2f62a0"], ["#f2c23a", "#ffec9c", "#b8861a"], ["#f5f0e6", "#ffffff", "#c4b8a4"], ["#e0526a", "#ffa4b2", "#a42c44"]];
+    return {
+      comentario: "Barra de sushi: un diseño para la tarjeta: verde wasabi con olas japonesas, la cortina de la entrada arriba con sus peces y sus bolas de arroz, farolillos rojos en las esquinas, la salsa de soja y los palillos abajo y la cinta que pasa los platitos de sushi por el borde",
+      tejido: "sarga",
+      cielo: "linear-gradient(160deg, #fbfdec, #e9f4c8 55%, #d2e6a4)",
+      animacion: { nombre: "cinta", eje: "x", duracion: 20, pasos: 512, mueve: { platos: [-256, 0], cinta: [-96, 0] } },
+      capas: [{
+        nombre: "platos", ancho: 256, alto: 20, repetir: "x", sitio: { x: 10, y: 9, desde: "abajo" },
+        pintar(l) {
+          const b = l.alto;
+          platito(l, 20, b, PLATOS[0]);
+          nigiri(l, 20, b - 4, ["#ff8a5a", "#ffd2b4", "#d8602e"]);
+          platito(l, 63, b, PLATOS[1]);
+          maki(l, 56, b - 4, "#ff7a6a", "#ffc2b8");
+          maki(l, 70, b - 4, "#7fc05a", "#c8ecac");
+          platito(l, 106, b, PLATOS[3]);
+          nigiri(l, 106, b - 4, ["#ffd64a", "#fff0a0", "#d89c1e"], true);
+          platito(l, 148, b, PLATOS[2]);
+          // Un onigiri, con su alga
+          for (let y = 0; y < 13; y++) { const w = 2 + Math.round(y * 0.6); for (let dx = -w; dx <= w; dx++) l.poner(148 + dx, b - 17 + y, y === 12 ? "#e4ddd0" : "#ffffff"); }
+          rect(l, 145, b - 10, 7, 6, "#26463a");
+          platito(l, 191, b, PLATOS[0]);
+          nigiri(l, 191, b - 4, ["#e84c5c", "#ff9ca4", "#b42c3c"]);
+          platito(l, 234, b, PLATOS[1]);
+          maki(l, 227, b - 4, "#ff9a3a", "#ffd8a4");
+          maki(l, 241, b - 4, "#ff9a3a", "#ffd8a4");
+        }
+      },
+      ...esquinas(60, 42, (l) => { farolillo(l, l.ancho - 13, 18, 8); }, ["arriba-derecha", "arriba-izquierda"]),
+      ...esquinas(72, 56, (l) => {
+        // La botella de salsa de soja, los palillos en su vaso y el cuenco de wasabi
+        const x = l.ancho - 16;
+        rect(l, x - 7, l.alto - 26, 15, 17, "#6a2c24");
+        rect(l, x - 7, l.alto - 26, 2, 17, "#a0584a");
+        rect(l, x + 6, l.alto - 26, 2, 17, "#45160f");
+        for (let k = 0; k < 4; k++) rect(l, x - 7 + k, l.alto - 27 - k, 15 - k * 2, 1, "#6a2c24");
+        rect(l, x - 3, l.alto - 34, 7, 5, "#e0404c");
+        rect(l, x - 3, l.alto - 34, 7, 1, "#ff9a9a");
+        rect(l, x - 7, l.alto - 22, 15, 9, "#fff6e0");
+        mapa(l, x - 5, l.alto - 20, ["..r..rr...", ".rrrrrrr..", "rrwrrrrrr.", ".rrrrrrr..", "..r..rr..."], { r: "#e0404c", w: "#ffffff" });
+        const v = l.ancho - 44;
+        rayaEntre(l, [v - 2, l.alto - 20], [v - 7, l.alto - 41], "#c8423c", 2);
+        rayaEntre(l, [v + 2, l.alto - 20], [v + 3, l.alto - 43], "#c8423c", 2);
+        rayaEntre(l, [v + 4, l.alto - 20], [v + 10, l.alto - 39], "#e8b060", 2);
+        rect(l, v - 7, l.alto - 26, 15, 17, "#4f86b8");
+        rect(l, v - 7, l.alto - 26, 2, 17, "#9cc8ec");
+        rect(l, v - 7, l.alto - 26, 15, 2, "#ffffff");
+        for (const [dx, dy] of [[-4, 8], [0, 8], [4, 8], [-2, 11], [2, 11]]) rect(l, v + dx, l.alto - 26 + dy, 2, 1, "#ffffff");
+      }, ["abajo-derecha"]),
+      ...esquinas(66, 50, (l) => {
+        // La tetera de hierro y un vaso de té
+        const x = l.ancho - 20;
+        for (let y = 0; y < 19; y++) { const w = Math.round(15 * Math.sqrt(Math.max(0, 1 - ((y - 10) / 12) ** 2))); for (let dx = -w; dx <= w; dx++) l.poner(x + dx, l.alto - 28 + y, dx < -w + 4 ? "#6f8a8c" : dx > w - 4 ? "#2a3c40" : (dx + y * 2 + 60) % 6 === 0 ? "#6f8a8c" : "#43595c"); }
+        rect(l, x - 6, l.alto - 30, 13, 2, "#2a3c40");
+        rect(l, x - 1, l.alto - 33, 3, 3, "#ffc23a");
+        for (let k = 0; k <= 20; k++) { const a = Math.PI + (k / 20) * Math.PI; for (const g of [0, 1]) l.poner(Math.round(x + Math.cos(a) * (12 + g)), Math.round(l.alto - 28 + Math.sin(a) * (13 + g)), "#2a3c40"); }
+        rayaEntre(l, [x - 13, l.alto - 18], [x - 20, l.alto - 26], "#43595c", 3);
+        const v = l.ancho - 52;
+        rect(l, v - 6, l.alto - 20, 13, 11, "#f6efe0");
+        rect(l, v - 6, l.alto - 20, 13, 2, "#9cc45a");
+        rect(l, v + 5, l.alto - 20, 2, 11, "#d4c8b0");
+        rect(l, v - 4, l.alto - 14, 9, 1, "#5f8a4a");
+      }, ["abajo-izquierda"]), {
+        nombre: "cortina", ancho: 128, alto: 20, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          noren(l, ["#3f5fa8", "#7f9cdc", "#28407c"], (t, x, y, k) => {
+            if (k % 2) mapa(t, x - 3, y - 3, ["..aaa..", ".aaaaa.", ".aaaaa.", "aaabaaa", "aabbbaa", "aabbbaa"], { a: "#f6f0e2", b: "#26463a" });
+            else mapa(t, x - 4, y - 2, ["..rrr..r", ".rrrrrrr", "rkrrrrr.", ".rrrrrrr", "..rrr..r"], { r: "#e0404c", k: "#ffffff" });
+          });
+        }
+      }, {
+        nombre: "cinta", ancho: 16, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 0, 16, 2, "#5a6468");
+          rect(l, 0, 0, 16, 1, "#98a4a8");
+          rect(l, 0, 0, 2, 2, "#2f383c");
+          rect(l, 8, 0, 2, 2, "#2f383c");
+          rect(l, 0, 2, 16, 7, "#c88a50");
+          rect(l, 0, 2, 16, 1, "#ecb984");
+          rect(l, 0, 8, 16, 1, "#8a5628");
+        }
+      }, {
+        nombre: "estampado", ancho: 32, alto: 16, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          // Olas japonesas: escamas de tres arcos, al tresbolillo
+          for (const [cx, cy] of [[8, 16], [24, 16], [0, 8], [16, 8], [32, 8], [8, 0], [24, 0]]) {
+            for (const r of [7.5, 5, 2.5]) for (let a = 180; a <= 360; a += 4) {
+              const [x, y] = [Math.round(cx + Math.cos((a * Math.PI) / 180) * r - 0.01), Math.round(cy + Math.sin((a * Math.PI) / 180) * r)];
+              if (x >= 0 && x < 32 && y >= 0 && y < 16) l.poner(x, y, "#93b85a", 0.42);
+            }
+          }
+        }
+      }]
+    };
+  })(),
+
+  // ----- Los tres de 2026-12-16 -----
+
+  koi: (() => {
+    // Cada carpa nada sin parar (una vuelta entera de su capa, de lado) mientras se ondula: cuatro dibujos
+    // que se turnan. Arriba van hacia la derecha y abajo, hacia la izquierda
+    const KOHAKU = { cuerpo: "#fffaf2", sombra: "#e4dcd6", aleta: ["#f2d8cc", "#fff2ea", "#ffffff"], manchas: [["#f0582c", [[0.12, 0, 0.1, 0.8], [0.38, -0.2, 0.11, 0.9], [0.66, 0.2, 0.09, 1.2]]]] };
+    const DORADA = { cuerpo: "#ffbe3c", sombra: "#e2942a", aleta: ["#f2a634", "#ffd880", "#fff0c0"], manchas: [["#ffe08a", [[0.3, -0.3, 0.24, 0.35]]]] };
+    const SHOWA = { cuerpo: "#f4622e", sombra: "#c8441c", aleta: ["#e8a080", "#ffd8c4", "#fff0e6"], manchas: [["#fffaf2", [[0.46, 0.1, 0.1, 0.8]]], ["#2a2630", [[0.24, 0.5, 0.06, 0.5], [0.62, -0.5, 0.07, 0.7]]]] };
+    const carpas = (nombre, y, desde, quienes) => [0, 1, 2, 3].map((k) => ({
+      nombre: `${nombre}-${k}`, ancho: 256, alto: 26, repetir: "x", sitio: { x: 0, y, desde }, sinCostura: true,
+      pintar(l) { for (const [x, dy, largo, lado, color, fase] of quienes) koi(l, x, 13 + dy, largo, (k * Math.PI) / 2 + fase, lado, color); }
+    }));
+    const arriba = carpas("koi-arriba", 12, "arriba", [[190, -2, 34, 1, KOHAKU, 0], [60, 3, 28, 1, DORADA, 1.2]]);
+    const abajo = carpas("koi-abajo", 13, "abajo", [[40, 1, 30, -1, SHOWA, 0.6], [150, -1, 34, -1, KOHAKU, 2.1]]);
+    const ondas = [0, 1, 2].map((k) => ({
+      nombre: `ondas-${k}`, ancho: 192, alto: 96, repetir: "xy", sitio: { x: 20, y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l) {
+        for (const [cx, cy] of [[44, 50], [140, 22]]) {
+          for (const r of k === 0 ? [3] : k === 1 ? [4, 8] : [8, 13]) {
+            for (let a = 0; a < 360; a += 3) l.poner(Math.round(cx + Math.cos((a * Math.PI) / 180) * r), Math.round(cy + Math.sin((a * Math.PI) / 180) * r * 0.72), "#ffffff", k === 2 ? 0.4 : 0.65);
+          }
+        }
+      }
+    }));
+    const HOJA = [["#3c8f5a", "#5cb474", "#93d89c"], ["#4f9c4a", "#79c062", "#b0e08c"]];
+    const hacia = (lista, dx) => Object.fromEntries(lista.map((capa) => [capa.nombre, [dx, 0]]));
+    return {
+      comentario: "Estanque de koi: un diseño para la tarjeta: agua verde clara con ondas suaves, carpas koi vistas desde arriba que nadan ondulándose (unas a la derecha y otras a la izquierda), ondas que se abren, nenúfares y flores de loto en las esquinas y un borde de piedras con musgo abajo",
+      tejido: "canutillo",
+      cielo: "linear-gradient(160deg, #d6f5ee, #aee6de 55%, #8ad4d2)",
+      animacion: [
+        { nombre: "nadan", eje: "x", duracion: 24, pasos: 512, mueve: { ...hacia(arriba, 256), ...hacia(abajo, -256) } },
+        turnos(4.8, [
+          { capas: arriba, pasos: ciclo(20, 4) },
+          { capas: abajo, pasos: ciclo(20, 4, 2) },
+          { capas: ondas, pasos: [[0, 0], [0.1, 1], [0.2, 2], [0.32, 9], [0.95, 0]] }
+        ])
+      ],
+      capas: [
+        ...esquinas(76, 42, (l) => {
+          nenufar(l, l.ancho - 10, 8, 14, 2.4, HOJA[0]);
+          nenufar(l, l.ancho - 36, 5, 9, 1.2, HOJA[1]);
+          nenufar(l, l.ancho - 5, 28, 8, 3.4, HOJA[1]);
+          loto(l, l.ancho - 22, 12, 9);
+        }, ["arriba-derecha", "arriba-izquierda"]),
+        ...esquinas(84, 44, (l) => {
+          nenufar(l, l.ancho - 12, l.alto - 14, 15, -2.6, HOJA[1]);
+          nenufar(l, l.ancho - 42, l.alto - 10, 10, -1.2, HOJA[0]);
+          nenufar(l, l.ancho - 60, l.alto - 6, 6, -2, HOJA[1]);
+          loto(l, l.ancho - 26, l.alto - 18, 11);
+          loto(l, l.ancho - 5, l.alto - 8, 7, [["#e8b23a", "#ffd870", "#fff0b8"], ["#ffd870", "#fff0b8", "#ffffff"]]);
+        }, ["abajo-derecha", "abajo-izquierda"]),
+        { nombre: "piedras", ancho: 256, alto: 11, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true, pintar: bordeDePiedras },
+        ...arriba, ...abajo, ...ondas, {
+          nombre: "estampado", ancho: 48, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+          pintar(l) {
+            // Reflejos del agua: ondas cortitas al tresbolillo
+            for (const [x, y] of [[4, 7], [28, 23]]) {
+              for (let k = 0; k < 12; k++) l.poner(x + k, y + Math.round(Math.sin((k / 11) * Math.PI * 2) * 1.4), "#ffffff", 0.5);
+              for (let k = 0; k < 6; k++) l.poner(x + 14 + k, y + 4 + Math.round(Math.sin((k / 5) * Math.PI)), "#ffffff", 0.35);
+            }
+          }
+        }
+      ]
+    };
+  })(),
+
+  pasteleria: (() => {
+    const CX = 34; // la tarta, desde la derecha
+    const APARTE = 3000; // (las llamas que no tocan, fuera por la derecha; de entrada y sin movimiento, solo la primera)
+    const llamas = [0, 1, 2].map((k) => ({
+      nombre: `llama-${k}`, ancho: 9, alto: 11, repetir: "no", sitio: { x: CX - 4 - (k ? APARTE : 0), lado: "derecha", y: 52, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        mapa(l, 0, 0, [
+          ["....n....", "....n....", "...nn....", "...nnn...", "..nnann..", "..naaan..", "..naban..", "..nabbn..", "...nbn...", "....c....", "....c...."],
+          [".........", ".....n...", "....nn...", "...nnnn..", "..nnaann.", "..naaan..", "..nabaan.", "...nbbn..", "...nbn...", "....c....", "....c...."],
+          ["...n.....", "...n.....", "...nnn...", "..nnnn...", ".nnaann..", "..naaan..", ".naaban..", "..nbbn...", "...nbn...", "....c....", "....c...."]
+        ][k], { n: "#ff9a2a", a: "#ffd84a", b: "#fffbe0", c: "#6a5040" });
+      }
+    }));
+    return {
+      comentario: "Pastelería: un diseño para la tarjeta: verde menta con rayas y corazoncitos, glaseado rosa que chorrea por arriba con fideos de colores, fideos que caen girando, una tarta de tres pisos con la vela encendida en la esquina de abajo a la derecha, magdalenas y macarons en la otra y un mostrador con blonda",
+      tejido: "gofre",
+      cielo: "linear-gradient(160deg, #eefcf4, #d2f5e4 55%, #b6ead6)",
+      animacion: [
+        { nombre: "caen", eje: "y", duracion: 18, pasos: 512, mueve: { "fideos-cerca": [0, 256], "fideos-lejos": [0, 128] } },
+        { nombre: "vela", eje: "x", duracion: 0.9, pasos: 1, paradas: [0, 1 / 3, 2 / 3, 1], mueve: Object.fromEntries(llamas.map((capa, k) => [capa.nombre, (t) => [(Math.floor(t * 3 + 1e-6) % 3 === k ? 0 : APARTE) - (k ? APARTE : 0), 0]])) }
+      ],
+      capas: [{
+        nombre: "glaseado", ancho: 256, alto: 28, repetir: "x", sitio: { y: 0, desde: "arriba" }, pintar: glaseado
+      }, ...llamas,
+        ...esquinas(68, 56, (l) => { tarta(l, l.ancho - CX, l.alto - 8); }, ["abajo-derecha"]),
+        ...esquinas(76, 42, (l) => {
+          magdalena(l, l.ancho - 14, l.alto - 8, ["#7ac8e8", "#4a9cc8"], ["#fff4e0", "#ffffff", "#ecd4b0"]);
+          magdalena(l, l.ancho - 35, l.alto - 8, ["#f7a03c", "#d87a20"], ["#ffa8cc", "#ffd6e6", "#e880a8"]);
+          macaron(l, l.ancho - 56, l.alto - 8, ["#b89af0", "#d8c6ff", "#9474d4"]);
+          macaron(l, l.ancho - 55, l.alto - 17, ["#f7c04a", "#ffe29a", "#d89a28"]);
+        }, ["abajo-izquierda"]),
+        { nombre: "mostrador", ancho: 64, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true, pintar: mostrador }, {
+          nombre: "fideos-cerca", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+          pintar(l, azar) {
+            const COLORES = ["#ff6fa4", "#ffb82e", "#4ab8e0", "#9c6ee0", "#5cc46a"];
+            for (let i = 0; i < 9; i++) {
+              const [x, y] = [Math.floor(azar() * 128), Math.floor((i * 128) / 9 + azar() * 8)];
+              const [dx, dy] = [[1, 0], [0, 1], [1, 1], [1, -1]][i % 4];
+              for (let k = 0; k < 5; k++) for (const j of [0, 1]) l.poner(x + dx * k + (dy ? j : 0), y + dy * k + (dy ? 0 : j), COLORES[i % COLORES.length]);
+            }
+          }
+        }, {
+          nombre: "fideos-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { x: 21, y: 11, desde: "arriba" }, sinBordar: true,
+          pintar(l, azar) {
+            for (let i = 0; i < 6; i++) fideo(l, Math.floor(azar() * 64), Math.floor((i * 64) / 6 + azar() * 5), ["#ff9cc0", "#ffd070", "#8cd4ec"][i % 3], i + 1);
+          }
+        }, {
+          nombre: "estampado", ancho: 32, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            rect(l, 0, 0, 8, 32, "#ffffff", 0.4);
+            rect(l, 16, 0, 8, 32, "#ffffff", 0.4);
+            for (const [x, y] of [[10, 5], [26, 21]]) mapa(l, x, y, [".a.a.", "aaaaa", "aaaaa", ".aaa.", "..a.."], { a: "#ff9cc0" }, 0.55);
+          }
+        }
+      ]
+    };
+  })(),
+
+  tesoro: {
+    comentario: "Mapa del tesoro: un diseño para la tarjeta: pergamino con los bordes tostados y las líneas del mapa, una ruta de rayitas que sale del barco y llega a la equis roja, una isla con su volcán y otra con palmeras en las esquinas de abajo y la rosa de los vientos arriba a la derecha",
+    tejido: "lino",
+    cielo: "linear-gradient(160deg, #fbf0d0, #f3dfb0 55%, #e8cc94)",
+    capas: [
+      ...esquinas(46, 42, (l) => { rosaDeLosVientos(l, l.ancho - 21, 22, 15); }, ["arriba-derecha"]),
+      ...esquinas(44, 34, (l) => { barquito(l, l.ancho - 30, 11); }, ["arriba-izquierda"]),
+      ...esquinas(74, 44, (l) => {
+        isla(l, l.ancho - 22, l.alto - 10, [[0, 0, 12], [14, 2, 12], [-14, 4, 8], [2, 8, 12]]);
+        volcan(l, l.ancho - 16, l.alto - 10, 20);
+        palmera(l, l.ancho - 40, l.alto - 8, 11, ["#3f8a3c", "#68b04c", "#9a6a3c"], 1);
+      }, ["abajo-derecha"]),
+      ...esquinas(72, 44, (l) => {
+        isla(l, l.ancho - 18, l.alto - 8, [[0, 0, 11], [12, -2, 12], [-13, 3, 7]]);
+        palmera(l, l.ancho - 22, l.alto - 9, 16, ["#3f8a3c", "#68b04c", "#9a6a3c"], 1);
+        palmera(l, l.ancho - 8, l.alto - 7, 12, ["#3f8a3c", "#68b04c", "#9a6a3c"], 1, -1);
+      }, ["abajo-izquierda"]), {
+        nombre: "tesoro", ancho: 24, alto: 24, repetir: "no", sitio: { x: 34, lado: "centro", y: 8, desde: "abajo" },
+        pintar(l) { equis(l, 12, 12, 7); }
+      }, {
+        nombre: "ruta", ancho: 112, alto: 46, repetir: "no", sitio: { x: -32, lado: "centro", y: 14, desde: "abajo" }, sinBordar: true, // (bordada, las rayitas se juntaban: parecía una cuerda)
+        pintar(l) {
+          // De arriba a la izquierda (el barco) hasta al lado de la equis, con sus vueltas
+          const punto = (t) => [4 + t * 104, 6 + t * 30 + Math.sin(t * Math.PI * 2.3) * 9];
+          let hecho = 0;
+          let [ax, ay] = punto(0);
+          for (let k = 1; k <= 900; k++) {
+            const [x, y] = punto(k / 900);
+            hecho += Math.hypot(x - ax, y - ay);
+            [ax, ay] = [x, y];
+            if (hecho % 10 < 5.5) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) l.poner(Math.round(x) + dx, Math.round(y) + dy, "#b04a2c");
+          }
+        }
+      }, {
+        nombre: "borde-arriba", ancho: 256, alto: 8, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) { bordeTostado(l, false); }
+      }, {
+        nombre: "borde-abajo", ancho: 256, alto: 8, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) { bordeTostado(l, true); }
+      }, {
+        nombre: "estampado", ancho: 64, alto: 48, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          // Las líneas del mapa y, dentro de los cuadros, olitas
+          for (let x = 0; x < 64; x++) if (x % 4 < 2) l.poner(x, 12, "#c89a5c", 0.4);
+          for (let y = 0; y < 48; y++) if (y % 4 < 2) l.poner(32, y, "#c89a5c", 0.4);
+          for (const [x, y] of [[8, 26], [44, 38], [12, 42], [46, 24], [10, 4], [48, 3]]) mapa(l, x, y, [".aa..aa.", "a..aa..a"], { a: "#b98a52" }, 0.5);
+        }
+      }
+    ]
+  },
 
   // ----- Los tres de 2026-12-10 -----
 

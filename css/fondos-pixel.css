@@ -1113,6 +1113,301 @@
   100% { background-position: left 0 top 0, left 0 top calc(2000 * var(--px)), left calc(50% + calc(50 * var(--px))) bottom calc(6 * var(--px)), left calc(50% + calc(50 * var(--px))) bottom calc(2006 * var(--px)), left calc(50% + calc(50 * var(--px))) bottom calc(2006 * var(--px)), left calc(50% + calc(50 * var(--px))) bottom calc(2006 * var(--px)), left calc(50% + calc(50 * var(--px))) bottom calc(2006 * var(--px)), left calc(50% + calc(50 * var(--px))) bottom calc(2006 * var(--px)), left calc(50% + calc(-89 * var(--px))) bottom calc(14 * var(--px)), left calc(50% + calc(-40 * var(--px))) bottom calc(6 * var(--px)), right 0 bottom 0, left 0 bottom 0, left calc(40 * var(--px)) top calc(-128 * var(--px)), left 0 bottom 0, left 0 top 0, left 0 top 0, 0 0; }
 }
 
+/* Cuaderno: un diseño para la tarjeta: hoja de cuadros con garabatos a boli, la espiral arriba, una nota adhesiva con una Poké Ball dibujada en la esquina, lápices de colores abajo y la regla por el borde */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-cuaderno {
+  background-image:
+    url("../img/fondos/tienda-cuaderno-esquina-arriba-derecha.png?v=402673ea"),
+    url("../img/fondos/tienda-cuaderno-esquina-arriba-izquierda.png?v=cf607142"),
+    url("../img/fondos/tienda-cuaderno-esquina-abajo-derecha.png?v=04c904c7"),
+    url("../img/fondos/tienda-cuaderno-esquina-abajo-izquierda.png?v=195b714e"),
+    url("../img/fondos/tienda-cuaderno-espiral.png?v=a29b5ea2"),
+    url("../img/fondos/tienda-cuaderno-regla.png?v=801ba3bf"),
+    url("../img/fondos/tienda-cuaderno-garabatos.png?v=37adf9ea"),
+    url("../img/fondos/tienda-cuaderno-estampado.png?v=24584fad"),
+    url("../img/fondos/tienda-cuaderno-punto.png?v=e257c7f0"),
+    linear-gradient(160deg, #ffffff, #f6f9ff 55%, #e6effc);
+  background-size: calc(52 * var(--px)) calc(40 * var(--px)), calc(40 * var(--px)) calc(34 * var(--px)), calc(84 * var(--px)) calc(46 * var(--px)), calc(66 * var(--px)) calc(44 * var(--px)), calc(16 * var(--px)) calc(12 * var(--px)), calc(60 * var(--px)) calc(12 * var(--px)), calc(144 * var(--px)) calc(96 * var(--px)), calc(8 * var(--px)) calc(8 * var(--px)), calc(4 * var(--px)) calc(2 * var(--px)), auto;
+  background-position: right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left 0 top 0, left 0 bottom 0, left calc(18 * var(--px)) top calc(14 * var(--px)), left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat, repeat, repeat, no-repeat;
+}
+
+/* Laboratorio: un diseño para la tarjeta: azulejo lila con moléculas, baldas con matraces de colores en las esquinas de arriba, un matraz grande que hierve sobre el mechero y otro en cono abajo a la derecha, el microscopio y los tubos de ensayo en la otra, la mesa por el borde y burbujas que suben */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-laboratorio {
+  background-image:
+    url("../img/fondos/tienda-laboratorio-esquina-arriba-derecha.png?v=fe4c7ed4"),
+    url("../img/fondos/tienda-laboratorio-esquina-arriba-izquierda.png?v=59cfcf5c"),
+    url("../img/fondos/tienda-laboratorio-llama-0.png?v=992b23eb"),
+    url("../img/fondos/tienda-laboratorio-llama-1.png?v=2f134eca"),
+    url("../img/fondos/tienda-laboratorio-llama-2.png?v=6f1fb451"),
+    url("../img/fondos/tienda-laboratorio-esquina-abajo-derecha.png?v=5f6a100e"),
+    url("../img/fondos/tienda-laboratorio-esquina-abajo-izquierda.png?v=26ead767"),
+    url("../img/fondos/tienda-laboratorio-mesa.png?v=2bd5adcf"),
+    url("../img/fondos/tienda-laboratorio-burbujas-cerca.png?v=5a744528"),
+    url("../img/fondos/tienda-laboratorio-burbujas-lejos.png?v=c488ee79"),
+    url("../img/fondos/tienda-laboratorio-estampado.png?v=84dfea3e"),
+    url("../img/fondos/tienda-laboratorio-punto.png?v=fb5c103e"),
+    linear-gradient(160deg, #f3f5ff, #dde2fb 55%, #c3cbf3);
+  background-size: calc(78 * var(--px)) calc(40 * var(--px)), calc(62 * var(--px)) calc(40 * var(--px)), calc(11 * var(--px)) calc(9 * var(--px)), calc(11 * var(--px)) calc(9 * var(--px)), calc(11 * var(--px)) calc(9 * var(--px)), calc(84 * var(--px)) calc(56 * var(--px)), calc(78 * var(--px)) calc(52 * var(--px)), calc(32 * var(--px)) calc(9 * var(--px)), calc(128 * var(--px)) calc(128 * var(--px)), calc(64 * var(--px)) calc(64 * var(--px)), calc(64 * var(--px)) calc(48 * var(--px)), calc(6 * var(--px)) calc(6 * var(--px)), auto;
+  background-position: right 0 top 0, left 0 top 0, right calc(54 * var(--px)) bottom calc(15 * var(--px)), right calc(-2946 * var(--px)) bottom calc(15 * var(--px)), right calc(-2946 * var(--px)) bottom calc(15 * var(--px)), right 0 bottom 0, left 0 bottom 0, left 0 bottom 0, left 0 top 0, left calc(19 * var(--px)) top calc(9 * var(--px)), left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat, repeat, repeat, repeat, no-repeat;
+  animation: fondo-tienda-laboratorio-suben 20s steps(512) infinite, fondo-tienda-laboratorio-llama 0.6s steps(1) infinite;
+}
+
+@keyframes fondo-tienda-laboratorio-suben {
+  0% { background-position-y: top 0, top 0, bottom calc(15 * var(--px)), bottom calc(15 * var(--px)), bottom calc(15 * var(--px)), bottom 0, bottom 0, bottom 0, top 0, top calc(9 * var(--px)), top 0, top 0, 0; }
+  100% { background-position-y: top 0, top 0, bottom calc(15 * var(--px)), bottom calc(15 * var(--px)), bottom calc(15 * var(--px)), bottom 0, bottom 0, bottom 0, top calc(-256 * var(--px)), top calc(-119 * var(--px)), top 0, top 0, 0; }
+}
+
+@keyframes fondo-tienda-laboratorio-llama {
+  0% { background-position-x: right 0, left 0, right calc(54 * var(--px)), right calc(-2946 * var(--px)), right calc(-2946 * var(--px)), right 0, left 0, left 0, left 0, left calc(19 * var(--px)), left 0, left 0, 0; }
+  33.3333% { background-position-x: right 0, left 0, right calc(-2946 * var(--px)), right calc(54 * var(--px)), right calc(-2946 * var(--px)), right 0, left 0, left 0, left 0, left calc(19 * var(--px)), left 0, left 0, 0; }
+  66.6667% { background-position-x: right 0, left 0, right calc(-2946 * var(--px)), right calc(-2946 * var(--px)), right calc(54 * var(--px)), right 0, left 0, left 0, left 0, left calc(19 * var(--px)), left 0, left 0, 0; }
+  100% { background-position-x: right 0, left 0, right calc(54 * var(--px)), right calc(-2946 * var(--px)), right calc(-2946 * var(--px)), right 0, left 0, left 0, left 0, left calc(19 * var(--px)), left 0, left 0, 0; }
+}
+
+/* Plataformas: un diseño para la tarjeta, como un juego de plataformas: cielo de atardecer claro con nubes que pasan, bloques de ladrillo y de premio en las esquinas de arriba, monedas que dan vueltas, un tubo con su planta y la bandera de la meta abajo a la derecha, un monte con su seta en la otra y el suelo de ladrillos con hierba */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-plataformas {
+  background-image:
+    url("../img/fondos/tienda-plataformas-monedas-arriba-0.png?v=e0325d9f"),
+    url("../img/fondos/tienda-plataformas-monedas-arriba-1.png?v=1497b045"),
+    url("../img/fondos/tienda-plataformas-monedas-arriba-2.png?v=4703b687"),
+    url("../img/fondos/tienda-plataformas-monedas-arriba-3.png?v=1497b045"),
+    url("../img/fondos/tienda-plataformas-monedas-abajo-0.png?v=ae4ddd6a"),
+    url("../img/fondos/tienda-plataformas-monedas-abajo-1.png?v=c15b08d8"),
+    url("../img/fondos/tienda-plataformas-monedas-abajo-2.png?v=a06da9eb"),
+    url("../img/fondos/tienda-plataformas-monedas-abajo-3.png?v=c15b08d8"),
+    url("../img/fondos/tienda-plataformas-esquina-arriba-derecha.png?v=19d75dbe"),
+    url("../img/fondos/tienda-plataformas-esquina-arriba-izquierda.png?v=833d33e4"),
+    url("../img/fondos/tienda-plataformas-esquina-abajo-derecha.png?v=7ae720c5"),
+    url("../img/fondos/tienda-plataformas-esquina-abajo-izquierda.png?v=54be8345"),
+    url("../img/fondos/tienda-plataformas-suelo.png?v=c6a09f8e"),
+    url("../img/fondos/tienda-plataformas-nubes-cerca.png?v=196e700d"),
+    url("../img/fondos/tienda-plataformas-nubes-lejos.png?v=e99c644c"),
+    url("../img/fondos/tienda-plataformas-estampado.png?v=ca6fb34c"),
+    url("../img/fondos/tienda-plataformas-punto.png?v=562ff266"),
+    linear-gradient(160deg, #fff3dc, #ffdcbc 55%, #ffc0a4);
+  background-size: calc(37 * var(--px)) calc(14 * var(--px)), calc(37 * var(--px)) calc(14 * var(--px)), calc(37 * var(--px)) calc(14 * var(--px)), calc(37 * var(--px)) calc(14 * var(--px)), calc(48 * var(--px)) calc(26 * var(--px)), calc(48 * var(--px)) calc(26 * var(--px)), calc(48 * var(--px)) calc(26 * var(--px)), calc(48 * var(--px)) calc(26 * var(--px)), calc(66 * var(--px)) calc(36 * var(--px)), calc(54 * var(--px)) calc(30 * var(--px)), calc(80 * var(--px)) calc(56 * var(--px)), calc(84 * var(--px)) calc(46 * var(--px)), calc(24 * var(--px)) calc(12 * var(--px)), calc(256 * var(--px)) calc(40 * var(--px)), calc(128 * var(--px)) calc(30 * var(--px)), calc(32 * var(--px)) calc(32 * var(--px)), calc(8 * var(--px)) calc(8 * var(--px)), auto;
+  background-position: right 0 top calc(1 * var(--px)), right 0 top calc(2001 * var(--px)), right 0 top calc(2001 * var(--px)), right 0 top calc(2001 * var(--px)), left calc(46 * var(--px)) bottom calc(20 * var(--px)), left calc(46 * var(--px)) bottom calc(2020 * var(--px)), left calc(46 * var(--px)) bottom calc(2020 * var(--px)), left calc(46 * var(--px)) bottom calc(2020 * var(--px)), right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left 0 bottom 0, left 0 top calc(34 * var(--px)), left calc(30 * var(--px)) top calc(4 * var(--px)), left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat-x, repeat, repeat, no-repeat;
+  animation: fondo-tienda-plataformas-pasan 44s steps(512) infinite, fondo-tienda-plataformas-turnos 0.8s steps(1) infinite;
+}
+
+@keyframes fondo-tienda-plataformas-pasan {
+  0% { background-position-x: right 0, right 0, right 0, right 0, left calc(46 * var(--px)), left calc(46 * var(--px)), left calc(46 * var(--px)), left calc(46 * var(--px)), right 0, left 0, right 0, left 0, left 0, left 0, left calc(30 * var(--px)), left 0, left 0, 0; }
+  100% { background-position-x: right 0, right 0, right 0, right 0, left calc(46 * var(--px)), left calc(46 * var(--px)), left calc(46 * var(--px)), left calc(46 * var(--px)), right 0, left 0, right 0, left 0, left 0, left calc(-256 * var(--px)), left calc(-98 * var(--px)), left 0, left 0, 0; }
+}
+
+@keyframes fondo-tienda-plataformas-turnos {
+  0% { background-position-y: top calc(1 * var(--px)), top calc(2001 * var(--px)), top calc(2001 * var(--px)), top calc(2001 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(20 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(34 * var(--px)), top calc(4 * var(--px)), top 0, top 0, 0; }
+  25% { background-position-y: top calc(2001 * var(--px)), top calc(1 * var(--px)), top calc(2001 * var(--px)), top calc(2001 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(20 * var(--px)), bottom calc(2020 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(34 * var(--px)), top calc(4 * var(--px)), top 0, top 0, 0; }
+  50% { background-position-y: top calc(2001 * var(--px)), top calc(2001 * var(--px)), top calc(1 * var(--px)), top calc(2001 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(20 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(34 * var(--px)), top calc(4 * var(--px)), top 0, top 0, 0; }
+  75% { background-position-y: top calc(2001 * var(--px)), top calc(2001 * var(--px)), top calc(2001 * var(--px)), top calc(1 * var(--px)), bottom calc(20 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(34 * var(--px)), top calc(4 * var(--px)), top 0, top 0, 0; }
+  100% { background-position-y: top calc(2001 * var(--px)), top calc(2001 * var(--px)), top calc(2001 * var(--px)), top calc(1 * var(--px)), bottom calc(20 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), bottom calc(2020 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(34 * var(--px)), top calc(4 * var(--px)), top 0, top 0, 0; }
+}
+
+/* Campo de lavanda: un diseño para la tarjeta: lila clarito con ramitas de lavanda, ramos secándose colgados en las esquinas de arriba, una cesta llena y matas altas abajo, hileras de lavanda por el borde y mariposas que cruzan batiendo las alas */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-lavanda {
+  background-image:
+    url("../img/fondos/tienda-lavanda-mariposas-altas-0.png?v=9f9e3d26"),
+    url("../img/fondos/tienda-lavanda-mariposas-altas-1.png?v=7e675ad1"),
+    url("../img/fondos/tienda-lavanda-mariposas-altas-2.png?v=fa6b52d2"),
+    url("../img/fondos/tienda-lavanda-mariposas-bajas-0.png?v=72de69d1"),
+    url("../img/fondos/tienda-lavanda-mariposas-bajas-1.png?v=a566fb2f"),
+    url("../img/fondos/tienda-lavanda-mariposas-bajas-2.png?v=69a200b4"),
+    url("../img/fondos/tienda-lavanda-esquina-arriba-derecha.png?v=338ceb2f"),
+    url("../img/fondos/tienda-lavanda-esquina-arriba-izquierda.png?v=b57b7c70"),
+    url("../img/fondos/tienda-lavanda-esquina-abajo-derecha.png?v=2844d13a"),
+    url("../img/fondos/tienda-lavanda-esquina-abajo-izquierda.png?v=0404da3a"),
+    url("../img/fondos/tienda-lavanda-hileras.png?v=32719411"),
+    url("../img/fondos/tienda-lavanda-estampado.png?v=f66b8bbc"),
+    url("../img/fondos/tienda-lavanda-punto.png?v=0ad8846c"),
+    linear-gradient(160deg, #fbf4ff, #ecdcfc 55%, #d7bff4);
+  background-size: calc(256 * var(--px)) calc(18 * var(--px)), calc(256 * var(--px)) calc(18 * var(--px)), calc(256 * var(--px)) calc(18 * var(--px)), calc(256 * var(--px)) calc(18 * var(--px)), calc(256 * var(--px)) calc(18 * var(--px)), calc(256 * var(--px)) calc(18 * var(--px)), calc(62 * var(--px)) calc(42 * var(--px)), calc(62 * var(--px)) calc(42 * var(--px)), calc(76 * var(--px)) calc(56 * var(--px)), calc(68 * var(--px)) calc(54 * var(--px)), calc(128 * var(--px)) calc(26 * var(--px)), calc(48 * var(--px)) calc(48 * var(--px)), calc(8 * var(--px)) calc(4 * var(--px)), auto;
+  background-position: left 0 top calc(14 * var(--px)), left 0 top calc(2014 * var(--px)), left 0 top calc(2014 * var(--px)), left 0 bottom calc(30 * var(--px)), left 0 bottom calc(2030 * var(--px)), left 0 bottom calc(2030 * var(--px)), right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left 0 bottom 0, left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat, repeat, no-repeat;
+  animation: fondo-tienda-lavanda-vuelan 30s steps(512) infinite, fondo-tienda-lavanda-turnos 0.64s steps(1) infinite;
+}
+
+@keyframes fondo-tienda-lavanda-vuelan {
+  0% { background-position-x: left 0, left 0, left 0, left 0, left 0, left 0, right 0, left 0, right 0, left 0, left 0, left 0, left 0, 0; }
+  100% { background-position-x: left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(256 * var(--px)), right 0, left 0, right 0, left 0, left 0, left 0, left 0, 0; }
+}
+
+@keyframes fondo-tienda-lavanda-turnos {
+  0% { background-position-y: top calc(14 * var(--px)), top calc(2014 * var(--px)), top calc(2014 * var(--px)), bottom calc(30 * var(--px)), bottom calc(2030 * var(--px)), bottom calc(2030 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  25% { background-position-y: top calc(2014 * var(--px)), top calc(14 * var(--px)), top calc(2014 * var(--px)), bottom calc(2030 * var(--px)), bottom calc(30 * var(--px)), bottom calc(2030 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  50% { background-position-y: top calc(2014 * var(--px)), top calc(2014 * var(--px)), top calc(14 * var(--px)), bottom calc(2030 * var(--px)), bottom calc(2030 * var(--px)), bottom calc(30 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  75% { background-position-y: top calc(2014 * var(--px)), top calc(14 * var(--px)), top calc(2014 * var(--px)), bottom calc(2030 * var(--px)), bottom calc(30 * var(--px)), bottom calc(2030 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  100% { background-position-y: top calc(2014 * var(--px)), top calc(14 * var(--px)), top calc(2014 * var(--px)), bottom calc(2030 * var(--px)), bottom calc(30 * var(--px)), bottom calc(2030 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+}
+
+/* Tren de vapor: un diseño para la tarjeta: amarillo limón con billetes y ruedas, el reloj de la estación colgado arriba a la derecha y la señal a la izquierda, abetos y una caseta abajo, la vía por el borde y un tren de vapor que la cruza echando humo */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-vapor {
+  background-image:
+    url("../img/fondos/tienda-vapor-tren.png?v=e916f86e"),
+    url("../img/fondos/tienda-vapor-humo-0.png?v=3d86abbe"),
+    url("../img/fondos/tienda-vapor-humo-1.png?v=2e4bf2fb"),
+    url("../img/fondos/tienda-vapor-humo-2.png?v=ba40c567"),
+    url("../img/fondos/tienda-vapor-esquina-arriba-derecha.png?v=0f245c26"),
+    url("../img/fondos/tienda-vapor-esquina-arriba-izquierda.png?v=439fd269"),
+    url("../img/fondos/tienda-vapor-esquina-abajo-derecha.png?v=b2780161"),
+    url("../img/fondos/tienda-vapor-esquina-abajo-izquierda.png?v=1b3aa609"),
+    url("../img/fondos/tienda-vapor-via.png?v=f9f09ca5"),
+    url("../img/fondos/tienda-vapor-estampado.png?v=b02e6db9"),
+    url("../img/fondos/tienda-vapor-punto.png?v=002a5038"),
+    linear-gradient(160deg, #fffde9, #fdf3bf 55%, #f7e196);
+  background-size: calc(512 * var(--px)) calc(34 * var(--px)), calc(512 * var(--px)) calc(34 * var(--px)), calc(512 * var(--px)) calc(34 * var(--px)), calc(512 * var(--px)) calc(34 * var(--px)), calc(44 * var(--px)) calc(40 * var(--px)), calc(52 * var(--px)) calc(36 * var(--px)), calc(80 * var(--px)) calc(50 * var(--px)), calc(80 * var(--px)) calc(50 * var(--px)), calc(16 * var(--px)) calc(9 * var(--px)), calc(64 * var(--px)) calc(48 * var(--px)), calc(4 * var(--px)) calc(3 * var(--px)), auto;
+  background-position: left calc(-150 * var(--px)) bottom calc(6 * var(--px)), left calc(-150 * var(--px)) bottom calc(38 * var(--px)), left calc(-150 * var(--px)) bottom calc(2038 * var(--px)), left calc(-150 * var(--px)) bottom calc(2038 * var(--px)), right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left 0 bottom 0, left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: repeat-x, repeat-x, repeat-x, repeat-x, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat, repeat, no-repeat;
+  animation: fondo-tienda-vapor-cruza 26s steps(1024) infinite, fondo-tienda-vapor-turnos 0.66s steps(1) infinite;
+}
+
+@keyframes fondo-tienda-vapor-cruza {
+  0% { background-position-x: left calc(-150 * var(--px)), left calc(-150 * var(--px)), left calc(-150 * var(--px)), left calc(-150 * var(--px)), right 0, left 0, right 0, left 0, left 0, left 0, left 0, 0; }
+  100% { background-position-x: left calc(362 * var(--px)), left calc(362 * var(--px)), left calc(362 * var(--px)), left calc(362 * var(--px)), right 0, left 0, right 0, left 0, left 0, left 0, left 0, 0; }
+}
+
+@keyframes fondo-tienda-vapor-turnos {
+  0% { background-position-y: bottom calc(6 * var(--px)), bottom calc(38 * var(--px)), bottom calc(2038 * var(--px)), bottom calc(2038 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  33.3333% { background-position-y: bottom calc(6 * var(--px)), bottom calc(2038 * var(--px)), bottom calc(38 * var(--px)), bottom calc(2038 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  66.6667% { background-position-y: bottom calc(6 * var(--px)), bottom calc(2038 * var(--px)), bottom calc(2038 * var(--px)), bottom calc(38 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+  100% { background-position-y: bottom calc(6 * var(--px)), bottom calc(2038 * var(--px)), bottom calc(2038 * var(--px)), bottom calc(38 * var(--px)), top 0, top 0, bottom 0, bottom 0, bottom 0, top 0, top 0, 0; }
+}
+
+/* Barra de sushi: un diseño para la tarjeta: verde wasabi con olas japonesas, la cortina de la entrada arriba con sus peces y sus bolas de arroz, farolillos rojos en las esquinas, la salsa de soja y los palillos abajo y la cinta que pasa los platitos de sushi por el borde */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-sushi {
+  background-image:
+    url("../img/fondos/tienda-sushi-platos.png?v=dcbedec7"),
+    url("../img/fondos/tienda-sushi-esquina-arriba-derecha.png?v=67631953"),
+    url("../img/fondos/tienda-sushi-esquina-arriba-izquierda.png?v=7a76cdb3"),
+    url("../img/fondos/tienda-sushi-esquina-abajo-derecha.png?v=36ed5389"),
+    url("../img/fondos/tienda-sushi-esquina-abajo-izquierda.png?v=7700d412"),
+    url("../img/fondos/tienda-sushi-cortina.png?v=cdc6dbaa"),
+    url("../img/fondos/tienda-sushi-cinta.png?v=772eba7d"),
+    url("../img/fondos/tienda-sushi-estampado.png?v=07fa81f2"),
+    url("../img/fondos/tienda-sushi-punto.png?v=8fb76cf8"),
+    linear-gradient(160deg, #fbfdec, #e9f4c8 55%, #d2e6a4);
+  background-size: calc(256 * var(--px)) calc(20 * var(--px)), calc(60 * var(--px)) calc(42 * var(--px)), calc(60 * var(--px)) calc(42 * var(--px)), calc(72 * var(--px)) calc(56 * var(--px)), calc(66 * var(--px)) calc(50 * var(--px)), calc(128 * var(--px)) calc(20 * var(--px)), calc(16 * var(--px)) calc(9 * var(--px)), calc(32 * var(--px)) calc(16 * var(--px)), calc(4 * var(--px)) calc(4 * var(--px)), auto;
+  background-position: left calc(10 * var(--px)) bottom calc(9 * var(--px)), right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left 0 top 0, left 0 bottom 0, left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: repeat-x, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat, repeat, no-repeat;
+  animation: fondo-tienda-sushi-cinta 20s steps(512) infinite;
+}
+
+@keyframes fondo-tienda-sushi-cinta {
+  0% { background-position-x: left calc(10 * var(--px)), right 0, left 0, right 0, left 0, left 0, left 0, left 0, left 0, 0; }
+  100% { background-position-x: left calc(-246 * var(--px)), right 0, left 0, right 0, left 0, left 0, left calc(-96 * var(--px)), left 0, left 0, 0; }
+}
+
+/* Estanque de koi: un diseño para la tarjeta: agua verde clara con ondas suaves, carpas koi vistas desde arriba que nadan ondulándose (unas a la derecha y otras a la izquierda), ondas que se abren, nenúfares y flores de loto en las esquinas y un borde de piedras con musgo abajo */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-koi {
+  background-image:
+    url("../img/fondos/tienda-koi-esquina-arriba-derecha.png?v=c74abbd9"),
+    url("../img/fondos/tienda-koi-esquina-arriba-izquierda.png?v=2382dda4"),
+    url("../img/fondos/tienda-koi-esquina-abajo-derecha.png?v=82f91f4a"),
+    url("../img/fondos/tienda-koi-esquina-abajo-izquierda.png?v=89f7e61a"),
+    url("../img/fondos/tienda-koi-piedras.png?v=ae189487"),
+    url("../img/fondos/tienda-koi-koi-arriba-0.png?v=eaed695c"),
+    url("../img/fondos/tienda-koi-koi-arriba-1.png?v=bb4782f6"),
+    url("../img/fondos/tienda-koi-koi-arriba-2.png?v=beb96b3a"),
+    url("../img/fondos/tienda-koi-koi-arriba-3.png?v=92ef23f1"),
+    url("../img/fondos/tienda-koi-koi-abajo-0.png?v=b290a383"),
+    url("../img/fondos/tienda-koi-koi-abajo-1.png?v=dfb4fb23"),
+    url("../img/fondos/tienda-koi-koi-abajo-2.png?v=b7fbfd36"),
+    url("../img/fondos/tienda-koi-koi-abajo-3.png?v=801d1d84"),
+    url("../img/fondos/tienda-koi-ondas-0.png?v=8c4391d9"),
+    url("../img/fondos/tienda-koi-ondas-1.png?v=393a4eb2"),
+    url("../img/fondos/tienda-koi-ondas-2.png?v=13299f1e"),
+    url("../img/fondos/tienda-koi-estampado.png?v=3123ddbc"),
+    url("../img/fondos/tienda-koi-punto.png?v=3267fbd3"),
+    linear-gradient(160deg, #d6f5ee, #aee6de 55%, #8ad4d2);
+  background-size: calc(76 * var(--px)) calc(42 * var(--px)), calc(76 * var(--px)) calc(42 * var(--px)), calc(84 * var(--px)) calc(44 * var(--px)), calc(84 * var(--px)) calc(44 * var(--px)), calc(256 * var(--px)) calc(11 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(256 * var(--px)) calc(26 * var(--px)), calc(192 * var(--px)) calc(96 * var(--px)), calc(192 * var(--px)) calc(96 * var(--px)), calc(192 * var(--px)) calc(96 * var(--px)), calc(48 * var(--px)) calc(32 * var(--px)), calc(8 * var(--px)) calc(4 * var(--px)), auto;
+  background-position: right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left 0 bottom 0, left 0 top calc(12 * var(--px)), left 0 top calc(2012 * var(--px)), left 0 top calc(2012 * var(--px)), left 0 top calc(2012 * var(--px)), left 0 bottom calc(13 * var(--px)), left 0 bottom calc(2013 * var(--px)), left 0 bottom calc(2013 * var(--px)), left 0 bottom calc(2013 * var(--px)), left calc(20 * var(--px)) top 0, left calc(20 * var(--px)) top calc(2000 * var(--px)), left calc(20 * var(--px)) top calc(2000 * var(--px)), left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat-x, repeat, repeat, repeat, repeat, repeat, no-repeat;
+  animation: fondo-tienda-koi-nadan 24s steps(512) infinite, fondo-tienda-koi-turnos 4.8s steps(1) infinite;
+}
+
+@keyframes fondo-tienda-koi-nadan {
+  0% { background-position-x: right 0, left 0, right 0, left 0, left 0, left 0, left 0, left 0, left 0, left 0, left 0, left 0, left 0, left calc(20 * var(--px)), left calc(20 * var(--px)), left calc(20 * var(--px)), left 0, left 0, 0; }
+  100% { background-position-x: right 0, left 0, right 0, left 0, left 0, left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(256 * var(--px)), left calc(-256 * var(--px)), left calc(-256 * var(--px)), left calc(-256 * var(--px)), left calc(-256 * var(--px)), left calc(20 * var(--px)), left calc(20 * var(--px)), left calc(20 * var(--px)), left 0, left 0, 0; }
+}
+
+@keyframes fondo-tienda-koi-turnos {
+  0% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), top 0, top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  5% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), top 0, top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  10% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top 0, top calc(2000 * var(--px)), top 0, top 0, 0; }
+  15% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top 0, top calc(2000 * var(--px)), top 0, top 0, 0; }
+  20% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, top 0, 0; }
+  25% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, top 0, 0; }
+  30% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, top 0, 0; }
+  32% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  35% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  40% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  45% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  50% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  55% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  60% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  65% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  70% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  75% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  80% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  85% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  90% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), top calc(2012 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  95% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top 0, top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+  100% { background-position-y: top 0, top 0, bottom 0, bottom 0, bottom 0, top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(2012 * var(--px)), top calc(12 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(13 * var(--px)), bottom calc(2013 * var(--px)), bottom calc(2013 * var(--px)), top 0, top calc(2000 * var(--px)), top calc(2000 * var(--px)), top 0, top 0, 0; }
+}
+
+/* Pastelería: un diseño para la tarjeta: verde menta con rayas y corazoncitos, glaseado rosa que chorrea por arriba con fideos de colores, fideos que caen girando, una tarta de tres pisos con la vela encendida en la esquina de abajo a la derecha, magdalenas y macarons en la otra y un mostrador con blonda */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-pasteleria {
+  background-image:
+    url("../img/fondos/tienda-pasteleria-glaseado.png?v=dabf6006"),
+    url("../img/fondos/tienda-pasteleria-llama-0.png?v=61e9d482"),
+    url("../img/fondos/tienda-pasteleria-llama-1.png?v=8fe4ade0"),
+    url("../img/fondos/tienda-pasteleria-llama-2.png?v=10fea731"),
+    url("../img/fondos/tienda-pasteleria-esquina-abajo-derecha.png?v=069054e0"),
+    url("../img/fondos/tienda-pasteleria-esquina-abajo-izquierda.png?v=305cfa80"),
+    url("../img/fondos/tienda-pasteleria-mostrador.png?v=cea6069c"),
+    url("../img/fondos/tienda-pasteleria-fideos-cerca.png?v=18637231"),
+    url("../img/fondos/tienda-pasteleria-fideos-lejos.png?v=8212db65"),
+    url("../img/fondos/tienda-pasteleria-estampado.png?v=8dbf2844"),
+    url("../img/fondos/tienda-pasteleria-punto.png?v=2ce31e50"),
+    linear-gradient(160deg, #eefcf4, #d2f5e4 55%, #b6ead6);
+  background-size: calc(256 * var(--px)) calc(28 * var(--px)), calc(9 * var(--px)) calc(11 * var(--px)), calc(9 * var(--px)) calc(11 * var(--px)), calc(9 * var(--px)) calc(11 * var(--px)), calc(68 * var(--px)) calc(56 * var(--px)), calc(76 * var(--px)) calc(42 * var(--px)), calc(64 * var(--px)) calc(9 * var(--px)), calc(128 * var(--px)) calc(128 * var(--px)), calc(64 * var(--px)) calc(64 * var(--px)), calc(32 * var(--px)) calc(32 * var(--px)), calc(6 * var(--px)) calc(6 * var(--px)), auto;
+  background-position: left 0 top 0, right calc(30 * var(--px)) bottom calc(52 * var(--px)), right calc(-2970 * var(--px)) bottom calc(52 * var(--px)), right calc(-2970 * var(--px)) bottom calc(52 * var(--px)), right 0 bottom 0, left 0 bottom 0, left 0 bottom 0, left 0 top 0, left calc(21 * var(--px)) top calc(11 * var(--px)), left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: repeat-x, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat, repeat, repeat, repeat, no-repeat;
+  animation: fondo-tienda-pasteleria-caen 18s steps(512) infinite, fondo-tienda-pasteleria-vela 0.9s steps(1) infinite;
+}
+
+@keyframes fondo-tienda-pasteleria-caen {
+  0% { background-position-y: top 0, bottom calc(52 * var(--px)), bottom calc(52 * var(--px)), bottom calc(52 * var(--px)), bottom 0, bottom 0, bottom 0, top 0, top calc(11 * var(--px)), top 0, top 0, 0; }
+  100% { background-position-y: top 0, bottom calc(52 * var(--px)), bottom calc(52 * var(--px)), bottom calc(52 * var(--px)), bottom 0, bottom 0, bottom 0, top calc(256 * var(--px)), top calc(139 * var(--px)), top 0, top 0, 0; }
+}
+
+@keyframes fondo-tienda-pasteleria-vela {
+  0% { background-position-x: left 0, right calc(30 * var(--px)), right calc(-2970 * var(--px)), right calc(-2970 * var(--px)), right 0, left 0, left 0, left 0, left calc(21 * var(--px)), left 0, left 0, 0; }
+  33.3333% { background-position-x: left 0, right calc(-2970 * var(--px)), right calc(30 * var(--px)), right calc(-2970 * var(--px)), right 0, left 0, left 0, left 0, left calc(21 * var(--px)), left 0, left 0, 0; }
+  66.6667% { background-position-x: left 0, right calc(-2970 * var(--px)), right calc(-2970 * var(--px)), right calc(30 * var(--px)), right 0, left 0, left 0, left 0, left calc(21 * var(--px)), left 0, left 0, 0; }
+  100% { background-position-x: left 0, right calc(30 * var(--px)), right calc(-2970 * var(--px)), right calc(-2970 * var(--px)), right 0, left 0, left 0, left 0, left calc(21 * var(--px)), left 0, left 0, 0; }
+}
+
+/* Mapa del tesoro: un diseño para la tarjeta: pergamino con los bordes tostados y las líneas del mapa, una ruta de rayitas que sale del barco y llega a la equis roja, una isla con su volcán y otra con palmeras en las esquinas de abajo y la rosa de los vientos arriba a la derecha */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-tesoro {
+  background-image:
+    url("../img/fondos/tienda-tesoro-esquina-arriba-derecha.png?v=3f09dc65"),
+    url("../img/fondos/tienda-tesoro-esquina-arriba-izquierda.png?v=9115cdf4"),
+    url("../img/fondos/tienda-tesoro-esquina-abajo-derecha.png?v=a75afc91"),
+    url("../img/fondos/tienda-tesoro-esquina-abajo-izquierda.png?v=db4b0bff"),
+    url("../img/fondos/tienda-tesoro-tesoro.png?v=bb2b62d9"),
+    url("../img/fondos/tienda-tesoro-ruta.png?v=cefcc35e"),
+    url("../img/fondos/tienda-tesoro-borde-arriba.png?v=d798931c"),
+    url("../img/fondos/tienda-tesoro-borde-abajo.png?v=6315a487"),
+    url("../img/fondos/tienda-tesoro-estampado.png?v=05acbf29"),
+    url("../img/fondos/tienda-tesoro-punto.png?v=e257c7f0"),
+    linear-gradient(160deg, #fbf0d0, #f3dfb0 55%, #e8cc94);
+  background-size: calc(46 * var(--px)) calc(42 * var(--px)), calc(44 * var(--px)) calc(34 * var(--px)), calc(74 * var(--px)) calc(44 * var(--px)), calc(72 * var(--px)) calc(44 * var(--px)), calc(24 * var(--px)) calc(24 * var(--px)), calc(112 * var(--px)) calc(46 * var(--px)), calc(256 * var(--px)) calc(8 * var(--px)), calc(256 * var(--px)) calc(8 * var(--px)), calc(64 * var(--px)) calc(48 * var(--px)), calc(4 * var(--px)) calc(2 * var(--px)), auto;
+  background-position: right 0 top 0, left 0 top 0, right 0 bottom 0, left 0 bottom 0, left calc(50% + calc(34 * var(--px))) bottom calc(8 * var(--px)), left calc(50% + calc(-32 * var(--px))) bottom calc(14 * var(--px)), left 0 top 0, left 0 bottom 0, left 0 top 0, left 0 top 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, repeat-x, repeat, repeat, no-repeat;
+}
+
 /* Día de lluvia: cielo gris con nubarrones, lluvia que cae de lado (la de cerca, más deprisa), árboles en la neblina, un prado con charcos en los que salpican las gotas y un paraguas rojo clavado en la hierba */
 :is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-tienda-lluvia {
   background-image:
@@ -1641,7 +1936,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo):is(.fondo-plata, .fondo-oro, .fondo-platino, .fondo-eevee-eevee, .fondo-eevee-vaporeon, .fondo-eevee-jolteon, .fondo-eevee-flareon, .fondo-eevee-espeon, .fondo-eevee-umbreon, .fondo-eevee-leafeon, .fondo-eevee-glaceon, .fondo-eevee-sylveon, .fondo-tienda-olas, .fondo-tienda-nieve, .fondo-tienda-casino, .fondo-tienda-aurora, .fondo-tienda-eevee, .fondo-tienda-espacio, .fondo-tienda-rocket, .fondo-tienda-cementerio, .fondo-tienda-marino, .fondo-tienda-tormenta, .fondo-tienda-lluvia, .fondo-tienda-luciernagas, .fondo-tienda-neon, .fondo-tienda-pompas, .fondo-tienda-cerezos, .fondo-tienda-girasoles, .fondo-tienda-playa, .fondo-tienda-globos, .fondo-tienda-centro) {
+  :is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo):is(.fondo-plata, .fondo-oro, .fondo-platino, .fondo-eevee-eevee, .fondo-eevee-vaporeon, .fondo-eevee-jolteon, .fondo-eevee-flareon, .fondo-eevee-espeon, .fondo-eevee-umbreon, .fondo-eevee-leafeon, .fondo-eevee-glaceon, .fondo-eevee-sylveon, .fondo-tienda-olas, .fondo-tienda-nieve, .fondo-tienda-casino, .fondo-tienda-aurora, .fondo-tienda-eevee, .fondo-tienda-espacio, .fondo-tienda-rocket, .fondo-tienda-cementerio, .fondo-tienda-marino, .fondo-tienda-tormenta, .fondo-tienda-laboratorio, .fondo-tienda-plataformas, .fondo-tienda-lavanda, .fondo-tienda-vapor, .fondo-tienda-sushi, .fondo-tienda-koi, .fondo-tienda-pasteleria, .fondo-tienda-lluvia, .fondo-tienda-luciernagas, .fondo-tienda-neon, .fondo-tienda-pompas, .fondo-tienda-cerezos, .fondo-tienda-girasoles, .fondo-tienda-playa, .fondo-tienda-globos, .fondo-tienda-centro) {
     animation: none;
   }
 }

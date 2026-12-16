@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Las tablas de Arceus (Elegido de Arceus): una tesela que sube sin cortes por detrás de las letras.
+       De colores de tipo, suaves, para que se lea el título -->
+  <g opacity="0.5">
+    <rect x="3" y="4" width="8" height="5" rx="1" transform="rotate(-18 7 6.5)" fill="#ee8130"/>
+    <rect x="21" y="1.5" width="8" height="5" rx="1" transform="rotate(12 25 4)" fill="#6390f0"/>
+    <rect x="37" y="10" width="8" height="5" rx="1" transform="rotate(24 41 12.5)" fill="#7ac74c"/>
+    <rect x="12" y="17" width="8" height="5" rx="1" transform="rotate(16 16 19.5)" fill="#f7d02c"/>
+    <rect x="29" y="23" width="8" height="5" rx="1" transform="rotate(-14 33 25.5)" fill="#f95587"/>
+    <rect x="2" y="29" width="8" height="5" rx="1" transform="rotate(20 6 31.5)" fill="#96d9d6"/>
+    <rect x="18" y="37" width="8" height="5" rx="1" transform="rotate(-20 22 39.5)" fill="#a98ff3"/>
+    <rect x="38" y="38" width="8" height="5" rx="1" transform="rotate(8 42 40.5)" fill="#d685ad"/>
+  </g>
+</svg>

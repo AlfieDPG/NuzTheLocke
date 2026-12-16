@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 38">
+  <!-- La mitad derecha del corazón partido (Alma gemela): la otra es corazon-izq.svg -->
+  <path d="M3 35.5 C14 27, 22 20, 22 11.6 C22 5.8, 17.6 2, 12.6 2 C8.4 2, 4.6 4.4, 3 8.6 L-1.4 14.6 L4 19.6 L-1.2 26 Z"
+        transform="translate(1.6 0) scale(0.93 1)" fill="#4f9dff" stroke="#123468" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M18 12.6 C18.2 9.2, 16.2 6.4, 13 6" fill="none" stroke="#d3e8ff" stroke-width="2" stroke-linecap="round"/>
+</svg>

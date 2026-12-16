@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20">
+  <!-- El hilo rojo del destino (Alma gemela): una tesela que se repite a lo ancho, entre las dos mitades del
+       corazón, y corre (empieza y acaba a la misma altura y con la misma pendiente) -->
+  <path d="M0 10 C5 4, 15 4, 20 10 S35 16, 40 10" fill="none" stroke="#3a0a20" stroke-width="3" opacity="0.35"/>
+  <path d="M0 10 C5 4, 15 4, 20 10 S35 16, 40 10" fill="none" stroke="#ff4058" stroke-width="1.8" opacity="0.85"/>
+</svg>

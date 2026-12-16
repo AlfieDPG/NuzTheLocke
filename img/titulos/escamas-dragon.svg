@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Escamas, al tresbolillo (Domadragón): una tesela quieta -->
+  <g fill="none" stroke="#4d5cc0" stroke-width="1.6">
+    <path d="M0 0 C0 7, 5 11, 12 12 C19 11, 24 7, 24 0"/>
+    <path d="M-12 12 C-12 19, -7 23, 0 24 C7 23, 12 19, 12 12 M12 12 C12 19, 17 23, 24 24 C31 23, 36 19, 36 12"/>
+  </g>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 20" preserveAspectRatio="none">
+  <!-- La tela del cinturón (Maestro karateka): sus pespuntes a lo largo -->
+  <path d="M0 2.6 H12 M0 5.5 H12 M0 8.4 H12 M0 11.3 H12 M0 14.2 H12 M0 17.1 H12" stroke="#4b4a56" stroke-width="0.75"/>
+  <path d="M0 3.5 H12 M0 6.4 H12 M0 9.3 H12 M0 12.2 H12 M0 15.1 H12 M0 18 H12" stroke="#131318" stroke-width="0.6"/>
+</svg>

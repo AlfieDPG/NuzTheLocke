@@ -1880,32 +1880,12 @@ button.cara-equipo.mvp:hover img {
   white-space: nowrap;
 }
 
-.amigo-fila-estado {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--t-gris);
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .amigo-punto {
   flex: none;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
-}
-
-.amigo-fila.vivo .amigo-fila-estado {
-  color: #f08a7c;
-}
-
-.amigo-fila.on .amigo-fila-estado {
-  color: var(--t-bien);
 }
 
 .amigo-fila-marcador {
@@ -4180,19 +4160,6 @@ button.cara-equipo.mvp:hover img {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
 }
 
-.amigo-fila-estado {
-  color: #dcdad8;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 5px rgba(0, 0, 0, 0.7);
-}
-
-.amigo-fila.on .amigo-fila-estado {
-  color: #7fe0a4;
-}
-
-.amigo-fila.vivo .amigo-fila-estado {
-  color: #ff9d8f;
-}
-
 /* El marcador «contigo»: sin recuadro, con sombra */
 .amigo-fila-marcador {
   padding: 0;
@@ -5544,66 +5511,74 @@ button.cara-equipo.mvp:hover img {
 }
 
 /* ---------- Arreglos (2026-11-27) ----------
-   · La fila de cada amigo (la lista y las muestras de «Editar perfil» y la Tienda): su título, entre el
-     nombre y cómo está. Siempre en una línea; si no cabe, cortado con «…» (los adornados, enteros).
+   · La fila de cada amigo (la lista y las muestras de «Editar perfil» y la Tienda): su título, debajo del
+     nombre.
    · Tu perfil: la colección en filas de 9 (con 8, los huecos salían pequeños y sobraba sitio a los lados). */
+/* 2026-12-16 (pedido): dos líneas, repartidas a lo alto: el nombre, con cómo está en un puntito a su derecha
+   (antes, una tercera línea: «Conectado»), y el título, los dos más grandes. La fila tiene alto fijo (4,2rem) y
+   recorta.
+   · El título, todo lo grande que quepa a lo ancho: según sus letras (--letras: plantillaTituloDe, en
+     js/comun/fichas.js), contando con su relleno y lo que asoma por la derecha. Así, siempre entero.
+   · Los adornados, sin el margen que reservan arriba, abajo y a la izquierda (como en la portada): el
+     rectángulo empieza donde el nombre y los adornos asoman por fuera. A la derecha sí, para no
+     montarse en lo de al lado.
+   · El nombre, por encima de los adornos que asomen (cuernos, chorreones, la bolsa...). */
+.amigo-fila-quien {
+  justify-content: center;
+  gap: 0.3rem;
+  container-type: inline-size;
+}
+
+.amigo-fila-linea {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.amigo-fila-nombre {
+  min-width: 0;
+  font-size: 1.22rem;
+  line-height: 1.15;
+}
+
+.amigo-fila-linea .amigo-punto {
+  width: 0.4rem;
+  height: 0.4rem;
+  background: #aaa6a3;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5);
+}
+
+.amigo-fila.on .amigo-fila-linea .amigo-punto {
+  background: #46d984;
+}
+
+.amigo-fila.vivo .amigo-fila-linea .amigo-punto {
+  background: #ff6f5c;
+}
+
 .amigo-fila-titulo {
   display: flex;
   min-width: 0;
   max-width: 100%;
-  margin: 0.05rem 0 0.1rem;
-}
-
-.amigo-fila-titulo .perfil-titulo {
-  line-height: 1.2;
-}
-
-/* (los adornados guardan su margen: es el sitio de sus adornos) */
-.amigo-fila-titulo .perfil-titulo:not(.placa-adornada) {
-  max-width: 100%;
-  margin-inline: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.amigo-fila-quien:has(.amigo-fila-titulo) .amigo-fila-nombre {
-  line-height: 1.1;
-}
-
-.amigo-fila-quien:has(.amigo-fila-titulo) .amigo-fila-estado {
-  line-height: 1.2;
-}
-
-/* La fila con título bordado (2026-12-02; la lista, «Editar perfil» y el probador de la Tienda). La fila
-   tiene alto fijo (4,2rem) y recorta: nombre, título y estado tienen que caber sin empujarse.
-   · El título, algo más pequeño, con su costura a la misma distancia.
-   · Los adornados, sin el margen que reservan arriba, abajo y a la izquierda (como en la portada): el
-     rectángulo empieza donde el nombre y los adornos asoman por fuera. A la derecha sí, para no
-     montarse en lo de al lado.
-   · Nombre y estado, por encima de los adornos que asomen (cuernos, chorreones, la bolsa...). */
-.amigo-fila-titulo {
-  margin: 0.06rem 0 0.1rem;
 }
 
 .amigo-fila-titulo .perfil-titulo.pequeno:not(#_) {
-  font-size: 0.62rem;
-  line-height: 1.1;
+  max-width: 100%;
+  margin: 0;
   padding-top: 0.32em;
   padding-bottom: 0.28em;
+  font-size: min(0.67rem, 100cqw / (var(--letras, 20) * 0.56 + 2));
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .amigo-fila-titulo .perfil-titulo.placa-adornada:not(#_) {
+  max-width: none;
   margin: 0 var(--adorno-derecha, 0em) 0 0;
-}
-
-.amigo-fila-quien:has(.amigo-fila-titulo) :is(.amigo-fila-nombre, .amigo-fila-estado) {
-  position: relative;
-  z-index: 1;
-}
-
-.amigo-fila-quien:has(.amigo-fila-titulo) .amigo-fila-nombre {
-  line-height: 1.05;
+  font-size: min(0.67rem, 100cqw / (var(--letras, 20) * 0.54 + 4));
 }
 
 /* (El alto manda: con menos hueco entre filas las caras salen más grandes, y las columnas se reparten

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 42">
+  <!-- Las que se quedaron por el camino, rotas, y la última, encima y brillando (Último en pie) -->
+  <style>
+    .u { transform-origin: 22px 24px; animation: aguanta 3s ease-in-out infinite; }
+    .d { transform-origin: 33.4px 6.6px; animation: brilla 3s ease-in-out infinite; }
+    @keyframes aguanta { 0%, 60%, 100% { transform: none; } 68% { transform: rotate(-9deg); } 78% { transform: rotate(7deg); } 88% { transform: rotate(-3deg); } }
+    @keyframes brilla { 0%, 100% { transform: scale(0.55) rotate(0deg); } 40% { transform: scale(1.1) rotate(45deg); } }
+    @media (prefers-reduced-motion: reduce) { .u, .d { animation: none; } }
+  </style>
+  <g transform="rotate(-24 11.4 30.4)">
+    <circle cx="11.4" cy="30.4" r="9.2" fill="#c4b8b8" stroke="#2c1420" stroke-width="1.9"/>
+    <path d="M2.2 30.4 A9.2 9.2 0 0 1 20.6 30.4 Z" fill="#8a6a72" stroke="#2c1420" stroke-width="1.9" stroke-linejoin="round"/>
+    <circle cx="11.4" cy="30.4" r="2.94" fill="#c4b8b8" stroke="#2c1420" stroke-width="1.61"/>
+    <path d="M5 23.6 L9 25.6 L7.6 28.4 L11 29.4" fill="none" stroke="#2c1420" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(20 32.6 30.4)">
+    <circle cx="32.6" cy="30.4" r="9.2" fill="#b4aab0" stroke="#2c1420" stroke-width="1.9"/>
+    <path d="M23.4 30.4 A9.2 9.2 0 0 1 41.8 30.4 Z" fill="#76606e" stroke="#2c1420" stroke-width="1.9" stroke-linejoin="round"/>
+    <circle cx="32.6" cy="30.4" r="2.94" fill="#b4aab0" stroke="#2c1420" stroke-width="1.61"/>
+    <path d="M38.6 23.4 L35 25.8 L36.8 28 L34 29.6" fill="none" stroke="#2c1420" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g class="u">
+    <circle cx="22" cy="13.6" r="10.6" fill="#ffffff" stroke="#3a0a14" stroke-width="2.1"/>
+    <path d="M11.4 13.6 A10.6 10.6 0 0 1 32.6 13.6 Z" fill="#f2443e" stroke="#3a0a14" stroke-width="2.1" stroke-linejoin="round"/>
+    <circle cx="22" cy="13.6" r="3.39" fill="#ffffff" stroke="#3a0a14" stroke-width="1.78"/>
+    <path d="M14.8 10.4 C15.6 7.8, 17.4 6.2, 19.8 5.6" fill="none" stroke="#ffb4a6" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <path class="d" d="M33.4 0.6 C34 4.6, 35.4 6, 39.4 6.6 C35.4 7.2, 34 8.6, 33.4 12.6 C32.8 8.6, 31.4 7.2, 27.4 6.6 C31.4 6, 32.8 4.6, 33.4 0.6 Z" fill="#fff6c4" stroke="#8a4a10" stroke-width="1" stroke-linejoin="round"/>
+</svg>

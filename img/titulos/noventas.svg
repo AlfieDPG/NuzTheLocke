@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 38">
+  <!-- El estampado de una cazadora de los noventa (Entrenador guay): una tesela quieta, con su pincelada
+       turquesa y sus garabatos. Empieza y acaba igual por los lados -->
+  <path d="M0 27 L12 19 L22 29 L36 16 L48 28 L60 18 L72 27" fill="none" stroke="#1fc6bd" stroke-width="6" stroke-linejoin="round" opacity="0.6"/>
+  <path d="M0 32.5 L12 24.5 L22 34.5 L36 21.5 L48 33.5 L60 23.5 L72 32.5" fill="none" stroke="#ff5fae" stroke-width="1.6" stroke-linejoin="round" opacity="0.8"/>
+  <g fill="none" stroke="#ffe14d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
+    <path d="M5 8 L8 4.5 L11 8 L14 4.5 L17 8"/>
+    <path d="M41 9 L44 5.5 L47 9 L50 5.5 L53 9"/>
+  </g>
+  <path d="M27 4 L33 6.4 L28.4 10.6 Z" fill="none" stroke="#ff7cc0" stroke-width="1.7" stroke-linejoin="round" opacity="0.85"/>
+  <circle cx="63" cy="8" r="2.6" fill="none" stroke="#5fe6dc" stroke-width="1.7" opacity="0.85"/>
+</svg>

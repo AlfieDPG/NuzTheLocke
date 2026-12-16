@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 40">
+  <!-- Las lomas del campo de batalla al atardecer (Último en pie): una tesela quieta -->
+  <path d="M0 40 V32 C12 26, 24 26, 36 31 C50 37, 62 28, 76 27 C86 26.6, 92 29, 96 32 V40 Z" fill="#8c2c4c"/>
+  <path d="M0 40 V36.4 C16 32, 30 38, 48 35.4 C64 33, 80 37.6, 96 36.4 V40 Z" fill="#4a1636"/>
+  <path d="M28 33 L31.4 22 M62 35 L58.6 25 M59.6 24.6 L56.8 26.2" stroke="#4a1636" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

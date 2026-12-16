@@ -10,7 +10,7 @@ import { huecoAbajo } from "../comun/hueco-abajo.js";
 import { imagenConRespaldo } from "../comun/imagenes.js";
 import { elegirEquipo, caraDePokemon, carasDeEquipo } from "../comun/elegir-equipo.js";
 import { fondoDe } from "../comun/fondos.js";
-import { marcoDe, claseMarco, claseMarcoDe, fondoVisual, plantillaTituloDe, rgbDePerfil } from "../comun/fichas.js";
+import { marcoDe, claseMarco, claseMarcoDe, fondoVisual, nombreEnFila, plantillaTituloDe, rgbDePerfil } from "../comun/fichas.js";
 import { icono } from "../comun/iconos.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { campoNumero } from "../comun/numero.js";
@@ -409,7 +409,7 @@ function marcadorCon(perfil) {
   return `${mias} – ${suyas}`;
 }
 
-// Su título, entre el nombre y cómo está (si tiene uno puesto)
+// Su título, debajo del nombre (si tiene uno puesto)
 function tituloEnFila(perfil) {
   const placa = plantillaTituloDe(perfil, "pequeno");
   return placa ? `<span class="amigo-fila-titulo">${placa}</span>` : "";
@@ -425,9 +425,8 @@ function plantillaFila(ficha, perfil, zona = situacionDe(ficha.clave)) {
     <button class="amigo-fila ${yo ? "amigo-fila-yo" : ""} ${fondo.clase} ${situacion} ${ficha.clave === elegido ? "elegida" : ""} ${!yo && haySinLeer(ficha.clave) ? "sin-leer" : ""}" data-clave="${escaparHTML(ficha.clave)}" data-situacion="${escaparHTML(zona)}" draggable="${yo ? "false" : "true"}" style="--color-vista: ${rgbDePerfil(perfil)}; ${fondo.estilo}">
       ${plantillaFoto(ficha, 2.7)}
       <span class="amigo-fila-quien">
-        <b class="amigo-fila-nombre">${escaparHTML(ficha.nombre)}</b>
+        ${nombreEnFila(escaparHTML(ficha.nombre), escaparHTML(textoSituacion(ficha.clave, situacion)))}
         ${tituloEnFila(perfil)}
-        <span class="amigo-fila-estado"><span class="amigo-punto"></span>${escaparHTML(textoSituacion(ficha.clave, situacion))}</span>
       </span>
       <span class="amigo-fila-marcador" title="${t("Victorias: tú – {nombre}", { nombre: escaparHTML(ficha.nombre) })}">
         <b>${marcadorCon(perfil)}</b><small>${t("contigo")}</small>

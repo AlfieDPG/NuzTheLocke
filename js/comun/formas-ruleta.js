@@ -5,15 +5,15 @@
 // 200: aro hasta 99, filo en 86.5, bombillas en 92.7, casillas hasta 84). La miniatura usa lo mismo, a escala.
 //
 //   forma.aro:    liso, doble, feston, pomos, cristal, llamas, estrellado, neon, rayos, enredadera, olas, caramelo,
-//                 gemas, espectral, sakura, pixel, colmena, donut, galaxia (2026-12-10)
+//                 gemas, espectral, sakura, pixel, colmena, donut, galaxia (2026-12-10), dragon, navidad, reloj, pizza, fosil, circo, halloween, koi, tren (2026-12-16)
 //   forma.luz:    bola, estrella, corazon, copo, llama, rombo, clavo, rayo, hoja, burbuja, caramelo, fantasma, diamante, flor,
-//                 pixel, celda
+//                 pixel, celda, ambar, maiz, loto, farol
 //   el centro: siempre el logo de la web, con los colores de cada diseño (CENTROS, abajo)
 //
 // Las gemas se mueven a saltos: tres fotogramas que se turnan (.ruleta-fotograma, css/ruleta.css). Lo demás que se mueve
 // (llamas, cristal, rayos, enredadera, olas, espectral, sakura...), suave (ver sus casos). En la miniatura, quietos ({ quieto: true }).
 //
-// Galaxia y Colmena llevan además planetas o abejas que dan vueltas por delante y por detrás de la rueda: van
+// Galaxia, Colmena, Dragón y Halloween llevan además planetas, abejas, dragones o murciélagos que dan vueltas por delante y por detrás de la rueda: van
 // fuera del SVG, en HTML (extrasDeDiseno, al final).
 //
 // Para uno nuevo: se añade su caso aquí y se pone en su diseño.
@@ -548,6 +548,335 @@ export function aroSVG(diseno, { quieto = false } = {}) {
       ${capa("", `<circle r="93" fill="none" stroke="#c9a8ff" stroke-width="0.6" stroke-dasharray="0.6 2.4" opacity="0.8"/>`)}
       ${estrellas}${filoDentro}`;
   }
+  if (forma === "dragon") {
+    // Dragón (2026-12-16): el aro es su lomo, dos filas de escamas de jade que montan unas sobre otras, con la cresta de
+    // púas por fuera y cuatro garras que agarran la rueda. Una ola de luz recorre las escamas (.ruleta-pixel-luz, cada
+    // tramo a su tiempo). Además, dos dragones vuelan alrededor (extrasDeDiseno; en la miniatura, quietos al lado)
+    const N = 60;                 // escamas por fila
+    const PASO = 360 / N;
+    const escama = (grados, base, alto) => {
+      const medio = PASO * 0.52;
+      return `M${p(grados - medio, base)}C${p(grados - medio, base + alto * 0.62)} ${p(grados - medio * 0.34, base + alto * 0.94)} ${p(grados, base + alto)}C${p(grados + medio * 0.34, base + alto * 0.94)} ${p(grados + medio, base + alto * 0.62)} ${p(grados + medio, base)}Z`;
+    };
+    // La fila de fuera va media escama girada, debajo de la de dentro
+    const FILAS = [[89.8, 6, PASO / 2], [85.8, 6.2, 0]];
+    const fila = ([base, alto, giro], tonos) => tonos.map((color, k) => {
+      const d = Array.from({ length: N / 2 }, (_, i) => escama((i * 2 + k) * PASO + giro, base, alto)).join("");
+      return `<path d="${d}" fill="${color}" stroke="#073028" stroke-width="0.7" stroke-linejoin="round"/>`;
+    }).join("");
+    const puas = Array.from({ length: 36 }, (_, i) => `M${p(i * 10 - 3.6, 93.6)}Q${p(i * 10 + 0.4, 96.2)} ${p(i * 10 + 2.8, 99.8)}Q${p(i * 10 + 4, 96.6)} ${p(i * 10 + 3.6, 93.6)}Z`).join("");
+    const luz = quieto ? "" : Array.from({ length: N / 2 }, (_, i) => {
+      const d = FILAS.map(([base, alto, giro], k) => escama((i * 2 + k) * PASO + giro, base, alto)).join("");
+      return `<path class="ruleta-pixel-luz" style="animation-duration: 4.5s; animation-delay: ${f((i * 4.5) / (N / 2) - 4.5)}s" d="${d}" fill="#b8ffdc" stroke="#0f6b57" stroke-width="0.7"/>`;
+    }).join("");
+    const garras = [45, 135, 225, 315].map((g) => `<g transform="rotate(${g}) translate(0 -93)">
+      <path d="M-8.4 -5.6Q0 -7.4 8.4 -5.6Q8.8 -1.8 6.2 -0.8Q4.6 -2.4 3 -0.4Q0 -2.4 -3 -0.4Q-4.6 -2.4 -6.2 -0.8Q-8.8 -1.8 -8.4 -5.6Z" fill="#2fae88" stroke="#073028" stroke-width="0.9" stroke-linejoin="round"/>
+      ${[-5.6, 0, 5.6].map((x) => `<path d="M${f(x - 1.7)} -1.4Q${f(x - 1.3)} 3.4 ${f(x * 0.92)} 6.4Q${f(x + 1.5)} 3.2 ${f(x + 1.7)} -1.4Q${f(x)} -2.8 ${f(x - 1.7)} -1.4Z" fill="#fff2cf" stroke="#6a4410" stroke-width="0.8" stroke-linejoin="round"/>`).join("")}</g>`).join("");
+    const posados = quieto ? `<g transform="translate(124 -50) scale(0.95)">${dragon("jade")}</g><g transform="translate(-124 62) scale(-0.8 0.8)">${dragon("oro")}</g>` : "";
+    return `${posados}<path d="${puas}" fill="#ffb73a" stroke="#6a3a08" stroke-width="0.7" stroke-linejoin="round"/>
+      <circle r="94.6" fill="${aro}" stroke="#073028" stroke-width="0.8"/>
+      ${fila(FILAS[0], ["#1f8f70", "#27a07e"])}${fila(FILAS[1], ["#2fae88", "#3fc49a"])}${luz}
+      <circle r="87" fill="none" stroke="${filo}" stroke-width="2"/><circle r="88.1" fill="none" stroke="#6a3a08" stroke-width="0.6"/>${garras}`;
+  }
+  if (forma === "navidad") {
+    // Navidad (2026-12-16): una guirnalda de abeto con su cordón dorado, bolas que se balancean (.ruleta-mece), lucecitas de
+    // colores que se encienden por turnos (.ruleta-titila), nieve cuajada por arriba y copos que caen por las
+    // esquinas, por detrás de la rueda (.ruleta-nieva)
+    const azar = (n) => {
+      const x = Math.sin(n * 37.719 + 4.1) * 27183.117;
+      return x - Math.floor(x);
+    };
+    const agujas = ["#1c6a38", "#2f8f4c", "#58b468"].map((color, k) => {
+      const d = Array.from({ length: 150 }, (_, i) => {
+        const g = (i * 360) / 150 + k * 0.8;
+        const r0 = 89 + 6.4 * azar(i + k * 200);
+        const largo = 3.4 + 1.8 * azar(i + k * 200 + 0.5);
+        const r1 = Math.max(87.4, Math.min(98.6, r0 + (i % 2 ? 1 : -1) * largo * 0.75));
+        return `M${p(g, r0)}L${p(g + 2.1, r1)}`;
+      }).join("");
+      return `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>`;
+    }).join("");
+    let cordon = `M${p(0, 93)}`;
+    for (let i = 0; i < 24; i++) cordon += `Q${p(i * 15 + 7.5, i % 2 ? 88.6 : 97)} ${p((i + 1) * 15, 93)}`;
+    const BOLAS = [["#e8303c", "#8a0f1a", "#ffb0b0"], ["#f2c230", "#8a5c08", "#fff4c0"], ["#3f8fe8", "#143f7a", "#c4e2ff"], ["#c060d8", "#5a1c70", "#f0ccff"]];
+    const bolas = Array.from({ length: 12 }, (_, k) => {
+      const [color, borde, brillo] = BOLAS[k % 4];
+      const bola = `<rect x="-1" y="-5.3" width="2" height="1.8" rx="0.4" fill="#ffe08a" stroke="#6a4a08" stroke-width="0.5"/>
+        <circle r="3.9" fill="${color}" stroke="${borde}" stroke-width="0.9"/><path d="M-2.2 0.5Q0 1.7 2.2 0.5" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="0.9 0.6" opacity="0.8"/>
+        <circle cx="-1.2" cy="-1.3" r="0.8" fill="${brillo}"/>`;
+      const [x, y] = enAngulo(k * 30, 93.4);
+      return `<g transform="translate(${f(x)} ${f(y)})">${quieto ? bola : `<g class="ruleta-mece" style="animation-delay: ${f(-k * 0.43)}s">${bola}</g>`}</g>`;
+    }).join("");
+    const lucecitas = Array.from({ length: 12 }, (_, k) => {
+      const color = ["#ff6a6a", "#ffe14d", "#7affa0", "#7ad0ff"][k % 4];
+      const [x, y] = enAngulo(k * 30 + 15, 93);
+      const encendida = `<circle r="3.6" fill="${color}" opacity="0.4"/><circle r="1.9" fill="#ffffff"/>`;
+      return `<g transform="translate(${f(x)} ${f(y)})"><circle r="2.1" fill="${color}" stroke="#0a2a15" stroke-width="0.6"/>${quieto ? encendida : `<g class="ruleta-titila" style="animation-duration: 2.4s; animation-delay: ${f(-(k % 4) * 0.6)}s">${encendida}</g>`}</g>`;
+    }).join("");
+    // La nieve de arriba: más gorda en lo alto y a nada en las puntas, con goterones por dentro
+    const nieve = (desde, hasta, gordo, semilla) => {
+      const fuera = [];
+      const dentro = [];
+      for (let i = 0; i <= 44; i++) {
+        const t = i / 44;
+        const g = desde + (hasta - desde) * t;
+        const alto = Math.sin(Math.PI * t) ** 0.55;
+        fuera.push(p(g, 97.6 + 2.2 * alto));
+        dentro.unshift(p(g, 97.6 - gordo * alto * (0.62 + 0.38 * Math.sin(t * Math.PI * 11 + semilla))));
+      }
+      return `<polygon points="${[...fuera, ...dentro].join(" ")}" fill="#ffffff" stroke="#9cc0dc" stroke-width="0.8" stroke-linejoin="round"/>`;
+    };
+    const copos = Array.from({ length: 16 }, (_, k) => {
+      const x = (k % 2 ? 1 : -1) * (72 + 25 * azar(k + 3));
+      const r = 1.3 + 1.2 * azar(k + 60);
+      const copo = `<circle r="${f(r)}" fill="#ffffff" stroke="#9cc0dc" stroke-width="0.5"/>`;
+      if (quieto) return `<g transform="translate(${f(x)} ${f(((k % 4) < 2 ? -1 : 1) * (76 + 20 * azar(k + 30)))})">${copo}</g>`;
+      return `<g transform="translate(${f(x)} 0)"><g class="ruleta-nieva" style="animation-duration: ${f(7 + 4 * azar(k + 90))}s; animation-delay: ${f(-11 * azar(k + 120))}s">${copo}</g></g>`;
+    }).join("");
+    return `${copos}<circle r="98.4" fill="${aro}" stroke="#0a2a15" stroke-width="1.4"/>${agujas}
+      <path d="${cordon}" fill="none" stroke="#7a5208" stroke-width="2"/><path d="${cordon}" fill="none" stroke="${filo}" stroke-width="1.1"/>
+      ${nieve(-68, 60, 6.6, 0.4)}${nieve(98, 122, 3.4, 1)}${nieve(232, 262, 3.8, 2)}${lucecitas}${bolas}
+      <circle r="86.6" fill="none" stroke="#0a2a15" stroke-width="1.6"/>`;
+  }
+  if (forma === "reloj") {
+    // Reloj antiguo (2026-12-16): bisel de latón, esfera de marfil con sus números romanos y sus minutos, la punta de la aguja,
+    // que da la vuelta por el aro en un minuto, y engranajes que asoman por detrás del bisel, girando (.ruleta-viento)
+    const LETRAS = { I: [2.1, "M1.05 0V6.4"], V: [4.2, "M0.4 0L2.1 6.4L3.8 0"], X: [4.2, "M0.4 0L3.8 6.4M3.8 0L0.4 6.4"] };
+    const numero = (texto) => {
+      const ancho = [...texto].reduce((suma, letra) => suma + LETRAS[letra][0], 0);
+      let x = -ancho / 2;
+      return [...texto].map((letra) => {
+        const trazo = `<path transform="translate(${f(x)} -3.2)" d="${LETRAS[letra][1]}"/>`;
+        x += LETRAS[letra][0];
+        return trazo;
+      }).join("");
+    };
+    const numeros = ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"].map((texto, k) => {
+      const [x, y] = enAngulo(k * 30, 91.6);
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${k * 30}) scale(1.08)">${numero(texto)}</g>`;
+    }).join("");
+    const minutos = (cada, r0, ancho) => `<path d="${Array.from({ length: 360 / cada }, (_, i) => `M${p(i * cada, r0)}L${p(i * cada, 96.6)}`).join("")}" stroke="#4a3010" stroke-width="${ancho}"/>`;
+    const aguja = `<polygon points="${p(0, 97.4)} ${p(2.2, 91)} ${p(0, 86.6)} ${p(-2.2, 91)}" fill="#e03c34" stroke="#5a0f0c" stroke-width="0.8" stroke-linejoin="round"/>`;
+    // Los engranajes, metidos detrás del bisel (2026-12-16, pedido: antes, sueltos en las esquinas): en cada diagonal, uno
+    // grande del que asoma la mitad y, a cada lado, uno chico que engrana con él. Todos con el mismo tamaño de
+    // diente y girando a la vez (cuantos más dientes, más despacio; los chicos, al revés): los dientes encajan siempre
+    const DIENTE = 1.48;          // radio por cada diente
+    const CENTRO = 0.3;           // dónde cae el medio del diente, en su paso
+    const engranaje = (dientes, color) => {
+      const r = dientes * DIENTE;
+      const paso = 360 / dientes;
+      const d = Array.from({ length: dientes }, (_, i) => `${i ? "L" : "M"}${p(i * paso, r - 1.8)}L${p((i + 0.14) * paso, r + 1.6)}L${p((i + 0.46) * paso, r + 1.6)}L${p((i + 0.6) * paso, r - 1.8)}`).join("");
+      const agujeros = dientes > 8 ? [0, 60, 120, 180, 240, 300].map((a) => enAngulo(a, r * 0.46)).map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.15)}" fill="#4a3010"/>`).join("") : "";
+      return `<path d="${d}Z" fill="${color}" stroke="#4a3010" stroke-width="1" stroke-linejoin="round"/>
+        <circle r="${f(r * 0.74)}" fill="none" stroke="#fff0c0" stroke-width="0.7" stroke-dasharray="1.6 1.2"/>${agujeros}
+        <circle r="${f(Math.max(2, r * 0.16))}" fill="#4a3010"/>`;
+    };
+    const engranajes = [[45, 14, 1], [135, 15, -1], [225, 14, 1], [315, 13, -1]].map(([grados, dientes, hacia], k) => {
+      const [LATON, COBRE] = k % 2 ? ["#b8763a", "#d8a440"] : ["#d8a440", "#b8763a"];
+      const pone = ([x, y], giro, n, color, sentido) => {
+        const rueda = engranaje(n, color);
+        return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})">${quieto ? rueda : `<g class="ruleta-viento" style="animation-duration: ${f(n * 1.3)}s${sentido < 0 ? "; animation-direction: reverse" : ""}">${rueda}</g>`}</g>`;
+      };
+      const LEJOS = 103;
+      const CERCA = 99;
+      const CHICO = 6;
+      const grande = enAngulo(grados, LEJOS);
+      const entreCentros = (dientes + CHICO) * DIENTE;
+      const abre = (Math.acos((LEJOS ** 2 + CERCA ** 2 - entreCentros ** 2) / (2 * LEJOS * CERCA)) * 180) / Math.PI;
+      const chicos = [-1, 1].map((lado) => {
+        const centro = enAngulo(grados + lado * abre, CERCA);
+        // Hacia dónde mira el chico desde el grande y, ahí, por dónde va el diente del grande: el hueco del chico, justo enfrente
+        const hacia1 = (Math.atan2(centro[0] - grande[0], grande[1] - centro[1]) * 180) / Math.PI;
+        const diente = (hacia1 * dientes) / 360 - CENTRO;
+        return pone(centro, hacia1 + 180 - (360 / CHICO) * (CENTRO + 0.5 - diente), CHICO, COBRE, -hacia);
+      }).join("");
+      return chicos + pone(grande, 0, dientes, LATON, hacia);
+    }).join("");
+    // La sombra del bisel sobre ellos (solo ahí)
+    const sombra = [45, 135, 225, 315].map((a) => `M${p(a - 23, 100)}A100 100 0 0 1 ${p(a + 23, 100)}`).join("");
+    return `${engranajes}<path d="${sombra}" fill="none" stroke="#1a0f04" stroke-width="3.4" opacity="0.35"/><circle r="99" fill="${aro}" stroke="#4a3010" stroke-width="1.4"/>
+      <circle r="97.9" fill="none" stroke="#ffe6a0" stroke-width="1.3" stroke-dasharray="1.4 1"/>
+      <circle r="96.8" fill="#f9f0da" stroke="#4a3010" stroke-width="0.9"/>
+      ${minutos(6, 95.5, 0.45)}${minutos(30, 95.2, 1.1)}
+      <g fill="none" stroke="#3a2410" stroke-width="1.3" stroke-linecap="square" stroke-linejoin="miter">${numeros}</g>
+      ${quieto ? `<g transform="rotate(50)">${aguja}</g>` : `<g class="ruleta-viento" style="animation-duration: 60s">${aguja}</g>`}
+      <circle r="86.6" fill="none" stroke="#4a3010" stroke-width="3"/><circle r="86.6" fill="none" stroke="${filo}" stroke-width="1.6"/>`;
+  }
+  // ----- Las seis de 2026-12-16 (tercera tanda): pizza, fosil, circo, halloween, koi y tren -----
+  // Algo puesto en el aro, en el ángulo g y a un radio: de pie, con la cabeza hacia fuera
+  const enAro = (g, radio, dibujo) => `<g transform="rotate(${f(g)}) translate(0 ${f(-radio)})">${dibujo}</g>`;
+  const azarFijo = (semilla) => (n) => {
+    const x = Math.sin(n * 37.719 + semilla) * 27183.117;
+    return x - Math.floor(x);
+  };
+  if (forma === "pizza") {
+    // Pizza: el borde de masa tostada, el tomate, el queso que se derrite hacia dentro y, por el aro, pepperoni, albahaca,
+    // aceitunas y champiñones
+    const azar = azarFijo(2.3);
+    const masa = Array.from({ length: 120 }, (_, i) => p(i * 3, 97.2 + 1.1 * Math.sin(i * 0.63) + 0.7 * Math.sin(i * 1.47))).join(" ");
+    const tostado = Array.from({ length: 26 }, (_, i) => enAro(i * 13.8 + 5 * azar(i), 96.4, `<ellipse rx="${f(1.6 + 2.2 * azar(i + 40))}" ry="${f(0.7 + 0.5 * azar(i + 80))}"/>`)).join("");
+    const queso = [...Array.from({ length: 180 }, (_, i) => p(i * 2, 91.6 + 1.3 * Math.sin(i * 0.49) + 0.8 * Math.sin(i * 1.05))), p(0, 91.6), p(0, 86.4), ...Array.from({ length: 60 }, (_, i) => p(-(i + 1) * 6, 86.4))].join(" ");
+    const COSAS = [
+      `<circle r="3.9" fill="#cf3f2c" stroke="#7a1810" stroke-width="0.9"/><circle r="2.7" fill="none" stroke="#ffb0a0" stroke-width="0.5" stroke-dasharray="1 0.8"/><circle cx="-1.2" cy="-0.9" r="0.6" fill="#8a2014"/><circle cx="1.3" cy="0.2" r="0.6" fill="#8a2014"/><circle cx="-0.2" cy="1.5" r="0.6" fill="#8a2014"/>`,
+      `<path d="M-4.4 0.8C-2.6 -2.8 1.6 -3.4 4.6 -1.2C2.6 2.2 -1.6 3.2 -4.4 0.8Z" fill="#4fa83a" stroke="#1f5a1a" stroke-width="0.8" stroke-linejoin="round"/><path d="M-3.4 0.5Q0 -0.9 3.4 -0.9" fill="none" stroke="#1f5a1a" stroke-width="0.6"/>`,
+      `<circle r="2.7" fill="#3a3440" stroke="#16121a" stroke-width="0.8"/><circle r="1.05" fill="#ffd25e" stroke="#16121a" stroke-width="0.6"/>`,
+      `<path d="M-3.9 -0.3C-3.9 -3.2 3.9 -3.2 3.9 -0.3C3.9 1.1 1.5 0.9 1.3 0.8L1.5 3H-1.5L-1.3 0.8C-1.5 0.9 -3.9 1.1 -3.9 -0.3Z" fill="#fff6e4" stroke="#8a6a4a" stroke-width="0.8" stroke-linejoin="round"/><path d="M-2.3 -0.4Q0 -1.6 2.3 -0.4" fill="none" stroke="#c9a27e" stroke-width="0.6"/>`
+    ];
+    const cosas = Array.from({ length: 24 }, (_, k) => enAro(k * 15, 92.2, `<g transform="rotate(${Math.round(azar(k + 7) * 120 - 60)})">${COSAS[k % 4]}</g>`)).join("");
+    return `<polygon points="${masa}" fill="${aro}" stroke="#7a4312" stroke-width="1.3" stroke-linejoin="round"/>
+      <g fill="#b8702a">${tostado}</g><circle r="95" fill="none" stroke="#f6cf8a" stroke-width="0.8" stroke-dasharray="1.6 1.2"/>
+      <circle r="90.4" fill="none" stroke="#8a1c10" stroke-width="7"/><circle r="90.4" fill="none" stroke="#de4a2e" stroke-width="5.6"/>
+      <polygon points="${queso}" fill="${filo}" stroke="#c98a1a" stroke-width="0.7" stroke-linejoin="round"/>${cosas}
+      <circle r="86.4" fill="none" stroke="#7a4312" stroke-width="1.6"/>`;
+  }
+  if (forma === "fosil") {
+    // Fósil: un aro de roca con sus estratos y, incrustados, amonites, huesos, huellas y trilobites; las bombillas, de ámbar
+    const azar = azarFijo(5.9);
+    const roca = Array.from({ length: 72 }, (_, i) => p(i * 5 + 1.6 * azar(i), 96.6 + 2.3 * azar(i + 100))).join(" ");
+    const estrato = (radio, onda, fase) => `M${Array.from({ length: 121 }, (_, i) => p(i * 3, radio + onda * Math.sin(i * 0.36 + fase) + onda * 0.6 * Math.sin(i * 0.16 + fase))).join("L")}Z`;
+    const trazo = `stroke="#4e3519" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round"`;
+    const HUESO = "#fbf1da";
+    // La concha: una espiral que se abre, con sus costillas
+    const vueltas = Array.from({ length: 46 }, (_, i) => {
+      const a = i * 0.36;
+      const r = 0.35 + i * 0.076;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    });
+    const amonite = `<circle r="4.5" fill="${HUESO}" ${trazo}/><path d="M${vueltas.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}" fill="none" stroke="#8a6238" stroke-width="0.85" stroke-linecap="round"/>
+      <path d="${Array.from({ length: 11 }, (_, i) => `M${p(i * 32.7, 3.1)}L${p(i * 32.7 + 9, 4.1)}`).join("")}" stroke="#8a6238" stroke-width="0.55" stroke-linecap="round"/>`;
+    const hueso = `<path transform="rotate(24)" d="M-3.6 -0.9C-4.4 -2.7 -7 -1.8 -6 0C-7 1.8 -4.4 2.7 -3.6 0.9H3.6C4.4 2.7 7 1.8 6 0C7 -1.8 4.4 -2.7 3.6 -0.9Z" fill="${HUESO}" ${trazo}/>`;
+    const huella = `<path d="M0 4.4C-1.7 4.2 -2.1 2.4 -1.5 0.9L-4.2 -1.8C-4.6 -2.9 -3.4 -3.4 -2.7 -2.7L-0.9 -0.7L-0.8 -4C-0.7 -5.1 0.7 -5.1 0.8 -4L0.9 -0.7L2.7 -2.7C3.4 -3.4 4.6 -2.9 4.2 -1.8L1.5 0.9C2.1 2.4 1.7 4.2 0 4.4Z" fill="#6e4d2a" stroke="#4e3519" stroke-width="0.7" stroke-linejoin="round"/>`;
+    const trilobite = `<path d="M0 -4.7C2.9 -4.7 3.8 -2.4 3.2 0C2.9 2.4 1.5 4.8 0 4.8C-1.5 4.8 -2.9 2.4 -3.2 0C-3.8 -2.4 -2.9 -4.7 0 -4.7Z" fill="${HUESO}" ${trazo}/>
+      <path d="M-3.2 -1.6Q0 -0.3 3.2 -1.6M-3.1 0.3Q0 1.5 3.1 0.3M-2.5 2Q0 3 2.5 2M-1 -1.1V4.2M1 -1.1V4.2" fill="none" stroke="#8a6238" stroke-width="0.55"/><circle cx="-1.4" cy="-2.8" r="0.55" fill="#4e3519"/><circle cx="1.4" cy="-2.8" r="0.55" fill="#4e3519"/>`;
+    const FOSILES = [amonite, hueso, trilobite, huella];
+    const fosiles = Array.from({ length: 24 }, (_, k) => enAro(k * 15, 92.6, FOSILES[(k + (k > 11 ? 1 : 0)) % 4])).join("");
+    // Unas grietas, desde fuera
+    const grietas = [22, 97, 143, 202, 262, 322].map((g) => `M${p(g, 98.4)}L${p(g + 1.2, 95.6)}L${p(g - 0.4, 93.4)}L${p(g + 1, 91)}M${p(g + 1.2, 95.6)}L${p(g + 3, 94.2)}`).join("");
+    return `<polygon points="${roca}" fill="${aro}" stroke="#4e3519" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="${estrato(95.4, 0.7, 0)}" fill="none" stroke="#d8b684" stroke-width="1.5"/><path d="${estrato(92.4, 0.8, 2)}" fill="none" stroke="#9a7446" stroke-width="2.2"/><path d="${estrato(89.4, 0.6, 4)}" fill="none" stroke="#e6cc9c" stroke-width="1.6"/>
+      <path d="${grietas}" fill="none" stroke="#4e3519" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>${fosiles}
+      <circle r="86.6" fill="none" stroke="#4e3519" stroke-width="2.4"/><circle r="86.6" fill="none" stroke="${filo}" stroke-width="1" stroke-dasharray="2.4 1.6"/>`;
+  }
+  if (forma === "circo") {
+    // Circo: la carpa a rayas alrededor, con su borde de ondas y sus estrellas; una luz que corre por la lona, y cuatro
+    // banderines que ondean por detrás
+    const lona = (k) => {
+      const [a, b, c] = [k * 15 - 7.5, k * 15, k * 15 + 7.5];
+      return `M${p(a, 87)}L${p(a, 95.8)}C${p(a + 0.6, 99.4)} ${p(b - 2.4, 99.6)} ${p(b, 99.2)}C${p(b + 2.4, 99.6)} ${p(c - 0.6, 99.4)} ${p(c, 95.8)}L${p(c, 87)}A87 87 0 0 0 ${p(a, 87)}Z`;
+    };
+    const rayas = Array.from({ length: 24 }, (_, k) => `<path d="${lona(k)}" fill="${k % 2 ? "#fff4dc" : "#e0313f"}" stroke="${k % 2 ? "#b89a6a" : "#7a0f1a"}" stroke-width="0.9" stroke-linejoin="round"/>`).join("");
+    const puntadas = Array.from({ length: 24 }, (_, k) => `<path d="M${p(k * 15 - 5.6, 95.6)}Q${p(k * 15, 98.8)} ${p(k * 15 + 5.6, 95.6)}" stroke="${k % 2 ? "#c9a878" : "#ffb8bc"}"/>`).join("");
+    const luz = quieto ? "" : Array.from({ length: 24 }, (_, k) => `<path class="ruleta-pixel-luz" style="animation-duration: 3.6s; animation-delay: ${f((k * 3.6) / 24 - 3.6)}s" d="${lona(k)}" fill="#fff3a0"/>`).join("");
+    const adornos = Array.from({ length: 24 }, (_, k) => enAro(k * 15, 92, k % 2
+      ? `<polygon points="0 -3 1.9 0 0 3 -1.9 0" fill="#2f6fd0" stroke="#14306a" stroke-width="0.7" stroke-linejoin="round"/>`
+      : `<g${quieto ? "" : ` class="ruleta-florece" style="animation-duration: 1.8s; animation-delay: ${f(-(k % 4) * 0.45)}s"`}><polygon points="${puntas(5, 4.1, 1.9)}" fill="#ffd23f" stroke="#8a5c08" stroke-width="0.8" stroke-linejoin="round"/></g>`)).join("");
+    const banderines = [[38, "#2f6fd0", "#14306a", 1], [56, "#ffd23f", "#8a5c08", 1], [-38, "#ffd23f", "#8a5c08", -1], [-56, "#2f6fd0", "#14306a", -1]].map(([g, color, borde, lado], k) => enAro(g, 96,
+      `<path d="M0 0V-19" stroke="#5a3410" stroke-width="2.6" stroke-linecap="round"/><path d="M0 0V-19" stroke="#e0b060" stroke-width="1.2" stroke-linecap="round"/>
+       <g transform="translate(0 -18)"><g${quieto ? "" : ` class="ruleta-mece" style="animation-duration: 1.4s; animation-delay: ${f(-k * 0.5)}s"`}><path d="M0 -0.4Q${lado * 5} -2 ${lado * 13} 3.6Q${lado * 6} 5 0 8Z" fill="${color}" stroke="${borde}" stroke-width="1" stroke-linejoin="round"/><path d="M${lado * 1.6} 1.2Q${lado * 5} 0.4 ${lado * 9} 3.2" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="1.2 0.9" opacity="0.8"/></g></g>
+       <circle cy="-19.6" r="1.7" fill="#ffe680" stroke="#8a5c08" stroke-width="0.7"/>`)).join("");
+    return `${banderines}${rayas}${luz}<g fill="none" stroke-width="0.6" stroke-dasharray="1.3 1">${puntadas}</g>${adornos}
+      <circle r="87" fill="none" stroke="#7a4a08" stroke-width="2.8"/><circle r="87" fill="none" stroke="${filo}" stroke-width="1.5"/>`;
+  }
+  if (forma === "halloween") {
+    // Halloween: un aro de noche con telarañas, calabazas que se encienden por turnos, arañitas que se descuelgan y la luna
+    // asomando por detrás. Los murciélagos dan vueltas alrededor (extrasDeDiseno; en la miniatura, quietos al lado)
+    const radios = Array.from({ length: 48 }, (_, i) => `M${p(i * 7.5, 87)}L${p(i * 7.5, 98)}`).join("");
+    const tela = [90, 93.4, 96.8].map((r) => Array.from({ length: 48 }, (_, i) => `${i ? "" : `M${p(0, r)}`}Q${p(i * 7.5 + 3.75, r - 1.5)} ${p((i + 1) * 7.5, r)}`).join("")).join("");
+    const calabaza = (k) => {
+      const cara = `<path d="M-3 -1L-1.9 -2.8L-0.8 -1ZM0.8 -1L1.9 -2.8L3 -1ZM-3 0.6L-1.9 1.5L-1 0.8L0 1.7L1 0.8L1.9 1.5L3 0.6C2.4 3 -2.4 3 -3 0.6Z"`;
+      return `<path d="M-0.8 -3.8C-0.8 -5.2 0 -5.8 1.6 -6L1.4 -4.8L0.9 -3.8Z" fill="#6a9a3a" stroke="#1f3a0c" stroke-width="0.6" stroke-linejoin="round"/>
+        <ellipse cx="-2.9" rx="2.8" ry="3.9" fill="#f08420" stroke="#6a2a04" stroke-width="0.9"/><ellipse cx="2.9" rx="2.8" ry="3.9" fill="#f08420" stroke="#6a2a04" stroke-width="0.9"/><ellipse rx="2.9" ry="4.3" fill="#ff9c3a" stroke="#6a2a04" stroke-width="0.9"/>
+        ${cara} fill="#4a1a04"/>${quieto ? `${cara} fill="#ffe14d"/>` : `<g class="ruleta-titila" style="animation-duration: 3.2s; animation-delay: ${f(-k * 0.8)}s">${cara} fill="#ffe14d"/></g>`}`;
+    };
+    const arana = (k) => {
+      const patas = [-1, 1].map((l) => `M${l * 1.4} -0.6L${l * 3.4} -2.2L${l * 4.2} -0.6M${l * 1.6} 0.2L${l * 3.8} 0.2L${l * 4.4} 1.8M${l * 1.3} 1L${l * 3} 2.2L${l * 3.2} 3.8`).join("");
+      const bicho = `<path d="M0 -5.6V-2" stroke="#d8c8f0" stroke-width="0.6"/><path d="${patas}" fill="none" stroke="#b6f06a" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round"/><circle r="2.1" fill="#7fc83a" stroke="#234a0c" stroke-width="0.8"/><circle cx="-0.8" cy="0.5" r="0.55" fill="#1a0f28"/><circle cx="0.8" cy="0.5" r="0.55" fill="#1a0f28"/>`;
+      return `<g transform="rotate(180) scale(0.94)">${quieto ? bicho : `<g class="ruleta-mece" style="animation-delay: ${f(-k * 0.7)}s">${bicho}</g>`}</g>`;
+    };
+    const cosas = Array.from({ length: 12 }, (_, k) => enAro(k * 30, 92.6, k % 2 ? arana(k) : calabaza(k))).join("");
+    const luna = `<g transform="translate(-79 -77)"><circle r="17" fill="#ffe9a8" stroke="#b8903a" stroke-width="1.4"/><circle r="14.4" fill="none" stroke="#b8903a" stroke-width="0.7" stroke-dasharray="1.7 1.3" opacity="0.6"/>
+      <circle cx="-6" cy="-5" r="3" fill="#f0d080"/><circle cx="3" cy="-9" r="1.8" fill="#f0d080"/><circle cx="-9" cy="4" r="2" fill="#f0d080"/></g>`;
+    const posados = quieto ? `<g transform="translate(124 -56) scale(1.5)">${MURCIELAGO_DIBUJO}</g><g transform="translate(-126 50) scale(1.2)">${MURCIELAGO_DIBUJO}</g>` : "";
+    return `${luna}${posados}<circle r="99" fill="${aro}" stroke="#0f0718" stroke-width="1.6"/>
+      <path d="${radios}${tela}" fill="none" stroke="#8a6cb8" stroke-width="0.7" stroke-linejoin="round"/>
+      <circle r="98" fill="none" stroke="#ff8a1e" stroke-width="1.1" stroke-dasharray="3 1.8"/>${cosas}
+      <circle r="86.6" fill="none" stroke="#0f0718" stroke-width="3"/><circle r="86.6" fill="none" stroke="${filo}" stroke-width="1.6"/>`;
+  }
+  if (forma === "koi") {
+    // Estanque koi: un canal de agua con su borde de piedras; las carpas dan la vuelta nadando (cada tanda a su paso), por
+    // debajo de los nenúfares, y unos juncos se mecen por detrás
+    const azar = azarFijo(8.1);
+    const piedras = Array.from({ length: 52 }, (_, i) => enAro((i * 360) / 52, 96.6, `<ellipse rx="${f(5 + 0.8 * azar(i))}" ry="${f(2.2 + 0.4 * azar(i + 60))}" fill="${["#a9b2b4", "#c6ccca", "#8d989c", "#b8b4a4"][Math.floor(azar(i + 120) * 4)]}" stroke="#4a5458" stroke-width="0.8"/>`)).join("");
+    const ondas = (radio, n, desde) => Array.from({ length: n }, (_, i) => `M${p(desde + (i * 360) / n, radio)}Q${p(desde + (i * 360) / n + 2, radio - 1)} ${p(desde + (i * 360) / n + 4, radio)}T${p(desde + (i * 360) / n + 8, radio)}`).join("");
+    // Una carpa de lado a lado (mira hacia donde gira: a la derecha, arriba del todo), con la cola y las aletas que se mueven
+    const carpa = (color, mancha, borde, retraso) => `<g transform="scale(0.88)">
+      <g transform="translate(-4.6 0)"><g${quieto ? "" : ` class="ruleta-mece" style="animation-duration: 0.9s; animation-delay: ${retraso}s"`}><path d="M1 0C-1.6 -0.6 -3.6 -2.8 -5.6 -2.6C-4.8 -1.2 -4.8 1.2 -5.6 2.6C-3.6 2.8 -1.6 0.6 1 0Z" fill="${mancha}" stroke="${borde}" stroke-width="0.7" stroke-linejoin="round"/></g></g>
+      <path d="M2 -2C1.4 -3.8 0 -4.2 -1.4 -3.8L-0.6 -1.8ZM2 2C1.4 3.8 0 4.2 -1.4 3.8L-0.6 1.8Z" fill="${mancha}" stroke="${borde}" stroke-width="0.6" stroke-linejoin="round"/>
+      <path d="M7 0C6.4 -2 3.6 -2.7 1 -2.5C-2 -2.2 -4 -0.9 -5 0C-4 0.9 -2 2.2 1 2.5C3.6 2.7 6.4 2 7 0Z" fill="${color}" stroke="${borde}" stroke-width="0.8"/>
+      <path d="M3.6 -2.2C4.6 -1 4.4 1 3.4 1.6C2 1.4 1.8 -1.4 3.6 -2.2ZM-0.4 -1.9C0.8 -1.2 0.6 1.2 -0.8 1.8C-2.6 1.2 -2.6 -1 -0.4 -1.9Z" fill="${mancha}"/>
+      <circle cx="5.2" cy="-1.2" r="0.45" fill="#1a1410"/><circle cx="5.2" cy="1.2" r="0.45" fill="#1a1410"/></g>`;
+    const [BLANCA, NARANJA, ORO] = [["#fffaf0", "#f2602c", "#7a2a10"], ["#ff8a3a", "#fff4e0", "#7a2f08"], ["#ffd65a", "#f2a51c", "#7a5208"]];
+    const tanda = (radio, desde, colores, dura) => {
+      const peces = colores.map((color, k) => enAro(desde + (k * 360) / colores.length, radio, carpa(...color, f(-k * 0.23)))).join("");
+      return quieto ? peces : `<g class="ruleta-viento" style="animation-duration: ${dura}s">${peces}</g>`;
+    };
+    const hoja = (giro) => `<g transform="rotate(${giro})"><path d="M0 0L2.6 -2.9A3.9 3.9 0 1 1 -0.8 -3.8Z" fill="#5fb04a" stroke="#1f5a24" stroke-width="0.8" stroke-linejoin="round"/><path d="M0 0L-3 1.2M0 0L0.6 3M0 0L3 1.2" stroke="#a8dc82" stroke-width="0.5" stroke-linecap="round"/></g>`;
+    const nenufares = [0, 45, 75, 120, 165, 195, 240, 285, 330].map((g, k) => enAro(g, k % 2 ? 90.6 : 92, hoja(k * 77))).join("");
+    const juncos = [-52, -45, -37, 36, 44, 53].map((g, k) => {
+      const alto = [17, 24, 18, 19, 25, 16][k];
+      const junco = `<path d="M0 2V${-alto}" stroke="#1f4a1c" stroke-width="2.2" stroke-linecap="round"/><path d="M0 2V${-alto}" stroke="#6fa83e" stroke-width="1.1" stroke-linecap="round"/><rect x="-1.8" y="${-alto - 1}" width="3.6" height="8.6" rx="1.8" fill="#8a5228" stroke="#3e2008" stroke-width="0.8"/><path d="M0 0Q${k % 2 ? 6 : -6} -6 ${k % 2 ? 7 : -7} -13" fill="none" stroke="#1f4a1c" stroke-width="2"/><path d="M0 0Q${k % 2 ? 6 : -6} -6 ${k % 2 ? 7 : -7} -13" fill="none" stroke="#8cc455" stroke-width="1"/>`;
+      return enAro(g, 97, quieto ? junco : `<g class="ruleta-cuelga" style="animation-delay: ${f(-k * 0.8)}s">${junco}</g>`);
+    }).join("");
+    return `${juncos}<circle r="98.6" fill="#5a6468"/><circle r="95" fill="${aro}"/>
+      <g fill="none" stroke="#7fd8d0" stroke-width="0.8" stroke-linecap="round"><path d="${ondas(93.6, 14, 0)}"/><path d="${ondas(90.6, 12, 13)}"/><path d="${ondas(88.4, 14, 6)}"/></g>
+      ${tanda(91.5, 12, [BLANCA, NARANJA, ORO, NARANJA], 30)}${tanda(89.7, 52, [NARANJA, BLANCA, BLANCA], 43)}${piedras}${nenufares}
+      <circle r="86.6" fill="none" stroke="#2a4a4c" stroke-width="2.6"/><circle r="86.6" fill="none" stroke="${filo}" stroke-width="1.3"/>`;
+  }
+  if (forma === "tren") {
+    // Tren: la vía da la vuelta al aro, con su cielo, sus lomas y sus nubes; una locomotora con sus vagones la recorre
+    // echando humo y pasa por dos túneles. Por fuera, en las esquinas, abetos, una casa, un molino y la estación
+    const cielo = `<circle r="99" fill="${aro}" stroke="#2a1a10" stroke-width="1.4"/><circle r="97.4" fill="#aee2f6"/>`;
+    const lomas = [...Array.from({ length: 180 }, (_, i) => p(i * 2, 92.2 + 1.6 * Math.sin(i * 0.28) + 1.1 * Math.sin(i * 0.63)))].join(" ");
+    const nubes = [20, 64, 112, 158, 206, 244, 296, 340].map((g, k) => enAro(g, 95.2, `<path transform="scale(${k % 2 ? 0.8 : 1})" d="M-3.6 0.9C-5 0.6 -4.6 -1 -3.2 -0.8C-2.8 -2.3 -0.6 -2.3 -0.2 -1.2C0.8 -2.2 2.8 -1.6 2.6 -0.4C4.2 -0.5 4.2 0.9 3 0.9Z" fill="#ffffff" stroke="#7fb4cc" stroke-width="0.5"/>`)).join("");
+    const traviesas = `<path d="${Array.from({ length: 90 }, (_, i) => `M${p(i * 4, 87.2)}L${p(i * 4, 89.4)}`).join("")}" stroke="#6a4420" stroke-width="1.7"/>`;
+    const rueda = (x, r = 1.35) => `<circle cx="${x}" cy="${-r}" r="${r}" fill="#4a4450" stroke="#1c1820" stroke-width="0.6"/><circle cx="${x}" cy="${-r}" r="0.45" fill="#f0d080"/>`;
+    const vagon = (color, borde, dentro) => `<path d="M-8.4 -1.9H-6.4M6.4 -1.9H8.4" stroke="#2a2430" stroke-width="1"/><path d="M-6.4 -6.6H6.4L5.8 -1.6H-5.8Z" fill="${color}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/>${dentro}${rueda(-3.6)}${rueda(3.6)}`;
+    const carbon = `<path d="M-5.4 -6.6C-4.6 -8.4 -3 -7.8 -2.4 -8.4C-1 -9.2 0.4 -8 1.6 -8.6C3.4 -9 4.6 -8 5.4 -6.6Z" fill="#3a3540" stroke="#16121a" stroke-width="0.7" stroke-linejoin="round"/>`;
+    const ventanas = (color) => [-4.2, -1.3, 1.6].map((x) => `<rect x="${x}" y="-5.5" width="2.2" height="2" rx="0.3" fill="#e8f8ff" stroke="${color}" stroke-width="0.4"/>`).join("");
+    const techo = (color, borde) => `<path d="M-6.8 -6.4Q-6.4 -8 -5 -8H5Q6.4 -8 6.8 -6.4Z" fill="${color}" stroke="${borde}" stroke-width="0.7" stroke-linejoin="round"/>`;
+    const humo = quieto ? `<g fill="#ffffff" stroke="#8a94a0" stroke-width="0.6"><circle cx="1.2" cy="-10" r="1.6"/><circle cx="-2" cy="-10.6" r="2.1"/></g>`
+      : [0, 1, 2].map((k) => `<g transform="translate(3.6 -8.4)"><circle class="ruleta-humo" style="animation-delay: ${f(-k * 0.7)}s" r="2" fill="#ffffff" stroke="#8a94a0" stroke-width="0.6"/></g>`).join("");
+    const locomotora = `${humo}<path d="M8.4 -1.2L6.4 -3.4V-1.2Z" fill="#ffd23f" stroke="#6a4a08" stroke-width="0.6" stroke-linejoin="round"/>
+      <path d="M2.6 -6V-8.4H2L2.2 -9.4H5L5.2 -8.4H4.6V-6Z" fill="#3a3540" stroke="#16121a" stroke-width="0.6" stroke-linejoin="round"/>
+      <rect x="-2.6" y="-6.4" width="9.4" height="4.6" rx="1.6" fill="#d8303c" stroke="#6a0c14" stroke-width="0.8"/><path d="M0.6 -6.2V-2M3.4 -6.2V-2" stroke="#ffd23f" stroke-width="0.7"/>
+      <path d="M-7 -1.8V-8.4H-1.6V-1.8Z" fill="#b01e2c" stroke="#6a0c14" stroke-width="0.8" stroke-linejoin="round"/><rect x="-5.8" y="-7.2" width="3" height="2.4" rx="0.3" fill="#fff2b0" stroke="#6a0c14" stroke-width="0.4"/>
+      <path d="M-7.9 -8.3H-0.8" stroke="#3a3540" stroke-width="1.3" stroke-linecap="round"/><circle cx="7" cy="-5.2" r="0.8" fill="#ffe680" stroke="#6a4a08" stroke-width="0.4"/>${rueda(-4.6, 1.9)}${rueda(0.4)}${rueda(4)}`;
+    const VAGONES = [
+      vagon("#4a5a70", "#1c2430", carbon), vagon("#2f8fd0", "#123f66", ventanas("#123f66") + techo("#f6f0e0", "#8a7a5a")),
+      vagon("#f2b02c", "#7a5008", ventanas("#7a5008") + techo("#d8303c", "#6a0c14")), vagon("#4fa83a", "#1f5214", ventanas("#1f5214") + techo("#f6f0e0", "#8a7a5a"))
+    ];
+    const CADA = 10.4;
+    const tren = enAro(0, 89.8, locomotora) + VAGONES.map((v, k) => enAro(-(k + 1) * CADA, 89.8, v)).join("");
+    // Los túneles: un monte con su nieve que tapa la vía, y una boca de piedra a cada lado
+    const tunel = [90, 270].map((g) => {
+      const monte = [[-10, 88.4], [-9, 92], [-6.4, 93.4], [-4, 96.6], [-1.4, 96], [1.6, 98.8], [4, 96.4], [6.6, 94.4], [9, 92.4], [10, 88.4]];
+      return `<polygon points="${monte.map(([a, r]) => p(g + a, r)).join(" ")}" fill="#8a7a6a" stroke="#3a2e24" stroke-width="1" stroke-linejoin="round"/>
+        <polygon points="${[[-0.4, 96.7], [1.6, 98.8], [3.4, 97], [2.6, 96.2], [1.4, 96.9], [0.6, 95.9]].map(([a, r]) => p(g + a, r)).join(" ")}" fill="#ffffff" stroke="#9ab4c4" stroke-width="0.5" stroke-linejoin="round"/>
+        <path d="M${p(g - 5.6, 92)}L${p(g - 4.2, 93.4)}M${p(g + 3.6, 93.2)}L${p(g + 5.4, 92)}M${p(g - 1, 92.6)}L${p(g + 0.8, 94)}" stroke="#5a4c40" stroke-width="0.8" stroke-linecap="round"/>
+        ${[-10, 10].map((a) => enAro(g + a, 88.4, `<rect x="-1.5" y="-9" width="3" height="10" rx="1.2" fill="#c8bca8" stroke="#3a2e24" stroke-width="0.8"/><path d="M-1.4 -6H1.4M-1.4 -3H1.4" stroke="#3a2e24" stroke-width="0.5"/>`)).join("")}`;
+    }).join("");
+    const abeto = (x, e) => `<g transform="translate(${x} 1) scale(${e})"><path d="M0 1V-4" stroke="#5a3410" stroke-width="2.2"/>${[[-3, 6], [-7.4, 5], [-11.2, 3.8]].map(([y, w]) => `<path d="M${-w} ${y}L0 ${y - 7}L${w} ${y}Z" fill="#3f9a4e" stroke="#14461f" stroke-width="0.9" stroke-linejoin="round"/>`).join("")}</g>`;
+    const casa = `<path d="M-6 1V-8H6V1Z" fill="#ffe6b8" stroke="#6a4420" stroke-width="0.9"/><path d="M-8 -7.4L0 -14.4L8 -7.4Z" fill="#d8504a" stroke="#6a1814" stroke-width="0.9" stroke-linejoin="round"/><rect x="-1.6" y="-4.6" width="3.4" height="5.6" fill="#8a5228" stroke="#4a2408" stroke-width="0.6"/><rect x="-4.8" y="-5.6" width="2.2" height="2.2" fill="#9fdcf6" stroke="#6a4420" stroke-width="0.5"/>`;
+    const aspas = `<path d="M-0.9 0L-1.6 -10H1.6L0.9 0ZM0 -0.9L10 -1.6V1.6L0 0.9ZM-0.9 0L-1.6 10H1.6L0.9 0ZM0 -0.9L-10 -1.6V1.6L0 0.9Z" fill="#fffaf0" stroke="#6a5a40" stroke-width="0.7" stroke-linejoin="round"/><circle r="1.3" fill="#ffd23f" stroke="#6a4a08" stroke-width="0.6"/>`;
+    const molino = `<path d="M-5 1L-3 -13H3L5 1Z" fill="#f2e2c4" stroke="#6a4a20" stroke-width="0.9" stroke-linejoin="round"/><path d="M-4 -12.6Q0 -18 4 -12.6Z" fill="#b8503a" stroke="#5a1c10" stroke-width="0.9" stroke-linejoin="round"/><g transform="translate(0 -12.4)">${quieto ? `<g transform="rotate(25)">${aspas}</g>` : `<g class="ruleta-viento" style="animation-duration: 7s">${aspas}</g>`}</g>`;
+    const estacion = `<path d="M-9 1V-6.4H9V1Z" fill="#f6d8a0" stroke="#6a4420" stroke-width="0.9"/><path d="M-11 -6H11L8.4 -10H-8.4Z" fill="#3f7fb8" stroke="#14385a" stroke-width="0.9" stroke-linejoin="round"/><path d="M-3.4 -9.6V-15H3.4V-9.6Z" fill="#ffe6b8" stroke="#6a4420" stroke-width="0.8"/><path d="M-4.6 -14.6L0 -18.4L4.6 -14.6Z" fill="#d8504a" stroke="#6a1814" stroke-width="0.8" stroke-linejoin="round"/><circle cy="-12.2" r="1.9" fill="#ffffff" stroke="#4a2c10" stroke-width="0.6"/><path d="M0 -13.3V-12.2H0.9" fill="none" stroke="#4a2c10" stroke-width="0.5"/><rect x="-6.6" y="-4.4" width="3" height="5.2" fill="#8a5228"/><rect x="3" y="-4.4" width="3.6" height="2.6" fill="#9fdcf6" stroke="#6a4420" stroke-width="0.5"/>`;
+    const pueblo = [[36, abeto(-3, 0.95) + abeto(5, 0.75)], [47, casa], [57, abeto(0, 0.85)], [128, abeto(0, 0.9)], [138, molino], [148, abeto(0, 0.75)], [215, abeto(0, 0.8)], [226, casa], [237, abeto(0, 0.9)], [306, abeto(0, 0.85)], [317, estacion], [328, abeto(1, 0.8)]]
+      .map(([g, dibujo]) => enAro(g, 98, dibujo)).join("");
+    return `${pueblo}${cielo}<polygon points="${lomas}" fill="#86cc6a" stroke="#3f8a34" stroke-width="0.8" stroke-linejoin="round"/>${nubes}
+      <circle r="89.6" fill="#b89a6a" stroke="#6a5030" stroke-width="0.8"/>${traviesas}<circle r="89.7" fill="none" stroke="#3c4250" stroke-width="1.3"/><circle r="89.8" fill="none" stroke="#c8d0dc" stroke-width="0.6"/>
+      ${quieto ? `<g transform="rotate(38)">${tren}</g>` : `<g class="ruleta-viento" style="animation-duration: 22s">${tren}</g>`}${tunel}
+      <circle r="86.5" fill="none" stroke="#2a1a10" stroke-width="2.6"/><circle r="86.5" fill="none" stroke="${filo}" stroke-width="1.3"/>`;
+  }
   if (forma === "neon") {
     // Tubos de luz
     const brillo = `style="filter: drop-shadow(0 0 2.5px ${filo})"`;
@@ -606,6 +935,20 @@ function formaLuz(forma, r) {
     // Una celda de panal: un hexágono con la punta hacia fuera
     return `<polygon points="${Array.from({ length: 6 }, (_, i) => p(i * 60, r * 1.3)).join(" ")}"/>`;
   }
+  if (forma === "ambar") return `<path d="M0 ${f(-r * 1.5)}C${f(r * 0.7)} ${f(-r * 0.6)} ${f(r * 1.1)} ${f(r * 0.1)} ${f(r * 0.9)} ${f(r * 0.7)}C${f(r * 0.5)} ${f(r * 1.4)} ${f(-r * 0.5)} ${f(r * 1.4)} ${f(-r * 0.9)} ${f(r * 0.7)}C${f(-r * 1.1)} ${f(r * 0.1)} ${f(-r * 0.7)} ${f(-r * 0.6)} 0 ${f(-r * 1.5)}Z"/><path d="M${f(-r * 0.4)} ${f(r * 0.1)}V${f(r * 0.7)}" stroke="#fff4c8" stroke-width="${f(r * 0.24)}" stroke-linecap="round"/>`;
+  if (forma === "maiz") {
+    // Un caramelo de maíz: la punta blanca (hacia fuera), el medio naranja y la base amarilla
+    const corte = (y) => f(((y + r * 1.5) / (r * 2.7)) * r * 1.15);
+    const [y1, y2] = [-r * 0.5, r * 0.4];
+    return `<path d="M0 ${f(-r * 1.5)}L${f(r * 1.15)} ${f(r * 1.2)}H${f(-r * 1.15)}Z" stroke-linejoin="round"/>
+      <path d="M0 ${f(-r * 1.5)}L${corte(y2)} ${f(y2)}H-${corte(y2)}Z" fill="#ff8a1e" stroke="none"/><path d="M0 ${f(-r * 1.5)}L${corte(y1)} ${f(y1)}H-${corte(y1)}Z" fill="#ffffff" stroke="none"/>`;
+  }
+  if (forma === "loto") {
+    const petalo = (g, largo) => `<ellipse cy="${f(-r * largo)}" rx="${f(r * 0.36)}" ry="${f(r * 0.62)}" transform="rotate(${g})"/>`;
+    return `${[0, 60, 120, 180, 240, 300].map((g) => petalo(g, 0.62)).join("")}<circle r="${f(r * 0.36)}" fill="#ffd23f"/>`;
+  }
+  // (pegado al borde de fuera: por debajo pasa el tren)
+  if (forma === "farol") return `<circle cy="${f(-r * 2.15)}" r="${f(r * 0.5)}"/>`;
   if (forma === "clavo") return `<rect x="${f(-r * 0.9)}" y="${f(-r * 0.9)}" width="${f(r * 1.8)}" height="${f(r * 1.8)}" rx="${f(r * 0.4)}"/>`;
   return `<circle r="${f(r)}"/>`;
 }
@@ -699,6 +1042,42 @@ const CENTROS = {
     fondo: "radial-gradient(circle at 45% 40%, #3a1f6b, #14103a 70%, #0a0a1f)", borde: "#05050f", relleno: "#14103a",
     arriba: ["#c9a8ff", "#8a3fa8"], abajo: ["#7fb8ff", "#3f5fb8"], cruz: "#ffffff", brillo: true
   },
+  "ruleta-dragon": {
+    fondo: "radial-gradient(circle at 40% 35%, #1f8f70, #0f5a48 70%, #073028)", borde: "#073028", relleno: "#0f5a48",
+    arriba: ["#ffd23f", "#ff9a3a"], abajo: ["#7affc8", "#34b88e"], cruz: "#fff2cf"
+  },
+  "ruleta-navidad": {
+    fondo: "radial-gradient(circle at 40% 35%, #d8303c, #a8182a 70%, #6a0c18)", borde: "#6a0c18", relleno: "#b81c2e",
+    arriba: "#ffffff", abajo: ["#58b468", "#2f8f4c"], cruz: "#ffd65a"
+  },
+  "ruleta-reloj": {
+    fondo: "radial-gradient(circle at 40% 35%, #fffaf0, #f3e6c8 70%, #d8c090)", borde: "#4a3010", relleno: "#f3e6c8",
+    arriba: ["#d8a440", "#a8741c"], abajo: ["#34507a", "#1f2f4d"], cruz: "#7a2030"
+  },
+  "ruleta-pizza": {
+    fondo: "radial-gradient(circle at 40% 35%, #ffe08a, #ffc84a 70%, #e0972a)", borde: "#7a4312", relleno: "#ffd25e",
+    arriba: ["#e8553a", "#c8301e"], abajo: ["#5fb04a", "#3f8a34"], cruz: "#fff6e4"
+  },
+  "ruleta-fosil": {
+    fondo: "radial-gradient(circle at 40% 35%, #d9b98a, #a8825a 70%, #7a5a34)", borde: "#4e3519", relleno: "#b89466",
+    arriba: ["#fbf1da", "#e6cc9c"], abajo: ["#6e4d2a", "#4e3519"], cruz: "#ffb02e"
+  },
+  "ruleta-circo": {
+    fondo: "radial-gradient(circle at 40% 35%, #fffaf0, #fff0d0 70%, #e8cc94)", borde: "#7a0f1a", relleno: "#fff4dc",
+    arriba: ["#e8323e", "#b81c2c"], abajo: ["#3f7fe0", "#2458b0"], cruz: "#ffc21f"
+  },
+  "ruleta-halloween": {
+    fondo: "radial-gradient(circle at 40% 35%, #4a2a6b, #2a1840 70%, #160a24)", borde: "#0f0718", relleno: "#2a1840",
+    arriba: ["#ff9c3a", "#f07410"], abajo: ["#b6f06a", "#7fc83a"], cruz: "#ffe9a8"
+  },
+  "ruleta-koi": {
+    fondo: "radial-gradient(circle at 40% 35%, #3fa8a4, #1f7a86 70%, #124e5a)", borde: "#123f48", relleno: "#1f7a86",
+    arriba: ["#ff8a3a", "#f2602c"], abajo: "#fffaf0", cruz: "#ffb3cc"
+  },
+  "ruleta-tren": {
+    fondo: "radial-gradient(circle at 40% 35%, #e0484f, #b01e2c 70%, #7a101c)", borde: "#3a0a10", relleno: "#b8242f",
+    arriba: ["#ffd23f", "#f2a51c"], abajo: ["#fff2d0", "#f0d8a0"], cruz: "#3a3540"
+  },
   "ruleta-trueno": {
     fondo: "radial-gradient(circle at 40% 35%, #3b4256, #1c1e2b 70%, #121420)", borde: "#0c0d16", relleno: "#262a38",
     arriba: ["#ffd60a", "#ffea70"], abajo: ["#7fdcff", "#4fb8ff"], cruz: "#ffffff", brillo: true
@@ -737,7 +1116,7 @@ export function centroMini(diseno) {
   return { relleno: colores.relleno, borde: colores.borde, svg: (atributos) => logoSVG(colores, atributos) };
 }
 
-// ---------- Lo que va fuera del dibujo: los planetas de Galaxia y las abejas de Colmena ----------
+// ---------- Lo que va fuera del dibujo: los planetas de Galaxia, las abejas de Colmena, los dragones de Dragón y los murciélagos de Halloween ----------
 //
 // Galaxia (2026-12-10, pedido): planetas que dan vueltas alrededor de la ruleta, pasando por delante de la rueda
 // por abajo y por detrás por arriba. Van en HTML, junto a la rueda (en un SVG no se puede poner una cosa unas
@@ -796,6 +1175,47 @@ const ABEJA = `<svg viewBox="-13 -13 26 26" aria-hidden="true">
     <path d="M9.4 -4.2Q10 -8 12.2 -8.8M7.6 -4.4Q7.2 -8.2 8.8 -9.8" fill="none" stroke="#2a1a0a" stroke-width="0.9" stroke-linecap="round"/>
     <circle cx="8.6" cy="-0.8" r="4" fill="#2a1a0a"/><circle cx="10" cy="-2" r="1.1" fill="#ffffff"/>
   </svg>`;
+// Un dragón de tela volando, mirando a la derecha (Dragón: en la órbita se da la vuelta, como las abejas)
+const DRAGONES = {
+  jade: { cuerpo: "#34b88e", sombra: "#1f8f70", borde: "#073028", panza: "#ffe29a", ala: "#ff9a4a", ala2: "#e0702a", cuerno: "#fff2cf" },
+  oro: { cuerpo: "#ffc23a", sombra: "#e0962a", borde: "#5a3206", panza: "#fff4d0", ala: "#e8504a", ala2: "#b8302e", cuerno: "#ffffff" }
+};
+function dragon(cual) {
+  const { cuerpo, sombra, borde, panza, ala, ala2, cuerno } = DRAGONES[cual];
+  const trazo = `stroke="${borde}" stroke-width="1.5" stroke-linejoin="round"`;
+  const unAla = (color) => `<path d="M3 1C1 -7 -4 -14 -13 -17.5C-12.4 -14.4 -13.4 -12.4 -16 -11C-13.2 -9.4 -12.6 -7.4 -13.6 -4.6C-10.6 -4.8 -8.6 -3.6 -7.6 -0.6C-5 -1.8 -1 -1.4 3 1Z" fill="${color}" ${trazo}/>
+    <path d="M1 -1C-3 -7 -7.6 -11 -11.6 -14.4M-0.6 -1.2C-5 -5.6 -9.6 -8.8 -13.4 -10.4M-2.4 -1.2C-5.6 -3 -8.6 -4 -11.6 -4.4" fill="none" stroke="${borde}" stroke-width="0.8" stroke-linecap="round"/>`;
+  return `
+    <g transform="translate(4 -1) rotate(16) scale(1.1)"><g class="ruleta-dragon-ala otra">${unAla(ala2)}</g></g>
+    <path d="M-8 5C-14 10 -18 8 -20.4 3.4C-21.8 0.8 -24 0.4 -25.6 1.6L-27.4 -2.6L-21.6 -3.4C-18.6 -2.6 -17.6 0.4 -16.2 2.2C-14 5 -11 3.4 -8.6 0Z" fill="${sombra}" ${trazo}/>
+    <path d="M-25 2.4L-29.6 3.6L-27.6 -3.6L-22.4 -5.4Z" fill="${ala}" ${trazo}/>
+    <path d="M-5 10.4C-7 13 -6.4 15 -4 15H0.6C1.6 13.4 0.8 11.8 -0.4 10.6Z" fill="${sombra}" ${trazo}/>
+    <path d="M5 9.6C4 12.4 4.8 14.4 7 14.4H11C11.6 12.8 10.8 11.4 9.4 10Z" fill="${cuerpo}" ${trazo}/>
+    <path d="M-11 3.6C-10 -2.4 -4 -4 2 -3.2C6 -3 8 -6 10 -9.6L18.4 -4C17 2 14.6 11 3 12C-5 12.6 -12 10 -11 3.6Z" fill="${cuerpo}" ${trazo}/>
+    <path d="M-5.6 9.8C0 12.4 8 11.4 12 6C14 3.2 15 0.4 15.6 -2.4L12.4 -3.6C11.4 1.4 8.4 5.6 3.4 7C0 8 -3.4 7.8 -5.6 9.8Z" fill="${panza}" stroke="${borde}" stroke-width="0.8"/>
+    <path d="M-7.6 -1.8L-7 -5.4L-3.6 -3.4L-1.6 -6.6L1.2 -3.2" fill="${ala}" ${trazo}/>
+    <path d="M9.6 -14.6C8 -18 5.6 -19.4 2.6 -19.4C4.6 -17 5 -14.6 7.6 -11.6Z" fill="${cuerno}" ${trazo}/>
+    <path d="M8.6 -9C8 -14.4 12 -17.6 16.8 -16.8C19.6 -16.4 21 -14.6 23.4 -13.8C26.6 -12.8 27.6 -10 26 -7.6C24.4 -5.2 20.6 -4.4 16.8 -4.6C12 -4.8 9 -6 8.6 -9Z" fill="${cuerpo}" ${trazo}/>
+    <path d="M14.4 -16.4C13.8 -19.6 12.2 -21.6 9.4 -22.6C10.6 -20 10.2 -17.8 11.4 -15.4Z" fill="${cuerno}" ${trazo}/>
+    <path d="M18 -7.4C20.6 -6.8 23.4 -7.2 25.6 -8.8" fill="none" stroke="${borde}" stroke-width="1" stroke-linecap="round"/>
+    <circle cx="16.8" cy="-11.8" r="2.4" fill="#ffffff" stroke="${borde}" stroke-width="0.9"/><circle cx="17.6" cy="-11.6" r="1.2" fill="#1a1410"/>
+    <circle cx="24.6" cy="-11.4" r="0.7" fill="${borde}"/>
+    <path d="M-7.6 4.4C-6.4 0.4 -1.6 -0.8 3.4 -0.2C7.6 0 10 -2.4 11.4 -5" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="0.8" stroke-dasharray="1.7 1.3"/>
+    <g transform="translate(-1 1) scale(1.2)"><g class="ruleta-dragon-ala">${unAla(ala)}</g></g>`;
+}
+// Un murciélago de tela volando, de frente (Halloween): las alas baten (.ruleta-murci-ala)
+const ALA_MURCI = `<path d="M1 -1.4Q6 -7.4 11.4 -6.2Q16.4 -3.6 17.4 3.4Q14 0 11.2 4.2Q8.6 0.2 5.6 5Q4 1.8 0.8 3.6Z" fill="#8a63d2" stroke="#2a1650" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M2 -0.6Q7 -4 11.4 -6.2M2.4 0.6Q7.4 0.2 11.2 4.2M2 1.2Q4.4 2 5.6 5" fill="none" stroke="#2a1650" stroke-width="0.6"/>`;
+const MURCIELAGO_DIBUJO = `<g><g class="ruleta-murci-ala">${ALA_MURCI}</g></g><g transform="scale(-1 1)"><g class="ruleta-murci-ala">${ALA_MURCI}</g></g>
+    <path d="M-3.4 -2L-3.6 -8L-0.9 -4.9H0.9L3.6 -8L3.4 -2C4.2 3.4 2 6.4 0 6.8C-2 6.4 -4.2 3.4 -3.4 -2Z" fill="#a77dff" stroke="#2a1650" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M-2 -0.4C-2.4 3 -1 4.8 0 5C1 4.8 2.4 3 2 -0.4" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="0.5" stroke-dasharray="1 0.8"/>
+    <circle cx="-1.4" cy="-1.8" r="1" fill="#ffe14d" stroke="#2a1650" stroke-width="0.4"/><circle cx="1.4" cy="-1.8" r="1" fill="#ffe14d" stroke="#2a1650" stroke-width="0.4"/>
+    <path d="M-1.1 0.8L-0.7 2L-0.2 0.8ZM0.2 0.8L0.7 2L1.1 0.8Z" fill="#ffffff"/>`;
+const MURCIELAGO = `<svg viewBox="-19 -13 38 26" aria-hidden="true">${MURCIELAGO_DIBUJO}</svg>`;
+// Los que van a su aire por la órbita (revolotean y se dan la vuelta): abejas, murciélagos y dragones
+const VOLADORES = { abeja: () => ABEJA, murcielago: () => MURCIELAGO };
+const DRAGON = (cual) => `<svg viewBox="-30 -26 60 52" aria-hidden="true">${dragon(cual)}</svg>`;
+
 // lo que va, segundos por vuelta, cuánto va adelantado, inclinación, ancho y alto de la elipse y tamaño (lo
 // ancho, en % del marco: la punta de la elipse menos medio planeta, siempre más que 49,5 %, fuera de la rueda)
 const ORBITAS = {
@@ -809,11 +1229,20 @@ const ORBITAS = {
     ["abeja", 9, 0, -10, 58, 26, 9, false],
     ["abeja", 7, 3, 24, 56, 17, 8, true],
     ["abeja", 11.5, 6.5, -30, 61, 33, 8.5, false]
+  ],
+  dragon: [
+    ["jade", 13, 0, -14, 61, 20, 19, false],
+    ["oro", 17, 7, 18, 59, 31, 14, true]
+  ],
+  halloween: [
+    ["murcielago", 10, 0, -14, 59, 22, 15, false],
+    ["murcielago", 7.5, 3, 22, 57, 30, 11, true],
+    ["murcielago", 13, 6.5, -32, 61, 17, 12, false]
   ]
 };
 
-const enOrbita = (que) => (que === "abeja"
-  ? `<div class="ruleta-planeta ruleta-abeja"><div class="ruleta-abeja-mira"><div class="ruleta-abeja-deriva"><div class="ruleta-abeja-zumba">${ABEJA}</div></div></div></div>`
+const enOrbita = (que) => (VOLADORES[que] || DRAGONES[que]
+  ? `<div class="ruleta-planeta ruleta-abeja${DRAGONES[que] ? " ruleta-dragon" : ""}"><div class="ruleta-abeja-mira"><div class="ruleta-abeja-deriva"><div class="ruleta-abeja-zumba">${DRAGONES[que] ? DRAGON(que) : VOLADORES[que]()}</div></div></div></div>`
   : `<div class="ruleta-planeta">${PLANETAS[que]}</div>`);
 
 export function extrasDeDiseno(diseno) {

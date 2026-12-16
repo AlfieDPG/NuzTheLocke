@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 42">
+  <!-- Una vela de la Torre Pokémon (Médium de Pueblo Lavanda): cera derretida sobre su platillo y una llama
+       morada que tiembla -->
+  <style>
+    .l { transform-origin: 12px 15px; animation: tiembla 1.7s ease-in-out infinite; }
+    @keyframes tiembla {
+      0%, 100% { transform: scale(1, 1) skewX(0deg); }
+      22% { transform: scale(0.94, 1.1) skewX(-5deg); }
+      47% { transform: scale(1.06, 0.92) skewX(4deg); }
+      71% { transform: scale(0.96, 1.06) skewX(6deg); }
+    }
+    @media (prefers-reduced-motion: reduce) { .l { animation: none; } }
+  </style>
+  <ellipse cx="12" cy="37.6" rx="10.6" ry="3.3" fill="#d2a94a" stroke="#4a3208" stroke-width="1.9"/>
+  <path d="M6.4 37 V20.5 C6.4 17.8, 8.6 17, 12 17 C15.4 17, 17.6 17.8, 17.6 20.5 V37 C15 38.4, 9 38.4, 6.4 37 Z" fill="#f7f0ff" stroke="#3a2560" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M6.8 21 C7.6 23.6, 8 27, 8.9 27 C9.9 27, 9.6 23.4, 11 23.4 C12.6 23.4, 12 30.4, 13.6 30.4 C15 30.4, 14.6 24, 17.2 21.6" fill="none" stroke="#b9a3de" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 18 V14" stroke="#2a1840" stroke-width="1.7" stroke-linecap="round"/>
+  <g class="l">
+    <path d="M12.4 1.6 C16.4 6.4, 17.6 8.6, 17.6 11 C17.6 14, 15.2 16, 12 16 C8.8 16, 6.4 14, 6.4 11 C6.4 8.2, 9.8 6.8, 12.4 1.6 Z" fill="#a46bff" stroke="#42189a" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M12.2 8 C14 10, 14.6 11, 14.6 12.2 C14.6 13.6, 13.4 14.4, 12 14.4 C10.6 14.4, 9.4 13.6, 9.4 12.2 C9.4 10.8, 11.2 10.2, 12.2 8 Z" fill="#f4e6ff"/>
+  </g>
+</svg>

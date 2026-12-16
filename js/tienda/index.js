@@ -3,15 +3,15 @@
 //   · Dos pestañas: «Escaparate» (en el código, «probador») y «Huevos». A la derecha, tu saldo, con la «i» que explica de dónde sale cada
 //     Pokédólar.
 //   · Probador: arriba, cómo te verían los demás en los sitios de verdad (la portada de tu perfil, tu fila en la
-//     lista de amigos y un mensaje del chat, y al lado de este, el color de tu perfil, que se elige ahí mismo y es
+//     lista de amigos; 2026-12-16: sin el mensaje del chat, que era casi lo mismo; y al lado, lo que tienes, con el
 //     botón que lleva a ponérselo) y, a la derecha, el carrito (lo que vas a comprar, de cualquier tipo y cuantas
 //     cosas quieras: 3 huecos y, con más, «+n», que abre la lista entera; lo que cuesta y «Comprar»).
 //     Abajo, lo que hay: «De oferta hoy» (4 cosas al azar cada día con un 25 % menos), fondos, marcos y títulos.
 //     Tocar algo te lo prueba y, si no es tuyo, lo mete en el carrito (o lo saca); comprar solo compra: ponérselo es en
 //     «Editar perfil» → «Personalización» (js/perfil.js, con lo de js/comun/aspecto.js). Antes era el único sitio donde se
-//     cambia el aspecto (Editar perfil lleva aquí): por eso están también los fondos y marcos de logros. Sin
-//     «Sin fondo», «Sin marco»... (2026-12-10): volver a tocar lo que se ve te enseña cómo quedas sin ello. Los que no tienes llevan candado: te los pruebas, pero no te los pones.
-//     (Los títulos son solo los de la Tienda: los logros ya no dan título.)
+//     cambia el aspecto (Editar perfil lleva aquí). Sin «Sin fondo», «Sin marco»... (2026-12-10): volver a tocar lo
+//     que se ve te enseña cómo quedas sin ello.
+//     Solo lo que se vende (2026-12-16): los fondos y marcos de logros están en «Personalización».
 //   · «Huevos»: la colección de js/juegos/coleccion.js.
 //   · En el probador, el estante «Efectos»: los de la ruleta (js/comun/efectos-ruleta.js). Van al carrito como lo
 //     demás (al elegir uno sale en la ruleta de arriba, que gira) y, puesto, se guarda con tus ruletas (no en el perfil).
@@ -30,7 +30,7 @@ import {
 import {
   saldo, fichasDeLogros, fichasDeJuegos, fichasDeLockes, fichasDeApuestas, PREMIOS_LOCKE, BONO_MAX, FICHAS_POR_NIVEL, MARCOS, TITULOS,
   loTiene, porPrecio, marcoDe, tieneMarco, claseMarco, claseTitulo, tituloDe, comprarYPoner, ofertasDeHoy, precioDeHoy, DESCUENTO,
-  COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido, rgbDePerfil
+  COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido, rgbDePerfil, nombreEnFila
 } from "../comun/fichas.js";
 import { fichasDeRegalos } from "../comun/regalos.js";
 import { NIVELES, LOGROS } from "../comun/logros.js";
@@ -41,7 +41,7 @@ import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 import { probarEfecto, miniaturaRuleta } from "../comun/efectos-ruleta.js";
 import { cargarHoja } from "../comun/hojas.js";
 import {
-  SIN, TIPOS, articuloDe, tipoDe, esTuyo, conCandado, loQuePide, puestoDe, fotoDeMuestra, muestraDe
+  SIN, TIPOS, articuloDe, tipoDe, esTuyo, puestoDe, fotoDeMuestra, muestraDe
 } from "../comun/aspecto.js";
 
 const TIPO_DEL_ESTANTE = { fondos: "fondo", marcos: "marco", titulos: "titulo", ruleta: "diseno", efectos: "efecto" };
@@ -149,38 +149,31 @@ function seVe(perfil, tipo) {
 function plantillaArticulo(articulo, perfil, ofertas) {
   const tipo = tipoDe(articulo.id);
   const tuyo = esTuyo(perfil, articulo);
-  const candado = conCandado(perfil, articulo);
   const puesto = puestoDe(perfil, tipo) === articulo.id;
   const elegido = carrito.includes(articulo.id);
   const oferta = ofertas.includes(articulo.id);
   const precio = precioDeHoy(articulo);
-  const [pide, pideCorto] = candado ? loQuePide(articulo) : ["", ""];
   let pie;
   if (puesto) pie = `<span class="tp-tuyo">${t("Puesto")}</span>`;
-  else if (articulo.sin) pie = "";
   else if (tuyo) pie = `<span class="tp-tuyo">${t("Tuyo")}</span>`;
-  else if (candado) pie = `<span class="tp-candado">${icono("candado")}${escaparHTML(pideCorto)}</span>`;
   else pie = `<span class="tp-precio ${perfil && saldo(perfil) < precio ? "no-llega" : ""}">${oferta ? `<s>${numero(articulo.precio)}</s>` : ""}${moneda(precio)}</span>`;
   return `
-    <button class="tp-articulo ${elegido ? "elegido" : ""} ${puesto ? "puesto" : ""} ${candado ? "con-candado" : ""}" data-elegir="${escaparHTML(articulo.id)}"
-            title="${escaparHTML(candado ? `${articulo.nombre} · ${pide}` : articulo.nombre)}">
+    <button class="tp-articulo ${elegido ? "elegido" : ""} ${puesto ? "puesto" : ""}" data-elegir="${escaparHTML(articulo.id)}" title="${escaparHTML(articulo.nombre)}">
       ${muestraDe(articulo, tipo, perfil)}
-      ${candado ? `<span class="tp-candado-sobre">${icono("candado")}</span>` : ""}
       ${oferta && !tuyo ? `<span class="tp-descuento">−${Math.round(DESCUENTO * 100)} %</span>` : ""}
       <span class="tp-pie"><b>${escaparHTML(articulo.nombre)}</b>${pie}</span>
     </button>`;
 }
 
-// Lo que se compra (del más barato al más caro, o al revés) y al final los de logros. Sin los «Sin...»
-// (2026-12-10): no se compran ni se ponen aquí; para verte sin algo, se vuelve a pulsar lo que se ve (elegir)
+// Solo lo que se vende, del más barato al más caro, o al revés (2026-12-16: los de logros, en «Personalización»).
+// Sin los «Sin...» (2026-12-10): para verte sin algo, se vuelve a pulsar lo que se ve (elegir)
 function articulosDelEstante(perfil) {
   const lista = (estante === "ofertas"
     ? ofertasDeHoy().map(articuloDe).filter(Boolean)
-    : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil)).filter((articulo) => !articulo.sin);
-  const grupo = (articulo) => (articulo.precio ? 1 : 2);
+    : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil)).filter((articulo) => !articulo.sin && articulo.precio);
   const precio = (articulo) => precioDeHoy(articulo);
   const tuyo = (articulo) => (esTuyo(perfil, articulo) ? 1 : 0);
-  const ordenada = lista.slice().sort((uno, otro) => grupo(uno) - grupo(otro) || (orden === "caro" ? precio(otro) - precio(uno) : precio(uno) - precio(otro)));
+  const ordenada = lista.slice().sort((uno, otro) => (orden === "caro" ? precio(otro) - precio(uno) : precio(uno) - precio(otro)));
   if (orden === "faltan") ordenada.sort((uno, otro) => tuyo(uno) - tuyo(otro));
   if (orden === "tuyos") ordenada.sort((uno, otro) => tuyo(otro) - tuyo(uno));
   return ordenada;
@@ -194,7 +187,7 @@ function plantillaAsiTeVerian(perfil) {
   const elegido = articuloDe(seVe(perfil, "titulo"));
   const titulo = elegido && !elegido.sin ? elegido : null;
   const placa = titulo ? `<span class="perfil-titulo ${claseTitulo(titulo)}">${escaparHTML(titulo.nombre)}</span>` : "";
-  const placaChica = titulo ? `<span class="perfil-titulo ${claseTitulo(titulo)} pequeno">${escaparHTML(titulo.nombre)}</span>` : "";
+  const placaChica = titulo ? `<span class="perfil-titulo ${claseTitulo(titulo)} pequeno" style="--letras: ${titulo.nombre.length}">${escaparHTML(titulo.nombre)}</span>` : "";
   const visual = fondo ? { clase: `lleva-fondo ${claseFondo(fondo)}`, estilo: estiloFondo(fondo) } : { clase: "", estilo: "" };
   const color = rgbDePerfil(perfil);
   const nombre = escaparHTML(perfil.nombre || t("Jugador"));
@@ -217,25 +210,17 @@ function plantillaAsiTeVerian(perfil) {
     <div class="tp-dos">
       <div>
         <span class="tp-donde">${t("En la lista de amigos")}</span>
-        <div class="amigo-fila tp-fila ${visual.clase}" style="--color-vista: ${color}; ${visual.estilo}">
+        <div class="amigo-fila tp-fila on ${visual.clase}" style="--color-vista: ${color}; ${visual.estilo}">
           <span class="jugador-foto ${claseMarco(marco)}" style="--foto: 2.7rem">${fotoDeMuestra(perfil)}</span>
-          <span class="amigo-fila-quien"><b class="amigo-fila-nombre">${nombre}</b>${placaChica ? `<span class="amigo-fila-titulo">${placaChica}</span>` : ""}<span class="amigo-fila-estado"><span class="amigo-punto"></span>${t("Conectado")}</span></span>
+          <span class="amigo-fila-quien">${nombreEnFila(nombre, t("Conectado"))}${placaChica ? `<span class="amigo-fila-titulo">${placaChica}</span>` : ""}</span>
           <span class="amigo-fila-marcador"><b>3 – 1</b><small>${t("contigo")}</small></span>
-        </div>
-      </div>
-      <div>
-        <span class="tp-donde">${t("En el chat")}</span>
-        <div class="tp-mensaje">
-          <span class="tienda-foto ${claseMarco(marco)}">${fotoDeMuestra(perfil)}</span>
-          <span class="tp-mensaje-texto"><span><b>${nombre}</b>${placaChica}</span><p>${t("¿Alguien se apunta a un Soul Link este finde?")}</p></span>
         </div>
       </div>
       <div class="tp-personalizar">
         <span class="tp-donde">${t("Lo tuyo")}</span>
         <div class="tp-lo-tuyo">
-          ${[["fondo", t("Fondos")], ["marco", t("Marcos")], ["titulo", t("Títulos")], ["ruleta", t("Ruleta")]].map(([tipo, nombre]) => {
-            const lista = tipo === "ruleta" ? [...TIPOS.diseno.lista(perfil), ...TIPOS.efecto.lista(perfil)] : TIPOS[tipo].lista(perfil);
-            const tuyos = lista.filter((articulo) => !articulo.sin && esTuyo(perfil, articulo)).length;
+          ${[["fondo", t("Fondos")], ["marco", t("Marcos")], ["titulo", t("Títulos")], ["diseno", t("Ruleta")], ["efecto", t("Efectos")]].map(([tipo, nombre]) => {
+            const tuyos = TIPOS[tipo].lista(perfil).filter((articulo) => !articulo.sin && esTuyo(perfil, articulo)).length;
             return `<span><b>${tuyos}</b><small>${escaparHTML(nombre)}</small></span>`;
           }).join("")}
           <button class="tp-ir-personalizar" data-accion="personalizar" title="${t("Personalizar mi perfil")}" aria-label="${t("Personalizar mi perfil")}">${icono("lapiz")}</button>
@@ -394,8 +379,7 @@ function pintarPestanas() {
 
 function plantillaContenidoEstante(perfil, ofertas) {
   const lista = articulosDelEstante(perfil);
-  const cuentan = lista.filter((articulo) => !articulo.sin);
-  const tuyos = cuentan.filter((articulo) => esTuyo(perfil, articulo)).length;
+  const tuyos = lista.filter((articulo) => esTuyo(perfil, articulo)).length;
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   pagina = Math.min(pagina, paginas - 1);
   const vistos = lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
@@ -416,7 +400,7 @@ function plantillaContenidoEstante(perfil, ofertas) {
           <b>${pagina + 1}/${paginas}</b>
           <button data-pagina="1" ${pagina === paginas - 1 ? "disabled" : ""} aria-label="${t("Siguiente")}">${icono("derecha")}</button>
         </span>` : ""}
-      <span class="tp-progreso"><small>${t("Tienes {n} de {total}", { n: tuyos, total: cuentan.length })}</small><span class="tp-barrita"><i style="width: ${cuentan.length ? Math.round((100 * tuyos) / cuentan.length) : 0}%"></i></span></span>`;
+      <span class="tp-progreso"><small>${t("Tienes {n} de {total}", { n: tuyos, total: lista.length })}</small><span class="tp-barrita"><i style="width: ${lista.length ? Math.round((100 * tuyos) / lista.length) : 0}%"></i></span></span>`;
   const rejilla = `
     <div class="tp-rejilla ${estante === "marcos" ? "tp-rejilla-marcos" : ""} ${estante === "ruleta" || estante === "efectos" ? "tp-rejilla-ruleta" : ""} ${estante === "ofertas" ? "tp-rejilla-ofertas" : ""}">
       ${vistos.map((articulo) => plantillaArticulo(articulo, perfil, ofertas)).join("")}${huecos}

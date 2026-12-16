@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <!-- Dos tiritas en cruz (Vivo con 1 PS) -->
+  <g transform="translate(20 20) rotate(48)">
+    <rect x="-17.4" y="-6.2" width="34.8" height="12.4" rx="6.2" fill="#f4c193" stroke="#7a4420" stroke-width="2.2"/>
+    <circle cx="-13.4" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="-13.4" cy="2.6" r="1" fill="#c98d5c"/><circle cx="-9.8" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="-9.8" cy="2.6" r="1" fill="#c98d5c"/><circle cx="9.8" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="9.8" cy="2.6" r="1" fill="#c98d5c"/><circle cx="13.4" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="13.4" cy="2.6" r="1" fill="#c98d5c"/>
+  </g>
+  <g transform="translate(20 20) rotate(-38)">
+    <rect x="-17.4" y="-6.2" width="34.8" height="12.4" rx="6.2" fill="#fbd3a8" stroke="#7a4420" stroke-width="2.2"/>
+    <circle cx="-13.4" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="-13.4" cy="2.6" r="1" fill="#c98d5c"/><circle cx="-9.8" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="-9.8" cy="2.6" r="1" fill="#c98d5c"/><circle cx="9.8" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="9.8" cy="2.6" r="1" fill="#c98d5c"/><circle cx="13.4" cy="-2.6" r="1" fill="#c98d5c"/><circle cx="13.4" cy="2.6" r="1" fill="#c98d5c"/>
+    <rect x="-6" y="-5.1" width="12" height="10.2" fill="#fff0da"/>
+    <path d="M-6 -5.4 V5.4 M6 -5.4 V5.4" stroke="#d09a68" stroke-width="1.3"/>
+  </g>
+</svg>

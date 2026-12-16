@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42">
+  <!-- La bola de espejos del Concurso (Estrella de Concurso): los espejitos se encienden por turnos, como si
+       girara, y suelta destellos -->
+  <style>
+    .e0, .e1, .e2, .e3, .e4 { animation: espejo 2.5s ease-in-out infinite; }
+    .e1 { animation-delay: -0.5s; }
+    .e2 { animation-delay: -1s; }
+    .e3 { animation-delay: -1.5s; }
+    .e4 { animation-delay: -2s; }
+    .u, .v { transform-box: fill-box; transform-origin: center; animation: destella 2.5s ease-in-out infinite; }
+    .v { animation-delay: -1.25s; }
+    @keyframes espejo { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes destella { 0%, 60%, 100% { transform: scale(0.2) rotate(0deg); opacity: 0; } 30% { transform: scale(1) rotate(45deg); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .e0, .e1, .e2, .e3, .e4, .u, .v { animation: none; } }
+  </style>
+  <path d="M20 0 V9" stroke="#2a1840" stroke-width="2.6"/>
+  <path d="M20 0 V9" stroke="#e8d48a" stroke-width="1"/>
+  <rect x="16.4" y="8.2" width="7.2" height="4.6" rx="1.6" fill="#f2c640" stroke="#5c3a08" stroke-width="1.6"/>
+  <circle cx="20" cy="25" r="13.4" fill="#5c7fc0"/>
+  <path class="e0" d="M20 11.6 L20 11.6 L16.29 12.41 L13.03 14.74 L11.39 14.74 L15.42 12.41 Z" fill="#dff4ff"/>
+  <path class="e3" d="M20 11.6 L20 11.6 L18.58 12.41 L17.34 14.74 L13.03 14.74 L16.29 12.41 Z" fill="#f7c6e6"/>
+  <path class="e1" d="M20 11.6 L20 11.6 L21.42 12.41 L22.66 14.74 L17.34 14.74 L18.58 12.41 Z" fill="#ffffff"/>
+  <path class="e4" d="M20 11.6 L20 11.6 L23.71 12.41 L26.97 14.74 L22.66 14.74 L21.42 12.41 Z" fill="#dff4ff"/>
+  <path class="e2" d="M20 11.6 L20 11.6 L24.58 12.41 L28.61 14.74 L26.97 14.74 L23.71 12.41 Z" fill="#f7c6e6"/>
+  <path class="e2" d="M11.39 14.74 L13.03 14.74 L11.4 16.84 L10.17 19.34 L7.86 19.34 L9.37 16.84 Z" fill="#6fa6d8"/>
+  <path class="e0" d="M13.03 14.74 L17.34 14.74 L16.71 16.84 L16.25 19.34 L10.17 19.34 L11.4 16.84 Z" fill="#dff4ff"/>
+  <path class="e3" d="M17.34 14.74 L22.66 14.74 L23.29 16.84 L23.75 19.34 L16.25 19.34 L16.71 16.84 Z" fill="#9fd3f2"/>
+  <path class="e1" d="M22.66 14.74 L26.97 14.74 L28.6 16.84 L29.83 19.34 L23.75 19.34 L23.29 16.84 Z" fill="#ffffff"/>
+  <path class="e4" d="M26.97 14.74 L28.61 14.74 L30.63 16.84 L32.14 19.34 L29.83 19.34 L28.6 16.84 Z" fill="#c4b4f2"/>
+  <path class="e4" d="M7.86 19.34 L10.17 19.34 L9.42 22.1 L9.16 25 L6.6 25 L6.92 22.1 Z" fill="#dff4ff"/>
+  <path class="e2" d="M10.17 19.34 L16.25 19.34 L15.96 22.1 L15.86 25 L9.16 25 L9.42 22.1 Z" fill="#f7c6e6"/>
+  <path class="e0" d="M16.25 19.34 L23.75 19.34 L24.04 22.1 L24.14 25 L15.86 25 L15.96 22.1 Z" fill="#ffffff"/>
+  <path class="e3" d="M23.75 19.34 L29.83 19.34 L30.58 22.1 L30.84 25 L24.14 25 L24.04 22.1 Z" fill="#dff4ff"/>
+  <path class="e1" d="M29.83 19.34 L32.14 19.34 L33.08 22.1 L33.4 25 L30.84 25 L30.58 22.1 Z" fill="#f7c6e6"/>
+  <path class="e1" d="M6.6 25 L9.16 25 L9.42 27.9 L10.17 30.66 L7.86 30.66 L6.92 27.9 Z" fill="#6fa6d8"/>
+  <path class="e4" d="M9.16 25 L15.86 25 L15.96 27.9 L16.25 30.66 L10.17 30.66 L9.42 27.9 Z" fill="#dff4ff"/>
+  <path class="e2" d="M15.86 25 L24.14 25 L24.04 27.9 L23.75 30.66 L16.25 30.66 L15.96 27.9 Z" fill="#9fd3f2"/>
+  <path class="e0" d="M24.14 25 L30.84 25 L30.58 27.9 L29.83 30.66 L23.75 30.66 L24.04 27.9 Z" fill="#ffffff"/>
+  <path class="e3" d="M30.84 25 L33.4 25 L33.08 27.9 L32.14 30.66 L29.83 30.66 L30.58 27.9 Z" fill="#c4b4f2"/>
+  <path class="e3" d="M7.86 30.66 L10.17 30.66 L11.4 33.16 L13.03 35.26 L11.39 35.26 L9.37 33.16 Z" fill="#dff4ff"/>
+  <path class="e1" d="M10.17 30.66 L16.25 30.66 L16.71 33.16 L17.34 35.26 L13.03 35.26 L11.4 33.16 Z" fill="#f7c6e6"/>
+  <path class="e4" d="M16.25 30.66 L23.75 30.66 L23.29 33.16 L22.66 35.26 L17.34 35.26 L16.71 33.16 Z" fill="#ffffff"/>
+  <path class="e2" d="M23.75 30.66 L29.83 30.66 L28.6 33.16 L26.97 35.26 L22.66 35.26 L23.29 33.16 Z" fill="#dff4ff"/>
+  <path class="e0" d="M29.83 30.66 L32.14 30.66 L30.63 33.16 L28.61 35.26 L26.97 35.26 L28.6 33.16 Z" fill="#f7c6e6"/>
+  <path class="e0" d="M11.39 35.26 L13.03 35.26 L16.29 37.59 L20 38.4 L20 38.4 L15.42 37.59 Z" fill="#6fa6d8"/>
+  <path class="e3" d="M13.03 35.26 L17.34 35.26 L18.58 37.59 L20 38.4 L20 38.4 L16.29 37.59 Z" fill="#dff4ff"/>
+  <path class="e1" d="M17.34 35.26 L22.66 35.26 L21.42 37.59 L20 38.4 L20 38.4 L18.58 37.59 Z" fill="#9fd3f2"/>
+  <path class="e4" d="M22.66 35.26 L26.97 35.26 L23.71 37.59 L20 38.4 L20 38.4 L21.42 37.59 Z" fill="#ffffff"/>
+  <path class="e2" d="M26.97 35.26 L28.61 35.26 L24.58 37.59 L20 38.4 L20 38.4 L23.71 37.59 Z" fill="#c4b4f2"/>
+  <path d="M20 11.6 A10.84 13.4 0 0 0 20 38.4 M20 11.6 A4.14 13.4 0 0 0 20 38.4 M20 11.6 A4.14 13.4 0 0 1 20 38.4 M20 11.6 A10.84 13.4 0 0 1 20 38.4 M11.39 14.74 H28.61 M7.86 19.34 H32.14 M6.6 25 H33.4 M7.86 30.66 H32.14 M11.39 35.26 H28.61" fill="none" stroke="#3c4f86" stroke-width="0.9"/>
+  <circle cx="20" cy="25" r="13.4" fill="none" stroke="#24305c" stroke-width="2.2"/>
+  <path class="u" d="M9.6 8.8 C10.82 14.88, 11.12 15.18, 17.2 16.4 C11.12 17.62, 10.82 17.92, 9.6 24 C8.38 17.92, 8.08 17.62, 2 16.4 C8.08 15.18, 8.38 14.88, 9.6 8.8 Z" fill="#fffbe0" stroke="#e8a820" stroke-width="1" stroke-linejoin="round"/>
+  <path class="v" d="M30.8 26.4 C31.86 31.68, 32.12 31.94, 37.4 33 C32.12 34.06, 31.86 34.32, 30.8 39.6 C29.74 34.32, 29.48 34.06, 24.2 33 C29.48 31.94, 29.74 31.68, 30.8 26.4 Z" fill="#fffbe0" stroke="#e8a820" stroke-width="1" stroke-linejoin="round"/>
+</svg>

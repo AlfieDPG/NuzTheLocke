@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 40">
+  <!-- La cordillera nevada (Montañero): una tesela quieta -->
+  <path d="M0 40 V26 L9 15 L17 24 L27 10 L38 25 L47 14 L57 25 L64 18 L72 26 V40 Z" fill="#5a9cd0"/>
+  <path d="M0 40 V34 L12 21 L21 30 L33 17 L46 33 L58 20 L72 34 V40 Z" fill="#2c6194"/>
+  <path d="M12 21 L7.4 26 L10.4 25.2 L12.4 27.4 L14.2 25 L16.8 25.8 Z M33 17 L27.4 23 L31 22.2 L33.4 25 L35.6 22 L38.4 23.6 Z M58 20 L53 25.4 L56.2 24.6 L58.4 27 L60.4 24.2 L63.2 25.1 Z" fill="#ffffff"/>
+</svg>

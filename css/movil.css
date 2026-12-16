@@ -899,9 +899,9 @@
     min-width: 0;
   }
 
-  /* ---------- Tienda: lo tuyo, las cuatro cuentas en una fila y «Personalizar» debajo ---------- */
+  /* ---------- Tienda: lo tuyo, las cinco cuentas en una fila y «Personalizar» debajo ---------- */
   #vista-tienda .tp-lo-tuyo:not(#_) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     height: auto;
     row-gap: 0.5rem;
     padding: 0.6rem;

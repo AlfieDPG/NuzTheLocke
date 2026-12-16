@@ -1445,6 +1445,43 @@
   to { transform: scaleY(0.3); }
 }
 
+/* Dragón: los dos dragones van por su órbita como las abejas, pero más tranquilos, y baten las alas despacio */
+.ruleta-dragon .ruleta-abeja-zumba {
+  animation-duration: 1.3s;
+}
+
+.ruleta-dragon-ala {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-dragon-ala 0.65s ease-in-out infinite alternate;
+}
+
+.ruleta-dragon-ala.otra {
+  animation-delay: -0.12s;
+}
+
+@keyframes ruleta-dragon-ala {
+  from { transform: rotate(16deg) scaleY(1.05); }
+  to { transform: rotate(-30deg) scaleY(0.55); }
+}
+
+/* Navidad: los copos caen por las esquinas, por detrás de la rueda, meciéndose un poco */
+.ruleta-nieva {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-nieva 8s linear infinite;
+}
+
+@keyframes ruleta-nieva {
+  0% { transform: translate(0, -101px); opacity: 0; }
+  6% { transform: translate(1.5px, -89px); opacity: 1; }
+  25% { transform: translate(3px, -50px); }
+  50% { transform: translate(0, 0); }
+  75% { transform: translate(-3px, 50px); }
+  94% { transform: translate(-1.5px, 89px); opacity: 1; }
+  100% { transform: translate(0, 101px); opacity: 0; }
+}
+
 /* Galaxia: las estrellas titilan (crecen, giran un poco y se apagan), cada una a su tiempo */
 .ruleta-titila {
   transform-box: view-box;
@@ -1507,7 +1544,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ruleta-mar-frente, .ruleta-mar-fondo, .ruleta-niebla, .ruleta-ojos, .ruleta-lengua, .ruleta-pico, .ruleta-destello,
   .ruleta-viento, .ruleta-revolotea, .ruleta-chisporrotea, .ruleta-goteron,
-  .ruleta-pixel-luz, .ruleta-titila,
+  .ruleta-pixel-luz, .ruleta-titila, .ruleta-nieva,
   .ruleta-marco[data-diseno="ruleta-espectral"]::before, .ruleta-marco[data-diseno="ruleta-espectral"]::after { animation: none; }
   .ruleta-destello { opacity: 0.8; }
   .ruleta-chisporrotea.primera { opacity: 1; }
@@ -2148,4 +2185,33 @@
 
 #vista-ruleta .ruleta-estilos button.sin-comprar .icono {
   color: var(--t-gris);
+}
+
+/* Trenecito: el humo de la locomotora sale de la chimenea, se queda atrás, crece y se deshace */
+.ruleta-humo {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-humo 2.1s linear infinite;
+}
+
+@keyframes ruleta-humo {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.35); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-11px, -2.2px) scale(1.5); }
+}
+
+/* Halloween: los murciélagos baten las alas (cada una, desde el cuerpo: el 0 0 de su dibujo) */
+.ruleta-murci-ala {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-murci-ala 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes ruleta-murci-ala {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(20deg) scaleX(0.72); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-humo, .ruleta-murci-ala { animation: none; }
 }

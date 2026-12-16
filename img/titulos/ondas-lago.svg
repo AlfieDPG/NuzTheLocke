@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">
+  <!-- El agua quieta de un lago (Maestro pescador): una tesela que corre despacio a lo ancho, por detrás de las letras -->
+  <g fill="none" stroke="#bff3ee" stroke-linecap="round">
+    <path d="M4 6 H15 M21 6 H25" stroke-width="1.3" opacity="0.45"/>
+    <path d="M36 4 H49" stroke-width="1.1" opacity="0.35"/>
+    <path d="M27 14 H33 M38 14 H53" stroke-width="1.3" opacity="0.4"/>
+    <path d="M7 18 H20" stroke-width="1.1" opacity="0.35"/>
+    <path d="M2 26 H7 M12 26 H27" stroke-width="1.3" opacity="0.45"/>
+    <path d="M41 24 H52" stroke-width="1.1" opacity="0.4"/>
+  </g>
+</svg>

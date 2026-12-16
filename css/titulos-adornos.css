@@ -1253,6 +1253,469 @@
   87% { transform: rotate(0deg); }
 }
 
+/* ========== Los de 2026-12-16 ==========
+   Arceus, las parejas de un Soul Link, la pesca, la Torre Pokémon, el que sigue con 1 PS, el karateka y los
+   Concursos. Sus dibujos, en img/titulos/. */
+
+/* ---------- Elegido de Arceus ----------
+   El cuarto de la familia del espacial, el temporal y Giratina: marfil y oro, con las tablas (de colores de
+   tipo, muy suaves) subiendo por detrás de las letras y, a la derecha, centrada en el borde, la rueda dorada
+   de Arceus con sus gemas verdes, que gira y brilla */
+.perfil-titulo.titulo-arceus {
+  --placa-borde: #f2c640;
+  --placa-aro: #a07a1e;
+  --placa-hilo: #c9a030;
+  background:
+    linear-gradient(110deg, transparent 35%, rgba(255, 226, 130, 0.7) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
+    url("../img/titulos/tablas.svg") 0 0 / 2.5em 2.5em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #fffdf6, #ece4cf);
+  color: #5c420a;
+  text-shadow: 0 1px 0 #fff, 0 0 0.3em rgba(255, 255, 255, 0.9);
+  padding-inline: 0.95em 1.45em;
+  --adorno-derecha: 1.15em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.25em;
+  --adorno-abajo: 0.25em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-arceus-tablas 9s linear infinite;
+}
+
+/* El destello cruza dos veces mientras las tablas suben dos teselas: vuelve a empezar sin que se note */
+@keyframes titulo-arceus-tablas {
+  0% { background-position: 150% 0, 0 0, 0 0, 0 0; }
+  22% { background-position: -50% 0, 0 -1.1em, 0 0, 0 0; }
+  100% { background-position: -50% 0, 0 -5em, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-arceus::after {
+  top: 50%;
+  right: -1.15em;
+  width: 2.3em;
+  height: 2.3em;
+  margin-top: -1.15em;
+  background-image: url("../img/titulos/arceus.svg");
+  animation: titulo-arceus-rueda 14s linear infinite, titulo-arceus-brillo 3.2s ease-in-out infinite;
+}
+
+@keyframes titulo-arceus-rueda {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes titulo-arceus-brillo {
+  0%, 100% { filter: drop-shadow(0 0 0.06em rgba(255, 214, 90, 0.4)); }
+  50% { filter: drop-shadow(0 0 0.32em rgba(255, 214, 90, 1)); }
+}
+
+/* ---------- Alma gemela ----------
+   Las parejas de un Soul Link: rosa a un lado y azul al otro, cada uno con su mitad de un corazón partido que
+   laten a la vez, unidas por un hilo rojo que corre por detrás de las letras */
+.perfil-titulo.titulo-almas {
+  --placa-borde: #ff8fb8;
+  --placa-aro: #3a1440;
+  --placa-hilo: #ffd9ea;
+  background:
+    url("../img/titulos/hilo-rojo.svg") 0 50% / 2.6em 1.3em repeat-x,
+    var(--hilo-satin-placa),
+    linear-gradient(90deg, #b8326c, #74489a 50%, #2c5fb4);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(20, 6, 30, 0.95), 0 0 0.35em rgba(40, 10, 50, 0.8);
+  padding-inline: 1.15em;
+  --adorno-izquierda: 0.65em;
+  --adorno-derecha: 0.65em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.1em;
+  --adorno-abajo: 0.1em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-almas-hilo 3.6s linear infinite;
+}
+
+@keyframes titulo-almas-hilo {
+  from { background-position: 0 50%, 0 0, 0 0; }
+  to { background-position: 2.6em 50%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-almas::before,
+.perfil-titulo.titulo-almas::after {
+  top: 50%;
+  width: 1.2em;
+  height: 1.9em;
+  margin-top: -0.95em;
+  animation: titulo-almas-late 1.8s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-almas::before {
+  left: -0.65em;
+  background-image: url("../img/titulos/corazon-izq.svg");
+  transform-origin: 90% 60%;
+}
+
+.perfil-titulo.titulo-almas::after {
+  right: -0.65em;
+  background-image: url("../img/titulos/corazon-der.svg");
+  transform-origin: 10% 60%;
+}
+
+@keyframes titulo-almas-late {
+  0%, 36%, 100% { transform: scale(1); }
+  9% { transform: scale(1.14); }
+  17% { transform: scale(1); }
+  25% { transform: scale(1.09); }
+}
+
+/* ---------- Maestro pescador ----------
+   Un lago tranquilo con sus reflejos corriendo despacio; a la derecha, la caña que sale de la plaquita y, por
+   fuera, el flotador, que cabecea hasta que pica algo: se hunde y sale el «!» (todo, dentro del SVG) */
+.perfil-titulo.titulo-pescador {
+  --placa-borde: #7fe0d4;
+  --placa-aro: #062a2e;
+  --placa-hilo: #a8efe4;
+  background:
+    url("../img/titulos/ondas-lago.svg") 0 0 / 3.6em 1.8em,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #23958d, #0c464c);
+  color: #f2fffb;
+  text-shadow: 0 1px 2px rgba(2, 24, 28, 0.9);
+  padding-inline: 0.95em 1.3em;
+  --adorno-derecha: 1.85em;
+  margin-right: var(--adorno-derecha);
+  --adorno-arriba: 0.5em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-pescador-lago 9s linear infinite;
+}
+
+@keyframes titulo-pescador-lago {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: -3.6em 0, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-pescador::after {
+  top: -0.5em;
+  right: -1.85em;
+  width: 2.7em;
+  height: 2.3em;
+  background-image: url("../img/titulos/cana-pescar.svg");
+}
+
+/* ---------- Médium de Pueblo Lavanda ----------
+   La Torre Pokémon: morado con niebla baja que corre por detrás de las letras; a la izquierda, una vela de
+   llama morada que tiembla (dentro del SVG) y, en la esquina de arriba a la derecha, un fantasma que aparece,
+   flota un momento y se desvanece */
+.perfil-titulo.titulo-medium {
+  --placa-borde: #b79ae8;
+  --placa-aro: #1c1038;
+  --placa-hilo: #dcc8ff;
+  background:
+    url("../img/titulos/niebla.svg") 0 100% / 5.6em 1.82em repeat-x,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #8260b8, #35235f);
+  color: #f8f0ff;
+  text-shadow: 0 0 0.4em rgba(200, 160, 255, 0.75), 0 1px 2px rgba(10, 4, 26, 0.9);
+  padding-inline: 1.1em;
+  --adorno-izquierda: 0.65em;
+  --adorno-derecha: 0.6em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.55em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-medium-niebla 8s linear infinite;
+}
+
+@keyframes titulo-medium-niebla {
+  from { background-position: 0 100%, 0 0, 0 0; }
+  to { background-position: 5.6em 100%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-medium::before {
+  bottom: 0.1em;
+  left: -0.65em;
+  width: 1.15em;
+  height: 2.01em;
+  background-image: url("../img/titulos/vela.svg");
+}
+
+.perfil-titulo.titulo-medium::after {
+  top: -0.5em;
+  right: -0.6em;
+  width: 1.2em;
+  height: 1.24em;
+  background-image: url("../img/titulos/fantasma-torre.svg");
+  animation: titulo-medium-fantasma 5.2s ease-in-out infinite;
+}
+
+@keyframes titulo-medium-fantasma {
+  0%, 100% { transform: translate(-0.1em, 0.3em) rotate(-6deg); opacity: 0; }
+  22% { transform: translate(0, 0) rotate(5deg); opacity: 1; }
+  46% { transform: translate(0.06em, -0.1em) rotate(-5deg); opacity: 1; }
+  68% { transform: translate(0, 0) rotate(4deg); opacity: 0.95; }
+  86% { transform: translate(0.1em, -0.28em) rotate(0deg); opacity: 0; }
+}
+
+/* ---------- Vivo con 1 PS ----------
+   La alarma de vida baja: la luz roja va y viene por detrás de las letras; arriba a la izquierda, dos tiritas
+   en cruz que laten y, colgada del borde de abajo, la barra de vida casi a cero (parpadea dentro del SVG) */
+.perfil-titulo.titulo-unps {
+  --placa-borde: #ff5a52;
+  --placa-aro: #0f141c;
+  --placa-hilo: #ffb3aa;
+  background:
+    radial-gradient(closest-side, rgba(255, 62, 56, 0.75), rgba(255, 62, 56, 0)) 0 50% / 5em 3.4em no-repeat,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #4a5568, #1d2531);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(6, 8, 14, 0.95), 0 0 0.3em rgba(6, 8, 14, 0.8);
+  padding-inline: 1.3em 1.1em;
+  --adorno-izquierda: 0.7em;
+  margin-left: var(--adorno-izquierda);
+  --adorno-arriba: 0.5em;
+  --adorno-abajo: 0.58em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-unps-alarma 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes titulo-unps-alarma {
+  from { background-position: -2em 50%, 0 0, 0 0; }
+  to { background-position: calc(100% + 2em) 50%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-unps::before {
+  top: -0.5em;
+  left: -0.7em;
+  width: 1.7em;
+  height: 1.7em;
+  background-image: url("../img/titulos/tirita.svg");
+  animation: titulo-unps-tirita 1.8s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-unps::after {
+  right: 0.35em;
+  bottom: -0.58em;
+  width: 3.1em;
+  height: 0.886em;
+  background-image: url("../img/titulos/barra-ps.svg");
+}
+
+@keyframes titulo-unps-tirita {
+  0%, 40%, 100% { transform: scale(1); }
+  12% { transform: scale(1.12) rotate(-5deg); }
+  26% { transform: scale(0.98) rotate(2deg); }
+}
+
+/* ---------- Maestro karateka ----------
+   La tela del cinturón negro con sus pespuntes y su hilo dorado; a la derecha, el nudo, con los cabos que se
+   balancean (dentro del SVG). Cada cuatro segundos, un golpe: estalla a la izquierda, la plaquita tiembla y un
+   brillo la cruza */
+.perfil-titulo.titulo-cinturon {
+  --placa-borde: #e2b93c;
+  --placa-aro: #08080b;
+  --placa-hilo: #e2b93c;
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 224, 130, 0.5) 50%, transparent 62%) 150% 0 / 250% 100% no-repeat,
+    url("../img/titulos/cinturon.svg") 0 0 / 1.2em 100% repeat-x,
+    linear-gradient(180deg, #32313c, #1a1a20);
+  color: #fdf6e2;
+  text-shadow: 0 1px 2px #000, 0 0 0.3em rgba(0, 0, 0, 0.95), 0 0 0.3em rgba(0, 0, 0, 0.95);
+  padding-inline: 1.2em 1.5em;
+  --adorno-izquierda: 0.75em;
+  --adorno-derecha: 1.15em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.4em;
+  --adorno-abajo: 0.72em;
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+  animation: titulo-cinturon-golpe 4s ease-out infinite;
+}
+
+@keyframes titulo-cinturon-golpe {
+  0%, 5% { transform: none; background-position: 150% 0, 0 0, 0 0; }
+  8% { transform: translateX(0.16em) rotate(0.6deg); }
+  11% { transform: translateX(-0.1em) rotate(-0.4deg); }
+  14% { transform: translateX(0.05em); }
+  17%, 100% { transform: none; }
+  34%, 100% { background-position: -50% 0, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-cinturon::before {
+  top: -0.4em;
+  left: -0.75em;
+  width: 1.5em;
+  height: 1.5em;
+  background-image: url("../img/titulos/impacto.svg");
+  animation: titulo-cinturon-impacto 4s ease-out infinite;
+}
+
+.perfil-titulo.titulo-cinturon::after {
+  top: 0.1em;
+  right: -1.15em;
+  width: 2.2em;
+  height: 2.45em;
+  background-image: url("../img/titulos/nudo-cinturon.svg");
+}
+
+@keyframes titulo-cinturon-impacto {
+  0%, 3% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+  7% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+  11%, 30% { transform: scale(1) rotate(0deg); opacity: 1; }
+  42%, 100% { transform: scale(0.7) rotate(8deg); opacity: 0; }
+}
+
+/* ---------- Estrella de Concurso ----------
+   El telón del escenario con dos focos que van y vienen por detrás de las letras; a la izquierda, la cinta del
+   ganador, que se balancea, y a la derecha, la bola de espejos colgada, con sus destellos (dentro del SVG) */
+.perfil-titulo.titulo-concurso {
+  --placa-borde: #ffd86a;
+  --placa-aro: #4c0a2a;
+  --placa-hilo: #ffe08a;
+  background:
+    radial-gradient(closest-side, rgba(255, 246, 196, 0.62) 55%, rgba(255, 246, 196, 0)) 0 50% / 2.6em 2.6em no-repeat,
+    radial-gradient(closest-side, rgba(150, 226, 255, 0.55) 55%, rgba(150, 226, 255, 0)) 100% 50% / 2.2em 2.2em no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/telon.svg") 0 0 / 1.6em 100% repeat-x,
+    #b3235a;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #2c0418, 0 0 0.25em rgba(44, 4, 24, 0.95), 0 0 0.25em rgba(44, 4, 24, 0.95);
+  padding-inline: 1.2em 1.35em;
+  --adorno-izquierda: 0.75em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.55em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-concurso-focos 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes titulo-concurso-focos {
+  from { background-position: 0.4em 50%, calc(100% - 0.4em) 50%, 0 0, 0 0, 0 0; }
+  to { background-position: calc(100% - 0.4em) 50%, 0.4em 50%, 0 0, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-concurso::before {
+  top: -0.1em;
+  left: -0.75em;
+  width: 1.5em;
+  height: 1.94em;
+  background-image: url("../img/titulos/cinta-concurso.svg");
+  transform-origin: 50% 36%;
+  animation: titulo-concurso-cinta 2.6s ease-in-out infinite alternate;
+}
+
+.perfil-titulo.titulo-concurso::after {
+  top: -0.55em;
+  right: -0.95em;
+  width: 1.9em;
+  height: 2em;
+  background-image: url("../img/titulos/bola-espejos.svg");
+}
+
+@keyframes titulo-concurso-cinta {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(7deg); }
+}
+
+/* ---------- Domadragón ----------
+   Escamas azules; a la izquierda asoma la cabeza del dragón, que toma aire y echa una llamarada por detrás de
+   las letras, y a la derecha, la cola, que se menea (dentro del SVG) */
+.perfil-titulo.titulo-domadragon {
+  --placa-borde: #ffb02e;
+  --placa-aro: #10164a;
+  --placa-hilo: #ffcf6a;
+  background:
+    url("../img/titulos/aliento-dragon.svg") 0.9em 50% / 0% 70% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/escamas-dragon.svg") 0 0 / 1.2em 1.2em,
+    linear-gradient(180deg, #3a48a8, #222b70);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #0a0e34, 0 0 0.2em #0a0e34, 0 0 0.2em #0a0e34;
+  padding-inline: 1.75em 1.2em;
+  --adorno-izquierda: 0.85em;
+  --adorno-derecha: 1.15em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.45em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-domadragon-aliento 4.8s ease-in-out infinite;
+}
+
+/* (el fuego sale de la boca, aguanta temblando y se apaga) */
+@keyframes titulo-domadragon-aliento {
+  0%, 12% { background-size: 0% 70%, 100% 100%, 1.2em 1.2em, 100% 100%; }
+  24% { background-size: 100% 100%, 100% 100%, 1.2em 1.2em, 100% 100%; }
+  31% { background-size: 95% 90%, 100% 100%, 1.2em 1.2em, 100% 100%; }
+  38% { background-size: 101% 102%, 100% 100%, 1.2em 1.2em, 100% 100%; }
+  45% { background-size: 97% 92%, 100% 100%, 1.2em 1.2em, 100% 100%; }
+  56%, 100% { background-size: 100% 0%, 100% 100%, 1.2em 1.2em, 100% 100%; }
+}
+
+.perfil-titulo.titulo-domadragon::before {
+  top: -0.42em;
+  left: -0.85em;
+  width: 2.4em;
+  height: 2.3em;
+  background-image: url("../img/titulos/cabeza-dragon.svg");
+  transform-origin: 30% 100%;
+  animation: titulo-domadragon-cabeza 4.8s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-domadragon::after {
+  top: -0.45em;
+  right: -1.15em;
+  width: 1.6em;
+  height: 2.1em;
+  background-image: url("../img/titulos/cola-dragon.svg");
+}
+
+@keyframes titulo-domadragon-cabeza {
+  0%, 60%, 100% { transform: none; }
+  10% { transform: rotate(-8deg); }
+  19% { transform: rotate(5deg); }
+  26%, 40% { transform: rotate(3deg); }
+  33%, 47% { transform: rotate(5deg); }
+}
+
+/* ---------- Último en pie ----------
+   El campo de batalla al atardecer, con sus brasas subiendo; a la izquierda, las Poké Balls rotas y la última
+   encima, brillando, y a la derecha, la bandera hecha jirones que sigue ondeando (dentro de cada SVG) */
+.perfil-titulo.titulo-ultimo {
+  --placa-borde: #ffb35a;
+  --placa-aro: #34102c;
+  --placa-hilo: #ffd9a0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/brasas.svg") 0 0 / 2.64em 1.848em,
+    url("../img/titulos/campo-ocaso.svg") 0 100% / auto 100% repeat-x,
+    radial-gradient(circle at 72% 78%, #ffe79a 0 0.62em, rgba(255, 214, 120, 0.5) 0.68em, rgba(255, 190, 90, 0) 1.6em),
+    linear-gradient(180deg, #86327a, #d8504a 58%, #ff9440);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #2a0820, 0 0 0.2em #2a0820, 0 0 0.2em #2a0820;
+  padding-inline: 1.6em 1.45em;
+  --adorno-izquierda: 0.85em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.6em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-ultimo-brasas 5s linear infinite;
+}
+
+/* (una tesela justa hacia arriba: vuelve a empezar sin que se note) */
+@keyframes titulo-ultimo-brasas {
+  from { background-position: 0 0, 0 0, 0 100%, 0 0, 0 0; }
+  to { background-position: 0 0, 0 -1.848em, 0 100%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-ultimo::before {
+  top: -0.32em;
+  left: -0.85em;
+  width: 2.2em;
+  height: 2.1em;
+  background-image: url("../img/titulos/bolas-caidas.svg");
+}
+
+.perfil-titulo.titulo-ultimo::after {
+  top: -0.6em;
+  right: -0.95em;
+  width: 1.9em;
+  height: 2.42em;
+  background-image: url("../img/titulos/bandera-rota.svg");
+}
+
+/* (fin de Último en pie) */
+
 /* Sin movimiento: los dibujos quietos, y fuera lo que solo es movimiento (la onda, el alma, los
    destellos de la captura) */
 @media (prefers-reduced-motion: reduce) {

@@ -72,7 +72,18 @@ export const FONDOS_TIENDA = [
   // 2026-12-10
   { id: "tienda-lluvia", nombre: t("Día de lluvia"), nivel: "animado" },
   { id: "tienda-luciernagas", nombre: t("Luciérnagas"), nivel: "animado" },
-  { id: "tienda-neon", nombre: t("Ciudad de neón"), nivel: "animado" }
+  { id: "tienda-neon", nombre: t("Ciudad de neón"), nivel: "animado" },
+  // 2026-12-16
+  { id: "tienda-koi", nombre: t("Estanque de koi"), nivel: "animado" },
+  { id: "tienda-pasteleria", nombre: t("Pastelería"), nivel: "animado" },
+  { id: "tienda-tesoro", nombre: t("Mapa del tesoro"), nivel: "detallado" },
+  // 2026-12-16, tercera tanda
+  { id: "tienda-cuaderno", nombre: t("Cuaderno"), nivel: "sencillo" },
+  { id: "tienda-laboratorio", nombre: t("Laboratorio"), nivel: "animado" },
+  { id: "tienda-plataformas", nombre: t("Plataformas"), nivel: "animado" },
+  { id: "tienda-lavanda", nombre: t("Campo de lavanda"), nivel: "animado" },
+  { id: "tienda-vapor", nombre: t("Tren de vapor"), nivel: "animado" },
+  { id: "tienda-sushi", nombre: t("Barra de sushi"), nivel: "animado" }
 ].map((fondo) => ({ ...fondo, precio: PRECIO_FONDO[fondo.nivel] }));
 
 // Los de región: uno por generación, con el logro de completarla en la colección de huevos de

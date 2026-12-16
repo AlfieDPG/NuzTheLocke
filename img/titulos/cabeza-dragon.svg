@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 46">
+  <!-- La cabeza del dragón, de perfil (Domadragón) -->
+  <g stroke="#4c0a12" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M23.6 14 C19.4 11.6, 15.4 7.6, 15 0.8 C18.6 4.8, 23.6 6.6, 27.6 12.6 Z" fill="#c8924a"/>
+    <path d="M7 26 L1.6 22.4 L4.4 30.4 Z M4.6 35.4 L-0.4 33.4 L3 41 Z" fill="#ffb02e"/>
+    <path d="M28 27.4 L42 24 L39 32.4 Z" fill="#7a1020"/>
+    <path d="M3.4 46 C2.6 35, 5 24.6, 11.6 18.4 C16.6 13.8, 23.6 12.2, 29.6 14.4 C33 15.6, 36 15.4, 39.6 14.6 C43.6 13.8, 46.6 16.6, 46 20.6 C45.6 23.4, 43.4 24.8, 40 25.2 L29 27.6 L38.2 31 C40.6 32.2, 40 35.2, 37.4 35.8 C31.4 37.2, 26.6 36.8, 24.2 39 C22.6 40.6, 22.2 43, 22.4 46 Z" fill="#ee4b38"/>
+    <path d="M15.6 17.8 C10.4 15.8, 4.6 11, 4 1.8 C8.4 7.2, 14.6 8.4, 20 14 Z" fill="#ffd98a"/>
+    <path d="M7.6 11.4 L10 8.6 M11.2 14.8 L14 11.4" stroke-width="1.5" fill="none"/>
+  </g>
+  <path d="M13.2 45 C13 38.6, 16 34.4, 21.6 34 C25.6 33.8, 31 35, 36.4 33.6 C32 36, 26.4 35.8, 23.4 38.2 C21.4 40, 21 42.4, 21.2 45 Z" fill="#ffd79a"/>
+  <path d="M13.6 23.6 C10.4 25.6, 8.4 28.4, 8 31.8 C11 30.4, 12.6 30.6, 14.6 32.2 C14.6 29.8, 15.6 28, 17.8 26.6 Z" fill="#ffb02e" stroke="#4c0a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M39.6 25 L38.4 28.6 L36.2 25.8 Z M34.6 26.2 L33.2 29 L31.4 26.8 Z" fill="#ffffff"/>
+  <path d="M22.6 18.4 C25.4 17.2, 29.4 18, 31.4 20.8 C28.8 23.4, 24.6 23, 22.6 18.4 Z" fill="#ffe66a" stroke="#4c0a12" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M27.6 18.8 V22.2" stroke="#1c0408" stroke-width="2" stroke-linecap="round"/>
+  <path d="M21 16.8 L31.6 18.6" stroke="#4c0a12" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M41.4 18.4 C42.4 17.8, 43.4 18, 43.8 18.8" fill="none" stroke="#4c0a12" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M14 20.4 C17 17.6, 20 16.6, 23 16.4" fill="none" stroke="#ff9a7e" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

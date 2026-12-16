@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 46">
+  <!-- La caña del Maestro pescador: sale de la plaquita hacia arriba y, de su punta, cuelga el sedal con el
+       flotador. Flota tranquilo hasta que pica algo: se hunde de golpe y sale el «!» de los juegos -->
+  <style>
+    .f { transform-origin: 40px 6px; animation: flota 4.4s ease-in-out infinite; }
+    .o { transform-origin: 42px 41px; animation: onda 4.4s ease-out infinite; }
+    .a { transform-origin: 46px 21px; opacity: 0; animation: pica 4.4s ease-out infinite; }
+    @keyframes flota {
+      0%, 22%, 44% { transform: translateY(0); }
+      11%, 33%, 52% { transform: translateY(1.2px); }
+      57%, 64%, 71%, 78% { transform: translateY(4px) rotate(-3deg); }
+      60%, 67%, 74% { transform: translateY(2px) rotate(3deg); }
+      86%, 100% { transform: translateY(0); }
+    }
+    @keyframes onda {
+      0%, 22%, 44%, 100% { transform: scale(0.75); opacity: 0.9; }
+      18%, 40% { transform: scale(1.05); opacity: 0.35; }
+      57% { transform: scale(0.8); opacity: 1; }
+      78% { transform: scale(1.2); opacity: 0.2; }
+    }
+    @keyframes pica {
+      0%, 56% { transform: scale(0.3); opacity: 0; }
+      60% { transform: scale(1.2); opacity: 1; }
+      64%, 84% { transform: scale(1); opacity: 1; }
+      90%, 100% { transform: scale(1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .f, .o, .a { animation: none; } .a { opacity: 1; } }
+  </style>
+  <ellipse class="o" cx="42" cy="41" rx="8.5" ry="2.6" fill="none" stroke="#6fd6e0" stroke-width="1.7"/>
+  <g class="f">
+    <path d="M38.5 5 C41 11, 42 18, 42 29" fill="none" stroke="#123a40" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M38.5 5 C41 11, 42 18, 42 29" fill="none" stroke="#f2fbff" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M42 27 V31" stroke="#3a0a06" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="42" cy="35" r="5.4" fill="#ffffff"/>
+    <path d="M36.6 35 A5.4 5.4 0 0 1 47.4 35 Z" fill="#e8382e"/>
+    <path d="M36.6 35 H47.4" stroke="#3a0a06" stroke-width="1.5"/>
+    <circle cx="42" cy="35" r="5.4" fill="none" stroke="#3a0a06" stroke-width="1.9"/>
+  </g>
+  <path d="M7 40 C18 30, 27 13, 38.5 5" fill="none" stroke="#3a1f0c" stroke-width="5" stroke-linecap="round"/>
+  <path d="M7 40 C18 30, 27 13, 38.5 5" fill="none" stroke="#c98444" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M5 41.8 L12.4 35" stroke="#3a1f0c" stroke-width="7.6" stroke-linecap="round"/>
+  <path d="M5 41.8 L12.4 35" stroke="#f0d3a4" stroke-width="4.4" stroke-linecap="round"/>
+  <circle cx="20" cy="33.6" r="4.3" fill="#d3d8e2" stroke="#2a2f3a" stroke-width="1.9"/>
+  <circle cx="20" cy="33.6" r="1.2" fill="#2a2f3a"/>
+  <g class="a">
+    <rect x="44.6" y="8" width="8.4" height="13.4" rx="2.6" fill="#ffffff" stroke="#1a1f27" stroke-width="1.8"/>
+    <path d="M48.8 11 V15" stroke="#d8282f" stroke-width="2.3" stroke-linecap="round"/>
+    <circle cx="48.8" cy="18.5" r="1.3" fill="#d8282f"/>
+  </g>
+</svg>

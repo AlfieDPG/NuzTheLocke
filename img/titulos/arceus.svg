@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- La rueda dorada de Arceus (Elegido de Arceus): el aro con sus cuatro puntas y una gema verde en cada
+       una; dentro, el blanco de su cuerpo. Gira entera alrededor de su centro -->
+  <defs>
+    <path id="punta" d="M19.6 16 L21.2 10.8 L17.8 10 L24 1.6 L30.2 10 L26.8 10.8 L28.4 16 Z"/>
+    <ellipse id="gema" cx="24" cy="11.4" rx="1.9" ry="2.7"/>
+  </defs>
+  <g fill="#f2c640" stroke="#6e4a08" stroke-width="2" stroke-linejoin="round">
+    <use href="#punta"/>
+    <use href="#punta" transform="rotate(90 24 24)"/>
+    <use href="#punta" transform="rotate(180 24 24)"/>
+    <use href="#punta" transform="rotate(270 24 24)"/>
+  </g>
+  <circle cx="24" cy="24" r="8" fill="#fbf8ef"/>
+  <circle cx="24" cy="24" r="9.6" fill="none" stroke="#6e4a08" stroke-width="6.6"/>
+  <circle cx="24" cy="24" r="9.6" fill="none" stroke="#f2c640" stroke-width="3.4"/>
+  <path d="M16 19.6 C17.4 17.2, 19.6 15.4, 22.4 14.7" fill="none" stroke="#fff3b8" stroke-width="1.3" stroke-linecap="round"/>
+  <g fill="#3fd07a" stroke="#0f5a34" stroke-width="1.2">
+    <use href="#gema"/>
+    <use href="#gema" transform="rotate(90 24 24)"/>
+    <use href="#gema" transform="rotate(180 24 24)"/>
+    <use href="#gema" transform="rotate(270 24 24)"/>
+  </g>
+</svg>

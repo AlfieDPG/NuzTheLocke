@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" preserveAspectRatio="none">
+  <!-- Los pliegues del telón (Estrella de Concurso): una tesela a lo ancho -->
+  <path d="M0 0 H20 V20 H0 Z" fill="#b3235a"/>
+  <path d="M0 0 H4 C3.4 7, 4.6 13, 3.6 20 H0 Z" fill="#8f1747"/>
+  <path d="M8 0 H12.4 C13 7, 11.8 13, 12.6 20 H8.4 C7.6 13, 8.8 7, 8 0 Z" fill="#c8356c"/>
+  <path d="M17.4 0 H20 V20 H17 C17.8 13, 16.6 7, 17.4 0 Z" fill="#9c1b4e"/>
+</svg>

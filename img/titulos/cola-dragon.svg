@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 50">
+  <!-- La cola del dragón, que se menea (Domadragón) -->
+  <style>
+    g { transform-origin: 4px 38px; animation: menea 2.4s ease-in-out infinite alternate; }
+    @keyframes menea { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+    @media (prefers-reduced-motion: reduce) { g { animation: none; } }
+  </style>
+  <g stroke="#4c0a12" stroke-width="2.2" stroke-linejoin="round">
+    <path d="M1 31 C10 35.6, 18.4 32, 19.6 24 C20.4 18.6, 18 15.6, 20.4 11 L25.6 12.4 C24 16.6, 27.6 19.4, 26.6 26.4 C24.6 40, 11 46, 1 42.4 Z" fill="#ee4b38"/>
+    <path d="M23.4 1.8 C24.6 6, 28.4 8.6, 32.4 11 C29.4 13.6, 26.6 13.8, 23 17 C20.4 13.8, 17.4 13.2, 14.6 10.6 C18.6 8.4, 22.4 6, 23.4 1.8 Z" fill="#ffb02e"/>
+  </g>
+  <path d="M3 39.6 C11 41.4, 20.8 37, 23.6 27.4" fill="none" stroke="#ffd79a" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56">
+  <!-- La bandera hecha jirones, que sigue ondeando (Último en pie) -->
+  <style>
+    .b { transform-origin: 9px 17px; animation: ondea 1.5s ease-in-out infinite alternate; }
+    @keyframes ondea { from { transform: skewY(-7deg) scaleX(1); } to { transform: skewY(6deg) scaleX(0.92); } }
+    @media (prefers-reduced-motion: reduce) { .b { animation: none; } }
+  </style>
+  <path d="M8 6 V54" stroke="#3a0a14" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M8 6 V54" stroke="#c98a4e" stroke-width="2.4" stroke-linecap="round"/>
+  <g class="b">
+    <path d="M9.4 7.6 C17 3.4, 25 11.6, 39.6 7 L35.4 12.4 L41 16.6 L34 20.4 L38.4 27.4 L31.4 25.8 L29 30.6 L24 26.4 C19 24.4, 14 25.4, 9.4 28 Z" fill="#fff3da" stroke="#3a0a14" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="21.4" cy="16.6" r="5.6" fill="#ffffff" stroke="#3a0a14" stroke-width="1.6"/>
+    <path d="M15.8 16.6 A5.6 5.6 0 0 1 27 16.6 Z" fill="#f2443e" stroke="#3a0a14" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="21.4" cy="16.6" r="1.7" fill="#ffffff" stroke="#3a0a14" stroke-width="1.3"/>
+  </g>
+  <circle cx="8" cy="4.6" r="3.4" fill="#ffd25a" stroke="#3a0a14" stroke-width="1.8"/>
+</svg>
