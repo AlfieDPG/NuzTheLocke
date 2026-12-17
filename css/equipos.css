@@ -3708,6 +3708,12 @@
   padding-bottom: 0.3rem; /* el canto de la última fila, entero */
 }
 
+/* Con una lista de sugerencias abierta (al escribir un ataque, objeto...), por encima de las demás: cada una va
+   aislada y, si no, la de debajo taparía la lista */
+#vista-crear #resultado > .tarjeta:has(.sugerencias:not(:empty)) {
+  z-index: 5; /* (la barra del buscador, 6) */
+}
+
 #vista-crear #resultado > .tarjeta:not(.tarjeta-vacia):hover {
   outline: none;
 }
