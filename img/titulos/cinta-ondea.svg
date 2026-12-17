@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 40">
+  <!-- Las dos cintas que se cruzan, en tesela de 96 (Lazo eterno) -->
+<path d="M0 20 C12 4, 36 4, 48 20 C60 36, 84 36, 96 20" fill="none" stroke="#ffb4d8" stroke-width="7.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 20 C12 36, 36 36, 48 20 C60 4, 84 4, 96 20" fill="none" stroke="#b4e2ff" stroke-width="7.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 20 C12 4, 36 4, 48 20 C60 36, 84 36, 96 20 M0 20 C12 36, 36 36, 48 20 C60 4, 84 4, 96 20" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 2.6"/>
+</svg>

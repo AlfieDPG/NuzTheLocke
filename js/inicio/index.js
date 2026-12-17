@@ -847,7 +847,8 @@ function bloqueConectados() {
     </button>`;
 }
 
-// La lista de todos los conectados, en una ventana (se crea la primera vez)
+// La lista de todos los conectados, en una ventana (se crea la primera vez). Cada uno abre su perfil
+// (data-perfil, js/main.js)
 function abrirConectados() {
   let dialogo = document.querySelector("#dialogo-conectados");
   if (!dialogo) {
@@ -863,7 +864,7 @@ function abrirConectados() {
     <div class="ventana-desliza">
       <h2>${icono("amigos")} ${t("Conectados ahora")} (${perfilesConectados.length.toLocaleString(LOCALE)})</h2>
       <ul class="conectados-lista">${perfilesConectados.map((perfil) => `
-        <li>${cara(perfil.nombre, perfil.foto, `inicio-cara ${claseMarcoDe(perfil.uid)}`)}<span>${escaparHTML(perfil.nombre || "?")}</span></li>`).join("")}
+        <li><button data-perfil="${escaparHTML(perfil.uid)}" title="${t("Ver perfil")}">${cara(perfil.nombre, perfil.foto, `inicio-cara ${claseMarcoDe(perfil.uid)}`)}<span>${escaparHTML(perfil.nombre || "?")}</span>${icono("derecha")}</button></li>`).join("")}
       </ul>
     </div>
     <div class="dialogo-botones"><button class="boton-gris conectados-cerrar">${t("Cerrar")}</button></div>`;

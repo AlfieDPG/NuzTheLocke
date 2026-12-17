@@ -7,7 +7,8 @@
 // Los moderadores (moderadores/{uid}, ver LEEME-nube.md) pueden además crear hilos «principales»
 // (fijados: salen destacados arriba del todo), borrar los hilos y comentarios de otros, silenciar
 // a alguien y ver la pestaña «Denuncias». El administrador (rol «admin»; tú) nombra y quita
-// moderadores en la pestaña «Moderadores» y desde la ficha de cada persona.
+// moderadores en la pestaña «Moderación» y desde la ficha de cada persona. En esa pestaña tiene también los
+// mensajes de inicio (js/foro/moderacion.js), y puede ver el perfil de cualquiera y escribirle.
 //
 // Se puede abrir el perfil de quien escribe, añadirlo como amigo y denunciar un hilo, un
 // comentario o a una persona.
@@ -32,6 +33,8 @@ import { t, LOCALE } from "../comun/idioma.js";
 import * as foro from "../comun/foro.js";
 import { abrirCapa, cerrarCapa } from "../comun/atras.js";
 import { cargarSugerencias, borrarSugerencia } from "../comun/sugerencias.js";
+import { pintarMensajesDeInicio } from "./moderacion.js";
+import { sugerenciasSinVer, marcarSugerenciasVistas, alCambiarAvisos } from "../avisos.js";
 import { estadoGuardado, guardarEstado, aTiempo } from "../comun/recordar.js";
 
 const REFRESCO = 60 * 1000;          // al volver a la sección se recarga si hace más de esto
@@ -48,7 +51,7 @@ let selectTipo = null;
 let selectJuego = null;
 let cuerpo = null;            // la lista y el panel del hilo, uno al lado del otro
 
-// Lo que se ve: el foro, o (solo moderadores) las denuncias, o (solo el administrador) la lista de moderadores
+// Lo que se ve: el foro, o (solo moderadores) las denuncias, o (solo el administrador) las sugerencias o la moderación
 let vista = "foro";
 let filtroTipo = "";          // "" (todos) o una de foro.CATEGORIAS
 let filtroJuego = "";
@@ -215,7 +218,7 @@ function relacionCon(uid) {
 function pintarPestanas() {
   // Las pestañas son solo para moderar: quien no modera ve únicamente el foro
   const ids = esModerador ? ["foro", "denuncias"] : [];
-  if (esAdmin) ids.push("moderadores", "sugerencias");
+  if (esAdmin) ids.push("sugerencias", "moderacion");
   pestanas.hidden = !esModerador;
   barra.hidden = false;   // (sin sesión se esconde; ver pintarSinSesion)
   pestanas.innerHTML = ids
@@ -226,8 +229,8 @@ function pintarPestanas() {
           : id === "denuncias"
             ? t("Denuncias") + (denunciasAbiertas ? ` (${denunciasAbiertas})` : "")
             : id === "sugerencias"
-              ? t("Sugerencias")
-              : t("Moderadores");
+              ? t("Sugerencias") + (sugerenciasSinVer() ? ` (${sugerenciasSinVer()})` : "")
+              : t("Moderación");
       return `<button data-pestana="${id}" class="${id === vista ? "activa elegido" : ""}">${escaparHTML(nombre)}</button>`;
     })
     .join("");
@@ -393,7 +396,7 @@ function pintarLista() {
   botonMas.hidden = !hayMas;
 }
 
-// (El panel de la derecha sale con el foro; en «Denuncias» y «Moderadores» la lista ocupa todo el ancho)
+// (El panel de la derecha sale con el foro; en «Denuncias» y demás la lista ocupa todo el ancho)
 
 async function cargarPagina(primera) {
   const pagina = await foro.cargarHilos(primera ? null : cursor);
@@ -403,15 +406,16 @@ async function cargarPagina(primera) {
   hayMas = pagina.hayMas;
 }
 
-// Pinta la vista elegida (el foro, las denuncias o los moderadores)
+// Pinta la vista elegida (el foro, las denuncias, las sugerencias o la moderación)
 async function pintarVista() {
   pintarPestanas();
   const conPanel = vista === "foro";
   cuerpo.classList.toggle("sin-panel", !conPanel);
+  cuerpo.classList.toggle("en-moderacion", vista === "moderacion");
   ajustarAlto();
   if (!conPanel && idAbierto) cerrarPanel();
   if (vista === "denuncias") await pintarDenuncias();
-  else if (vista === "moderadores") await pintarModeradores();
+  else if (vista === "moderacion") await pintarModeracion();
   else if (vista === "sugerencias") await pintarSugerencias();
   else pintarLista();
 }
@@ -427,7 +431,7 @@ async function recargar() {
     esModerador = Boolean(rol);
     esAdmin = rol === "admin";
     if (vista === "denuncias" && !esModerador) vista = "foro";
-    if ((vista === "moderadores" || vista === "sugerencias") && !esAdmin) vista = "foro";
+    if ((vista === "moderacion" || vista === "sugerencias") && !esAdmin) vista = "foro";
 
     silencio = await foro.miSilencio();
     avisoSilencio.hidden = !silencio;
@@ -1055,6 +1059,13 @@ export function abrirHiloDe(id) {
   return abrirHilo(id);
 }
 
+// Para abrir «Sugerencias» desde la campana (solo el administrador)
+export async function abrirSugerencias() {
+  if ((await foro.miRol()) !== "admin") return;
+  esModerador = esAdmin = true;
+  await irAVista("sugerencias");
+}
+
 // Escucha los comentarios del hilo: los primeros 300 si es normal, los últimos
 // «limiteComentarios» (de más nuevo a más viejo) si es principal
 function suscribirComentarios(id, apertura) {
@@ -1507,7 +1518,7 @@ async function abrirUsuario(uid) {
   // pedirle amistad. Debajo, en discreto, denunciar y bloquear. Y aparte, lo de moderar.
   const principales = [`<button class="principal" data-accion="perfil">${icono("persona")}${t("Ver perfil")}</button>`];
   if (!yo && !relacion && !bloqueada) principales.push(`<button data-accion="amigo">${icono("personaMas")}${t("Añadir a amigos")}</button>`);
-  if (!yo && relacion === "ok") principales.push(`<button data-accion="chat">${icono("mensaje")}${t("Chat")}</button>`);
+  if (!yo && (relacion === "ok" || esAdmin)) principales.push(`<button data-accion="chat">${icono("mensaje")}${t("Chat")}</button>`);
 
   const discretas = [];
   if (!yo) {
@@ -1589,6 +1600,11 @@ async function abrirUsuario(uid) {
   }
 }
 
+async function escribirA(uid) {
+  const { abrirChat } = await import("../chat.js");
+  await abrirChat(uid);
+}
+
 async function accionDeUsuario(e) {
   const boton = e.target.closest("[data-accion]");
   if (!boton) return;
@@ -1617,8 +1633,7 @@ async function accionDeUsuario(e) {
         break;
       case "chat": {
         dialogoUsuario.close();
-        const { abrirChat } = await import("../chat.js");
-        abrirChat(uid);
+        await escribirA(uid);
         break;
       }
       case "bloquear": {
@@ -1805,7 +1820,27 @@ async function accionDeDenuncia(e) {
   }
 }
 
-// ---------- Moderadores (solo el administrador) ----------
+// ---------- Moderación (solo el administrador) ----------
+//
+// Dos bloques: los mensajes de inicio que están activos y crear nuevos (js/foro/moderacion.js), y los
+// moderadores.
+
+async function pintarModeracion() {
+  lista.hidden = false;
+  botonMas.hidden = true;
+  lista.innerHTML = `
+    <div class="moderacion">
+      <section class="moderacion-bloque" data-bloque="mensajes"></section>
+      <section class="moderacion-bloque" data-bloque="moderadores"></section>
+    </div>`;
+  const bloque = (nombre) => lista.querySelector(`[data-bloque="${nombre}"]`);
+  await Promise.all([
+    pintarMensajesDeInicio(bloque("mensajes")),
+    pintarModeradores()
+  ]);
+}
+
+// ---------- Moderadores ----------
 
 function plantillaModerador(moderador) {
   const yo = moderador.uid === miUid();
@@ -1822,15 +1857,16 @@ function plantillaModerador(moderador) {
 }
 
 async function pintarModeradores() {
-  lista.hidden = false;
-  botonMas.hidden = true;
-  lista.innerHTML = `<p class="foro-vacio">${t("Cargando...")}</p>`;
+  const bloque = lista.querySelector('[data-bloque="moderadores"]');
+  if (!bloque) return;
+  const cabecera = `<header class="moderacion-cabecera">${icono("escudo")}<h3>${t("Moderadores")}</h3></header>`;
+  if (!bloque.childElementCount) bloque.innerHTML = `${cabecera}<p class="foro-vacio">${t("Cargando...")}</p>`;
 
   try {
     const moderadores = await foro.listarModeradores();
     await traerPerfiles(moderadores.map((moderador) => moderador.uid));
-    lista.innerHTML = `
-      <p class="moderadores-explicacion">${t("Un moderador puede borrar hilos y comentarios de otros, crear hilos principales, silenciar a gente y ver las denuncias. Solo tú, como administrador, puedes nombrar y quitar moderadores.")}</p>
+    bloque.innerHTML = `
+      ${cabecera}
       <div class="moderadores-nuevo">
         <input class="moderadores-campo" type="text" placeholder="${t("Mote de la persona...")}">
         <button class="moderadores-nombrar boton-seccion">${icono("escudo")} ${t("Nombrar moderador")}</button>
@@ -1839,27 +1875,29 @@ async function pintarModeradores() {
       ${moderadores.map(plantillaModerador).join("")}`;
   } catch (error) {
     console.error(error);
-    lista.innerHTML = `<p class="foro-vacio">${t("No se han podido cargar los moderadores.")}</p>`;
+    bloque.innerHTML = `${cabecera}<p class="foro-vacio">${t("No se han podido cargar los moderadores.")}</p>`;
   }
 }
 
 // ---------- Sugerencias (solo el administrador) ----------
 //
 // Lo que manda la gente desde «Enviar sugerencia», en Inicio: lo más nuevo arriba, con quién la mandó
-// (si tenía sesión, se abre su ficha) y una papelera para quitarla cuando ya está vista.
+// (si tenía sesión, se abre su perfil —data-perfil, js/main.js— y se le responde por el chat) y una papelera para quitarla cuando ya está vista.
 
 function plantillaSugerencia(sugerencia) {
   const fecha = sugerencia.creado
     ? new Date(sugerencia.creado).toLocaleString(LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
     : "";
   const quien = sugerencia.uid
-    ? `<button class="sugerencia-quien" data-autor="${escaparHTML(sugerencia.uid)}">${escaparHTML(sugerencia.nombre || t("Jugador"))}</button>`
+    ? `<button class="sugerencia-quien" data-perfil="${escaparHTML(sugerencia.uid)}" title="${t("Ver perfil")}">${escaparHTML(sugerencia.nombre || t("Jugador"))}</button>`
     : `<span class="sugerencia-quien">${t("Sin sesión")}</span>`;
   return `
     <article class="sugerencia">
       <header>
         ${quien}
-        <span class="sugerencia-fecha">${escaparHTML(fecha)}${sugerencia.idioma === "en" ? " · EN" : ""}</span>
+        <span class="sugerencia-fecha">${escaparHTML(fecha)}${sugerencia.idioma && sugerencia.idioma !== "es" ? ` · ${escaparHTML(sugerencia.idioma.toUpperCase())}` : ""}</span>
+        ${sugerencia.uid ? `<button class="sugerencia-responder" data-perfil="${escaparHTML(sugerencia.uid)}">${icono("persona")}${t("Perfil")}</button>` : ""}
+        ${sugerencia.uid && sugerencia.uid !== miUid() ? `<button class="sugerencia-responder" data-responder="${escaparHTML(sugerencia.uid)}">${icono("mensaje")}${t("Responder")}</button>` : ""}
         <button class="sugerencia-borrar" data-borrar-sugerencia="${escaparHTML(sugerencia.id)}" title="${t("Borrar")}" aria-label="${t("Borrar")}">${icono("papelera")}</button>
       </header>
       <p>${escaparHTML(sugerencia.texto)}</p>
@@ -1875,6 +1913,7 @@ async function pintarSugerencias() {
     lista.innerHTML = sugerencias.length
       ? sugerencias.map(plantillaSugerencia).join("")
       : `<p class="foro-vacio">${t("No hay sugerencias.")}</p>`;
+    if (vista === "sugerencias") marcarSugerenciasVistas(sugerencias.map((cada) => cada.id));
   } catch (error) {
     console.error(error);
     lista.innerHTML = `<p class="foro-vacio">${t("No se han podido cargar las sugerencias.")}</p>`;
@@ -1938,7 +1977,7 @@ async function accionDeModeradores(e) {
 // ---------- El alto ----------
 
 // En ordenador, la lista y el hilo llegan justo hasta abajo de la ventana (cada uno con su propio
-// desplazamiento). En el móvil, y en «Denuncias» y «Moderadores», la página se desplaza normal.
+// desplazamiento). En el móvil, y en «Denuncias» y demás, la página se desplaza normal.
 function ajustarAlto() {
   if (!cuerpo || seccion.hidden) return;
   const ancho = matchMedia("(min-width: 1001px)").matches;
@@ -1958,6 +1997,7 @@ function pintarSinSesion() {
   botonMas.hidden = true;
   avisoSilencio.hidden = true;
   cuerpo.classList.add("sin-panel");
+  cuerpo.classList.remove("en-moderacion");
   ajustarAlto();
   lista.hidden = false;
   // Un bloque con su insignia (css/layout.css) y el botón de entrar
@@ -2058,8 +2098,8 @@ export function iniciar() {
   seccion.querySelector(".foro-actualizar").addEventListener("click", () => recargar());
   botonMas.addEventListener("click", verMas);
 
-  // La lista: la foto de alguien abre su ficha; una tarjeta abre el hilo; en «Denuncias» y
-  // «Moderadores», los botones de cada tarjeta
+  // La lista: la foto de alguien abre su ficha; una tarjeta abre el hilo; en «Denuncias»,
+  // «Sugerencias» y «Moderación», los botones de cada tarjeta
   lista.addEventListener("click", (e) => {
     const autor = e.target.closest("[data-autor]");
     if (autor) {
@@ -2073,6 +2113,11 @@ export function iniciar() {
     }
     if (e.target.closest(".moderadores-nombrar") || e.target.closest("[data-quitar-moderador]")) {
       accionDeModeradores(e);
+      return;
+    }
+    const responderle = e.target.closest("[data-responder]");
+    if (responderle) {
+      escribirA(responderle.dataset.responder).catch((error) => console.error(error));
       return;
     }
     const borrar = e.target.closest("[data-borrar-sugerencia]");
@@ -2093,7 +2138,7 @@ export function iniciar() {
       const otra = filas[filas.indexOf(hilo) + (e.key === "ArrowDown" ? 1 : -1)];
       if (otra) irAHilo(otra);
     }
-    if (e.key === "Enter" && e.target.closest(".moderadores-campo")) accionDeModeradores(e);
+    if (e.key === "Enter" && e.target.closest(".moderadores-nuevo .moderadores-campo")) accionDeModeradores(e);
   });
 
   // Nuevo hilo
@@ -2148,6 +2193,15 @@ export function iniciar() {
   // Lo que cambia en la campana (alguien te responde, piden unirse...) se ve también en la lista
   alCambiarAvisosForo(() => {
     if (!seccion.hidden && vista === "foro" && usuarioActual() && lista.querySelector("[data-hilo]")) pintarLista();
+  });
+
+  // El número de la pestaña «Sugerencias»
+  let sinVer = sugerenciasSinVer();
+  alCambiarAvisos(() => {
+    const ahora = sugerenciasSinVer();
+    if (ahora === sinVer) return;
+    sinVer = ahora;
+    if (!seccion.hidden && esAdmin && usuarioActual()) pintarPestanas();
   });
 
   // La lista y el hilo ocupan justo lo que queda de pantalla: no se desplaza la página, cada uno

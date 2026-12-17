@@ -28,6 +28,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible; /* lo que sale por fuera del aro no se corta NUNCA, en ningún diseño (2026-12-17, pedido) */
   cursor: grab;
   touch-action: none; /* se arrastra para girarla: que el dedo no mueva la página */
   user-select: none;
@@ -65,6 +66,23 @@
   fill: none;
   stroke: rgba(255, 255, 255, 0.14);
   stroke-width: 1;
+}
+
+/* La clásica, también de hilo: satén (de dentro afuera) y su costura por el borde */
+.ruleta-aro-hilo {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 12.4;
+  stroke-dasharray: 0.7 0.9;
+}
+
+.ruleta-aro-costura {
+  fill: none;
+  stroke: color-mix(in srgb, rgb(var(--color-vista)) 60%, white);
+  stroke-width: 0.8;
+  stroke-dasharray: 2 2;
+  stroke-linecap: round;
+  opacity: 0.7;
 }
 
 /* Las bombillas: parpadean despacio, alternas; al girar, deprisa; al caer, todas a la vez */
@@ -303,7 +321,32 @@
   transition: transform 0.15s;
 }
 
+/* Un poco de bordado también en el botón (2026-12-17, pedido; el logo no): el satén por encima de su color, el borde de hilo y,
+   por dentro, la costura */
+.ruleta-girar::before,
+.ruleta-girar::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ruleta-girar::before {
+  inset: 5%;
+  border: 2px dashed color-mix(in srgb, var(--ruleta-centro-borde, #6a5148) 60%, white);
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 1px, rgba(0, 0, 0, 0.05) 1px 2px, transparent 2px 3px);
+  background-clip: padding-box;
+}
+
+.ruleta-girar::after {
+  inset: -0.35rem;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.2) 0 1deg, transparent 1deg 2.4deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 0.35rem), #000 calc(100% - 0.35rem));
+}
+
 .ruleta-girar svg {
+  position: relative;
+  z-index: 1;
   width: 62%;
   height: 62%;
   overflow: visible;
@@ -1094,21 +1137,11 @@
   transition: none;
 }
 
-/* Tesoro real: el destello salta de una gema a otra (js/comun/formas-ruleta.js): tres fotogramas que se turnan */
-.ruleta-fotograma {
-  animation: ruleta-fotograma 0.45s steps(1) infinite;
+.ruleta-muestra .ruleta-girar::before {
+  border-width: 1px;
 }
 
-.ruleta-fotograma.f1 { animation-delay: -0.15s; }
-.ruleta-fotograma.f2 { animation-delay: -0.3s; }
-
-
-/* Tesoro real: el destello salta de una gema a otra */
-.ruleta-gemas .ruleta-fotograma { animation-duration: 2.4s; }
-.ruleta-gemas .ruleta-fotograma.f1 { animation-delay: -0.8s; }
-.ruleta-gemas .ruleta-fotograma.f2 { animation-delay: -1.6s; }
-
-/* Enredadera: las hojas se mecen, las lianas que cuelgan se balancean y las flores se abren y cierran,
+/* Enredadera (y otras): las hojas se mecen, las lianas que cuelgan se balancean y las flores se abren y cierran,
    cada una sobre su base (el 0 0 de su dibujo) */
 .ruleta-mece,
 .ruleta-cuelga,
@@ -1140,25 +1173,17 @@
   .ruleta-mece, .ruleta-cuelga, .ruleta-florece { animation: none; }
 }
 
-/* Océano: los dos mares giran sin saltos, cada uno a un lado. Cada vuelta de la animación gira justo una
-   ola (15° el de delante, que tiene 24; 20° el de detrás, que tiene 18): al volver a empezar no se nota */
-.ruleta-mar-frente,
-.ruleta-mar-fondo {
+/* Bastón de caramelo: las rayas corren por el aro. Cada vuelta de la animación gira justo una raya (15°: tiene 24): al volver a
+   empezar no se nota */
+.ruleta-rayas {
   transform-box: view-box;
   transform-origin: 0 0;
-  animation: ruleta-mar-frente 4s linear infinite;
+  animation: ruleta-rayas 4s linear infinite;
 }
 
-.ruleta-mar-fondo { animation-name: ruleta-mar-fondo; animation-duration: 7s; }
-
-@keyframes ruleta-mar-frente {
+@keyframes ruleta-rayas {
   from { transform: rotate(0deg); }
   to { transform: rotate(15deg); }
-}
-
-@keyframes ruleta-mar-fondo {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(-20deg); }
 }
 
 /* Espectral: la niebla da la vuelta despacio (cada capa a un lado) y los ojos se abren, parpadean una vez y
@@ -1220,7 +1245,7 @@
   80% { transform: scale(0.96, 1.12) skewX(-9deg); }
 }
 
-/* Hielo: cada pico crece y mengua despacio desde su base, y los destellos se encienden y se apagan */
+/* Hielo: algunos cristales crecen y menguan despacio desde su base, y los destellos se encienden y se apagan */
 .ruleta-pico {
   transform-box: view-box;
   transform-origin: 0 0;
@@ -1228,8 +1253,8 @@
 }
 
 @keyframes ruleta-pico {
-  0%, 100% { transform: scaleY(0.72); }
-  50% { transform: scaleY(1.18); }
+  0%, 100% { transform: scaleY(0.8); }
+  50% { transform: scaleY(1.06); }
 }
 
 .ruleta-destello {
@@ -1265,7 +1290,8 @@
   75% { transform: rotate(5deg) scaleX(-0.6); }
 }
 
-/* Retro: una ola de luz recorre los píxeles del borde (cada uno, con su retraso según su sitio) */
+/* Una ola de luz que pasa de una pieza a la siguiente, por las escamas de Dragón y la lona de Circo (cada una con su
+   retraso, en su style) */
 .ruleta-pixel-luz {
   animation: ruleta-pixel-luz 2.4s ease-in-out infinite;
 }
@@ -1274,6 +1300,29 @@
   0%, 100% { opacity: 0; }
   12% { opacity: 1; }
   30% { opacity: 0.15; }
+}
+
+/* Retro: las serpientes dan la vuelta de casilla en casilla (a pasos: los pone su style, uno por casilla) */
+.ruleta-serpiente {
+  animation: ruleta-serpiente 9s linear infinite;
+}
+
+@keyframes ruleta-serpiente {
+  from { stroke-dashoffset: var(--desde); }
+  to { stroke-dashoffset: var(--hasta); }
+}
+
+/* Pizza: el humo sube, se ensancha y se deshace */
+.ruleta-vapor {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-vapor 3.3s linear infinite;
+}
+
+@keyframes ruleta-vapor {
+  0% { opacity: 0; transform: translateY(7px) scale(0.7, 0.6); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-9px) scale(1.2, 1.1); }
 }
 
 /* Colmena: los goterones de miel se estiran despacio (desde arriba, donde cuelgan) y de los largos se suelta
@@ -1542,26 +1591,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ruleta-mar-frente, .ruleta-mar-fondo, .ruleta-niebla, .ruleta-ojos, .ruleta-lengua, .ruleta-pico, .ruleta-destello,
+  .ruleta-rayas, .ruleta-niebla, .ruleta-ojos, .ruleta-lengua, .ruleta-pico, .ruleta-destello,
   .ruleta-viento, .ruleta-revolotea, .ruleta-chisporrotea, .ruleta-goteron,
-  .ruleta-pixel-luz, .ruleta-titila, .ruleta-nieva,
+  .ruleta-pixel-luz, .ruleta-serpiente, .ruleta-vapor, .ruleta-titila, .ruleta-nieva,
   .ruleta-marco[data-diseno="ruleta-espectral"]::before, .ruleta-marco[data-diseno="ruleta-espectral"]::after { animation: none; }
   .ruleta-destello { opacity: 0.8; }
   .ruleta-chisporrotea.primera { opacity: 1; }
   .ruleta-orbitas, .ruleta-gota { display: none; }
 }
-
-@keyframes ruleta-fotograma {
-  0% { opacity: 1; }
-  33.33% { opacity: 0; }
-  100% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ruleta-fotograma { animation: none; }
-  .ruleta-fotograma:not(.f0) { display: none; }
-}
-
 
 /* ---------- Estilo «Parches» (2026-11-27): Ruleta ----------
    Con las normas del rediseño. Arriba, el nombre de la sección. La rueda, suelta sobre la lona (es el
@@ -1586,7 +1623,21 @@
 
 /* La rueda, del alto que queda (ahora con el nombre de la sección encima) */
 #vista-ruleta .ruleta-marco {
-  width: min(48rem, max(16rem, calc(100vh - 16.5rem)), 100%);
+  --sitio: min(48rem, max(16rem, calc(100vh - 16.5rem)), 100%);
+  width: var(--sitio);
+}
+
+/* Con diseño, hueco alrededor para lo que sale por fuera del aro (hasta 108 de los 100 de la rueda: js/comun/formas-ruleta.js),
+   para que no se corte con el borde de la pantalla ni quede debajo del resultado (2026-12-17, pedido). Se aprovechan 0,6rem del
+   hueco que ya hay a cada lado */
+#vista-ruleta .ruleta-marco.con-diseno {
+  width: calc((var(--sitio) + 1.2rem) / 1.16);
+  margin-block: calc((var(--sitio) + 1.2rem) * 0.069 - 0.6rem);
+}
+
+/* Y lo que da vueltas (planetas, abejas, dragones, murciélagos) sale más por los lados */
+#vista-ruleta .ruleta-marco.con-diseno:has(> .ruleta-orbitas) {
+  max-width: calc((100% + 1.2rem) / 1.38);
 }
 
 /* A la derecha: las opciones y, debajo, las últimas tiradas */
@@ -1783,6 +1834,12 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* El dado de «Aleatorio» */
+#vista-ruleta .ruleta-estilo-muestra > .icono {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 #vista-ruleta .ruleta-estilos .ruleta-lista-nombre {
@@ -2191,10 +2248,10 @@
 .ruleta-humo {
   transform-box: view-box;
   transform-origin: 0 0;
-  animation: ruleta-humo 2.1s linear infinite;
+  animation: ruleta-bocanada 2.1s linear infinite;
 }
 
-@keyframes ruleta-humo {
+@keyframes ruleta-bocanada {
   0% { opacity: 0; transform: translate(0, 0) scale(0.35); }
   15% { opacity: 1; }
   100% { opacity: 0; transform: translate(-11px, -2.2px) scale(1.5); }
@@ -2214,4 +2271,152 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ruleta-humo, .ruleta-murci-ala { animation: none; }
+}
+
+/* Poké Ball: en cada esquina, por turnos, saltan sus estrellas, como al capturar */
+.ruleta-capturado {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  opacity: 0;
+  animation: ruleta-capturado 6s ease-out infinite;
+}
+
+@keyframes ruleta-capturado {
+  0%, 45% { opacity: 0; transform: scale(0.5); }
+  52% { opacity: 1; transform: scale(1.02); }
+  64% { opacity: 1; transform: scale(1.12); }
+  72%, 100% { opacity: 0; transform: scale(1.2); }
+}
+
+/* Ventanas y flechas que se encienden y se apagan (Noche estrellada, Neón) */
+.ruleta-ventana {
+  animation: ruleta-ventana 3.6s ease-in-out infinite;
+}
+
+@keyframes ruleta-ventana {
+  0%, 55%, 100% { opacity: 1; }
+  75%, 85% { opacity: 0.1; }
+}
+
+/* Neón: la luz que corre por los tubos (dos trozos a la vez: media vuelta y vuelve a empezar) */
+.ruleta-recorre {
+  animation: ruleta-recorre 6s linear infinite;
+}
+
+@keyframes ruleta-recorre {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -50; }
+}
+
+/* Neón: los dibujos de las esquinas, que fallan un instante cada tanto, cada uno a su tiempo */
+.ruleta-rotulo {
+  animation: ruleta-rotulo 6s linear infinite;
+}
+
+@keyframes ruleta-rotulo {
+  0%, 60%, 63%, 66%, 74%, 100% { opacity: 1; }
+  61.5%, 64.5% { opacity: 0.25; }
+  68%, 72% { opacity: 0.12; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-capturado, .ruleta-ventana, .ruleta-rotulo, .ruleta-recorre { animation: none; }
+}
+
+/* Gatito y Perrito: la cola (y la chapa) se menea, las orejas dan un tironcito, las patitas amasan, el ovillo rueda y la
+   pelota bota (cada cosa, desde su punto de apoyo: duración y retraso, en su style) */
+.ruleta-menea,
+.ruleta-orejea,
+.ruleta-amasa,
+.ruleta-rueda-poco,
+.ruleta-bota {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-menea 2.6s ease-in-out infinite;
+}
+
+.ruleta-orejea { animation-name: ruleta-orejea; }
+.ruleta-amasa { animation-name: ruleta-amasa; }
+.ruleta-rueda-poco { animation-name: ruleta-rueda-poco; }
+.ruleta-bota { animation-name: ruleta-bota; }
+
+@keyframes ruleta-menea {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@keyframes ruleta-orejea {
+  0%, 76%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(-7deg); }
+  88% { transform: rotate(3deg); }
+}
+
+@keyframes ruleta-amasa {
+  0%, 55%, 100% { transform: translateY(0); }
+  28% { transform: translateY(3px); }
+}
+
+@keyframes ruleta-rueda-poco {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(-2px) rotate(-26deg); }
+}
+
+@keyframes ruleta-bota {
+  0%, 100% { transform: translateY(0) scale(1.05, 0.95); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  50% { transform: translateY(-9px) scale(1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-menea, .ruleta-orejea, .ruleta-amasa, .ruleta-rueda-poco, .ruleta-bota { animation: none; }
+}
+
+/* Timón pirata: los tentáculos aprietan y aflojan, desde donde nacen. Sakura: las flores respiran */
+.ruleta-agarra,
+.ruleta-florece-poco {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-agarra 5s ease-in-out infinite;
+}
+
+.ruleta-florece-poco { animation-name: ruleta-florece-poco; }
+
+@keyframes ruleta-agarra {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.6deg) scale(0.99); }
+}
+
+@keyframes ruleta-florece-poco {
+  0%, 100% { transform: scale(0.94); }
+  50% { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-agarra, .ruleta-florece-poco { animation: none; }
+}
+
+/* Océano: las burbujas suben y se deshacen. Fuego: las brasas saltan y se apagan */
+.ruleta-burbuja,
+.ruleta-brasa {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-burbuja 3s ease-out infinite;
+}
+
+.ruleta-brasa { animation-name: ruleta-brasa; animation-timing-function: linear; }
+
+@keyframes ruleta-burbuja {
+  0% { opacity: 0; transform: translateY(3px) scale(0.5); }
+  25%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-5px) scale(1.15); }
+}
+
+@keyframes ruleta-brasa {
+  0% { opacity: 0; transform: translateY(5px) scale(0.6); }
+  20%, 60% { opacity: 1; }
+  50% { transform: translate(1.4px, -1px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-0.6px, -8px) scale(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-burbuja, .ruleta-brasa { animation: none; }
 }

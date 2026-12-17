@@ -1518,19 +1518,18 @@
 }
 
 /* ---------- Editar perfil → Personalización (js/perfil.js, panelAspecto) ---------- */
-.editar-panel[data-apartado="aspecto"] h4 {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  margin: 1.1rem 0 0.5rem;
-  font-family: var(--letra-titulos);
-  font-size: 1rem;
+/* Lo de la pestaña elegida */
+.editar-bloque {
+  margin-top: 0.75rem;
 }
 
-.editar-panel[data-apartado="aspecto"] h4 small {
-  color: var(--t-gris);
-  font-family: var(--letra);
-  font-size: 0.78rem;
+/* Las muestras, quietas hasta que pasas por encima (2026-12-17: con todas moviéndose iba a tirones). Los dibujos que se
+   mueven por dentro (marcos y títulos) los cambia por su versión quieta js/comun/muestras-quietas.js. Y la página, parada
+   detrás mientras se edita el perfil */
+:is(.se-mueve-al-pasar:not(:hover, :focus-visible, .elegido), .todo-quieto) *,
+:is(.se-mueve-al-pasar:not(:hover, :focus-visible, .elegido), .todo-quieto) *::before,
+:is(.se-mueve-al-pasar:not(:hover, :focus-visible, .elegido), .todo-quieto) *::after {
+  animation-play-state: paused !important;
 }
 
 .editar-aspecto-rejilla {
@@ -1609,8 +1608,10 @@
   height: 3.8rem;
 }
 
-.editar-aspecto > span:last-child {
+/* El nombre (los títulos no lo llevan: su plaquita, entera) */
+.editar-aspecto > span:last-child:not(.editar-titulo) {
   overflow: hidden;
+  line-height: 1.1rem;
   font-size: 0.78rem;
   font-weight: bold;
   text-align: center;
@@ -1618,38 +1619,47 @@
   white-space: nowrap;
 }
 
-/* 36 colores: dos filas de 18 */
-.editar-colores {
-  display: grid;
-  grid-template-columns: repeat(18, minmax(0, 1fr));
-  gap: 0.4rem;
+/* Son muchas muestras, y casi todas se mueven: las que no se ven, ni se dibujan ni se animan (2026-12-16: bajar por aquí
+   iba a tirones). Las medidas de lo de dentro, para que al aparecer no cambie nada de sitio; y el borde hasta el que se
+   dibuja, para que los marcos y los adornos que sobresalen no se corten */
+@supports (overflow-clip-margin: 1rem) {
+  .editar-aspecto-rejilla:is(.de-fondo, .de-marco, .de-titulo) .editar-aspecto {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 5.25rem; /* 3.8 de la muestra, 0.35 de hueco y 1.1 del nombre */
+    overflow-clip-margin: 0.7rem;
+  }
+
+  .editar-aspecto-rejilla.de-titulo .editar-aspecto {
+    contain-intrinsic-height: auto 3rem;
+  }
 }
 
-.editar-color {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  padding: 0;
-  border: none;
+.editar-aspecto-rejilla:is(.de-diseno, .de-efecto) .tienda-muestra {
+  content-visibility: auto;
+}
+
+/* Los colores, en tarjetas: el círculo y su nombre */
+.editar-aspecto-rejilla.de-color {
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+}
+
+.editar-aspecto > .editar-color {
+  align-self: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-top: 0.2rem;
   border-radius: 50%;
   background: rgb(var(--c));
-  cursor: pointer;
-}
-
-.editar-color:hover {
-  transform: scale(1.12);
-}
-
-.editar-color.elegido {
-  box-shadow: 0 0 0 2px var(--t-panel), 0 0 0 4px rgb(var(--c));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
 }
 
 .editar-ir-tienda {
+  width: 100%;
   margin-top: 1.2rem;
 }
 
 
-/* ---------- A la derecha: cómo te ven (perfil, amigos, chat y tu ruleta), llenando el alto ---------- */
+/* ---------- A la derecha: cómo te ven, lo que tienes y tu ruleta, llenando el alto ---------- */
 .editar-vista {
   flex: 1;
   gap: 0.35rem;
@@ -1659,34 +1669,10 @@
   margin-top: 0.35rem;
 }
 
-.editar-mensaje {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.55rem 0.6rem;
-  border-radius: 0.7rem;
-  background: var(--t-panel);
-}
-
-.editar-mensaje-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.editar-mensaje-texto > span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.85rem;
-}
-
-.editar-mensaje-texto p {
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.3;
+/* «Lo tuyo»: como en la Tienda (css/tienda.css, .tp-lo-tuyo), sin el botón */
+.editar-vista > .tp-lo-tuyo {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: none;
 }
 
 /* Tu ruleta: la de verdad (js/ruleta/index.js, ruletaDeMuestra), en pequeño y en medio */
@@ -1696,14 +1682,14 @@
   display: grid;
   place-items: center;
   min-height: 8rem;
-  padding: 0.9rem 0.5rem 0.5rem;
+  padding: 1.1rem 0.5rem;
   border-radius: 0.8rem;
   background: var(--t-panel);
-  overflow: hidden;
 }
 
+/* (con hueco alrededor: lo que sale por fuera del aro, y lo que da vueltas, no se corta) */
 .editar-ruleta .ruleta-marco {
-  width: min(100%, 12.5rem);
+  width: min(72%, 12rem);
 }
 
 .editar-ruleta .ruleta-puntero {
@@ -1792,6 +1778,13 @@
 @media (min-width: 1001px) {
   #dialogo-perfil:has(> .perfil-cuerpo.editando) {
     overflow: hidden;
+  }
+}
+
+/* (aquí baja la ventana entera: tampoco de lado) */
+@media (max-width: 1000px) {
+  #dialogo-perfil:has(> .perfil-cuerpo.editando) {
+    overflow-x: hidden;
   }
 }
 
@@ -1966,6 +1959,7 @@
   padding: calc(0.5 * var(--hueco-parche)) max(0px, calc((var(--hueco-parche) - var(--barra)) / 2)) calc(0.5 * var(--hueco-parche) + 4px) calc(0.5 * var(--hueco-parche));
   border-radius: 0;
   box-shadow: none;
+  overflow-x: hidden; /* nunca de lado: lo que sobresale de una muestra (adornos, marcos) no da barra */
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -2034,10 +2028,6 @@
 #dialogo-perfil .editar-accesos button.elegido {
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-
-#dialogo-perfil .perfil-cuerpo.editando .editar-panel[data-apartado="aspecto"] h4 {
-  margin: 1.1rem 0 0.55rem;
 }
 
 /* ---- Casillas, hundidas ---- */
@@ -2232,7 +2222,7 @@
   box-shadow: var(--neutro-sombra);
 }
 
-/* ---- Cómo te ven: la fila de amigos como en «Amigos», el mensaje y la ruleta en piezas ---- */
+/* ---- Cómo te ven: la fila de amigos como en «Amigos», lo que tienes y la ruleta en piezas ---- */
 #dialogo-perfil .perfil-cuerpo.editando .editar-lado {
   gap: 0.5rem;
 }
@@ -2242,7 +2232,7 @@
   font-weight: 900;
 }
 
-#dialogo-perfil .perfil-cuerpo.editando :is(.editar-mensaje, .editar-ruleta) {
+#dialogo-perfil .perfil-cuerpo.editando :is(.tp-lo-tuyo, .editar-ruleta) {
   border-radius: 0.8rem;
   background: var(--t-panel);
   box-shadow: var(--pieza-sombra);

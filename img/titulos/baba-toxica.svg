@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 40">
+  <!-- La baba tóxica que corre por abajo, en tesela de 96 (Veneno puro) -->
+<path d="M0 40 V31 C6 27, 12 27, 17 31 C22 35, 29 35, 34 30 C39 25.6, 47 26, 52 30.6 C57 35, 64 35, 69 31 C75 26.6, 82 27, 87 31 C90 33.4, 93 33, 96 31 V40 Z" fill="#8ae02a"/><path d="M0 31 C6 27, 12 27, 17 31 C22 35, 29 35, 34 30 C39 25.6, 47 26, 52 30.6 C57 35, 64 35, 69 31 C75 26.6, 82 27, 87 31 C90 33.4, 93 33, 96 31" fill="none" stroke="#d8ff8a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="20" r="2.6" fill="#b07af0" opacity="0.55"/><circle cx="44" cy="12" r="1.8" fill="#b07af0" opacity="0.55"/><circle cx="76" cy="17" r="2.4" fill="#b07af0" opacity="0.55"/><circle cx="60" cy="21" r="1.5" fill="#b07af0" opacity="0.55"/><circle cx="90" cy="9" r="1.6" fill="#b07af0" opacity="0.55"/><circle cx="8" cy="11" r="1.7" fill="#b07af0" opacity="0.55"/>
+</svg>

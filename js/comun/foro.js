@@ -458,7 +458,7 @@ function rolDelDocumento(documento) {
   return documento.data().rol === "admin" ? "admin" : "moderador";
 }
 
-let miRolDe = { uid: null, promesa: null };
+let miRolDe = { uid: null, promesa: null, rol: null };
 
 // «admin», «moderador» o null. Se pregunta una vez por cuenta.
 export function miRol() {
@@ -468,13 +468,25 @@ export function miRol() {
   if (miRolDe.uid !== usuario.uid) {
     miRolDe = {
       uid: usuario.uid,
+      rol: null,
       promesa: base.fn
         .getDoc(base.fn.doc(base.bd, "moderadores", usuario.uid))
-        .then(rolDelDocumento)
+        .then((documento) => {
+          const rol = rolDelDocumento(documento);
+          if (miRolDe.uid === usuario.uid) miRolDe.rol = rol;
+          return rol;
+        })
         .catch(() => null)
     };
   }
   return miRolDe.promesa;
+}
+
+// ¿Soy el administrador? Lo que se sabe ya, sin esperar: antes hay que haber preguntado con miRol().
+// Puede ver entero el perfil de cualquiera y escribirle aunque no sean amigos.
+export function soyAdministrador() {
+  const usuario = usuarioActual();
+  return Boolean(usuario && miRolDe.uid === usuario.uid && miRolDe.rol === "admin");
 }
 
 // El rol de otra persona (lo pueden mirar los moderadores)

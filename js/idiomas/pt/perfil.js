@@ -73,7 +73,6 @@ export default {
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Até três dos seus times, para seus amigos verem e copiarem. Uma cópia é salva: se você mudar o time depois, aqui ele continua como estava.",
   "En tu perfil": "No seu perfil",
   "En tu ruleta": "Na sua roleta",
-  "¿Echamos un Nuzlocke?": "Bora um Nuzlocke?",
   "Ver todo": "Ver tudo",
   "Diseño y efecto de la ruleta": "Design e efeito da roleta",
   "Ninguno todavía: elige abajo.": "Nenhum ainda: escolha abaixo.",

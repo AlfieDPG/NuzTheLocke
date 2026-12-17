@@ -71,6 +71,13 @@ export default {
   "Todavía ninguno.": "None yet.",
   "¡Los tienes todos!": "You have them all!",
   "¡Logros conseguidos!": "Achievements unlocked!",
+  "¡Título conseguido!": "Title unlocked!",
+  "¡Títulos conseguidos!": "Titles unlocked!",
+  "{n} títulos nuevos": "{n} new titles",
+  "Con premio": "With a reward",
+  "Da el título «{nombre}»": "Gives the “{nombre}” title",
+  "Con logros": "With achievements",
+  "Los que se consiguen con logros": "The ones you get with achievements",
   "{n} logros nuevos": "{n} new achievements",
   "¡Logro conseguido!": "Achievement unlocked!",
 

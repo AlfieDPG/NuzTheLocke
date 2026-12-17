@@ -4,14 +4,16 @@
 // en Firestore. La pantalla está en js/chat.js; las reglas (quién puede qué) están en
 // firestore.rules, en «Chat».
 //
-//   chats/{par}                  { miembros, enviado: {uid: hora}, leido: {uid: hora} }
+//   chats/{par}                  { miembros, enviado: {uid: hora}, leido: {uid: hora}, moderacion? }
 //                                par = el mismo id que la amistad (los dos uid ordenados)
 //   chats/{par}/mensajes/{id}    { uid, texto, creado, expira }
 //   bloqueos/{por}_{a}           { por, a, desde }: «por» no quiere que «a» le pida amistad
 //
 // Cosas que parecen raras y tienen su razón:
 //
-//   · Solo se chatea con amigos. Las reglas miran que la amistad esté aceptada.
+//   · Solo se chatea con amigos. Las reglas miran que la amistad esté aceptada. La excepción: el
+//     administrador puede escribir a cualquiera (p. ej. para contestar una sugerencia). Ese chat lleva
+//     «moderacion» (su uid), y con eso la otra persona lo ve y puede contestar sin ser amigos.
 //   · Los mensajes llevan «expira» (a los 90 días). La pantalla ya no enseña los caducados, y se
 //     borran del servidor desde la propia web: al abrir una conversación y, una vez por sesión,
 //     en todos mis chats (borrarCaducados). No se usa una política TTL de Firestore porque pide
@@ -28,7 +30,7 @@
 
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
 import { amigosAceptados, amistades, borrarAmistad, borrarChat, idAmistad, alCambiarAmistades } from "./perfiles.js";
-import { limpiarTexto } from "./foro.js";
+import { limpiarTexto, soyAdministrador } from "./foro.js";
 
 export const MAX_MENSAJE = 1000;
 export const DIAS_CADUCA = 90;       // las reglas aceptan entre 60 y 120
@@ -57,7 +59,7 @@ function mapaDeHoras(mapa) {
 
 // ---------- Mis chats, en vivo ----------
 
-let chatsPorOtro = new Map();   // uid del otro -> { id, otro, enviado, leido }
+let chatsPorOtro = new Map();   // uid del otro -> { id, otro, enviado, leido, moderacion }
 let dejarDeEscuchar = null;
 const oyentes = new Set();
 
@@ -71,9 +73,8 @@ function avisar() {
 let barridos = new Set();
 
 function barrerCaducados() {
-  const amigos = new Set(amigosAceptados().map((amistad) => amistad.otro));
   for (const otro of chatsPorOtro.keys()) {
-    if (barridos.has(otro) || !amigos.has(otro)) continue;
+    if (barridos.has(otro) || !hayChatCon(otro)) continue;
     barridos.add(otro);
     borrarCaducados(otro).catch((error) => console.error("No se han podido quitar los mensajes caducados", error));
   }
@@ -86,9 +87,28 @@ export function alCambiarChats(funcion) {
   return () => oyentes.delete(funcion);
 }
 
-// ¿Tengo algo sin leer de este chat? Solo cuentan los de amigos de ahora
+const esAmigo = (uid) => amigosAceptados().some((amistad) => amistad.otro === uid);
+
+// El uid del administrador que abrió el chat con esa persona sin ser amigos, o ""
+export function moderacionCon(uid) {
+  const chat = chatsPorOtro.get(uid);
+  return (chat && chat.moderacion) || "";
+}
+
+// ¿Se puede hablar con esa persona? Los amigos y los chats de moderación (el administrador, con cualquiera:
+// eso lo mira quien abre el chat)
+export function hayChatCon(uid) {
+  return esAmigo(uid) || Boolean(moderacionCon(uid));
+}
+
+// Los chats de moderación con quien no es amigo
+export function chatsDeModeracion() {
+  return [...chatsPorOtro.keys()].filter((uid) => moderacionCon(uid) && !esAmigo(uid));
+}
+
+// ¿Tengo algo sin leer de este chat? Solo cuentan los de amigos de ahora (y los de moderación)
 function sinLeerEn(chat, yo) {
-  if (!amigosAceptados().some((amistad) => amistad.otro === chat.otro)) return false;
+  if (!hayChatCon(chat.otro)) return false;
   return (chat.enviado[chat.otro] || 0) > (chat.leido[yo] || 0);
 }
 
@@ -158,7 +178,8 @@ export function iniciarChats() {
             id: documento.id,
             otro,
             enviado: mapaDeHoras(datos.enviado),
-            leido: mapaDeHoras(datos.leido)
+            leido: mapaDeHoras(datos.leido),
+            moderacion: typeof datos.moderacion === "string" ? datos.moderacion : ""
           });
         }
         avisar();
@@ -250,7 +271,12 @@ export async function enviarMensaje(otro, texto) {
   const lote = fn.writeBatch(bd);
   lote.set(
     fn.doc(bd, "chats", par),
-    { miembros: [usuario.uid, otro].sort(), enviado: { [usuario.uid]: ahora }, leido: { [usuario.uid]: ahora } },
+    {
+      miembros: [usuario.uid, otro].sort(),
+      enviado: { [usuario.uid]: ahora },
+      leido: { [usuario.uid]: ahora },
+      ...(!hayChatCon(otro) && soyAdministrador() ? { moderacion: usuario.uid } : {})
+    },
     { merge: true }
   );
   lote.set(fn.doc(fn.collection(bd, "chats", par, "mensajes")), {
@@ -390,6 +416,13 @@ export async function desbloquear(otro) {
 }
 
 // ---------- Borrar la cuenta ----------
+
+// Los chats de moderación: los de amigos se borran con las amistades
+export async function borrarMisChatsDeModeracion() {
+  for (const chat of chatsPorOtro.values()) {
+    if (chat.moderacion) await borrarChat(chat.id).catch((error) => console.error(error));
+  }
+}
 
 // Mis bloqueos. Los chats se borran con las amistades (borrarMisAmistades en perfiles.js).
 export async function borrarMisBloqueos() {

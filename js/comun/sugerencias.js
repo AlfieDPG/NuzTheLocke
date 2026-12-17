@@ -9,7 +9,8 @@
 // Se pueden mandar sin sesión (las reglas lo dejan con uid null; App Check frena los robots). Las
 // reglas están en firestore.rules, en «Sugerencias».
 
-import { usuarioActual, baseDeDatos } from "./nube.js";
+import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
+import { miRol } from "./foro.js";
 import { idioma } from "./idioma.js";
 
 export const MAX_SUGERENCIA = 3000;
@@ -32,17 +33,47 @@ export async function enviarSugerencia(texto, nombre) {
   });
 }
 
+function leida(documento) {
+  const datos = documento.data({ serverTimestamps: "estimate" });
+  const creado = datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : 0;
+  return { id: documento.id, ...datos, creado };
+}
+
+// Las últimas, en vivo, para la campana (js/avisos.js). Solo si eres el administrador; a los demás, nada.
+export function escucharSugerencias(funcion) {
+  let parar = null;
+  alCambiarSesion(async (usuario) => {
+    if (parar) parar();
+    parar = null;
+    funcion([]);
+    if (!usuario || (await miRol()) !== "admin") return;
+    // (por si se ha cambiado de cuenta mientras tanto)
+    if ((usuarioActual() || {}).uid !== usuario.uid || parar) return;
+    const { bd, fn } = accesoBD();
+    parar = fn.onSnapshot(
+      fn.query(fn.collection(bd, "sugerencias"), fn.orderBy("creado", "desc"), fn.limit(20)),
+      (instantanea) => funcion(instantanea.docs.map(leida)),
+      (error) => console.warn("No se han podido escuchar las sugerencias", error)
+    );
+  });
+}
+
 // Solo el administrador (las reglas no dejan a nadie más)
 export async function cargarSugerencias() {
   const { bd, fn } = accesoBD();
   const instantanea = await fn.getDocs(
     fn.query(fn.collection(bd, "sugerencias"), fn.orderBy("creado", "desc"), fn.limit(100))
   );
-  return instantanea.docs.map((documento) => {
-    const datos = documento.data({ serverTimestamps: "estimate" });
-    const creado = datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : 0;
-    return { id: documento.id, ...datos, creado };
-  });
+  return instantanea.docs.map(leida);
+}
+
+// Al borrar la cuenta: las mías, aunque aún no se hayan leído
+export async function borrarMisSugerencias() {
+  const { bd, fn } = accesoBD();
+  const usuario = usuarioActual();
+  if (!usuario) return;
+  const mias = await fn.getDocs(fn.query(fn.collection(bd, "sugerencias"), fn.where("uid", "==", usuario.uid)));
+  await Promise.all(mias.docs.map((documento) => fn.deleteDoc(documento.ref)));
 }
 
 export async function borrarSugerencia(id) {

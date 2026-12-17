@@ -17,13 +17,14 @@
 // devuelve un número; se consigue al llegar a «meta» (1 si no se dice). NO cambiar los id: son
 // los que están guardados en los perfiles.
 
-import { leer, alCambiar } from "./almacen.js";
+import { leer, escribir, alCambiar } from "./almacen.js";
 import { usuarioActual, alCambiarSesion, cuandoEsteSincronizado } from "./nube.js";
 import {
   miPerfil, alCambiarMiPerfil, guardarMiPerfil, amigosAceptados, alCambiarAmistades, perfilesDeAmigos, alCambiarPerfilesAmigos
 } from "./perfiles.js";
 import { misLockes, estadoDe, alCambiarLockes, victoriasDe, combatesDe, estaEliminado } from "./lockes.js";
 import { conjuntos } from "./normas.js";
+import { REGIONES as REGIONES_DE_JUEGOS, regionDe } from "./juegos.js";
 import { contadores } from "./contadores.js";
 import { CLAVE_AJUSTES } from "./claves-ajustes.js";
 import { icono } from "./iconos.js";
@@ -59,18 +60,19 @@ export const CATEGORIAS = [
 
 // ---------- Logros de tipo ----------
 //
-// Uno por tipo: tener en tus equipos guardados 15 Pokémon distintos de ese tipo (cuenta la
-// especie, así una Mega no suma otra vez). Cada uno desbloquea el fondo de ese tipo para tu
-// tarjeta de «Amigos» (ver fondos.js).
+// Uno por tipo: 15 Pokémon distintos de ese tipo registrados (registro.js: en tus equipos, en las
+// partidas vinculadas a tus lockes —equipo y cajas—, en «Rutas» o en tu cementerio). Cuenta la
+// especie: una Mega no suma otra vez. Cada uno desbloquea el fondo de ese tipo para tu tarjeta de
+// «Amigos» (ver fondos.js).
 
 export const POKEMON_POR_TIPO = 15;
 
 const NOMBRES_DE_TIPO = {
-  normal: "Gente corriente", fire: "Corazón ardiente", water: "Lobo de mar", grass: "Mano verde",
-  electric: "Alto voltaje", ice: "Corazón helado", fighting: "Cinturón negro", poison: "Toxicólogo",
-  ground: "Con los pies en la tierra", flying: "Rey de los cielos", psychic: "Mente maestra",
-  bug: "Entomólogo", rock: "Duro como una roca", ghost: "Cazafantasmas", dragon: "Domador de dragones",
-  dark: "El lado oscuro", steel: "Voluntad de acero", fairy: "Cuento de hadas"
+  normal: "Campista", fire: "Comefuego", water: "Maestro pescador", grass: "Jardinero",
+  electric: "Guitarrista", ice: "Esquiador", fighting: "Maestro karateka", poison: "Motorista",
+  ground: "Ruinamaníaco", flying: "Ornitólogo", psychic: "Mentalista",
+  bug: "Cazabichos", rock: "Montañero", ghost: "Médium de Pueblo Lavanda", dragon: "Domadragón",
+  dark: "Ladrón", steel: "Obrero", fairy: "Polvo de hadas"
 };
 
 // Los de logros que dan los fondos de plata y oro (el de platino, todos)
@@ -80,7 +82,7 @@ export const LOGROS_PARA_ORO = 50;
 const LOGROS_DE_TIPO = Object.keys(tiposEs).map((tipo) => ({
   id: `t-${tipo}`, categoria: "tipos", nivel: "plata", icono: "pokeball", tipo, fondo: `tipo-${tipo}`,
   nombre: NOMBRES_DE_TIPO[tipo],
-  descripcion: t("Ten {n} Pokémon distintos de tipo {tipo} en tus equipos guardados.", { n: POKEMON_POR_TIPO, tipo: tiposEs[tipo] }), traducido: true,
+  descripcion: t("Registra {n} Pokémon distintos de tipo {tipo}, en tus equipos o en tus partidas.", { n: POKEMON_POR_TIPO, tipo: tiposEs[tipo] }), traducido: true,
   valor: (c) => (c.especiesPorTipo.get(tipo) || new Set()).size, meta: POKEMON_POR_TIPO
 }));
 
@@ -91,14 +93,14 @@ const LOGROS_DE_TIPO = Object.keys(tiposEs).map((tipo) => ({
 // registrada desbloquea su fondo para la tarjeta (fondos.js); las ocho, el de Eevee.
 
 export const EEVEELUTIONS = [
-  { especie: "vaporeon", numero: 134, nombre: "Vaporeon", logro: "Espuma de mar" },
-  { especie: "jolteon", numero: 135, nombre: "Jolteon", logro: "Pelaje eléctrico" },
-  { especie: "flareon", numero: 136, nombre: "Flareon", logro: "Llama interior" },
-  { especie: "espeon", numero: 196, nombre: "Espeon", logro: "Sol de mediodía" },
+  { especie: "vaporeon", numero: 134, nombre: "Vaporeon", logro: "Canto de sirena" },
+  { especie: "jolteon", numero: 135, nombre: "Jolteon", logro: "Pelos de punta" },
+  { especie: "flareon", numero: 136, nombre: "Flareon", logro: "Bola de fuego" },
+  { especie: "espeon", numero: 196, nombre: "Espeon", logro: "Luz del alba" },
   { especie: "umbreon", numero: 197, nombre: "Umbreon", logro: "Luz de luna" },
-  { especie: "leafeon", numero: 470, nombre: "Leafeon", logro: "Hoja perenne" },
+  { especie: "leafeon", numero: 470, nombre: "Leafeon", logro: "Hoja nueva" },
   { especie: "glaceon", numero: 471, nombre: "Glaceon", logro: "Polvo de diamante" },
-  { especie: "sylveon", numero: 700, nombre: "Sylveon", logro: "Lazo de hada" }
+  { especie: "sylveon", numero: 700, nombre: "Sylveon", logro: "Lazo eterno" }
 ];
 
 const LOGROS_DE_EEVEE = EEVEELUTIONS.map((eevee) => ({
@@ -159,6 +161,19 @@ function apuntadoIlimitado(ganado) {
   return participantes.length > 0 && participantes.every((p) => p.vidas === null);
 }
 
+// Uno por región: pasarse un locke en ella (contexto: regiones, por el juego del locke). Cada uno da el título de su
+// región (fichas.js). Cuentan también los de antes y los apuntados a mano
+const NOMBRES_DE_REGION = {
+  kanto: "OG de Kanto", johto: "Campanero de Johto", hoenn: "Náufrago de Hoenn", sinnoh: "Minero de Sinnoh",
+  teselia: "Urbanita de Teselia", kalos: "Fashionista de Kalos", alola: "Baddie de Alola", galar: "Chef de curri de Galar",
+  paldea: "Teracristal de Paldea"
+};
+const LOGROS_DE_REGION = REGIONES_DE_JUEGOS.filter((region) => region.id !== "fangames").map((region) => ({
+  id: `v-region-${region.id}`, categoria: "versus", nivel: "plata", icono: "mapa", traducido: true,
+  nombre: t(NOMBRES_DE_REGION[region.id]), descripcion: t("Pásate un locke en {region}.", { region: region.nombre }),
+  valor: (c) => c.regiones.has(region.id)
+}));
+
 // ---------- Logros de «Juegos»: retos, Tienda y colección ----------
 //
 // Los retos se cuentan al terminar cada uno (contadores «retos», «acierto-<juego>»,
@@ -202,7 +217,7 @@ const LOGROS_DE_JUEGOS = [
     nombre: "Semana perfecta", descripcion: "Juega los retos 7 días seguidos.",
     valor: (c) => c.juegos.racha, meta: 7 },
   { id: "j-racha-30", categoria: "retos", nivel: "oro", icono: "rayo",
-    nombre: "Racha de hierro", descripcion: "Juega los retos 30 días seguidos.",
+    nombre: "Racha imparable", descripcion: "Juega los retos 30 días seguidos.",
     valor: (c) => c.juegos.racha, meta: 30 },
   { id: "j-silueta", categoria: "retos", nivel: "plata", icono: "lupa",
     nombre: "Vista de lince", descripcion: "Acierta las cuatro siluetas del día a la primera.",
@@ -287,7 +302,7 @@ const LOGROS_DE_JUEGOS = [
     nombre: "A lo grande", descripcion: "Abre 10 huevos de golpe.",
     valor: (c) => c.contadores["huevos-diez"] || 0 },
   { id: "c-huevos-100", categoria: "coleccion", nivel: "oro", icono: "huevo",
-    nombre: "Incubadora", descripcion: "Abre 100 huevos.",
+    nombre: "Criador Pokémon", descripcion: "Abre 100 huevos.",
     valor: (c) => c.contadores.huevos || 0, meta: 100 },
   { id: "c-50", categoria: "coleccion", nivel: "bronce", icono: "pokedex",
     nombre: "Criador", descripcion: "Ten 50 especies en tu colección.",
@@ -299,14 +314,14 @@ const LOGROS_DE_JUEGOS = [
     nombre: "Media colección", descripcion: "Ten 500 especies en tu colección.",
     valor: (c) => c.coleccion.especies, meta: 500 },
   { id: "c-todas", categoria: "coleccion", nivel: "platino", icono: "trofeo",
-    nombre: "Colección completa", descripcion: "Ten en tu colección todas las especies.",
+    nombre: "Gran coleccionista", descripcion: "Ten en tu colección todas las especies.",
     valor: (c) => c.coleccion.completa },
   ...LOGROS_DE_COLECCION_POR_GEN,
   { id: "c-shiny-1", categoria: "coleccion", nivel: "plata", icono: "estrella",
     nombre: "¡Brillante!", descripcion: "Consigue tu primer Pokémon shiny.",
     valor: (c) => c.coleccion.shiny },
   { id: "c-shiny-10", categoria: "coleccion", nivel: "oro", icono: "estrella",
-    nombre: "Cazador de shinies", descripcion: "Ten 10 Pokémon shiny distintos en tu colección.",
+    nombre: "Shiny Hunter", descripcion: "Ten 10 Pokémon shiny distintos en tu colección.",
     valor: (c) => c.coleccion.shiny, meta: 10 },
   { id: "c-shiny-50", categoria: "coleccion", nivel: "platino", icono: "estrella",
     nombre: "Lluvia de estrellas", descripcion: "Ten 50 Pokémon shiny distintos en tu colección.",
@@ -333,10 +348,10 @@ async function contextoJuegos(perfil) {
   const primeroDeLaSemana = mias > 0 && amigos.length > 0 && amigos.every((amigo) => fichasDeLaSemana(amigo) < mias);
 
   const tienda = {
-    compras: Object.keys(perfil.compras || {}).filter((id) => ARTICULOS.some((articulo) => articulo.id === id)).length,
+    compras: Object.keys(perfil.compras || {}).filter((id) => [...ARTICULOS, ...TITULOS].some((articulo) => articulo.id === id)).length,
     marcosDeTipo: MARCOS.filter((marco) => marco.dibujo && marco.tipo && tieneMarco(perfil, marco)).length,
     fondosTodos: FONDOS_TIENDA.every((fondo) => loTiene(perfil, fondo.id)),
-    titulosTodos: TITULOS.every((titulo) => loTiene(perfil, titulo.id)),
+    titulosTodos: TITULOS.filter((titulo) => titulo.precio).every((titulo) => loTiene(perfil, titulo.id)),
     estelar: loTiene(perfil, "marco-estelar"),
     todo: ARTICULOS.every((articulo) => loTiene(perfil, articulo.id))
   };
@@ -414,11 +429,11 @@ export const LOGROS = [
     nombre: "Maestro Pokémon", descripcion: "Gana 25 lockes.",
     valor: (c) => c.ganados, meta: 25 },
   { id: "v-intocable", categoria: "versus", nivel: "oro", icono: "escudo",
-    nombre: "Intocable", descripcion: "Pásate la ROM de un locke sin perder ni una vida.",
+    nombre: "Maestro Nuzlocke", descripcion: "Pásate la ROM de un locke sin perder ni una vida.",
     // Basta con marcar «Me he pasado la ROM» con todas las vidas (no hace falta ganar a los demás)
     valor: (c) => cuantos(c.lockes, (l) => ((l.rom || {})[c.yo]) && !l.vidasIlimitadas && (l.vidasIniciales || 0) > 0 && c.vidasDe(l) >= l.vidasIniciales) },
   { id: "v-limite", categoria: "versus", nivel: "plata", icono: "corazon",
-    nombre: "Al límite", descripcion: "Gana un locke con una sola vida.",
+    nombre: "Vivo con 1 PS", descripcion: "Gana un locke con una sola vida.",
     valor: (c) => cuantos(c.mios, (l) => !l.vidasIlimitadas && c.vidasDe(l) === 1) +
       cuantos(c.apuntados, (g) => !apuntadoIlimitado(g) && c.misVidasEn(g) === 1) },
   { id: "v-victorias-10", categoria: "versus", nivel: "bronce", icono: "espadas",
@@ -446,7 +461,7 @@ export const LOGROS = [
     nombre: "Game over", descripcion: "Pierde un locke al perder la vida cero.",
     valor: (c) => cuantos(c.lockes, (l) => estaEliminado(l, c.yo)) },
   { id: "v-ganar-cuatro", categoria: "versus", nivel: "oro", icono: "corona",
-    nombre: "Rey de la colina", descripcion: "Gana un locke de 4 jugadores o más.",
+    nombre: "Último en pie", descripcion: "Gana un locke de 4 jugadores o más.",
     valor: (c) => cuantos(c.mios, (l) => c.jugadoresDe(l) >= 4) +
       cuantos(c.apuntados, (g) => (g.participantes || []).length >= 4) },
   { id: "v-racha", categoria: "versus", nivel: "oro", icono: "rayo",
@@ -464,6 +479,8 @@ export const LOGROS = [
   { id: "v-alineacion-10", categoria: "versus", nivel: "plata", icono: "pokeball",
     nombre: "Director técnico", descripcion: "Apunta tu equipo en 10 combates.",
     valor: (c) => c.combatesConEquipo, meta: 10 },
+
+  ...LOGROS_DE_REGION,
 
   // ---------- Cementerio ----------
   { id: "c-primer-muerto", categoria: "cementerio", nivel: "bronce", icono: "calavera",
@@ -512,28 +529,28 @@ export const LOGROS = [
     nombre: "Coleccionista", descripcion: "Guarda 15 equipos.",
     valor: (c) => c.equipos.length, meta: 15 },
   { id: "e-completo", categoria: "equipos", nivel: "bronce", icono: "pokeball",
-    nombre: "Equipo al completo", descripcion: "Guarda un equipo de 6 Pokémon.",
+    nombre: "Equipo al completo", descripcion: "Ten un equipo de 6 Pokémon, guardado o en la partida de un locke.",
     valor: (c) => c.equiposDeSeis.length },
   { id: "e-preparados", categoria: "equipos", nivel: "plata", icono: "espadas",
-    nombre: "Bien preparados", descripcion: "Guarda un equipo de 6 con 4 ataques cada uno.",
+    nombre: "Bien preparados", descripcion: "Ten un equipo de 6 con 4 ataques cada uno, guardado o en la partida de un locke.",
     valor: (c) => cuantos(c.equiposDeSeis, (e) => e.pokemon.every((p) => (p.ataques || []).filter(Boolean).length === 4)) },
   { id: "e-equipados", categoria: "equipos", nivel: "plata", icono: "etiqueta",
-    nombre: "Bien equipados", descripcion: "Guarda un equipo de 6 con un objeto cada uno.",
+    nombre: "Bien equipados", descripcion: "Ten un equipo de 6 con un objeto cada uno, guardado o en la partida de un locke.",
     valor: (c) => cuantos(c.equiposDeSeis, (e) => e.pokemon.every((p) => p.objeto)) },
   { id: "e-shiny", categoria: "equipos", nivel: "bronce", icono: "estrella",
-    nombre: "Brillante", descripcion: "Guarda un equipo con un Pokémon variocolor.",
-    valor: (c) => cuantos(c.pokemonGuardados, (p) => p.shiny) },
+    nombre: "Brillante", descripcion: "Ten un Pokémon variocolor en un equipo guardado o en la partida de un locke.",
+    valor: (c) => cuantos(c.pokemonTuyos, (p) => p.shiny) },
   { id: "e-motes", categoria: "equipos", nivel: "bronce", icono: "lapiz",
-    nombre: "Con nombre propio", descripcion: "Guarda un equipo de 3 o más con mote todos.",
-    valor: (c) => cuantos(c.equipos, (e) => e.pokemon.length >= 3 && e.pokemon.every((p) => p.mote)) },
+    nombre: "Con nombre propio", descripcion: "Ten un equipo de 3 o más con mote todos, guardado o en la partida de un locke.",
+    valor: (c) => cuantos(c.equiposTuyos, (e) => e.pokemon.length >= 3 && e.pokemon.every((p) => p.mote)) },
   { id: "e-monotipo", categoria: "equipos", nivel: "oro", icono: "escudo",
-    nombre: "Monotipo", descripcion: "Guarda un equipo de 6 que compartan un tipo.",
+    nombre: "Monotipo", descripcion: "Ten un equipo de 6 que compartan un tipo, guardado o en la partida de un locke.",
     valor: (c) => cuantos(c.equiposDeSeis, (e) => (e.pokemon[0].tipos || []).some((tipo) => e.pokemon.every((p) => (p.tipos || []).includes(tipo)))) },
   { id: "e-forma", categoria: "equipos", nivel: "bronce", icono: "mapa",
-    nombre: "Viajero regional", descripcion: "Guarda un equipo con un Pokémon de otra forma (Alola, Mega...).",
-    valor: (c) => cuantos(c.pokemonGuardados, (p) => p.forma) },
+    nombre: "Viajero regional", descripcion: "Ten un Pokémon de otra forma (Alola, Galar...) en un equipo guardado o en la partida de un locke.",
+    valor: (c) => cuantos(c.pokemonTuyos, (p) => p.forma) },
   { id: "e-sin-repetir", categoria: "equipos", nivel: "plata", icono: "escudo",
-    nombre: "Arcoíris", descripcion: "Guarda un equipo de 6 sin ningún tipo repetido.",
+    nombre: "Arcoíris", descripcion: "Ten un equipo de 6 sin ningún tipo repetido, guardado o en la partida de un locke.",
     valor: (c) => cuantos(c.equiposDeSeis, (e) => {
       const tipos = e.pokemon.flatMap((p) => p.tipos || []);
       return tipos.length > 0 && new Set(tipos).size === tipos.length;
@@ -549,7 +566,7 @@ export const LOGROS = [
     nombre: "¿Chico o chica?", descripcion: "Guarda un equipo eligiendo el género de un Pokémon.",
     valor: (c) => cuantos(c.pokemonGuardados, (p) => p.genero === "M" || p.genero === "F") },
   { id: "e-rivalidad", categoria: "equipos", nivel: "plata", icono: "persona",
-    nombre: "Rivalidad", descripcion: "Guarda un equipo de 6 Pokémon todos del mismo género.",
+    nombre: "Rivalidad", descripcion: "Ten un equipo de 6 Pokémon todos del mismo género, guardado o en la partida de un locke.",
     valor: (c) => cuantos(c.equiposDeSeis, (e) => ["M", "F"].some((g) => e.pokemon.every((p) => generoDe(p) === g))) },
   { id: "e-importar", categoria: "equipos", nivel: "bronce", icono: "importar",
     nombre: "Desde Showdown", descripcion: "Importa un equipo de Showdown.",
@@ -647,7 +664,34 @@ export const LOGROS = [
   // ---------- Partida y randomizer ----------
   { id: "z-vincular", categoria: "partida", nivel: "bronce", icono: "enlace",
     nombre: "Conexión establecida", descripcion: "Vincula la partida de un locke.",
-    valor: (c) => c.partidas },
+    valor: (c) => c.partidas.length },
+  { id: "z-juegos-3", categoria: "partida", nivel: "plata", icono: "mando",
+    nombre: "De región en región", descripcion: "Vincula partidas de 3 juegos distintos.",
+    valor: (c) => new Set(c.partidas.map((partida) => partida.juego)).size, meta: 3 },
+  { id: "z-medalla", categoria: "partida", nivel: "bronce", icono: "escudo",
+    nombre: "Primera medalla", descripcion: "Consigue una medalla en una partida vinculada.",
+    valor: (c) => Math.max(0, ...c.partidas.map((partida) => partida.medallas)) },
+  { id: "z-medallas-8", categoria: "partida", nivel: "oro", icono: "escudo",
+    nombre: "Estuche completo", descripcion: "Consigue 8 medallas en una partida vinculada.",
+    valor: (c) => Math.max(0, ...c.partidas.map((partida) => partida.medallas)), meta: 8 },
+  { id: "z-cajas-30", categoria: "partida", nivel: "plata", icono: "caja",
+    nombre: "Caja llena", descripcion: "Ten 30 Pokémon en una partida vinculada, contando el equipo y las cajas.",
+    valor: (c) => Math.max(0, ...c.partidas.map((partida) => partida.pokemon.length)), meta: 30 },
+  { id: "z-cajas-100", categoria: "partida", nivel: "oro", icono: "caja",
+    nombre: "El PC de Bill", descripcion: "Ten 100 Pokémon entre todas tus partidas vinculadas.",
+    valor: (c) => c.partidas.reduce((suma, partida) => suma + partida.pokemon.length, 0), meta: 100 },
+  { id: "z-tipos", categoria: "partida", nivel: "oro", icono: "etiqueta",
+    nombre: "De todo un poco", descripcion: "Ten Pokémon de los 18 tipos en una misma partida vinculada.",
+    valor: (c) => Math.max(0, ...c.partidas.map((partida) => new Set(partida.pokemon.flatMap((p) => p.tipos)).size)), meta: 18 },
+  { id: "z-legendario", categoria: "partida", nivel: "plata", icono: "corona",
+    nombre: "Invitado de honor", descripcion: "Ten un Pokémon legendario en una partida vinculada.",
+    valor: (c) => cuantos(c.partidas.flatMap((partida) => partida.pokemon), (p) => p.clase === "legendario") },
+  { id: "z-shiny", categoria: "partida", nivel: "oro", icono: "estrella",
+    nombre: "Brilla de verdad", descripcion: "Ten un Pokémon variocolor en una partida vinculada.",
+    valor: (c) => cuantos(c.partidas.flatMap((partida) => partida.pokemon), (p) => p.shiny) },
+  { id: "z-nivel-100", categoria: "partida", nivel: "oro", icono: "actividad",
+    nombre: "Hasta el tope", descripcion: "Ten un Pokémon al nivel 100 en una partida vinculada.",
+    valor: (c) => cuantos(c.partidas.flatMap((partida) => partida.pokemon), (p) => p.nivel >= 100) },
   { id: "z-copiar", categoria: "partida", nivel: "bronce", icono: "copiar",
     nombre: "Del juego a la web", descripcion: "Copia el equipo de tu partida a «Mis equipos».",
     valor: (c) => c.contadores["copiar-partida"] || 0 },
@@ -690,7 +734,7 @@ export const LOGROS = [
     nombre: "De estreno", descripcion: "Ponle un fondo a tu tarjeta de «Amigos».",
     valor: (c) => Boolean(c.perfil.fondo) },
   { id: "s-titulo", categoria: "social", nivel: "bronce", icono: "estrella",
-    nombre: "Con título", descripcion: "Ponte un título de la Tienda en tu perfil.",
+    nombre: "Con título", descripcion: "Ponte un título en tu perfil.",
     valor: (c) => Boolean(c.perfil.titulo) && !LOGROS.some((logro) => logro.id === c.perfil.titulo) },
   { id: "s-palmares", categoria: "social", nivel: "bronce", icono: "libro",
     nombre: "Memoria histórica", descripcion: "Apunta a mano en tu palmarés un locke de antes.",
@@ -742,11 +786,11 @@ export const LOGROS = [
     nombre: "Enciclopedia andante", descripcion: "Registra 800 Pokémon distintos.",
     valor: (c) => c.registrados.size, meta: 800 },
   { id: "x-todos", categoria: "pokedex", nivel: "platino", icono: "pokeball",
-    nombre: "Hazte con todos", descripcion: t("Registra los {n} Pokémon.", { n: TOTAL_ESPECIES }), traducido: true,
+    nombre: "Guardián de la Pokédex", descripcion: t("Registra los {n} Pokémon.", { n: TOTAL_ESPECIES }), traducido: true,
     valor: (c) => c.registrados.size, meta: TOTAL_ESPECIES },
   ...LOGROS_DE_EEVEE,
   { id: "x-eeveelutions", categoria: "pokedex", nivel: "oro", icono: "estrella", fondo: "eevee-eevee",
-    nombre: "Eeveelución completa", descripcion: "Registra las ocho evoluciones de Eevee.",
+    nombre: "Ocho caminos", descripcion: "Registra las ocho evoluciones de Eevee.",
     valor: (c) => cuantos(EEVEELUTIONS, (eevee) => c.registrados.has(eevee.numero)), meta: EEVEELUTIONS.length },
 
   // ---------- Tipos ----------
@@ -792,7 +836,7 @@ async function contexto() {
     juegos: { racha: 0, ganadas: 0, primeroDeLaSemana: false }, tienda: {}, coleccion: { genesCompletas: [] }
   };
   const yo = usuario ? usuario.uid : null;
-  const [{ LUGARES }, datosCaps] = await Promise.all([import("../rutas/datos.js"), import("../levelcaps/datos.js")]);
+  const [{ LUGARES }, datosCaps, pokedex] = await Promise.all([import("../rutas/datos.js"), import("../levelcaps/datos.js"), filasDePokedex()]);
 
   const lockes = yo ? misLockes() : [];
   const terminados = lockes.filter((locke) => locke.estado === "cerrado");
@@ -828,8 +872,21 @@ async function contexto() {
     }
   }
   const deOtros = [...apuntados, ...participados];
+  // Las regiones en las que te has pasado un locke: los que tienen marcada tu ROM, los terminados sin quedar eliminado y
+  // los apuntados (ganados, o sin acabar a cero)
+  const pasados = [
+    ...lockes.filter((locke) => (locke.rom || {})[yo] || (locke.estado === "cerrado" && estadoDe(locke, yo) === "aceptado" && !estaEliminado(locke, yo))),
+    ...apuntados,
+    ...participados.filter((jugado) => apuntadoIlimitado(jugado) || misVidasEn(jugado) !== 0)
+  ];
+  const regiones = new Set(pasados.map(regionDe).filter(Boolean));
 
   const equipos = (leer("poketeams-equipos-v1", []) || []).filter((equipo) => Array.isArray(equipo.pokemon));
+  // Las partidas vinculadas a tus lockes cuentan como los equipos: su equipo es uno más, y lo de las cajas también es tuyo
+  const partidas = partidasVinculadas(pokedex);
+  const equiposTuyos = [...equipos, ...partidas.map((partida) => ({ pokemon: partida.equipo })).filter((equipo) => equipo.pokemon.length)];
+  const muertos = lockes.flatMap(muertosDe);
+  const deRegistro = registrados(muertos);
   const rutasTodas = ((leer("poketeams-rutas-propias-v1", null) || {}).listas) || [];
   const capsTodos = ((leer("poketeams-levelcaps-propios-v1", null) || {}).listas) || [];
   // Qué se capturó en cada lugar: { idJuego: { lugar: captura } } (rutas/capturas.js)
@@ -857,8 +914,9 @@ async function contexto() {
     equiposFinales: (perfil.salon || []).length + Object.values(perfil.equiposAjenos || {}).filter(Boolean).length,
     misVidasEn,
     jugados: lockes.length + deOtros.length,
+    regiones,
     masJugadores: Math.max(0, ...lockes.map(jugadoresDe), ...deOtros.map((ganado) => (ganado.participantes || []).length)),
-    muertos: lockes.flatMap(muertosDe),
+    muertos,
     ganados: (perfil.ganados || []).length,
     victorias: lockes.reduce((suma, locke) => suma + victoriasDe(locke, yo), 0),
     // Combates en los que has apuntado con qué equipo jugaste
@@ -867,10 +925,12 @@ async function contexto() {
     gruposConEquipos: new Set(enGrupos.map((equipo) => equipo.grupo)).size,
     amigos: yo ? amigosAceptados().length : 0,
     equipos,
-    equiposDeSeis: equipos.filter((equipo) => equipo.pokemon.length === 6),
+    equiposTuyos, // los guardados y los de tus partidas
+    equiposDeSeis: equiposTuyos.filter((equipo) => equipo.pokemon.length === 6),
     pokemonGuardados: equipos.flatMap((equipo) => equipo.pokemon),
-    especiesPorTipo: especiesPorTipo(equipos),
-    registrados: registrados(lockes.flatMap(muertosDe)),
+    pokemonTuyos: [...equipos.flatMap((equipo) => equipo.pokemon), ...partidas.flatMap((partida) => partida.pokemon)],
+    especiesPorTipo: especiesPorTipo(equipos, partidas, deRegistro, pokedex),
+    registrados: deRegistro,
     normas: conjuntos(),
     rutasPropias: rutasTodas.filter((lista) => !lista.recibido),
     capsPropios: capsTodos.filter((lista) => !lista.recibido),
@@ -878,8 +938,7 @@ async function contexto() {
     // Las «sin captura» (rutas/capturas.js) no cuentan
     capturasApuntadas: Object.values(capturas).reduce((suma, delJuego) => suma + Object.values(delJuego || {}).filter((captura) => captura && !captura.fallada).length, 0),
     ruletas,
-    // Partidas vinculadas ahora mismo a tus lockes (js/partida/partidas.js)
-    partidas: Object.keys(leer("poketeams-partidas-v1", {}) || {}).length,
+    partidas, // las vinculadas ahora mismo a tus lockes (ver partidasVinculadas)
     ajustes: leer(CLAVE_AJUSTES, {}) || {},
     contadores: contadores(),
     ...progresoRutas(LUGARES, rutasTodas),
@@ -887,16 +946,50 @@ async function contexto() {
   };
 }
 
-// tipo -> especies distintas (su número) de ese tipo en tus equipos guardados
-function especiesPorTipo(equipos) {
-  const porTipo = new Map();
-  for (const p of equipos.flatMap((equipo) => equipo.pokemon)) {
-    if (!p || !p.id) continue;
-    for (const tipo of p.tipos || []) {
-      if (!porTipo.has(tipo)) porTipo.set(tipo, new Set());
-      porTipo.get(tipo).add(p.id);
-    }
+// Las filas de la Pokédex (js/pokedex/datos.js), por su clave: de ahí salen los tipos y si uno es legendario. Sin
+// ellas (sin red la primera vez), un mapa vacío: los logros que las miran esperan a la próxima.
+async function filasDePokedex() {
+  try {
+    const { cargarPokedex } = await import("../pokedex/datos.js");
+    return new Map((await cargarPokedex()).map((fila) => [fila.clave, fila]));
+  } catch (error) {
+    console.error(error);
+    return new Map();
   }
+}
+
+// Las partidas vinculadas a tus lockes (js/partida/partidas.js), con lo que miran los logros:
+// { juego, medallas (cuántas), equipo, pokemon (el equipo y las cajas) }. Sin huevos ni los que has creado tú en la
+// web. Cada lectura de la partida la guarda otra vez (y eso vuelve a mirar los logros): lo nuevo se va sumando solo.
+function partidasVinculadas(pokedex) {
+  return Object.values(leer("poketeams-partidas-v1", {}) || {}).filter(Boolean).map((partida) => {
+    const creados = new Set(partida.creados || []);
+    const suyos = (lista) => (lista || []).filter((p) => p && p.id && !p.huevo && !creados.has(p.llave)).map((p) => {
+      const fila = pokedex.get(p.idForma) || pokedex.get(p.id) || {};
+      return { ...p, forma: p.idForma && p.idForma !== p.id ? p.idForma : "", tipos: fila.tipos || [], clase: (pokedex.get(p.id) || {}).clase || "" };
+    });
+    const equipo = suyos(partida.equipo);
+    return {
+      juego: partida.juego,
+      medallas: (partida.medallas || []).filter(Boolean).length,
+      equipo,
+      pokemon: [...equipo, ...(partida.cajas || []).flatMap((caja) => suyos(caja && caja.pokemon))]
+    };
+  });
+}
+
+// tipo -> especies distintas (su número) de ese tipo que has tenido: en tus equipos y partidas de ahora (con los
+// tipos de su forma) y todas las registradas (con los de la especie)
+function especiesPorTipo(equipos, partidas, registradas, pokedex) {
+  const porTipo = new Map();
+  const apuntar = (numero, tipos) => {
+    for (const tipo of tipos || []) {
+      if (!porTipo.has(tipo)) porTipo.set(tipo, new Set());
+      porTipo.get(tipo).add(numero);
+    }
+  };
+  for (const p of [...equipos, ...partidas].flatMap((cada) => cada.pokemon)) if (p && p.id) apuntar(p.id, p.tipos);
+  for (const numero of registradas) apuntar(numero, (pokedex.get(numero) || {}).tipos);
   return porTipo;
 }
 
@@ -1006,12 +1099,13 @@ async function revisar() {
     if (!usuarioActual() || !perfil) return;
 
     const tengo = perfil.logros || {};
-    const nuevos = (await progreso(tengo)).filter((cada) => !cada.conseguido && hecho(cada));
-    if (!nuevos.length) return;
-
-    const ahora = Date.now();
-    await guardarMiPerfil(Object.fromEntries(nuevos.map((cada) => [`logros.${cada.logro.id}`, ahora])));
-    anunciar(nuevos.map((cada) => cada.logro));
+    const nuevos = (await progreso(tengo)).filter((cada) => !cada.conseguido && hecho(cada)).map((cada) => cada.logro);
+    if (nuevos.length) {
+      const ahora = Date.now();
+      await guardarMiPerfil(Object.fromEntries(nuevos.map((logro) => [`logros.${logro.id}`, ahora])));
+    }
+    const titulos = await titulosSinAvisar(perfil, [...Object.keys(tengo), ...nuevos.map((logro) => logro.id)]);
+    if (nuevos.length || titulos.length) anunciar(nuevos, titulos);
   } finally {
     revisando = false;
     if (otraVez) {
@@ -1019,6 +1113,18 @@ async function revisar() {
       programar();
     }
   }
+}
+
+// Los títulos que dan los logros que tienes y que aún no te hemos enseñado: cada uno se avisa una sola vez (también si
+// tenías el logro de antes de que diera título). Los que ya te habías comprado, no.
+const CLAVE_TITULOS = "poketeams-titulos-avisados-v1";
+
+async function titulosSinAvisar(perfil, conseguidos) {
+  const { TITULOS, loTiene } = await import("./fichas.js");
+  const avisados = leer(CLAVE_TITULOS, []) || [];
+  const nuevos = TITULOS.filter((titulo) => titulo.logro && conseguidos.includes(titulo.logro) && !avisados.includes(titulo.id));
+  if (nuevos.length) escribir(CLAVE_TITULOS, [...avisados, ...nuevos.map((titulo) => titulo.id)]);
+  return nuevos.filter((titulo) => !loTiene(perfil, titulo.id));
 }
 
 export function iniciarLogros() {
@@ -1079,7 +1185,15 @@ function sonar() {
   });
 }
 
-function anunciar(logros) {
+async function irALogros() {
+  const { irA } = await import("../navegacion.js");
+  irA("logros");
+}
+
+// logros: los nuevos. titulos: los títulos que se han ganado con ellos; cada uno lleva su propio aviso, con su plaquita
+// y «Ponérmelo» (su logro no se repite en otro)
+async function anunciar(logros, titulos = []) {
+  const { claseTitulo } = await import("./fichas.js");
   try {
     sonar();
   } catch (error) {
@@ -1091,21 +1205,56 @@ function anunciar(logros) {
     document.body.appendChild(caja);
   }
 
-  const avisos = logros.length > 3
-    ? [{ html: `${insignia({ nivel: "oro", icono: "trofeo" })}<span><small>${t("¡Logros conseguidos!")}</small><strong>${t("{n} logros nuevos", { n: logros.length })}</strong></span>` }]
-    : logros.map((logro) => ({ html: `${insignia(logro)}<span><small>${t("¡Logro conseguido!")}</small><strong>${escaparHTML(logro.nombre)}</strong></span>` }));
+  const conTitulo = titulos.length > 3 ? [] : titulos;
+  const sueltos = logros.filter((logro) => !conTitulo.some((titulo) => titulo.logro === logro.id));
+  const deTitulos = titulos.length > 3
+    ? [{ dura: 9000, html: `${insignia({ nivel: "platino", icono: "trofeo" })}<span><small>${t("¡Títulos conseguidos!")}</small><strong>${t("{n} títulos nuevos", { n: titulos.length })}</strong></span>` }]
+    : conTitulo.map((titulo) => {
+        const suyo = LOGROS.find((logro) => logro.id === titulo.logro);
+        return {
+          dura: 12000,
+          titulo,
+          html: `${insignia(suyo)}<span><small>${t("¡Título conseguido!")}</small><strong>${escaparHTML(suyo.nombre)}</strong></span>
+            <span class="aviso-titulo"><span class="perfil-titulo ${claseTitulo(titulo)}">${escaparHTML(titulo.nombre)}</span><button class="aviso-poner">${t("Ponérmelo")}</button></span>`
+        };
+      });
+  const avisos = [
+    ...(sueltos.length > 3
+      ? [{ html: `${insignia({ nivel: "oro", icono: "trofeo" })}<span><small>${t("¡Logros conseguidos!")}</small><strong>${t("{n} logros nuevos", { n: sueltos.length })}</strong></span>` }]
+      : sueltos.map((logro) => ({ html: `${insignia(logro)}<span><small>${t("¡Logro conseguido!")}</small><strong>${escaparHTML(logro.nombre)}</strong></span>` }))),
+    ...deTitulos
+  ];
 
-  avisos.forEach(({ html }, i) => {
-    const aviso = document.createElement("button");
-    aviso.className = "aviso-logro";
+  avisos.forEach(({ html, titulo, dura = 5000 }, i) => {
+    const aviso = document.createElement("div");
+    aviso.className = `aviso-logro ${titulo ? "con-titulo" : ""}`;
+    aviso.setAttribute("role", "button");
+    aviso.tabIndex = 0;
     aviso.innerHTML = html;
-    aviso.addEventListener("click", async () => {
-      aviso.remove();
-      const { irA } = await import("../navegacion.js");
-      irA("logros");
+    const pulsar = async (e) => {
+      const poner = e.target.closest(".aviso-poner");
+      if (!poner) {
+        aviso.remove();
+        return irALogros();
+      }
+      poner.disabled = true;
+      try {
+        await guardarMiPerfil({ titulo: titulo.id });
+        poner.textContent = t("Puesto");
+        setTimeout(() => aviso.classList.add("saliendo"), 1200);
+        setTimeout(() => aviso.remove(), 1800);
+      } catch (error) {
+        console.error(error);
+        poner.disabled = false;
+      }
+      return undefined;
+    };
+    aviso.addEventListener("click", pulsar);
+    aviso.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target === aviso) pulsar(e);
     });
     setTimeout(() => caja.appendChild(aviso), i * 400);
-    setTimeout(() => aviso.classList.add("saliendo"), 5000 + i * 400);
-    setTimeout(() => aviso.remove(), 5600 + i * 400);
+    setTimeout(() => aviso.classList.add("saliendo"), dura + i * 400);
+    setTimeout(() => aviso.remove(), dura + 600 + i * 400);
   });
 }

@@ -35,6 +35,7 @@ import {
   amistades, alCambiarAmistades, lockesJugados, tiposDe, nuevoId
 } from "./comun/perfiles.js";
 import { estaBloqueado, alCambiarChats } from "./comun/chat.js";
+import { miRol, soyAdministrador } from "./comun/foro.js";
 import { alCambiarLockes } from "./comun/lockes.js";
 import { caraACara } from "./comun/cara-a-cara.js";
 import { estaConectado, alCambiarPresencia } from "./comun/presencia.js";
@@ -51,11 +52,12 @@ import { obtenerVariedades } from "./comun/formas.js";
 import { elegirForma, datosDeForma } from "./comun/elegir-forma.js";
 import { LOGROS, CATEGORIAS, insignia } from "./comun/logros.js";
 import {
-  TITULOS, loTiene, marcoDe, claseMarco, claseTitulo, fondoVisual, rgbDePerfil, nombreEnFila, plantillaTituloDe
+  TITULOS, tituloDe as tituloPuesto, marcoDe, claseMarco, claseTitulo, fondoVisual, rgbDePerfil, nombreEnFila, plantillaTituloDe, deLaRuleta
 } from "./comun/fichas.js";
 import { miColeccion, escucharColeccion, alCambiarColeccion, coleccionDe, escaparate, aspectoDe } from "./comun/coleccion.js";
 import { confirmar } from "./comun/ventanas.js";
-import { TIPOS as TIPOS_ASPECTO, esTuyo, conCandado, loQuePide, puestoDe, muestraDe, articuloDe } from "./comun/aspecto.js";
+import { TIPOS as TIPOS_ASPECTO, esTuyo, conCandado, loQuePide, elegidoDe, valorDe, muestraDe, articuloDe, plantillaLoTuyo } from "./comun/aspecto.js";
+import { prepararMuestrasQuietas } from "./comun/muestras-quietas.js";
 import { COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido } from "./comun/fichas.js";
 import { ponerEfecto, ponerDiseno, probarEfecto, miniaturaRuleta } from "./comun/efectos-ruleta.js";
 import { cargarHoja } from "./comun/hojas.js";
@@ -138,8 +140,8 @@ function textoLockes(cuantos) {
 const TITULOS_TIENDA = TITULOS.map((titulo) => ({ ...titulo, icono: "estrella", descripcion: t("Comprado en la Tienda.") }));
 
 function tituloDe(perfil) {
-  const comprado = TITULOS_TIENDA.find((cada) => cada.id === perfil.titulo);
-  return comprado && loTiene(perfil, comprado.id) ? comprado : null;
+  const suyo = tituloPuesto(perfil);
+  return (suyo && TITULOS_TIENDA.find((cada) => cada.id === suyo.id)) || null;
 }
 
 
@@ -149,9 +151,9 @@ function perfilQueSeVe() {
   return viendo ? perfilesDeAmigos().get(viendo) || ajenos.get(viendo) : miPerfil();
 }
 
-// Quien no es amigo (ni tú) ve solo la ficha. El resto es de los amigos.
+// Quien no es amigo (ni tú) ve solo la ficha. El resto es de los amigos. El administrador ve el de cualquiera.
 function conocido() {
-  return !viendo || relacionCon(viendo) === "ok";
+  return !viendo || relacionCon(viendo) === "ok" || soyAdministrador();
 }
 
 // Lockes jugados juntos en total (los de Versus, en marcha o terminados, y los apuntados a
@@ -162,8 +164,18 @@ function lockesJuntos(amigo) {
 }
 
 // El botón de abajo de la ficha de otra persona: chat y reto si es amiga y, si no, lo que toque
-// con la solicitud de amistad
+// con la solicitud de amistad. El administrador puede escribir a cualquiera.
 function plantillaAccion(perfil) {
+  if (relacionCon(perfil.uid) !== "ok" && soyAdministrador()) {
+    return `<div class="perfil-ficha-botones">
+        <button class="perfil-boton perfil-chat">${icono("mensaje")} ${t("Chat")}</button>
+        ${plantillaAmistad(perfil)}
+      </div>`;
+  }
+  return plantillaAmistad(perfil);
+}
+
+function plantillaAmistad(perfil) {
   switch (relacionCon(perfil.uid)) {
     case "ok":
       return `<div class="perfil-ficha-botones">
@@ -527,7 +539,7 @@ function plantillaAmigosDe(perfil) {
               .slice(0, VER_AMIGOS)
               .map((amigo) => {
                 // Se puede abrir el tuyo y el de tus amigos
-                const abrible = amigo.uid === yo || perfilesDeAmigos().has(amigo.uid);
+                const abrible = amigo.uid === yo || perfilesDeAmigos().has(amigo.uid) || soyAdministrador();
                 const etiqueta = abrible ? "button" : "span";
                 return `
                   <${etiqueta} class="perfil-amigo ${abrible ? "" : "ajeno"}" data-uid="${escaparHTML(amigo.uid)}" title="${escaparHTML(amigo.nombre)}">
@@ -573,13 +585,15 @@ function pintar() {
   const perfil = perfilQueSeVe();
   const mio = !viendo;
   cuerpo.classList.remove("editando");
+  document.querySelector(".app").classList.remove("todo-quieto");
   if (!perfil) {
     cuerpo.innerHTML = viendo ? `<p class="perfil-vacio">${t("Cargando...")}</p>` : "";
     return;
   }
   teñir(perfil);
   // El tuyo y el de un amigo, con el diseño de Amigos (mientras carga, el de siempre)
-  const comoAmigos = !soloFicha && !verLogros;
+  // (el de quien no es amigo, que ve el administrador, también con el de siempre: allí todo es de amigos)
+  const comoAmigos = !soloFicha && !verLogros && (mio || relacionCon(viendo) === "ok");
   dialogo.classList.toggle("con-rejilla", Boolean(comoAmigos && modAmigos));
   if (comoAmigos) {
     pedirAmigos();
@@ -739,7 +753,7 @@ export function pulsarEnMiPerfilFuera(boton) {
 // borrador: { mote, sobreMi, horario, busca, escaparate, tipos, foto }. foto es null mientras no se
 // cambie y, si se cambia, lo que se guardará: { avatar, fotoGoogle, foto }.
 //
-// borrador.aspecto: { fondo, marco, titulo, efecto (ids: «sin-...» para nada), color }: lo de «Personalización».
+// borrador.aspecto: { fondo, marco, titulo, efecto (ids: «sin-...» para nada, «azar-...» para «Aleatorio»), color }: lo de «Personalización».
 // El efecto de la ruleta no va al perfil: se guarda con las ruletas (ponerEfecto).
 
 const APARTADOS = [
@@ -786,7 +800,8 @@ const notaDeCambios = (cambia) => {
   return cambia ? t("Hay cambios sin guardar") : "";
 };
 
-// Los accesos de arriba de «Personalización»: uno por bloque (data-bloque), en su orden
+// Las pestañas de «Personalización», en su orden. Solo se pinta la elegida (2026-12-17: con todo seguido eran cientos de
+// muestras, y casi todas se mueven)
 const ACCESOS = [
   { bloque: "fondo", nombre: () => t("Fondos") },
   { bloque: "marco", nombre: () => t("Marcos") },
@@ -795,8 +810,8 @@ const ACCESOS = [
   { bloque: "diseno", nombre: () => t("Ruleta") },
   { bloque: "efecto", nombre: () => t("Efectos") }
 ];
-let acceso = "fondo";      // el bloque que se está viendo
-let accesoYendo = 0;       // hasta cuándo está bajando solo al que has pulsado (mientras, no se cambia)
+let acceso = "fondo"; // la que se ve
+let cuantoTienes = ""; // los totales de «Lo tuyo» (se cuentan al pintar el apartado)
 
 function empezarAEditar(cual = "foto") {
   const perfil = miPerfil() || {};
@@ -810,11 +825,11 @@ function empezarAEditar(cual = "foto") {
     tipos: tiposDe(perfil).map((tipo) => ({ ...tipo })),
     foto: null,
     aspecto: {
-      fondo: puestoDe(perfil, "fondo"),
-      marco: puestoDe(perfil, "marco"),
-      titulo: puestoDe(perfil, "titulo"),
-      efecto: puestoDe(perfil, "efecto"),
-      diseno: puestoDe(perfil, "diseno"),
+      fondo: elegidoDe(perfil, "fondo"),
+      marco: elegidoDe(perfil, "marco"),
+      titulo: elegidoDe(perfil, "titulo"),
+      efecto: elegidoDe(perfil, "efecto"),
+      diseno: elegidoDe(perfil, "diseno"),
       color: colorElegido(perfil) || COLOR_PERFIL_DEFECTO
     }
   };
@@ -870,18 +885,25 @@ function perfilDeVista() {
 }
 
 // Lo de «Personalización» como va en el perfil (fondo, marco, título y color)
-const valorDeAspecto = (tipo, id) => (String(id || "").startsWith("sin-") ? TIPOS_ASPECTO[tipo].nada : id);
 function camposDelAspecto() {
   if (!borrador || !borrador.aspecto) return {};
   const a = borrador.aspecto;
-  return { fondo: valorDeAspecto("fondo", a.fondo), marco: valorDeAspecto("marco", a.marco), titulo: valorDeAspecto("titulo", a.titulo), color: a.color };
+  return { fondo: valorDe("fondo", a.fondo), marco: valorDe("marco", a.marco), titulo: valorDe("titulo", a.titulo), color: a.color };
+}
+
+// El diseño o el efecto de la ruleta que se ve (con «Aleatorio», el que toca hoy; "" si ninguno)
+function deLaRuletaDelBorrador(tipo) {
+  const id = borrador.aspecto[tipo];
+  const articulo = articuloDe(id);
+  if (!articulo || !articulo.sin) return id;
+  return deLaRuleta(miPerfil(), TIPOS_ASPECTO[tipo].lista(), valorDe(tipo, id));
 }
 
 // El efecto y el diseño de la ruleta no van en el perfil (se guardan con las ruletas)
 function efectoCambiado() {
   const perfil = miPerfil() || {};
   return Boolean(borrador && borrador.aspecto)
-    && (borrador.aspecto.efecto !== puestoDe(perfil, "efecto") || borrador.aspecto.diseno !== puestoDe(perfil, "diseno"));
+    && (borrador.aspecto.efecto !== elegidoDe(perfil, "efecto") || borrador.aspecto.diseno !== elegidoDe(perfil, "diseno"));
 }
 
 // Lo que cambia respecto a lo guardado (sin el nombre, que va aparte: cambiarMote)
@@ -899,7 +921,7 @@ function cambiosDelBorrador() {
   if (JSON.stringify(tipos) !== JSON.stringify(tiposLimpios(tiposDe(perfil)))) cambios.tipos = tipos;
   if (borrador.foto) Object.assign(cambios, borrador.foto);
   for (const tipo of ["fondo", "marco", "titulo"]) {
-    if (borrador.aspecto[tipo] !== puestoDe(perfil, tipo)) cambios[TIPOS_ASPECTO[tipo].campo] = valorDeAspecto(tipo, borrador.aspecto[tipo]);
+    if (borrador.aspecto[tipo] !== elegidoDe(perfil, tipo)) cambios[TIPOS_ASPECTO[tipo].campo] = valorDe(tipo, borrador.aspecto[tipo]);
   }
   if (borrador.aspecto.color !== (colorElegido(perfil) || COLOR_PERFIL_DEFECTO)) cambios.color = borrador.aspecto.color;
   return cambios;
@@ -931,8 +953,8 @@ async function guardarCambios() {
     const cambios = cambiosDelBorrador();
     if (Object.keys(cambios).length) await guardarMiPerfil(cambios);
     if (efectoCambiado()) {
-      ponerEfecto(valorDeAspecto("efecto", borrador.aspecto.efecto) || "");
-      ponerDiseno(valorDeAspecto("diseno", borrador.aspecto.diseno) || "");
+      ponerEfecto(valorDe("efecto", borrador.aspecto.efecto) || "");
+      ponerDiseno(valorDe("diseno", borrador.aspecto.diseno) || "");
     }
     editando = false;
     borrador = null;
@@ -1076,32 +1098,27 @@ function panelCuenta() {
     <button class="perfil-boton peligro perfil-borrar">${icono("papelera")} ${t("Borrar mi cuenta")}</button>`;
 }
 
-// Personalización: lo que tienes de cada tipo (comprado en la Tienda o de un logro) y, al final, el color
+// Las ruletas son dibujos grandes: cada una se dibuja al acercarse a ella bajando (dibujarAlAcercarse). Mientras, su hueco
+const MUESTRA_VACIA = `<span class="tienda-muestra tienda-muestra-efecto" data-por-dibujar></span>`;
+let vigiaDeMuestras = null;
+function dibujarAlAcercarse() {
+  if (vigiaDeMuestras) vigiaDeMuestras.disconnect();
+  vigiaDeMuestras = null;
+  const vacias = cuerpo.querySelectorAll("[data-por-dibujar]");
+  if (!vacias.length) return;
+  vigiaDeMuestras = new IntersectionObserver((vistas, vigia) => {
+    for (const vista of vistas) {
+      if (!vista.isIntersecting) continue;
+      vigia.unobserve(vista.target);
+      const { aspecto, id } = vista.target.closest("[data-aspecto]").dataset;
+      vista.target.outerHTML = muestraDe(articuloDe(id), aspecto, null);
+    }
+  }, { root: loQueBaja(), rootMargin: "400px 0px" });
+  for (const vacia of vacias) vigiaDeMuestras.observe(vacia);
+}
+
+// Personalización: lo que tienes de cada tipo (comprado en la Tienda o de un logro) y el color, cada cosa en su pestaña
 function panelAspecto() {
-  const perfil = perfilEditado();
-  const real = miPerfil() || {};
-  const bloque = (tipo, titulo) => {
-    const todos = TIPOS_ASPECTO[tipo].lista(real);
-    const tuyos = todos.filter((articulo) => esTuyo(real, articulo));
-    const vistos = verTodos ? todos : tuyos;
-    // Los títulos: la plaquita ya dice el nombre (y no se corta)
-    const conNombre = tipo !== "titulo";
-    return `
-      <h4 data-bloque="${tipo}">${escaparHTML(titulo)} <small>${verTodos
-        ? `${tuyos.filter((articulo) => !articulo.sin).length}/${todos.filter((articulo) => !articulo.sin).length}`
-        : tuyos.filter((articulo) => !articulo.sin).length}</small></h4>
-      <div class="editar-aspecto-rejilla de-${tipo}">
-        ${vistos.map((articulo) => `
-          <button class="editar-aspecto ${borrador.aspecto[tipo] === articulo.id ? "elegido" : ""} ${esTuyo(real, articulo) ? "" : "falta"}" data-aspecto="${tipo}" data-id="${escaparHTML(articulo.id)}"
-                  title="${escaparHTML(conCandado(real, articulo) ? `${articulo.nombre} · ${loQuePide(articulo)[0]}` : articulo.nombre)}">
-            ${esTuyo(real, articulo) ? "" : `<span class="editar-falta">${icono("candado")}</span>`}
-            ${tipo === "titulo" && !articulo.sin
-              ? `<span class="editar-titulo"><span class="perfil-titulo ${claseTitulo(articulo)}">${escaparHTML(articulo.nombre)}</span></span>`
-              : muestraDe(articulo, tipo, perfil)}
-            ${conNombre || articulo.sin ? `<span>${escaparHTML(articulo.nombre)}</span>` : ""}
-          </button>`).join("")}
-      </div>`;
-  };
   return `
     <div class="editar-aspecto-cabeza">
       <h3>${t("Personalización")}</h3>
@@ -1112,19 +1129,45 @@ function panelAspecto() {
         ${ACCESOS.map((cada) => `<button class="${cada.bloque === acceso ? "elegido" : ""}" data-acceso="${cada.bloque}">${cada.nombre()}</button>`).join("")}
       </div>
     </div>
-    ${bloque("fondo", t("Fondo"))}
-    ${bloque("marco", t("Marco"))}
-    ${bloque("titulo", t("Título"))}
-    <h4 data-bloque="color">${t("Color")}</h4>
-    <div class="editar-colores" role="radiogroup" aria-label="${t("Color")}">
-      ${COLORES_PERFIL.map((color) => `
-        <button class="editar-color ${borrador.aspecto.color === color.id ? "elegido" : ""}" data-color-perfil="${color.id}" style="--c: ${color.rgb}"
-                role="radio" aria-checked="${borrador.aspecto.color === color.id}" title="${escaparHTML(color.nombre)}" aria-label="${escaparHTML(color.nombre)}"></button>`).join("")}
-    </div>
-    ${bloque("diseno", t("Diseño de ruleta"))}
-    ${bloque("efecto", t("Efecto de ruleta"))}
+    <div class="editar-bloque">${acceso === "color" ? bloqueColor() : bloqueAspecto(acceso)}</div>
     <button class="perfil-boton editar-ir-tienda" data-ir-tienda>${icono("tienda")} ${t("Conseguir más en la Tienda")}</button>`;
 }
+
+function bloqueAspecto(tipo) {
+  const perfil = perfilEditado();
+  const real = miPerfil() || {};
+  const todos = TIPOS_ASPECTO[tipo].lista(real);
+  const tuyos = new Set(todos.filter((articulo) => esTuyo(real, articulo)));
+  const cuantos = [...tuyos].filter((articulo) => !articulo.sin).length;
+  // «Aleatorio», solo si hay entre qué elegir
+  const vistos = todos.filter((articulo) => (articulo.azar ? cuantos > 1 || borrador.aspecto[tipo] === articulo.id : verTodos || tuyos.has(articulo)));
+  // Los títulos: la plaquita ya dice el nombre (y no se corta)
+  const conNombre = tipo !== "titulo";
+  const deRuleta = tipo === "diseno" || tipo === "efecto";
+  return `
+      <div class="editar-aspecto-rejilla de-${tipo}">
+        ${vistos.map((articulo) => `
+          <button class="editar-aspecto se-mueve-al-pasar ${borrador.aspecto[tipo] === articulo.id ? "elegido" : ""} ${tuyos.has(articulo) ? "" : "falta"}" data-aspecto="${tipo}" data-id="${escaparHTML(articulo.id)}"
+                  title="${escaparHTML(!tuyos.has(articulo) && conCandado(real, articulo) ? `${articulo.nombre} · ${loQuePide(articulo)[0]}` : articulo.nombre)}">
+            ${tuyos.has(articulo) ? "" : `<span class="editar-falta">${icono("candado")}</span>`}
+            ${tipo === "titulo" && !articulo.sin
+              ? `<span class="editar-titulo"><span class="perfil-titulo ${claseTitulo(articulo)}">${escaparHTML(articulo.nombre)}</span></span>`
+              : deRuleta && !articulo.azar ? MUESTRA_VACIA : muestraDe(articulo, tipo, perfil)}
+            ${conNombre || articulo.sin ? `<span>${escaparHTML(articulo.nombre)}</span>` : ""}
+          </button>`).join("")}
+      </div>`;
+}
+
+// Los colores, en tarjetas como lo demás
+const bloqueColor = () => `
+      <div class="editar-aspecto-rejilla de-color" role="radiogroup" aria-label="${t("Color")}">
+        ${COLORES_PERFIL.map((color) => `
+          <button class="editar-aspecto ${borrador.aspecto.color === color.id ? "elegido" : ""}" data-color-perfil="${color.id}" style="--c: ${color.rgb}"
+                  role="radio" aria-checked="${borrador.aspecto.color === color.id}">
+            <span class="editar-color"></span>
+            <span>${escaparHTML(color.nombre)}</span>
+          </button>`).join("")}
+      </div>`;
 
 // Lo que baja al desplazarse: el panel o, en pantallas estrechas, la ventana entera
 function loQueBaja() {
@@ -1132,49 +1175,19 @@ function loQueBaja() {
   return panel && getComputedStyle(panel).overflowY !== "visible" ? panel : dialogo;
 }
 
-function marcarAcceso(bloque) {
-  if (bloque === acceso) return;
+// Cambiar de pestaña: lo suyo, desde arriba
+function irAlBloque(bloque) {
+  if (bloque === acceso || !ACCESOS.some((cada) => cada.bloque === bloque)) return;
   acceso = bloque;
+  const sitio = cuerpo.querySelector(".editar-bloque");
+  if (!sitio) return;
   for (const boton of cuerpo.querySelectorAll(".editar-accesos button")) boton.classList.toggle("elegido", boton.dataset.acceso === bloque);
   deslizarElegidos(cuerpo, ".editar-accesos");
+  sitio.innerHTML = bloque === "color" ? bloqueColor() : bloqueAspecto(bloque);
+  loQueBaja().scrollTop = 0;
+  dibujarAlAcercarse();
 }
 
-// Ir a un bloque: su título, justo debajo de la barra (el primero, arriba del todo)
-function irAlBloque(bloque, suave = true) {
-  const titulo = cuerpo.querySelector(`.editar-panel [data-bloque="${bloque}"]`);
-  const barra = cuerpo.querySelector(".editar-accesos-fijo");
-  if (!titulo || !barra) return;
-  marcarAcceso(bloque);
-  const baja = loQueBaja();
-  const sitio = baja.scrollTop + titulo.getBoundingClientRect().top - baja.getBoundingClientRect().top - barra.offsetHeight;
-  const conMovimiento = suave && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  accesoYendo = Date.now() + (conMovimiento ? 1500 : 100);
-  baja.scrollTo({ top: bloque === ACCESOS[0].bloque ? 0 : sitio, behavior: conMovimiento ? "smooth" : "auto" });
-}
-
-// Al desplazarse, se marca el bloque que se ve: el último que ha llegado a la barra. Abajo del todo, los últimos no
-// llegan: se queda el que esté marcado si su título se ve y, si no, el último
-function seguirAcceso() {
-  if (!editando || apartado !== "aspecto" || Date.now() < accesoYendo) return;
-  const barra = cuerpo.querySelector(".editar-accesos-fijo");
-  if (!barra) return;
-  const baja = loQueBaja();
-  const linea = baja.getBoundingClientRect().top + barra.offsetHeight + 24;
-  const titulos = [...cuerpo.querySelectorAll(".editar-panel [data-bloque]")];
-  const arriba = (titulo) => titulo.getBoundingClientRect().top;
-  if (baja.scrollTop > 0 && baja.scrollTop + baja.clientHeight >= baja.scrollHeight - 2) {
-    const marcado = titulos.find((titulo) => titulo.dataset.bloque === acceso);
-    if (!marcado || arriba(marcado) < linea - 48) marcarAcceso(titulos[titulos.length - 1].dataset.bloque);
-    return;
-  }
-  const visto = titulos.filter((titulo) => arriba(titulo) <= linea).pop();
-  marcarAcceso(visto ? visto.dataset.bloque : ACCESOS[0].bloque);
-}
-
-// (en la fase de captura: lo que se desplaza no avisa hacia arriba)
-dialogo.addEventListener("scroll", seguirAcceso, { capture: true, passive: true });
-dialogo.addEventListener("scrollend", () => { accesoYendo = 0; }, { capture: true, passive: true });
-for (const aMano of ["wheel", "touchmove"]) dialogo.addEventListener(aMano, () => { accesoYendo = 0; }, { passive: true });
 window.addEventListener("resize", () => editando && deslizarElegidos(cuerpo, ".editar-accesos"));
 
 const PANELES = {
@@ -1190,7 +1203,7 @@ function plantillaComoTeVen(perfil) {
   const marco = claseMarco(marcoDe(perfil));
   const nombre = escaparHTML(perfil.nombre || t("Jugador"));
   const aspecto = borrador && borrador.aspecto;
-  const diseno = aspecto && !String(aspecto.diseno).startsWith("sin-") ? aspecto.diseno : "";
+  const diseno = aspecto ? deLaRuletaDelBorrador("diseno") : "";
   return `
     <span class="editar-asi">${t("En la lista de amigos")}</span>
     <div class="amigo-fila editar-fila on ${fondo.clase}" style="--color-vista: ${color}; ${fondo.estilo}">
@@ -1200,11 +1213,8 @@ function plantillaComoTeVen(perfil) {
         ${plantillaTituloDe(perfil, "pequeno") ? `<span class="amigo-fila-titulo">${plantillaTituloDe(perfil, "pequeno")}</span>` : ""}
       </span>
     </div>
-    <span class="editar-asi">${t("En el chat")}</span>
-    <div class="editar-mensaje">
-      <span class="jugador-foto ${marco}" style="--foto: 2.1rem">${plantillaFoto(perfil, "")}</span>
-      <span class="editar-mensaje-texto"><span><b>${nombre}</b>${plantillaTituloDe(perfil, "pequeno")}</span><p>${t("¿Echamos un Nuzlocke?")}</p></span>
-    </div>
+    <span class="editar-asi">${t("Lo tuyo")}</span>
+    <div class="tp-lo-tuyo">${cuantoTienes}</div>
     <span class="editar-asi">${t("Tu ruleta")}</span>
     <div class="editar-ruleta">${moduloRuleta ? moduloRuleta.ruletaDeMuestra(diseno) : miniaturaRuleta(diseno, "")}</div>`;
 }
@@ -1215,62 +1225,94 @@ function teñir(perfil) {
 }
 
 function pintarEditar() {
-  // Al elegir algo se repinta todo. Si sigue en el mismo apartado, lo que baja se queda donde
-  // estaba (el panel y, en pantallas estrechas, la ventana): si no, volvería arriba y habría que
-  // bajar otra vez para elegir el de al lado. Al cambiar de apartado, sí empieza arriba.
-  const panelAntes = cuerpo.querySelector(".editar-panel");
-  const mismoApartado = Boolean(panelAntes) && panelAntes.dataset.apartado === apartado;
-  const bajadoPanel = mismoApartado ? panelAntes.scrollTop : 0;
-  const bajadoVentana = mismoApartado ? dialogo.scrollTop : 0;
-  if (!mismoApartado) acceso = ACCESOS[0].bloque;
   cuerpo.classList.add("editando");
+  prepararMuestrasQuietas();
+  document.querySelector(".app").classList.add("todo-quieto"); // (lo de detrás, parado mientras se edita)
+  cuantoTienes = plantillaLoTuyo(miPerfil() || {});
   teñir(perfilEditado());
-  const cambia = hayCambios();
-  const falta = loQueFalta();
-  // Tres columnas, cada una en su caja: los apartados, lo del apartado elegido y, a la derecha,
-  // cómo te ven y, abajo, «Guardar cambios» y la aspa (la de la esquina se esconde mientras se edita).
-  cuerpo.innerHTML = `
-    <div class="editar-cuerpo">
-      <nav class="editar-menu" aria-label="${t("Apartados")}">
-        <h2>${icono("lapiz")} ${t("Editar perfil")}</h2>
-        <div class="editar-apartados" data-fila="apartados">
-          ${APARTADOS.map(
-            (cada) => `<button class="${cada.id === apartado ? "activo elegido" : ""}" data-apartado="${cada.id}">${icono(cada.icono)} <span>${cada.nombre()}</span></button>`
-          ).join("")}
-        </div>
-        <div class="editar-apartados editar-apartados-peligro" data-fila="peligro">
-          <button class="peligro ${apartado === "cuenta" ? "activo elegido" : ""}" data-apartado="cuenta">${icono("papelera")} <span>${t("Borrar mi cuenta")}</span></button>
-        </div>
-      </nav>
-      <section class="editar-caja"><div class="editar-panel" data-apartado="${apartado}">${PANELES[apartado]()}</div></section>
-      <aside class="editar-lado">
-        <div class="editar-vista">${plantillaComoTeVen(perfilDeVista())}</div>
-        <span class="editar-nota">${errorEditar ? `<span class="perfil-error">${escaparHTML(errorEditar)}</span>` : escaparHTML(notaDeCambios(cambia))}</span>
-        <div class="editar-acciones">
-          ${falta.some((articulo) => articulo.precio)
-            ? `<button class="editar-guardar editar-a-tienda" data-a-tienda>${icono("tienda")} ${t("Ir a la Tienda")}</button>`
-            : `<button class="editar-guardar" ${guardando || !cambia || falta.length ? "disabled" : ""}>${icono("visto")} ${guardando ? t("Guardando...") : t("Guardar cambios")}</button>`}
-          <button class="perfil-cerrar editar-cerrar" title="${t("Cerrar")}" aria-label="${t("Cerrar")}">${icono("aspa")}</button>
-        </div>
-      </aside>
-    </div>`;
-  cuerpo.querySelector(".editar-panel").scrollTop = bajadoPanel;
-  dialogo.scrollTop = bajadoVentana;
-  // El parche del apartado elegido se desliza de uno a otro (y el de los accesos)
+  // La ventana se hace una vez. Tres columnas, cada una en su caja: los apartados, lo del apartado elegido y, a la
+  // derecha, cómo te ven y, abajo, «Guardar cambios» y la aspa (la de la esquina se esconde mientras se edita).
+  if (!cuerpo.querySelector(".editar-cuerpo")) {
+    vistaPintada = piePintado = "";
+    cuerpo.innerHTML = `
+      <div class="editar-cuerpo">
+        <nav class="editar-menu" aria-label="${t("Apartados")}">
+          <h2>${icono("lapiz")} ${t("Editar perfil")}</h2>
+          <div class="editar-apartados" data-fila="apartados">
+            ${APARTADOS.map((cada) => `<button data-apartado="${cada.id}">${icono(cada.icono)} <span>${cada.nombre()}</span></button>`).join("")}
+          </div>
+          <div class="editar-apartados editar-apartados-peligro" data-fila="peligro">
+            <button class="peligro" data-apartado="cuenta">${icono("papelera")} <span>${t("Borrar mi cuenta")}</span></button>
+          </div>
+        </nav>
+        <section class="editar-caja"><div class="editar-panel"></div></section>
+        <aside class="editar-lado">
+          <div class="editar-vista"></div>
+          <span class="editar-nota"></span>
+          <div class="editar-acciones"></div>
+        </aside>
+      </div>`;
+  }
+  // El apartado elegido: su parche se desliza de uno a otro
+  for (const boton of cuerpo.querySelectorAll(".editar-apartados button")) {
+    boton.classList.toggle("activo", boton.dataset.apartado === apartado);
+    boton.classList.toggle("elegido", boton.dataset.apartado === apartado);
+  }
   deslizarElegidos(cuerpo, ".editar-apartados");
+
+  // Lo del apartado. Si es el mismo, lo que baja se queda donde estaba (el panel y, en pantallas estrechas, la
+  // ventana); al cambiar de apartado, empieza arriba
+  const panel = cuerpo.querySelector(".editar-panel");
+  const mismoApartado = panel.dataset.apartado === apartado;
+  const bajadoPanel = mismoApartado ? panel.scrollTop : 0;
+  const bajadoVentana = mismoApartado ? dialogo.scrollTop : 0;
+  panel.dataset.apartado = apartado;
+  panel.innerHTML = PANELES[apartado]();
+  panel.scrollTop = bajadoPanel;
+  dialogo.scrollTop = bajadoVentana;
   deslizarElegidos(cuerpo, ".editar-accesos");
+  dibujarAlAcercarse();
+  refrescarVistaPrevia();
 }
 
-// Al escribir no se repinta todo (se perdería el cursor): solo la ficha y la barra
+// Elegir algo de «Personalización»: se marca, sin repintar las demás muestras (son muchas)
+function elegirAspecto(tipo, id) {
+  borrador.aspecto[tipo] = id;
+  for (const boton of cuerpo.querySelectorAll(tipo === "color" ? "[data-color-perfil]" : `[data-aspecto="${tipo}"]`)) {
+    const elegido = (tipo === "color" ? boton.dataset.colorPerfil : boton.dataset.id) === id;
+    boton.classList.toggle("elegido", elegido);
+    if (tipo === "color") boton.setAttribute("aria-checked", elegido);
+  }
+  teñir(perfilEditado());
+  if (tipo === "efecto") vistaPintada = ""; // (la ruleta, de nuevo: fuera lo que quede del efecto de antes)
+  refrescarVistaPrevia();
+}
+
+// Cómo te ven y, debajo, la nota y los botones: solo si cambian (también al escribir, sin repintar todo, que se
+// perdería el cursor)
+let vistaPintada = "";
+let piePintado = "";
 function refrescarVistaPrevia() {
   const vista = cuerpo.querySelector(".editar-vista");
   if (!vista || !borrador) return;
-  vista.innerHTML = plantillaComoTeVen(perfilDeVista());
+  const comoTeVen = plantillaComoTeVen(perfilDeVista());
+  if (comoTeVen !== vistaPintada) {
+    vistaPintada = comoTeVen;
+    vista.innerHTML = comoTeVen;
+  }
   const cambia = hayCambios();
+  const falta = loQueFalta();
   const nota = cuerpo.querySelector(".editar-nota");
-  if (nota && !errorEditar) nota.textContent = notaDeCambios(cambia);
-  const guardar = cuerpo.querySelector(".editar-guardar:not(.editar-a-tienda)");
-  if (guardar) guardar.disabled = guardando || !cambia || faltaAlgo();
+  nota.innerHTML = errorEditar ? `<span class="perfil-error">${escaparHTML(errorEditar)}</span>` : escaparHTML(notaDeCambios(cambia));
+  const pie = `
+    ${falta.some((articulo) => articulo.precio)
+      ? `<button class="editar-guardar editar-a-tienda" data-a-tienda>${icono("tienda")} ${t("Ir a la Tienda")}</button>`
+      : `<button class="editar-guardar" ${guardando || !cambia || falta.length ? "disabled" : ""}>${icono("visto")} ${guardando ? t("Guardando...") : t("Guardar cambios")}</button>`}
+    <button class="perfil-cerrar editar-cerrar" title="${t("Cerrar")}" aria-label="${t("Cerrar")}">${icono("aspa")}</button>`;
+  if (pie !== piePintado) {
+    piePintado = pie;
+    cuerpo.querySelector(".editar-acciones").innerHTML = pie;
+  }
 }
 
 // --- Equipos destacados, en el borrador ---
@@ -1331,7 +1373,7 @@ export function abrirPersonalizacion(bloque = "") {
   if (!usuarioActual()) return;
   abrirMiPerfil();
   empezarAEditar("aspecto");
-  if (bloque) irAlBloque(bloque, false);
+  if (bloque) irAlBloque(bloque);
 }
 
 export function abrirMiPerfil() {
@@ -1351,6 +1393,13 @@ export function abrirPerfilDe(uid, desdeElMio = false) {
   verLogros = false;
   pintar();
   if (!dialogo.open) dialogo.showModal();
+
+  // La primera vez que se pregunta, puede que aún no se sepa si eres el administrador
+  if (!soyAdministrador() && relacionCon(uid) !== "ok") {
+    miRol().then(() => {
+      if (dialogo.open && viendo === uid && soyAdministrador()) pintar();
+    });
+  }
 
   // Quien no tiene amistad ni solicitud contigo no está en la lista en vivo: se pide el perfil
   // cada vez que se abre (lo último que se vio se enseña mientras llega)
@@ -1638,16 +1687,15 @@ function alPulsarEditando(boton) {
     irAlBloque(boton.dataset.acceso);
     return true;
   } else if (boton.dataset.aspecto) {
-    borrador.aspecto[boton.dataset.aspecto] = boton.dataset.id;
-    pintar();
+    elegirAspecto(boton.dataset.aspecto, boton.dataset.id);
     // Un efecto de la ruleta, al elegirlo, se ve en «Tu ruleta» (la de verdad)
-    if (boton.dataset.aspecto === "efecto" && !boton.dataset.id.startsWith("sin-")) {
-      const caja = cuerpo.querySelector(".editar-ruleta");
-      if (caja) probarEfecto(boton.dataset.id, caja, caja.querySelector(".ruleta-marco"));
-    }
+    const efecto = boton.dataset.aspecto === "efecto" && deLaRuletaDelBorrador("efecto");
+    const caja = cuerpo.querySelector(".editar-ruleta");
+    if (efecto && caja) probarEfecto(efecto, caja, caja.querySelector(".ruleta-marco"));
     return true;
   } else if (boton.dataset.colorPerfil) {
-    borrador.aspecto.color = boton.dataset.colorPerfil;
+    elegirAspecto("color", boton.dataset.colorPerfil);
+    return true;
   } else if (boton.hasAttribute("data-ir-tienda")) {
     // A la Tienda (si hay cambios sin guardar, pregunta antes)
     dejarDeEditar()
@@ -1792,7 +1840,7 @@ cuerpo.addEventListener("change", (e) => {
     const real = miPerfil() || {};
     for (const tipo of TIPOS_PUESTOS) {
       const articulo = articuloDe(borrador.aspecto[tipo]);
-      if (articulo && !esTuyo(real, articulo)) borrador.aspecto[tipo] = puestoDe(real, tipo);
+      if (articulo && !esTuyo(real, articulo)) borrador.aspecto[tipo] = elegidoDe(real, tipo);
     }
   }
   pintar();
@@ -1817,6 +1865,7 @@ dialogo.addEventListener("cancel", (e) => {
   }
 });
 dialogo.addEventListener("close", () => {
+  document.querySelector(".app").classList.remove("todo-quieto");
   editando = false;
   borrador = null;
   errorEditar = "";

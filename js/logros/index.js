@@ -9,7 +9,7 @@ import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
 import { alCambiarMiPerfil } from "../comun/perfiles.js";
 import { LOGROS, CATEGORIAS, NIVELES, progreso, insignia, LOGROS_PARA_PLATA, LOGROS_PARA_ORO } from "../comun/logros.js";
 import { FONDOS, claseFondo, estiloFondo } from "../comun/fondos.js";
-import { FICHAS_POR_NIVEL, MARCOS } from "../comun/fichas.js";
+import { FICHAS_POR_NIVEL, MARCOS, TITULOS, claseTitulo } from "../comun/fichas.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { crearDetalle } from "../movil.js";
@@ -24,10 +24,25 @@ const FILTROS = [
   { id: "conseguidos", nombre: t("Conseguidos") },
   { id: "pendientes", nombre: t("Por conseguir") }
 ];
+// Los que dan algo para el perfil (un título, un fondo o un marco): su propia página en el índice, la segunda
+const tituloDe = (logro) => TITULOS.find((cada) => cada.logro === logro.id);
+const PREMIOS = {
+  id: "premios",
+  nombre: t("Con premio"),
+  tiene: (logro) => Boolean(logro.fondo || tituloDe(logro) || MARCOS.some((marco) => marco.logro === logro.id))
+};
+// Primero los que dan título; luego, los demás, como van en la lista
+const premiados = (filas) => {
+  const suyas = filas.filter((cada) => PREMIOS.tiene(cada.logro));
+  return [...suyas.filter((cada) => tituloDe(cada.logro)), ...suyas.filter((cada) => !tituloDe(cada.logro))];
+};
+const deCategoria = (filas, id) => (id === "todas" ? filas : id === PREMIOS.id ? premiados(filas) : filas.filter((cada) => cada.logro.categoria === id));
+const INDICE = [{ id: "todas", nombre: t("Todos los logros") }, PREMIOS, ...CATEGORIAS];
+
 // Al recargar, el filtro y la categoría que tenías (js/comun/recordar.js)
 let { filtro: filtroActual, categoria: categoriaActual } = estadoGuardado("logros", { filtro: "todos", categoria: "todas" });
 if (!FILTROS.some((cada) => cada.id === filtroActual)) filtroActual = "todos";
-if (categoriaActual !== "todas" && !CATEGORIAS.some((cada) => cada.id === categoriaActual)) categoriaActual = "todas";
+if (!INDICE.some((cada) => cada.id === categoriaActual)) categoriaActual = "todas";
 let detalleMovil = null;
 let filas = [];
 let vuelta = 0; // para quedarse solo con el último cálculo si se piden varios seguidos
@@ -57,8 +72,11 @@ function plantillaLogro({ logro, valor, meta, conseguido }) {
     ? `<span class="logro-premio logro-premio-marco ${marco.id}" title="${t("Da el marco «{nombre}» para tu foto", { nombre: escaparHTML(marco.nombre) })}">${t("Marco")}</span>`
     : "");
 
+  // Los que dan un título: su plaquita, entera, en su propia fila (es lo que anima a ir a por él)
+  const titulo = tituloDe(logro);
+
   return `
-    <article class="logro ${escaparHTML(logro.nivel)} ${conseguido ? "conseguido" : ""}">
+    <article class="logro ${escaparHTML(logro.nivel)} ${conseguido ? "conseguido" : ""} ${titulo ? "con-titulo" : ""}">
       ${insignia(logro, Boolean(conseguido))}
       <div class="logro-texto">
         <strong title="${escaparHTML(logro.nombre)}">${escaparHTML(logro.nombre)}</strong>
@@ -73,6 +91,7 @@ function plantillaLogro({ logro, valor, meta, conseguido }) {
         <span class="logro-premios">${premio}</span>
         <span class="logro-fichas" title="${t("Pokédólares para la Tienda de «Juegos»")}"><span class="ficha-moneda"></span>${FICHAS_POR_NIVEL[logro.nivel] || 0}</span>
       </div>
+      ${titulo ? `<div class="logro-titulo" title="${t("Da el título «{nombre}»", { nombre: escaparHTML(titulo.nombre) })}"><span class="perfil-titulo ${claseTitulo(titulo)}">${escaparHTML(titulo.nombre)}</span></div>` : ""}
     </article>`;
 }
 
@@ -120,9 +139,9 @@ function pintar() {
   const porcentaje = (hechos, total) => Math.round((hechos / Math.max(1, total)) * 100);
 
   // El índice del álbum: cada categoría con lo que llevas
-  const indice = [{ id: "todas", nombre: t("Todos los logros") }, ...CATEGORIAS]
+  const indice = INDICE
     .map((categoria) => {
-      const suyas = categoria.id === "todas" ? filas : filas.filter((cada) => cada.logro.categoria === categoria.id);
+      const suyas = deCategoria(filas, categoria.id);
       const hechos = hechosDe(suyas);
       return `
         <button class="logros-cat ${categoria.id === categoriaActual ? "activa elegido" : ""}" data-categoria="${escaparHTML(categoria.id)}">
@@ -155,8 +174,8 @@ function pintar() {
       }).join("") || vacio);
   } else {
     // Una sola: su nombre, lo que llevas y lo que te falta, y sus logros
-    const categoria = CATEGORIAS.find((cada) => cada.id === categoriaActual) || CATEGORIAS[0];
-    const suyas = filas.filter((cada) => cada.logro.categoria === categoria.id);
+    const categoria = INDICE.find((cada) => cada.id === categoriaActual) || CATEGORIAS[0];
+    const suyas = deCategoria(filas, categoria.id);
     const visibles = suyas.filter(pasa);
     pagina = `
       <div class="logros-pagina-cabeza">
@@ -212,6 +231,14 @@ export function iniciar() {
 
   alCambiarMiPerfil(recalcular);
   alCambiarSesion(recalcular);
+}
+
+// Desde fuera (la Tienda, «Personalización»): en «Con premio»
+export function abrirPremios() {
+  categoriaActual = PREMIOS.id;
+  filtroActual = "todos";
+  if (filas.length) pintar();
+  if (detalleMovil) detalleMovil.abrir();
 }
 
 export function mostrar() {

@@ -206,7 +206,7 @@
 }
 
 .tp-ruleta .ruleta-marco {
-  width: min(78cqw, 100cqh);
+  width: min(78cqw, 84cqh); /* con hueco para lo que sale por fuera del aro: que no se corte nada */
   height: auto;
   aspect-ratio: 1;
 }
@@ -731,8 +731,9 @@
 
 .tp-estante-herramientas {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.5rem 0.8rem;
 }
 
 .tp-orden {
@@ -1638,6 +1639,24 @@
 
 #vista-tienda :is(.tp-orden-boton, .tp-paginas button):hover:not(:disabled) {
   background: var(--t-control-2);
+}
+
+/* Los que vienen con un logro: cuántos tienes y el camino a Logros. Del amarillo de esa sección y centrado: se ve que es un
+   botón y adónde lleva (2026-12-17) */
+#vista-tienda .tp-orden-boton.tp-de-logros {
+  justify-content: center;
+  padding: 3px 0.8rem 0;
+  background: #f1c40f;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #f1c40f 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #22201f;
+}
+
+#vista-tienda .tp-orden-boton.tp-de-logros :is(b, .icono) {
+  color: inherit;
+}
+
+#vista-tienda .tp-orden-boton.tp-de-logros:hover:not(:disabled) {
+  background: #f7d444;
 }
 
 #vista-tienda .tp-paginas button {

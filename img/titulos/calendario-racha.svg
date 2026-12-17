@@ -1,0 +1,12 @@
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 50">
+  <!-- El calendario con los días tachados (Racha imparable): el último se tacha una y otra vez -->
+  <style>.tacha { stroke-dasharray: 12; animation: tacha 3s ease-in-out infinite; } @keyframes tacha { 0%, 12% { stroke-dashoffset: 12; } 30%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } } #quieto:target * { animation: none !important; }</style>
+  <g transform="rotate(7 24 26)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M7 8 H41 C43 8, 44 9, 44 11 V43 C44 45, 43 46, 41 46 H7 C5 46, 4 45, 4 43 V11 C4 9, 5 8, 7 8 Z" fill="#fff8ea" stroke="#4a1408" stroke-width="2.6"/>
+    <path d="M7 8 H41 C43 8, 44 9, 44 11 V18 H4 V11 C4 9, 5 8, 7 8 Z" fill="#e8323a" stroke="#4a1408" stroke-width="2.6"/>
+    <path d="M14 3.6 V11.4 M34 3.6 V11.4" stroke="#4a1408" stroke-width="5.4"/><path d="M14 3.6 V11.4 M34 3.6 V11.4" stroke="#d8dee6" stroke-width="2.4"/>
+    <g fill="#f2dcb8" stroke="none"><rect x="8.6" y="22" width="8" height="8" rx="1.4"/><rect x="20" y="22" width="8" height="8" rx="1.4"/><rect x="31.4" y="22" width="8" height="8" rx="1.4"/><rect x="8.6" y="33.4" width="8" height="8" rx="1.4"/><rect x="20" y="33.4" width="8" height="8" rx="1.4"/><rect x="31.4" y="33.4" width="8" height="8" rx="1.4"/></g>
+    <path d="M10.4 26.2 L12 28 L15.4 23.6 M21.8 26.2 L23.4 28 L26.8 23.6 M33.2 26.2 L34.8 28 L38.2 23.6 M10.4 37.6 L12 39.4 L15.4 35 M21.8 37.6 L23.4 39.4 L26.8 35" fill="none" stroke="#2f9a48" stroke-width="2.3"/>
+    <path class="tacha" d="M33.2 37.6 L34.8 39.4 L38.2 35" fill="none" stroke="#2f9a48" stroke-width="2.3"/>
+  </g>
+</svg>

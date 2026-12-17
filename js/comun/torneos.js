@@ -284,6 +284,26 @@ export async function borrarTorneo(id) {
   await lote.commit();
 }
 
+// Al borrar la cuenta: los que creé, fuera; de los que aún no han empezado, me quito con mi nombre y mi foto (en
+// uno ya empezado no se puede tocar a los jugadores)
+export async function borrarMisTorneos() {
+  const { bd, fn, usuario } = acceso();
+  const mios = await fn.getDocs(fn.query(fn.collection(bd, "torneos"), fn.where("jugadores", "array-contains", usuario.uid)));
+  for (const documento of mios.docs) {
+    const torneo = documento.data();
+    if (torneo.creador === usuario.uid) await borrarTorneo(documento.id);
+    else if (torneo.estado === "inscripcion") {
+      await fn.updateDoc(documento.ref, {
+        jugadores: torneo.jugadores.filter((cada) => cada !== usuario.uid),
+        [`estados.${usuario.uid}`]: fn.deleteField(),
+        [`nombres.${usuario.uid}`]: fn.deleteField(),
+        [`fotos.${usuario.uid}`]: fn.deleteField(),
+        actualizado: Date.now()
+      });
+    }
+  }
+}
+
 // ---------- Partidos ----------
 
 // Al retar en un partido: se apunta qué combate es (si había otro, el de antes queda atrás)

@@ -11,8 +11,6 @@ export default {
   "Hoy": "Today",
   "Ayer": "Yesterday",
   "Personas bloqueadas ({n})": "Blocked people ({n})",
-  "Todavía no tienes amigos con los que chatear. Pídele amistad a alguien desde el foro o desde Amigos.":
-    "You don't have any friends to chat with yet. Send a friend request to someone from the forum or from Friends.",
   "Borrar este mensaje": "Delete this message",
   "Solo se ven los últimos mensajes.": "Only the latest messages are shown.",
   "Aún no hay mensajes. Saluda.": "No messages yet. Say hi.",

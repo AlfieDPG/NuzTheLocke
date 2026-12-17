@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40">
+  <!-- El cementerio (Maestro Nuzlocke): dos filas de tumbas, en tesela de 120 -->
+  <g fill="#5c0c1e">
+    <path d="M0 33 C20 27, 40 30, 60 28 C80 26, 100 31, 120 33 V40 H0 Z"/>
+    <path d="M22 31 V21 C22 17.4, 24 15.6, 26.6 15.6 C29.2 15.6, 31.2 17.4, 31.2 21 V31 Z M79 29 V15 H75 V12 H79 V8 H82 V12 H86 V15 H82 V29 Z M47 30 V20 H57 V30 Z"/>
+  </g>
+  <g fill="#23040c">
+    <path d="M0 37 C14 33, 26 35, 42 35 C62 35, 74 32, 92 34 C104 35.4, 112 36, 120 37 V40 H0 Z"/>
+    <path d="M6 37 V27 C6 22.8, 8.4 20.6, 11.6 20.6 C14.8 20.6, 17.2 22.8, 17.2 27 V37 Z M62 36 V24.6 H57.4 V21 H62 V16.6 H65.6 V21 H70.2 V24.6 H65.6 V36 Z M98 37 V28.4 C98 25, 100 23.2, 102.8 23.2 C105.6 23.2, 107.6 25, 107.6 28.4 V37 Z"/>
+    <path d="M38 36 L37 30 L35 27 M37 31 L40 28.4 M112 37 L113 32 L111.4 29 M113 33 L116 30" fill="none" stroke="#23040c" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+</svg>

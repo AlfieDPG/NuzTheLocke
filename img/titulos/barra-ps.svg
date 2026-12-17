@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 24">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 24">
   <!-- La barra de vida casi a cero (Vivo con 1 PS): el corazón late deprisa y lo poco que queda parpadea -->
   <style>
     .c { transform-origin: 13.5px 12px; animation: late 0.9s ease-in-out infinite; }
     .b { animation: avisa 0.9s ease-in-out infinite; }
     @keyframes late { 0%, 100% { transform: scale(0.92); } 30% { transform: scale(1.16); } 55% { transform: scale(0.96); } }
     @keyframes avisa { 0%, 100% { opacity: 0.45; } 30% { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .c, .b { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .c, .b { animation: none; } } #quieto:target .c, #quieto:target .b { animation: none; }
   </style>
   <rect x="1.3" y="1.3" width="81.4" height="21.4" rx="10.7" fill="#2b323c" stroke="#0c1016" stroke-width="2.6"/>
   <g class="c">

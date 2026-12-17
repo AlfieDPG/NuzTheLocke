@@ -38,6 +38,29 @@ export const JUEGOS = conNombre([
   { id: "boundless", es: "Pokémon Boundless Black 2", en: "Pokémon Boundless Black 2", region: "fangames" }
 ]);
 
+// La región en la que se juega un locke ({ juego, juegoOtro, juegoPropio }), o "": la del juego de la web, la de los
+// fangames y, en los escritos a mano («Pokémon Escarlata»), por su nombre (en español o en inglés). Para los logros
+const REGION_DE_FANGAME = { anil: "kanto", vitro: "johto", boundless: "teselia" };
+const PISTAS_DE_REGION = [
+  ["paldea", /paldea|escarlata|purpura|scarlet|violet/],
+  ["galar", /galar|espada|escudo|sword|shield/],
+  ["alola", /alola|\bsol\b|\bluna\b|ultra ?sol|ultra ?luna|\bsun\b|\bmoon\b|usum/],
+  ["kalos", /kalos|pokemon [xy]\b|^[xy]$|\bx ?\/ ?y\b|\bxy\b|(leyendas|legends):? z/],
+  ["teselia", /teselia|unova|negro|blanco|\bblack\b|\bwhite\b|b2w2/],
+  ["sinnoh", /sinnoh|hisui|diamante|perla|platino|diamond|pearl|platinum|bdsp|arceus/],
+  ["hoenn", /hoenn|rubi\b|zafiro|esmeralda|ruby|sapphire|emerald|oras/],
+  ["johto", /johto|\boro\b|\bplata\b|cristal|heart ?gold|soul ?silver|\bgold\b|\bsilver\b|crystal|hgss|vitro/],
+  ["kanto", /kanto|\brojo\b|\bazul\b|amarillo|verde hoja|fire ?red|leaf ?green|\bred\b|\bblue\b|\byellow\b|let'?s go|\banil\b/]
+];
+
+export function regionDe({ juego, juegoOtro, juegoPropio } = {}) {
+  const conocido = JUEGOS.find((cada) => cada.id === juego);
+  if (conocido) return REGION_DE_FANGAME[juego] || (conocido.region === "fangames" ? "" : conocido.region);
+  const nombre = String(juegoOtro || (juegoPropio && juegoPropio.nombre) || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const pista = nombre && PISTAS_DE_REGION.find(([, patron]) => patron.test(nombre));
+  return pista ? pista[0] : "";
+}
+
 // La generación de cada juego, para lo que cambia de una a otra (Brecha Negra en el análisis).
 // Los fangames (Añil, GS Vitro, Boundless Black 2), sin generación.
 const GENERACIONES = {

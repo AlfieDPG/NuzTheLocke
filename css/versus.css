@@ -856,10 +856,13 @@ button.locke-anadir .icono {
    su número, ::after, que va encima) */
 .locke-resumen-uno {
   position: relative;
+  isolation: isolate;
 }
 
+/* (por encima de la foto y de su marco, también de lo que el marco pone delante) */
 .locke-resumen-galardon {
   position: absolute;
+  z-index: 5;
   top: -0.3rem;
   left: 1.2rem;
   width: 1.05rem;
@@ -6636,9 +6639,9 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
   box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
-#vista-lockes.con-locke .panel-mensaje.mio {
-  background: color-mix(in srgb, rgb(var(--color-vista)) 85%, black);
-  color: #fff;
+#vista-lockes.con-locke .panel-mensaje:is(.mio, .de-color) {
+  background: color-mix(in srgb, rgb(var(--persona, var(--color-vista))) 85%, black);
+  color: var(--persona-letra, #fff);
 }
 
 #vista-lockes.con-locke .panel-cara {

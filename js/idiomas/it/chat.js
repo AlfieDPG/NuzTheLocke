@@ -11,7 +11,6 @@ export default {
   "Hoy": "Oggi",
   "Ayer": "Ieri",
   "Personas bloqueadas ({n})": "Persone bloccate ({n})",
-  "Todavía no tienes amigos con los que chatear. Pídele amistad a alguien desde el foro o desde Amigos.": "Non hai ancora amici con cui chattare. Invia una richiesta di amicizia a qualcuno dal forum o da Amici.",
   "Borrar este mensaje": "Elimina questo messaggio",
   "Solo se ven los últimos mensajes.": "Si vedono solo gli ultimi messaggi.",
   "Aún no hay mensajes. Saluda.": "Ancora nessun messaggio. Saluta.",

@@ -172,6 +172,7 @@ comentarios se leen del más nuevo al más viejo, de 40 en 40.
 | `moderadores/{uid}` | cada uno ve el suyo; los moderadores, todos | el **administrador** (desde la web); el suyo, a mano en la consola |
 | `silenciados/{uid}` | el silenciado y los moderadores | los moderadores |
 | `ritmo/{uid}` | — | cada uno la suya |
+| `anuncios/{id}` | cualquiera con sesión | solo el administrador |
 
 **Ser administrador (una vez, a mano).** No hay forma de serlo desde la web: así nadie se da permisos.
 1. Mira tu uid en Firebase → **Authentication → Usuarios**, columna «UID de usuario» (el de tu cuenta).
@@ -179,10 +180,10 @@ comentarios se leen del más nuevo al más viejo, de 40 en 40.
    existe: ID de la colección `moderadores`, ID del documento = tu uid) → campo `rol` (string) =
    **`admin`**. Sin ese `admin` eres moderador pero no puedes nombrar a otros.
 3. Recarga la web: en el Foro te salen las pestañas **Foro**, **Denuncias** (con el número de
-   pendientes) y **Moderadores**, y en cada hilo la chincheta (hacer principal), la papelera
+   pendientes), **Sugerencias** y **Moderación**, y en cada hilo la chincheta (hacer principal), la papelera
    (borrar el hilo de otro) y, en la ficha de cada persona, silenciar y nombrar moderador.
 
-**Nombrar y quitar moderadores (desde la web).** Pestaña **Moderadores**: escribe el mote de la persona → **Nombrar moderador**. También desde su ficha (pulsa su foto en el foro). Para
+**Nombrar y quitar moderadores (desde la web).** Pestaña **Moderación**: escribe el mote de la persona → **Nombrar moderador**. También desde su ficha (pulsa su foto en el foro). Para
 quitarlo, **Quitar** en la misma pestaña. Los administradores no se pueden quitar desde la web.
 Qué puede hacer un moderador: borrar hilos y comentarios de otros, crear y quitar hilos principales,
 silenciar y ver las denuncias.
@@ -224,11 +225,23 @@ volver a la sección pasado un minuto.
 comentario es `uid_N` (N = el número de respuestas que dejó), y las reglas lo usan para exigir
 que comentar y subir el contador vayan juntos. Si bajara, un id podría repetirse.
 
+**Solo el administrador (los moderadores no).** En la pestaña **Moderación**:
+- **Mensajes de inicio**: los que le salen ahora a quien entra (una vez a cada uno), **Quitar** y **Nuevo mensaje**, con
+  Pokédólares de regalo si se quiere. Se guardan en `anuncios/{id}` (`js/comun/regalos.js`); quien ya canjeó el regalo lo
+  conserva en su perfil (`regalosCobrados`) aunque se quite. Los tres primeros están escritos en el código: al quitarlos
+  queda un `anuncios/{su id}` con `activo: false`.
+
+Además, ve el perfil entero de cualquiera pulsando su foto o su nombre (en **Sugerencias**, en los **conectados** de Inicio,
+en el foro...) y desde ahí le puede escribir. No hay lista de usuarios, a propósito (privacidad: solo se entra en un perfil
+cuando hace falta).
+
 ### 4. El chat entre amigos
 
 `chats/{par}`, `chats/{par}/mensajes/{id}` y `bloqueos/{por}_{a}` (`js/comun/chat.js` y `js/chat.js`).
 Solo se chatea con amigos (la amistad tiene que estar aceptada) y se entra desde el botón de mensaje
 junto a la campana, desde el perfil de un amigo, desde su ficha en Amigos o desde su ficha en el foro.
+La excepción es el administrador, que puede escribir a cualquiera (desde **Responder** en Sugerencias, su perfil o
+su ficha): ese chat lleva `moderacion` (su uid), y con eso la otra persona lo ve y contesta sin ser amigos.
 
 | Colección | Quién la ve | Quién la escribe |
 | --- | --- | --- |
@@ -300,10 +313,13 @@ mensaje enviado son 2 escrituras (el mensaje y la hora de «enviado»).
 
 Antes iban por correo con formsubmit.co, y el correo tenía que estar escrito en el código de la web. Ahora
 se guardan en `sugerencias/{id}` (`js/comun/sugerencias.js`) y **solo el administrador** las lee y las borra,
-en la pestaña **Sugerencias** del foro (sale junto a Denuncias y Moderadores; solo con `rol: "admin"` en
+en la pestaña **Sugerencias** del foro (sale junto a Denuncias y Moderación; solo con `rol: "admin"` en
 `moderadores/{tu uid}`).
 
 - Se pueden mandar sin sesión (con `uid` nulo y sin nombre); con sesión llevan tu uid y tu nombre de usuario.
+- **Responder** abre el chat con quien la mandó (si lo hizo con sesión).
+- Al llegar una, le sale un aviso en la campana al administrador (en vivo, `escucharSugerencias`); pulsarlo abre la
+  pestaña, que lleva entre paréntesis las que aún no ha visto. Cuentan las de los últimos 14 días.
 - **Hay que publicar las reglas** (paso 4): sin el bloque «Sugerencias» de `firestore.rules`, enviar falla.
 - No hace falta crear ningún índice: se piden por `creado`, y Firestore ya los tiene de un campo.
 

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 42">
   <!-- La bola de espejos del Concurso (Estrella de Concurso): los espejitos se encienden por turnos, como si
        girara, y suelta destellos -->
   <style>
@@ -11,7 +11,7 @@
     .v { animation-delay: -1.25s; }
     @keyframes espejo { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @keyframes destella { 0%, 60%, 100% { transform: scale(0.2) rotate(0deg); opacity: 0; } 30% { transform: scale(1) rotate(45deg); opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .e0, .e1, .e2, .e3, .e4, .u, .v { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .e0, .e1, .e2, .e3, .e4, .u, .v { animation: none; } } #quieto:target .e0, #quieto:target .e1, #quieto:target .e2, #quieto:target .e3, #quieto:target .e4, #quieto:target .u, #quieto:target .v { animation: none; }
   </style>
   <path d="M20 0 V9" stroke="#2a1840" stroke-width="2.6"/>
   <path d="M20 0 V9" stroke="#e8d48a" stroke-width="1"/>

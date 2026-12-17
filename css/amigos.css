@@ -135,9 +135,11 @@
 }
 
 /* El punto verde que late: la web abierta ahora mismo */
+/* (en píxeles enteros y sin encoger: siempre redondo) */
 .punto-conectado {
-  width: 0.6rem;
-  height: 0.6rem;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--t-bien);
   animation: latido 1.6s ease-in-out infinite;
@@ -1880,12 +1882,17 @@ button.cara-equipo.mvp:hover img {
   white-space: nowrap;
 }
 
+/* 2026-12-17 (pedido): siempre redondo y del mismo tamaño. En rem caía a medio píxel y salía achatado o estirado según
+   la fila: el círculo va pintado, desde el centro de una caja que le sobra (el margen le quita lo que sobra) */
 .amigo-punto {
+  --punto: currentColor;
+  --punto-radio: 0.25rem;
+  --punto-borde: transparent;
   flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: currentColor;
+  width: 14px;
+  height: 14px;
+  margin: calc(var(--punto-radio) - 7px);
+  background: radial-gradient(circle at center, var(--punto) calc(var(--punto-radio) - 0.35px), var(--punto-borde) calc(var(--punto-radio) + 0.35px) calc(var(--punto-radio) + 1.15px), transparent calc(var(--punto-radio) + 1.85px)) no-repeat;
 }
 
 .amigo-fila-marcador {
@@ -2202,6 +2209,7 @@ button.cara-equipo.mvp:hover img {
 /* Jugando juntos: puesto, foto y nombre */
 .junto-cara {
   position: relative;
+  isolation: isolate;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -5545,18 +5553,17 @@ button.cara-equipo.mvp:hover img {
 }
 
 .amigo-fila-linea .amigo-punto {
-  width: 0.4rem;
-  height: 0.4rem;
-  background: #aaa6a3;
-  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5);
+  --punto: #aaa6a3;
+  --punto-radio: 0.2rem;
+  --punto-borde: rgba(0, 0, 0, 0.5);
 }
 
 .amigo-fila.on .amigo-fila-linea .amigo-punto {
-  background: #46d984;
+  --punto: #46d984;
 }
 
 .amigo-fila.vivo .amigo-fila-linea .amigo-punto {
-  background: #ff6f5c;
+  --punto: #ff6f5c;
 }
 
 .amigo-fila-titulo {

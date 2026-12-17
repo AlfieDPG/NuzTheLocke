@@ -1,21 +1,32 @@
-// ---------- Regalos de Pokédólares ----------
+// ---------- Mensajes de inicio y regalos de Pokédólares ----------
 //
-// Para celebrar algo con todo el mundo (p. ej. los 100 usuarios). La cantidad está aquí escrita (así
-// nadie puede cambiársela y no hacen falta reglas nuevas); lo único que se guarda es que has
-// canjeado cada regalo (cerrado su ventana), para que salga una sola vez (también entre dispositivos):
+// La ventana que le sale a todo el mundo al entrar, una sola vez, con o sin regalo. Los nuevos los
+// escribe el administrador en el foro, pestaña «Moderación» (js/foro/moderacion.js):
+//
+//   anuncios/{id}                   { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado }
+//   perfiles/{uid}.regalosCobrados  { idAnuncio: Pokédólares }  (0 si era solo un mensaje)
+//   perfiles/{uid}.ultimoRegalo     el último que se ha apuntado (lo piden las reglas)
+//
+// Lo cobrado se copia en el perfil: un mensaje se puede quitar (se borra) sin que nadie pierda lo suyo.
+// Las reglas (firestore.rules, «regalosBien») miran que sea justo lo que regala.
+//
+// Los de antes están aquí escritos, en REGALOS, y de esos se guarda solo que los has canjeado:
 //
 //   perfiles/{uid}.regalosVistos  { idRegalo: cuándo }
 //
 // Un regalo suma al saldo (saldo() en fichas.js) solo si lo has canjeado. Los ya pasados llevan
 // «retirado»: su ventana no vuelve a salir (quien lo canjeó lo conserva; quien no, ya no lo tiene).
-// Así, al entrar, solo sale el último y no una ventana tras otra.
-//
-// Para hacer otro regalo: retirar los de antes y añadir uno a REGALOS con un id nuevo (y sus textos
-// en js/idiomas/en/juegos.js).
+// También se retiran desde «Moderación»: queda un anuncios/{su id} con activo: false.
 
-import { usuarioActual } from "./nube.js";
+import { usuarioActual, baseDeDatos } from "./nube.js";
 import { alCambiarMiPerfil, miPerfil, guardarMiPerfil } from "./perfiles.js";
-import { t, LOCALE } from "./idioma.js";
+import { t, LOCALE, segunIdioma } from "./idioma.js";
+import { escaparHTML } from "./utilidades.js";
+
+export const MAX_TITULO_MENSAJE = 100;
+export const MAX_TEXTO_MENSAJE = 3000;
+export const MAX_REGALO = 100000;
+const FIRMA = "Alfie";
 
 export const REGALOS = [
   {
@@ -51,54 +62,135 @@ export const REGALOS = [
   }
 ];
 
-const parrafos = (texto) => t(texto).split(/\n\s*\n/).map((parrafo) => `<p>${parrafo}</p>`).join("");
+const parrafos = (texto) => String(texto || "")
+  .split(/\n\s*\n/)
+  .filter((parrafo) => parrafo.trim())
+  .map((parrafo) => `<p>${escaparHTML(parrafo.trim()).replace(/\n/g, "<br>")}</p>`)
+  .join("");
 
 // Lo que suman los regalos que ha canjeado
 export function fichasDeRegalos(perfil) {
   const vistos = (perfil && perfil.regalosVistos) || {};
-  return REGALOS.reduce((suma, regalo) => suma + (vistos[regalo.id] ? regalo.pokedolares : 0), 0);
+  const cobrados = Object.values((perfil && perfil.regalosCobrados) || {}).reduce((suma, n) => suma + (Number(n) || 0), 0);
+  return cobrados + REGALOS.reduce((suma, regalo) => suma + (vistos[regalo.id] ? regalo.pokedolares : 0), 0);
+}
+
+// ---------- Los que escribe el administrador ----------
+
+// { mensajes: los activos, del más viejo al más nuevo; retirados: los ids de REGALOS quitados desde la web }
+async function leerAnuncios() {
+  const { bd, fn } = baseDeDatos();
+  const instantanea = await fn.getDocs(fn.collection(bd, "anuncios"));
+  const mensajes = [];
+  const retirados = new Set();
+  for (const documento of instantanea.docs) {
+    const datos = documento.data({ serverTimestamps: "estimate" });
+    if (!datos.activo) {
+      retirados.add(documento.id);
+      continue;
+    }
+    mensajes.push({
+      id: documento.id,
+      deLaNube: true,
+      titulo: datos.titulo || "",
+      texto: datos.texto || "",
+      tituloEn: datos.tituloEn || "",
+      textoEn: datos.textoEn || "",
+      pokedolares: Number(datos.pokedolares) || 0,
+      creado: datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : 0,
+      firma: FIRMA
+    });
+  }
+  mensajes.sort((uno, otro) => uno.creado - otro.creado);
+  return { mensajes, retirados };
+}
+
+const escritosActivos = (retirados) => REGALOS.filter((regalo) => !regalo.retirado && !retirados.has(regalo.id));
+
+// Para «Moderación»: todos los que le salen ahora a quien entra, el más nuevo primero
+export async function mensajesActivos() {
+  const { mensajes, retirados } = await leerAnuncios();
+  return [...escritosActivos(retirados), ...mensajes].reverse();
+}
+
+// Solo el administrador (las reglas no dejan a nadie más)
+export async function publicarMensaje({ titulo, texto, tituloEn = "", textoEn = "", pokedolares = 0 }) {
+  const { bd, fn } = baseDeDatos();
+  await fn.addDoc(fn.collection(bd, "anuncios"), { titulo, texto, tituloEn, textoEn, pokedolares, activo: true, creado: fn.serverTimestamp() });
+}
+
+// Deja de salirle a la gente; quien ya lo había canjeado conserva el regalo
+export async function quitarMensaje(mensaje) {
+  const { bd, fn } = baseDeDatos();
+  const referencia = fn.doc(bd, "anuncios", mensaje.id);
+  if (mensaje.deLaNube) await fn.deleteDoc(referencia);
+  else await fn.setDoc(referencia, { titulo: mensaje.titulo, texto: "", tituloEn: "", textoEn: "", pokedolares: 0, activo: false, creado: fn.serverTimestamp() });
+}
+
+// Los textos en el idioma de la web: los escritos aquí, del diccionario; los de la nube, en español o, si
+// los lleva, en inglés para quien no tenga la web en español
+export function tituloDeMensaje(mensaje) {
+  return mensaje.deLaNube ? segunIdioma(mensaje.titulo, mensaje.tituloEn) : t(mensaje.titulo);
+}
+
+function textosDe(mensaje) {
+  return mensaje.deLaNube
+    ? { texto: segunIdioma(mensaje.texto, mensaje.textoEn), despues: "" }
+    : { texto: t(mensaje.texto), despues: t(mensaje.despues) };
 }
 
 // ---------- La ventana ----------
 
 let enseñando = false;
+let anuncios = null;          // lo de leerAnuncios, o null si aún no ha llegado
+let anunciosDe = "";          // la cuenta con la que se han pedido
+const fallidos = new Set();   // los que no se han podido apuntar: no vuelven a salir hasta recargar
 
 function pendiente(perfil) {
-  const vistos = (perfil && perfil.regalosVistos) || {};
-  return REGALOS.find((regalo) => !regalo.retirado && !vistos[regalo.id]) || null;
+  const vistos = { ...((perfil && perfil.regalosVistos) || {}), ...((perfil && perfil.regalosCobrados) || {}) };
+  return [...escritosActivos(anuncios.retirados), ...anuncios.mensajes]
+    .find((regalo) => !(regalo.id in vistos) && !fallidos.has(regalo.id)) || null;
 }
 
-function enseñar(regalo) {
-  enseñando = true;
+// La ventana tal como la ve la gente. Con «prueba» (desde «Moderación») no apunta nada al cerrarse.
+export function enseñarMensaje(regalo, { prueba = false } = {}) {
+  if (!prueba) enseñando = true;
+  const { texto, despues } = textosDe(regalo);
   const dialogo = document.createElement("dialog");
   // Ventana «Parches» (css/layout.css): el título en la cabecera de color y el resto, que se desplaza
   dialogo.className = "ventana-web ventana-parche regalo-ventana";
   dialogo.innerHTML = `
     <div class="ventana-desliza">
-      <h2>${t(regalo.titulo)}</h2>
-      <div class="ventana-texto regalo-antes">${parrafos(regalo.texto)}</div>
-      <div class="regalo-cantidad">
-        <span class="ficha-moneda grande"></span>
-        <strong>+${regalo.pokedolares.toLocaleString(LOCALE)}</strong>
-        <span>${t("Pokédólares")}</span>
-      </div>
+      <h2>${escaparHTML(tituloDeMensaje(regalo))}</h2>
+      <div class="ventana-texto regalo-antes">${parrafos(texto)}</div>
+      ${regalo.pokedolares
+        ? `<div class="regalo-cantidad">
+            <span class="ficha-moneda grande"></span>
+            <strong>+${regalo.pokedolares.toLocaleString(LOCALE)}</strong>
+            <span>${t("Pokédólares")}</span>
+          </div>`
+        : ""}
       <div class="ventana-texto regalo-despues">
-        ${parrafos(regalo.despues)}
+        ${parrafos(despues)}
         ${regalo.firma ? `<p class="regalo-firma">— ${regalo.firma}</p>` : ""}
       </div>
     </div>
     <div class="dialogo-botones">
-      <button type="button" class="ventana-aceptar">${t(regalo.boton || "¡Gracias!")}</button>
+      <button type="button" class="ventana-aceptar">${t(regalo.boton || (!regalo.deLaNube ? "¡Gracias!" : regalo.pokedolares ? "¡Canjear!" : "Vale"))}</button>
     </div>`;
   document.body.appendChild(dialogo);
 
   dialogo.querySelector("button").addEventListener("click", () => dialogo.close());
   dialogo.addEventListener("close", async () => {
     dialogo.remove();
+    if (prueba) return;
     try {
-      await guardarMiPerfil({ [`regalosVistos.${regalo.id}`]: Date.now() });
+      await guardarMiPerfil(regalo.deLaNube
+        ? { [`regalosCobrados.${regalo.id}`]: regalo.pokedolares, ultimoRegalo: regalo.id }
+        : { [`regalosVistos.${regalo.id}`]: Date.now() });
     } catch (error) {
       console.error(error); // saldrá otra vez la próxima vez que entre
+      fallidos.add(regalo.id);
     }
     enseñando = false;
     revisar(); // por si hay otro regalo detrás
@@ -109,9 +201,30 @@ function enseñar(regalo) {
 // Con sesión, el perfil cargado y ya con mote (si no, está la ventana obligatoria del nombre)
 function revisar() {
   const perfil = miPerfil();
-  if (enseñando || !usuarioActual() || !perfil || !perfil.mote) return;
+  const usuario = usuarioActual();
+  if (enseñando || !usuario || !perfil || !perfil.mote) return;
+  if (anunciosDe !== usuario.uid) pedirAnuncios(usuario.uid);
+  if (!anuncios) return;
   const regalo = pendiente(perfil);
-  if (regalo) enseñar(regalo);
+  if (regalo) enseñarMensaje(regalo);
+}
+
+// Una vez por visita y cuenta. Si las reglas aún no los dejan leer, solo los escritos aquí; con otro fallo
+// (sin conexión), ninguno hasta la próxima vez.
+function pedirAnuncios(uid) {
+  anunciosDe = uid;
+  anuncios = null;
+  fallidos.clear();
+  leerAnuncios()
+    .catch((error) => {
+      console.error("No se han podido leer los mensajes de inicio", error);
+      return error && error.code === "permission-denied" ? { mensajes: [], retirados: new Set() } : null;
+    })
+    .then((leidos) => {
+      if (anunciosDe !== uid) return;
+      anuncios = leidos;
+      revisar();
+    });
 }
 
 export function iniciarRegalos() {

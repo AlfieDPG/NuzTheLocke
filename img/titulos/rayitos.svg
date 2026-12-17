@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 40">
+  <!-- Rayitos, en tesela de 88 (Pelos de punta) -->
+<path d="M3 -7 L-3 1 H1 L-2 8 L5 -1.4 H0.6 Z" fill="#ffffff" transform="translate(10 12) rotate(12) scale(0.8)" opacity="0.85"/><path d="M3 -7 L-3 1 H1 L-2 8 L5 -1.4 H0.6 Z" fill="#ffffff" transform="translate(32 29) rotate(-14) scale(0.95)" opacity="0.85"/><path d="M3 -7 L-3 1 H1 L-2 8 L5 -1.4 H0.6 Z" fill="#ffffff" transform="translate(54 11) rotate(20) scale(0.7)" opacity="0.85"/><path d="M3 -7 L-3 1 H1 L-2 8 L5 -1.4 H0.6 Z" fill="#ffffff" transform="translate(76 27) rotate(-8) scale(0.85)" opacity="0.85"/>
+</svg>

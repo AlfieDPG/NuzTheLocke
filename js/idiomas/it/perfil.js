@@ -73,7 +73,6 @@ export default {
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Fino a tre delle tue squadre, perché i tuoi amici le vedano e le copino. Si salva una copia: se poi cambi la squadra, qui resta com'era.",
   "En tu perfil": "Sul tuo profilo",
   "En tu ruleta": "Sulla tua ruota",
-  "¿Echamos un Nuzlocke?": "Ci facciamo un Nuzlocke?",
   "Ver todo": "Mostra tutto",
   "Diseño y efecto de la ruleta": "Design ed effetto della ruota",
   "Ninguno todavía: elige abajo.": "Ancora nessuno: scegli qui sotto.",

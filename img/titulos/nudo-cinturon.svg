@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 58">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 58">
   <!-- El nudo del cinturón con sus dos cabos, que se balancean (Maestro karateka) -->
   <style>
     .i, .d { transform-origin: 26px 22px; animation: mece 2.6s ease-in-out infinite alternate; }
     .d { animation-delay: -1.1s; }
     @keyframes mece { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
-    @media (prefers-reduced-motion: reduce) { .i, .d { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .i, .d { animation: none; } } #quieto:target .i, #quieto:target .d { animation: none; }
   </style>
   <g class="i">
     <path d="M20 20 L31 26 L15.6 54 L3.4 47.4 Z" fill="#3b3a47" stroke="#08080b" stroke-width="2.4" stroke-linejoin="round"/>

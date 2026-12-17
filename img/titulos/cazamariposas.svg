@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <!-- El cazamariposas (Cazabichos): el palo se coge por abajo a la izquierda -->
+  <path d="M5 51 L27.6 28.4" stroke="#3e2208" stroke-width="6.4" stroke-linecap="round"/><path d="M5 51 L27.6 28.4" stroke="#d09048" stroke-width="3.2" stroke-linecap="round"/><path d="M5 51 L11.6 44.4" stroke="#e8483a" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M26.4 29.6 C20.6 21.6, 22.4 11, 30.4 5 C38.6 -1, 49 2.6, 52.6 11.4 C56.6 21, 55 36, 46.6 45 C43.6 40.6, 33.6 38.6, 26.4 29.6 Z" fill="#ffffff" fill-opacity="0.72" stroke="#2c4a14" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M30 12 C38 18, 46 28, 48 42 M38 6 C44 14, 51 24, 51.6 34 M26.4 19 C33 24, 40 33, 43.4 41.6 M25.6 25 C34 22, 45 14, 49 6.4 M30 32 C38 28, 49 20, 53.4 14 M38 37 C44 33.6, 50 28.6, 54 23" fill="none" stroke="#7fa850" stroke-width="1"/>
+  <path d="M26.4 29.6 C20.6 21.6, 22.4 11, 30.4 5 C35.6 1.2, 41.6 1.2, 46.2 4" fill="none" stroke="#3e2208" stroke-width="4.8" stroke-linecap="round"/><path d="M26.4 29.6 C20.6 21.6, 22.4 11, 30.4 5 C35.6 1.2, 41.6 1.2, 46.2 4" fill="none" stroke="#ffc93a" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

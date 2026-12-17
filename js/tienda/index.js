@@ -22,26 +22,22 @@
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
-import { miPerfil, alCambiarMiPerfil, guardarMiPerfil } from "../comun/perfiles.js";
+import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
+import { claseFondo, estiloFondo } from "../comun/fondos.js";
 import {
-  FONDOS, FONDOS_TIENDA, FONDOS_METAL, FONDOS_TIPO, FONDOS_EEVEE, FONDOS_REGION, claseFondo, estiloFondo, fondoDe, desbloqueado,
-  requisito, requisitoCorto
-} from "../comun/fondos.js";
-import {
-  saldo, fichasDeLogros, fichasDeJuegos, fichasDeLockes, fichasDeApuestas, PREMIOS_LOCKE, BONO_MAX, FICHAS_POR_NIVEL, MARCOS, TITULOS,
-  loTiene, porPrecio, marcoDe, tieneMarco, claseMarco, claseTitulo, tituloDe, comprarYPoner, ofertasDeHoy, precioDeHoy, DESCUENTO,
-  COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido, rgbDePerfil, nombreEnFila
+  saldo, fichasDeLogros, fichasDeJuegos, fichasDeLockes, fichasDeApuestas, PREMIOS_LOCKE, BONO_MAX, FICHAS_POR_NIVEL,
+  claseMarco, claseTitulo, comprarYPoner, ofertasDeHoy, precioDeHoy, DESCUENTO, rgbDePerfil, nombreEnFila
 } from "../comun/fichas.js";
 import { fichasDeRegalos } from "../comun/regalos.js";
-import { NIVELES, LOGROS } from "../comun/logros.js";
+import { NIVELES } from "../comun/logros.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
-import { t, LOCALE, segunIdioma } from "../comun/idioma.js";
+import { t, LOCALE } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 import { probarEfecto, miniaturaRuleta } from "../comun/efectos-ruleta.js";
 import { cargarHoja } from "../comun/hojas.js";
 import {
-  SIN, TIPOS, articuloDe, tipoDe, esTuyo, puestoDe, fotoDeMuestra, muestraDe
+  SIN, TIPOS, articuloDe, tipoDe, esTuyo, puestoDe, fotoDeMuestra, muestraDe, plantillaLoTuyo
 } from "../comun/aspecto.js";
 
 const TIPO_DEL_ESTANTE = { fondos: "fondo", marcos: "marco", titulos: "titulo", ruleta: "diseno", efectos: "efecto" };
@@ -171,7 +167,8 @@ function articulosDelEstante(perfil) {
   const lista = (estante === "ofertas"
     ? ofertasDeHoy().map(articuloDe).filter(Boolean)
     : TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil)).filter((articulo) => !articulo.sin && articulo.precio);
-  const precio = (articulo) => precioDeHoy(articulo);
+  // Por el precio del catálogo, no por el de hoy (2026-12-17, pedido): así lo rebajado no se separa de su familia
+  const precio = (articulo) => (estante === "ofertas" ? precioDeHoy(articulo) : articulo.precio);
   const tuyo = (articulo) => (esTuyo(perfil, articulo) ? 1 : 0);
   const ordenada = lista.slice().sort((uno, otro) => (orden === "caro" ? precio(otro) - precio(uno) : precio(uno) - precio(otro)));
   if (orden === "faltan") ordenada.sort((uno, otro) => tuyo(uno) - tuyo(otro));
@@ -219,10 +216,7 @@ function plantillaAsiTeVerian(perfil) {
       <div class="tp-personalizar">
         <span class="tp-donde">${t("Lo tuyo")}</span>
         <div class="tp-lo-tuyo">
-          ${[["fondo", t("Fondos")], ["marco", t("Marcos")], ["titulo", t("Títulos")], ["diseno", t("Ruleta")], ["efecto", t("Efectos")]].map(([tipo, nombre]) => {
-            const tuyos = TIPOS[tipo].lista(perfil).filter((articulo) => !articulo.sin && esTuyo(perfil, articulo)).length;
-            return `<span><b>${tuyos}</b><small>${escaparHTML(nombre)}</small></span>`;
-          }).join("")}
+          ${plantillaLoTuyo(perfil)}
           <button class="tp-ir-personalizar" data-accion="personalizar" title="${t("Personalizar mi perfil")}" aria-label="${t("Personalizar mi perfil")}">${icono("lapiz")}</button>
         </div>
       </div>
@@ -377,6 +371,14 @@ function pintarPestanas() {
   deslizarElegidos(vista, ".tienda-pestanas");
 }
 
+// Los que no se venden (vienen con un logro) no salen en el estante: un botón con cuántos tienes lleva a ellos
+function plantillaDeLogros(perfil) {
+  if (!["fondos", "marcos", "titulos"].includes(estante)) return "";
+  const deLogros = TIPOS[TIPO_DEL_ESTANTE[estante]].lista(perfil).filter((articulo) => !articulo.sin && !articulo.precio);
+  const tuyos = deLogros.filter((articulo) => esTuyo(perfil, articulo)).length;
+  return `<button class="tp-orden-boton tp-de-logros" data-de-logros title="${t("Los que se consiguen con logros")}">${icono("trofeo")} ${t("Con logros")} <b>${tuyos}/${deLogros.length}</b></button>`;
+}
+
 function plantillaContenidoEstante(perfil, ofertas) {
   const lista = articulosDelEstante(perfil);
   const tuyos = lista.filter((articulo) => esTuyo(perfil, articulo)).length;
@@ -394,6 +396,7 @@ function plantillaContenidoEstante(perfil, ofertas) {
           ${ORDENES.map((cada) => `<button role="option" data-orden="${cada.id}" class="${cada.id === orden ? "elegido" : ""}" aria-selected="${cada.id === orden}">${cada.nombre()}</button>`).join("")}
         </div>
       </div>
+      ${plantillaDeLogros(perfil)}
       ${paginas > 1 ? `
         <span class="tp-paginas">
           <button data-pagina="-1" ${pagina === 0 ? "disabled" : ""} aria-label="${t("Anterior")}">${icono("izquierda")}</button>
@@ -432,6 +435,12 @@ function moverIndicador(sinTransicion = false) {
   indicador.classList.toggle("sin-transicion", sinTransicion);
   indicador.style.left = `${activo.offsetLeft}px`;
   indicador.style.width = `${activo.offsetWidth}px`;
+}
+
+async function verLosDeLogros() {
+  const [{ irA: irASeccion }, { abrirPremios }] = await Promise.all([import("../navegacion.js"), import("../logros/index.js")]);
+  await irASeccion("logros");
+  abrirPremios();
 }
 
 // Solo lo de dentro del estante (las pestañas se quedan, y así el resalte se desliza)
@@ -582,7 +591,7 @@ async function comprarCarrito() {
 
 function abrirOrden(si) {
   const lista = cuerpo.querySelector(".tp-orden-lista");
-  const boton = cuerpo.querySelector(".tp-orden-boton");
+  const boton = cuerpo.querySelector("[data-abrir-orden]");
   if (!lista || !boton) return;
   lista.hidden = !si;
   boton.setAttribute("aria-expanded", String(si));
@@ -597,6 +606,10 @@ function alPulsar(e) {
   if (!boton) return;
   if (boton.classList.contains("tienda-entrar")) {
     document.querySelector(".sesion-boton").click();
+    return;
+  }
+  if (boton.hasAttribute("data-de-logros")) {
+    verLosDeLogros();
     return;
   }
   if (boton.hasAttribute("data-abrir-orden")) {

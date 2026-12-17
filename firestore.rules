@@ -27,6 +27,9 @@ rules_version = '2';
 //   silenciados, ritmo    -> quién no puede escribir en el foro, y el freno de 20 s entre mensajes.
 //   chats/{par}           -> chat entre dos amigos y, dentro, sus mensajes (caducan a los 90 días: la web
 //                            los borra, ver «expira»). Solo los dos. Ver «Chat».
+//                            Un administrador puede abrir uno con cualquiera («moderacion»).
+//   anuncios/{id}         -> los mensajes de inicio (y sus regalos). Los lee cualquiera con sesión; los pone
+//                            y los quita el administrador.
 //   bloqueos/{por}_{a}    -> quién ha bloqueado a quién (no puede pedirle amistad). Solo lo lee quien bloquea.
 //   lockes/{id}/mensajes  -> chat común de los que juegan un locke (misma caducidad). Ver «Chat de un locke».
 //   jugadas/{uid}_{juego}_{dia} -> los retos del día de «Juegos» ya jugados y sus Fichas. Una por
@@ -342,6 +345,24 @@ service cloud.firestore {
               && get(ruta).data.estado == 'fin' && get(ruta).data.ganador == uid))));
       }
 
+      // Los regalos de los mensajes de inicio (regalosCobrados: { idAnuncio: Pokédólares }, ver js/comun/regalos.js):
+      // cada escritura añade como mucho uno («ultimoRegalo»: las reglas no saben sacar la clave de lo que cambia), de
+      // un mensaje activo y con justo lo que regala. Nada se cambia ni se quita: cada regalo se cobra una vez.
+      function regalosBien() {
+        let antes = resource == null ? {} : resource.data.get('regalosCobrados', {});
+        let despues = request.resource.data.get('regalosCobrados', {});
+        return despues == antes || regaloNuevo(antes, despues, request.resource.data.get('ultimoRegalo', ''));
+      }
+
+      function regaloNuevo(antes, despues, idRegalo) {
+        let anuncio = /databases/$(database)/documents/anuncios/$(idRegalo);
+        return despues.diff(antes).affectedKeys().hasOnly([idRegalo])
+          && despues.diff(antes).addedKeys().hasAny([idRegalo])
+          && exists(anuncio)
+          && get(anuncio).data.activo == true
+          && despues[idRegalo] == get(anuncio).data.pokedolares;
+      }
+
       allow get: if identificado();
       allow create, update: if identificado() && request.auth.uid == uid && moteBien()
         && !request.resource.data.keys().hasAny(['correo'])
@@ -349,7 +370,8 @@ service cloud.firestore {
         && apuestasBien()
         && sobreMiBien()
         && juegosBien()
-        && comprasBien();
+        && comprasBien()
+        && regalosBien();
       allow delete: if identificado() && request.auth.uid == uid;
     }
 
@@ -550,7 +572,7 @@ service cloud.firestore {
     // Solo entre dos amigos (la amistad tiene que estar aceptada). El id del chat es el de la
     // amistad: los dos uid ordenados y unidos con «_» (de ahí sale quién es miembro, sin leer nada).
     //
-    //   chats/{par}                 { miembros, enviado: {uid: hora}, leido: {uid: hora} }
+    //   chats/{par}                 { miembros, enviado: {uid: hora}, leido: {uid: hora}, moderacion? }
     //   chats/{par}/mensajes/{id}   { uid, texto, creado, expira }
     //   bloqueos/{por}_{a}          { por, a, desde }
     //
@@ -561,6 +583,8 @@ service cloud.firestore {
     //     (borrarCaducados en js/comun/chat.js): no hay política TTL, que pediría el plan de pago.
     //   · Borrar mensajes o el chat: cualquiera de los dos, aunque ya no sean amigos (así se vacía
     //     al quitar la amistad). Los moderadores NO pueden leer los chats.
+    //   · «moderacion» (el uid de un administrador): el administrador puede escribir a cualquiera aunque no sean
+    //     amigos. Solo él lo pone, y solo en chats suyos; con él puesto, la otra persona lo lee y le contesta.
     //   · Bloquear: cada uno crea y borra sus bloqueos; solo él los lee. El bloqueo impide que esa
     //     persona te pida amistad (ver «Amistades»).
 
@@ -570,7 +594,15 @@ service cloud.firestore {
       }
 
       function sonAmigos() {
-        return get(/databases/$(database)/documents/amistades/$(par)).data.estado == 'ok';
+        return exists(/databases/$(database)/documents/amistades/$(par))
+          && get(/databases/$(database)/documents/amistades/$(par)).data.estado == 'ok';
+      }
+
+      // Sin cambiar, o puesto por un administrador (él mismo)
+      function moderacionBien() {
+        let antes = resource == null ? '' : resource.data.get('moderacion', '');
+        let despues = request.resource.data.get('moderacion', '');
+        return despues == antes || (esAdmin() && despues == request.auth.uid);
       }
 
       // El mapa con esa hora de ahora y solo en la entrada propia
@@ -581,8 +613,9 @@ service cloud.firestore {
 
       allow read: if identificado() && request.auth.uid in resource.data.miembros;
 
-      allow create: if identificado() && esDelPar() && sonAmigos()
-        && request.resource.data.keys().hasOnly(['miembros', 'enviado', 'leido'])
+      allow create: if identificado() && esDelPar() && (sonAmigos() || esAdmin())
+        && moderacionBien()
+        && request.resource.data.keys().hasOnly(['miembros', 'enviado', 'leido', 'moderacion'])
         && request.resource.data.miembros is list
         && request.resource.data.miembros.size() == 2
         && par == request.resource.data.miembros[0] + '_' + request.resource.data.miembros[1]
@@ -591,14 +624,16 @@ service cloud.firestore {
         && request.resource.data.leido.keys().hasOnly([request.auth.uid])
         && request.resource.data.leido[request.auth.uid] == request.time;
 
-      allow update: if identificado() && esDelPar() && sonAmigos()
+      allow update: if identificado() && esDelPar()
+        && (resource.data.get('moderacion', '') != '' || sonAmigos() || esAdmin())
+        && moderacionBien()
         && request.resource.data.miembros == resource.data.miembros
         && (
           // Marcar como leído
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leido'])
             && soloMiHora('leido'))
           // Enviar un mensaje (y leer lo mío): se lee y se escribe a la vez, 1 s después del último
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enviado', 'leido'])
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enviado', 'leido', 'moderacion'])
             && soloMiHora('enviado')
             && soloMiHora('leido')
             && (!(request.auth.uid in resource.data.enviado)
@@ -610,13 +645,23 @@ service cloud.firestore {
 
     match /chats/{par}/mensajes/{id} {
       function sonAmigos() {
-        return request.auth.uid in par.split('_')
+        return exists(/databases/$(database)/documents/amistades/$(par))
           && get(/databases/$(database)/documents/amistades/$(par)).data.estado == 'ok';
       }
 
-      allow read: if identificado() && sonAmigos();
+      function deModeracion() {
+        return exists(/databases/$(database)/documents/chats/$(par))
+          && get(/databases/$(database)/documents/chats/$(par)).data.get('moderacion', '') != '';
+      }
 
-      allow create: if identificado() && sonAmigos()
+      // Siempre uno de los dos: ni el administrador lee los chats de otros
+      function puede() {
+        return request.auth.uid in par.split('_') && (sonAmigos() || deModeracion() || esAdmin());
+      }
+
+      allow read: if identificado() && puede();
+
+      allow create: if identificado() && puede()
         && request.resource.data.keys().hasOnly(['uid', 'texto', 'creado', 'expira'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.creado == request.time
@@ -1246,18 +1291,44 @@ service cloud.firestore {
     //
     // El cuadro «Enviar sugerencia» de Inicio (js/comun/sugerencias.js). Cualquiera puede mandar una,
     // también sin sesión (uid null); con sesión, con su propio uid. Solo el administrador las lee y
-    // las borra (pestaña «Sugerencias» del foro). Nadie las cambia.
+    // las borra (pestaña «Sugerencias» del foro); cada uno puede ver y quitar las suyas (se borran con su
+    // cuenta). Nadie las cambia.
     match /sugerencias/{id} {
       allow create: if request.resource.data.keys().hasOnly(['texto', 'uid', 'nombre', 'idioma', 'creado'])
         && request.resource.data.texto is string
         && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 3000
         && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 40
-        && request.resource.data.idioma in ['es', 'en']
+        && request.resource.data.idioma in ['es', 'en', 'fr', 'it', 'pt']
         && request.resource.data.creado == request.time
         && (request.auth == null
               ? request.resource.data.uid == null && request.resource.data.nombre == ''
               : request.resource.data.uid == request.auth.uid);
-      allow read, delete: if esAdmin();
+      allow read, delete: if esAdmin() || (identificado() && resource.data.uid == request.auth.uid);
+    }
+
+    // ---------- Mensajes de inicio ----------
+    //
+    // La ventana que le sale a todo el mundo al entrar, con o sin regalo (js/comun/regalos.js). Los pone y los
+    // quita el administrador en la pestaña «Moderación» del foro.
+    //
+    //   anuncios/{id}  { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado }
+    //   (activo: false solo en los que están escritos en el código, para retirarlos; los demás se borran)
+    match /anuncios/{id} {
+      function anuncioBien() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['titulo', 'texto', 'tituloEn', 'textoEn', 'pokedolares', 'activo', 'creado'])
+          && d.titulo is string && d.titulo.size() >= 1 && d.titulo.size() <= 100
+          && d.texto is string && d.texto.size() <= 3000
+          && d.tituloEn is string && d.tituloEn.size() <= 100
+          && d.textoEn is string && d.textoEn.size() <= 3000
+          && d.pokedolares is int && d.pokedolares >= 0 && d.pokedolares <= 100000
+          && d.activo is bool
+          && d.creado == request.time;
+      }
+
+      allow read: if identificado();
+      allow create, update: if esAdmin() && anuncioBien();
+      allow delete: if esAdmin();
     }
 
     match /denuncias/{id} {
@@ -1767,7 +1838,7 @@ service cloud.firestore {
           && d.alto is int && d.alto >= 100 && d.alto <= 4096
           && d.capas is list && d.capas.size() <= 60
           && d.idLocke is string && d.idLocke.size() <= 64
-          && d.idioma in ['es', 'en']
+          && d.idioma in ['es', 'en', 'fr', 'it', 'pt']
           && (d.datos == null || d.datos is map);
       }
 

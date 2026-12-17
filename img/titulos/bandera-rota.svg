@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56">
   <!-- La bandera hecha jirones, que sigue ondeando (Último en pie) -->
   <style>
     .b { transform-origin: 9px 17px; animation: ondea 1.5s ease-in-out infinite alternate; }
     @keyframes ondea { from { transform: skewY(-7deg) scaleX(1); } to { transform: skewY(6deg) scaleX(0.92); } }
-    @media (prefers-reduced-motion: reduce) { .b { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .b { animation: none; } } #quieto:target .b { animation: none; }
   </style>
   <path d="M8 6 V54" stroke="#3a0a14" stroke-width="5.4" stroke-linecap="round"/>
   <path d="M8 6 V54" stroke="#c98a4e" stroke-width="2.4" stroke-linecap="round"/>

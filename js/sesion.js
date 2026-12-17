@@ -26,7 +26,7 @@ import {
 } from "./comun/perfiles.js";
 import { iniciarLockes, salirDeTodosMisLockes } from "./comun/lockes.js";
 import { borrarMiForo } from "./comun/foro.js";
-import { iniciarChats, borrarMisBloqueos } from "./comun/chat.js";
+import { iniciarChats, borrarMisBloqueos, borrarMisChatsDeModeracion } from "./comun/chat.js";
 import { iniciarLuchas, borrarMisLuchas } from "./comun/luchas.js";
 import { iniciarJuntos } from "./comun/juntos.js";
 import { iniciarTorneos } from "./comun/torneos.js";
@@ -339,6 +339,10 @@ function borrarCuenta() {
     await borrarMisLuchas().catch((fallo) => console.error(fallo));
     // Mis partidas de los juegos con amigos
     await import("./comun/juntos.js").then(({ borrarMisJuntos }) => borrarMisJuntos()).catch((fallo) => console.error(fallo));
+    await import("./comun/torneos.js").then(({ borrarMisTorneos }) => borrarMisTorneos()).catch((fallo) => console.error(fallo));
+    await import("./overlays/datos.js").then(({ borrarMisOverlays }) => borrarMisOverlays()).catch((fallo) => console.error(fallo));
+    await import("./comun/sugerencias.js").then(({ borrarMisSugerencias }) => borrarMisSugerencias()).catch((fallo) => console.error(fallo));
+    await borrarMisChatsDeModeracion().catch((fallo) => console.error(fallo));
     await borrarMisAmistades();     // también vacía los chats con mis amigos
     await borrarMisBloqueos().catch((fallo) => console.error(fallo));
     await borrarMisDatosGuardados();

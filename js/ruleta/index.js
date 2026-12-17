@@ -33,7 +33,8 @@ import { efectoPuesto, lanzarEfecto, disenoPuesto, datosDeDiseno, ponerDiseno as
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { aroSVG, lucesSVG, centroDe, extrasDeDiseno } from "../comun/formas-ruleta.js";
 import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
-import { loTiene } from "../comun/fichas.js";
+import { loTiene, deLaRuleta } from "../comun/fichas.js";
+import { AL_AZAR } from "../comun/azar.js";
 import { recordar, recordado } from "../comun/recordar.js";
 
 const CLAVE = "poketeams-ruletas-v1";
@@ -134,8 +135,7 @@ function guardar() {
 
 // El efecto que llevas puesto, si lo tienes comprado (js/comun/efectos-ruleta.js)
 function miEfecto() {
-  const id = efectoPuesto();
-  return id && loTiene(miPerfil(), id) ? id : "";
+  return deLaRuleta(miPerfil(), EFECTOS_RULETA, efectoPuesto());
 }
 
 function actual() {
@@ -163,8 +163,7 @@ function punto(grados, radio) {
 let disenoForzado;
 function miDiseno() {
   if (disenoForzado !== undefined) return disenoForzado;
-  const id = disenoPuesto();
-  return id && loTiene(miPerfil(), id) ? datosDeDiseno(id) : null;
+  return datosDeDiseno(deLaRuleta(miPerfil(), DISENOS_RULETA, disenoPuesto()));
 }
 
 function colorDe(opciones, i) {
@@ -941,7 +940,7 @@ async function cambiarModo(modo) {
 // ---------- El estilo: el diseño y el efecto de la ruleta ----------
 //
 // Al lado del nombre, un desplegable con lo que tienes comprado en la Tienda (y la ruleta clásica y sin
-// efecto): se cambia aquí mismo, sin ir al perfil. Se queda abierto para poder elegir los dos; el efecto
+// efecto, o «Aleatorio»: cada día, uno de los tuyos): se cambia aquí mismo, sin ir al perfil. Se queda abierto para poder elegir los dos; el efecto
 // se prueba al elegirlo.
 
 const cajaEstilo = vista.querySelector(".ruleta-estilo");
@@ -952,20 +951,30 @@ function pintarEstilos() {
   const perfil = miPerfil();
   const diseno = miDiseno();
   const idDiseno = (diseno && diseno.id) || "";
+  const disenoAlAzar = disenoPuesto() === AL_AZAR;
+  const efectoAlAzar = efectoPuesto() === AL_AZAR;
   const efecto = miEfecto();
+  const disenoElegido = disenoAlAzar ? AL_AZAR : idDiseno;
+  const efectoElegido = efectoAlAzar ? AL_AZAR : efecto;
   const opcion = (dato, id, dibujo, texto, puesta, tuya = true) => `
     <button data-sigue-abierto data-${dato}="${id}" class="${puesta ? "elegida" : ""} ${tuya ? "" : "sin-comprar"}" aria-pressed="${puesta}" ${tuya ? "" : `disabled title="${escaparHTML(t("En la Tienda"))}"`}>
       <span class="ruleta-estilo-muestra">${dibujo}</span>
       <span class="ruleta-lista-nombre">${escaparHTML(texto)}</span>
       ${puesta ? icono("visto") : tuya ? "" : icono("candado")}
     </button>`;
+  // «Aleatorio», con al menos dos entre los que elegir
+  const alAzar = (dato, lista, elegido) => (elegido || lista.filter((cada) => loTiene(perfil, cada.id)).length > 1
+    ? opcion(dato, AL_AZAR, icono("dados"), t("Aleatorio"), elegido)
+    : "");
   listaEstilos.innerHTML = `
     <span class="ruleta-estilos-titulo">${t("Diseño")}</span>
-    ${opcion("diseno", "", miniaturaRuleta(""), t("Ruleta clásica"), !idDiseno)}
-    ${DISENOS_RULETA.map((cada) => opcion("diseno", cada.id, miniaturaRuleta(cada.id), nombreEn(cada), cada.id === idDiseno, loTiene(perfil, cada.id))).join("")}
+    ${opcion("diseno", "", miniaturaRuleta(""), t("Ruleta clásica"), !disenoElegido)}
+    ${alAzar("diseno", DISENOS_RULETA, disenoAlAzar)}
+    ${DISENOS_RULETA.map((cada) => opcion("diseno", cada.id, miniaturaRuleta(cada.id), nombreEn(cada), cada.id === disenoElegido, loTiene(perfil, cada.id))).join("")}
     <span class="ruleta-estilos-titulo">${t("Efecto")}</span>
-    ${opcion("efecto", "", miniaturaRuleta(idDiseno), t("Sin efecto"), !efecto)}
-    ${EFECTOS_RULETA.map((cada) => opcion("efecto", cada.id, miniaturaRuleta(idDiseno, cada.id), nombreEn(cada), cada.id === efecto, loTiene(perfil, cada.id))).join("")}
+    ${opcion("efecto", "", miniaturaRuleta(idDiseno), t("Sin efecto"), !efectoElegido)}
+    ${alAzar("efecto", EFECTOS_RULETA, efectoAlAzar)}
+    ${EFECTOS_RULETA.map((cada) => opcion("efecto", cada.id, miniaturaRuleta(idDiseno, cada.id), nombreEn(cada), cada.id === efectoElegido, loTiene(perfil, cada.id))).join("")}
     <button class="ruleta-a-tienda">${icono("tienda")} ${t("Más en la Tienda")}</button>`;
 }
 
@@ -989,7 +998,7 @@ function activarEstilos() {
       pintarRueda();
     } else if ("efecto" in opcion.dataset) {
       guardarEfecto(opcion.dataset.efecto);
-      if (opcion.dataset.efecto) probarEfecto(opcion.dataset.efecto, vista.querySelector(".ruleta-zona"), marco);
+      if (miEfecto()) probarEfecto(miEfecto(), vista.querySelector(".ruleta-zona"), marco);
     } else return;
     // Después de este clic: si se repinta ya, el «pulsar fuera» del desplegable (js/comun/menu-mas.js) ve el
     // botón ya quitado y lo cierra

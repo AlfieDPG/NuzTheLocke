@@ -1471,7 +1471,12 @@ export async function salirDeTodosMisLockes() {
 
       const { fn, ref } = referencia(locke.id);
       // Mis mensajes del chat del locke, antes de salir (si falla, que no impida borrar la cuenta)
-      return borrarMisMensajesDeLocke(locke.id).catch((error) => console.error(error)).then(() => fn.updateDoc(ref, {
+      // (y lo de mi ROM randomizada, que es un documento aparte)
+      const antes = Promise.allSettled([
+        borrarMisMensajesDeLocke(locke.id),
+        fn.deleteDoc(fn.doc(ref, "randomizados", usuario.uid))
+      ]);
+      return antes.then(() => fn.updateDoc(ref, {
         jugadores: fn.arrayRemove(usuario.uid),
         [`estados.${usuario.uid}`]: fn.deleteField(),
         [`vidas.${usuario.uid}`]: fn.deleteField(),
@@ -1481,6 +1486,9 @@ export async function salirDeTodosMisLockes() {
         [`muertos.${usuario.uid}`]: fn.deleteField(),
         [`rom.${usuario.uid}`]: fn.deleteField(),
         [`salon.${usuario.uid}`]: fn.deleteField(),
+        [`equipos.${usuario.uid}`]: fn.deleteField(),
+        [`medallas.${usuario.uid}`]: fn.deleteField(),
+        [`vistos.${usuario.uid}`]: fn.deleteField(),
         actualizado: Date.now()
       }));
     })

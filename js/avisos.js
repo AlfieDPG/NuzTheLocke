@@ -5,13 +5,14 @@
 // puede llegar mientras estás montando un equipo, y así la ves desde cualquier sección.
 // Como vive dentro de .sesion-usuario, se esconde sola cuando no hay sesión.
 //
-// Dentro caben cuatro cosas (y, aparte, el botón de chats junto a la campana):
+// Dentro cabe (y, aparte, el botón de chats junto a la campana):
 //   · solicitudes de amistad que te han mandado
 //   · invitaciones a un locke de «Lockes»
 //   · avisos del árbitro de normas: lo que ha visto en la partida de otro jugador de un locke
 //     tuyo con árbitro (js/partida/arbitro.js). Se quitan con el visto, y se guardan como
 //     vistos en tu cuenta para no volver a salir en otro dispositivo.
 //   · respuestas nuevas a tus hilos del foro (js/comun/avisos-foro.js)
+//   · sugerencias que manda la gente desde Inicio: solo al administrador (js/comun/sugerencias.js)
 //   · combates de «Combates» (js/lucha/): retos que te mandan y luchas en las que te toca elegir (js/comun/luchas.js)
 //
 // Las listas están escuchadas en vivo, así que el número sube y baja solo.
@@ -33,6 +34,7 @@ import { chatsSinLeer, alCambiarChats } from "./comun/chat.js";
 import { avisosDelForo, marcarHiloVisto, alCambiarAvisosForo } from "./comun/avisos-foro.js";
 import { alCambiarLuchas, retosRecibidos, luchasEnLasQueMeToca, borrarLucha, rivalDe } from "./comun/luchas.js";
 import { alCambiarJuntos, invitacionesJuntos, juntosEnLosQueMeToca, borrarJuntos, otroDe, nombreJuegoJuntos } from "./comun/juntos.js";
+import { escucharSugerencias } from "./comun/sugerencias.js";
 import { leer, escribir } from "./comun/almacen.js";
 import { irA, prepararSeccion } from "./navegacion.js";
 
@@ -296,6 +298,44 @@ function plantillaJuntos(partida) {
     </div>`;
 }
 
+// ---------- Sugerencias (solo el administrador) ----------
+
+let sugerencias = []; // las últimas, en vivo
+
+function plantillaSugerencia(sugerencia) {
+  const quien = `<b>${escaparHTML(sugerencia.nombre || t("Alguien"))}</b>`;
+  const texto = String(sugerencia.texto || "");
+  return `
+    <div class="aviso" data-tipo="sugerencia" data-id="${escaparHTML(sugerencia.id)}">
+      <span class="aviso-icono de-sugerencia">${icono("sobre")}</span>
+      <span class="aviso-texto aviso-ir" title="${t("Ir a Sugerencias")}">
+        ${t("{quien} te ha mandado una sugerencia", { quien })}
+        <small>«${escaparHTML(texto.length > 70 ? `${texto.slice(0, 70)}…` : texto)}»</small>
+      </span>
+      <button class="aviso-visto" title="${t("Visto")}" aria-label="${t("Visto")}">${icono("ojo")}</button>
+    </div>`;
+}
+
+// Las que aún no has visto (la pestaña «Sugerencias» del foro lleva este número)
+export function sugerenciasSinVer() {
+  return pendientes().sugerencias.length;
+}
+
+// Al abrir esa pestaña: las que salen en ella quedan vistas
+export function marcarSugerenciasVistas(ids) {
+  const nuevas = pendientes().sugerencias.filter((cada) => ids.includes(cada.id)).map(claveVista.sugerencia);
+  if (!nuevas.length) return;
+  escribir(CLAVE_VISTOS, [...(leer(CLAVE_VISTOS, []) || []), ...nuevas].slice(-MAX_VISTOS));
+  pintar();
+}
+
+async function abrirSugerenciasDelForo() {
+  dialogo.close();
+  await irA("foro");
+  const foro = await prepararSeccion("foro");
+  await foro.abrirSugerencias();
+}
+
 async function abrirJuntosDesdeAviso(id) {
   dialogo.close();
   await irA("juegos");
@@ -315,18 +355,20 @@ const claveVista = {
   amistad: (amistad) => `amistad:${amistad.id}`,
   locke: (locke) => `locke:${locke.id}`,
   lucha: (lucha) => `lucha:${lucha.id}:${lucha.estado === "reto" ? "reto" : lucha.actualizado || ""}`,
-  juntos: (partida) => `juntos:${partida.id}:${partida.estado === "reto" ? "reto" : partida.actualizado || ""}`
+  juntos: (partida) => `juntos:${partida.id}:${partida.estado === "reto" ? "reto" : partida.actualizado || ""}`,
+  sugerencia: (sugerencia) => `sugerencia:${sugerencia.id}`
 };
 
 function pendientes() {
-  if (!hayNube() || !usuarioActual()) return { amistades: [], lockes: [], arbitro: [], foro: [], luchas: [], juntos: [] };
+  if (!hayNube() || !usuarioActual()) return { amistades: [], lockes: [], arbitro: [], foro: [], luchas: [], juntos: [], sugerencias: [] };
   const vistos = new Set(leer(CLAVE_VISTOS, []) || []);
   const sinVer = (tipo) => (cada) => !vistos.has(claveVista[tipo](cada));
   return {
     amistades: solicitudesRecibidas().filter(sinVer("amistad")), lockes: invitacionesALockes().filter(sinVer("locke")),
     arbitro: avisosDelArbitro(), foro: avisosDelForo(),
     luchas: [...retosRecibidos(), ...luchasEnLasQueMeToca()].filter(sinVer("lucha")),
-    juntos: [...invitacionesJuntos(), ...juntosEnLosQueMeToca()].filter(sinVer("juntos"))
+    juntos: [...invitacionesJuntos(), ...juntosEnLosQueMeToca()].filter(sinVer("juntos")),
+    sugerencias: sugerencias.filter((cada) => cada.creado > Date.now() - DIAS_VIGENTES * 86400000).filter(sinVer("sugerencia"))
   };
 }
 
@@ -334,15 +376,18 @@ function pendientes() {
 function marcarAvisoVisto(tipo, id) {
   const listas = {
     amistad: () => solicitudesRecibidas(), locke: () => invitacionesALockes(),
-    lucha: () => [...retosRecibidos(), ...luchasEnLasQueMeToca()], juntos: () => [...invitacionesJuntos(), ...juntosEnLosQueMeToca()]
+    lucha: () => [...retosRecibidos(), ...luchasEnLasQueMeToca()], juntos: () => [...invitacionesJuntos(), ...juntosEnLosQueMeToca()],
+    sugerencia: () => sugerencias
   };
   const cual = listas[tipo] && listas[tipo]().find((cada) => cada.id === id);
   if (cual) marcarVisto(claveVista[tipo](cual));
 }
 
+const plantillaNada = (texto) => `<div class="avisos-nada">${icono("campana")}<p>${texto}</p></div>`;
+
 function pintar() {
-  const { amistades, lockes, arbitro, foro, luchas, juntos } = pendientes();
-  const total = amistades.length + lockes.length + arbitro.length + foro.length + luchas.length + juntos.length;
+  const { amistades, lockes, arbitro, foro, luchas, juntos, sugerencias } = pendientes();
+  const total = amistades.length + lockes.length + arbitro.length + foro.length + luchas.length + juntos.length + sugerencias.length;
   for (const funcion of oyentesAvisos) funcion(total);
 
   cuenta.textContent = total;
@@ -350,7 +395,7 @@ function pintar() {
   boton.classList.toggle("con-avisos", total > 0);
   boton.title = total === 0 ? t("Notificaciones") : t(total === 1 ? "Tienes {n} notificación" : "Tienes {n} notificaciones", { n: total });
 
-  const html = [...amistades.map(plantillaAmistad), ...lockes.map(plantillaLocke), ...luchas.map(plantillaLucha), ...juntos.map(plantillaJuntos), ...arbitro.map(plantillaArbitro), ...foro.map(plantillaForo)];
+  const html = [...amistades.map(plantillaAmistad), ...lockes.map(plantillaLocke), ...luchas.map(plantillaLucha), ...juntos.map(plantillaJuntos), ...arbitro.map(plantillaArbitro), ...sugerencias.map(plantillaSugerencia), ...foro.map(plantillaForo)];
   const usuario = hayNube() && usuarioActual();
   // Cada aviso, por su clave, para saber cuáles se van (y guardarlos en «Antiguas»)
   const ahora = new Map();
@@ -368,10 +413,10 @@ function pintar() {
     const antiguas = usuario ? historial(usuario.uid) : [];
     listaDialogo.innerHTML = antiguas.length
       ? antiguas.map((cada) => cada.html.replace(/<\/div>\s*$/, `<small class="aviso-cuando">${cuandoFue(cada.cuando)}</small></div>`)).join("")
-      : `<p class="aviso-vacio">${t("No hay notificaciones antiguas.")}</p>`;
+      : plantillaNada(t("No hay notificaciones antiguas."));
     return;
   }
-  listaDialogo.innerHTML = total ? html.join("") : `<p class="aviso-vacio">${t("No tienes nada pendiente.")}</p>`;
+  listaDialogo.innerHTML = total ? html.join("") : plantillaNada(t("No tienes nada pendiente."));
 }
 
 // «Nuevas | Antiguas»: la sombra se desliza (css/layout.css, .selector-doble)
@@ -424,6 +469,7 @@ export function iniciarAvisos() {
   boton = document.querySelector(".avisos-boton:not(.chat-boton)");
   dialogo = document.querySelector("#dialogo-avisos");
   listaDialogo = dialogo.querySelector(".avisos-lista");
+  dialogo.querySelector("h2").insertAdjacentHTML("afterbegin", icono("campana"));
 
   boton.innerHTML = `${icono("campana")}<span class="avisos-cuenta" hidden></span>`;
   cuenta = boton.querySelector(".avisos-cuenta");
@@ -487,6 +533,10 @@ export function iniciarAvisos() {
       } else if (e.target.closest(".aviso-ir")) abrirJuntosDesdeAviso(aviso.dataset.id).catch((error) => console.error(error));
       return;
     }
+    if (aviso && aviso.dataset.tipo === "sugerencia") {
+      if (e.target.closest(".aviso-ir")) abrirSugerenciasDelForo().catch((error) => console.error(error));
+      return;
+    }
     if (aviso && aviso.dataset.tipo === "arbitro") {
       if (si) marcarVisto(aviso.dataset.id);
       else if (e.target.closest(".aviso-ir")) {
@@ -514,4 +564,8 @@ export function iniciarAvisos() {
   alCambiarAvisosForo(pintar);
   alCambiarLuchas(pintar);
   alCambiarJuntos(pintar);
+  escucharSugerencias((nuevas) => {
+    sugerencias = nuevas;
+    pintar();
+  });
 }

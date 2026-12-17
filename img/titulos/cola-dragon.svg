@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 50">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 50">
   <!-- La cola del dragón, que se menea (Domadragón) -->
   <style>
     g { transform-origin: 4px 38px; animation: menea 2.4s ease-in-out infinite alternate; }
     @keyframes menea { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
-    @media (prefers-reduced-motion: reduce) { g { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { g { animation: none; } } #quieto:target g { animation: none; }
   </style>
   <g stroke="#4c0a12" stroke-width="2.2" stroke-linejoin="round">
     <path d="M1 31 C10 35.6, 18.4 32, 19.6 24 C20.4 18.6, 18 15.6, 20.4 11 L25.6 12.4 C24 16.6, 27.6 19.4, 26.6 26.4 C24.6 40, 11 46, 1 42.4 Z" fill="#ee4b38"/>

@@ -367,7 +367,7 @@
                       <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
                     </linearGradient>
                   </defs>
-                  <g class="ruleta-aro-todo"><circle r="99" class="ruleta-aro"/><circle r="86.5" class="ruleta-aro-filo"/></g>
+                  <g class="ruleta-aro-todo"><circle r="99" class="ruleta-aro"/><circle r="92.7" class="ruleta-aro-hilo"/><circle r="97" class="ruleta-aro-costura"/><circle r="86.5" class="ruleta-aro-filo"/></g>
                   <g class="ruleta-luces"></g>
                   <g class="ruleta-giro"></g>
                 </svg>
@@ -719,7 +719,8 @@
   </dialog>
 
   <!-- Chat con tus amigos: la lista y cada conversación (js/chat.js) -->
-  <dialog id="dialogo-chat" class="dialogo-chat">
+  <dialog id="dialogo-chat" class="dialogo-chat ventana-parche">
+    <div class="chat-cuerpo ventana-desliza">
     <header class="chat-cabeza">
       <button class="chat-volver" title="Volver a los chats" hidden></button>
       <h2 class="chat-titulo">Chats</h2>
@@ -732,14 +733,18 @@
     </header>
     <div class="chat-lista"></div>
     <div class="chat-conversacion" hidden>
-      <div class="chat-mensajes"></div>
+      <div class="chat-mensajes ventana-desliza"></div>
       <form class="chat-formulario">
         <textarea class="chat-campo" rows="1" maxlength="1000" placeholder="Escribe un mensaje" aria-label="Escribe un mensaje"></textarea>
         <button type="submit" class="chat-enviar" title="Enviar"></button>
       </form>
       <p class="chat-error"></p>
     </div>
-    <p class="chat-pie"></p>
+    </div>
+    <div class="dialogo-botones chat-abajo">
+      <p class="chat-pie"></p>
+      <button class="boton-gris chat-cerrar-lista">Cerrar</button>
+    </div>
   </dialog>
 
   <dialog id="dialogo-borrar-cuenta" class="dialogo-sesion">
@@ -759,7 +764,8 @@
     </form>
   </dialog>
 
-  <dialog id="dialogo-avisos">
+  <dialog id="dialogo-avisos" class="ventana-parche">
+    <div class="ventana-desliza">
     <div class="avisos-cabeza">
       <h2>Notificaciones</h2>
       <div class="selector-doble avisos-ver" role="group">
@@ -768,8 +774,9 @@
       </div>
     </div>
     <div class="avisos-lista"></div>
+    </div>
     <div class="dialogo-botones">
-      <button id="avisos-cerrar">Cerrar</button>
+      <button id="avisos-cerrar" class="boton-gris">Cerrar</button>
     </div>
   </dialog>
 

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 40">
+  <!-- La plancha de acero, en tesela de 44 (Voluntad de acero) -->
+<g transform="translate(11 10) rotate(40)"><path d="M-6 0 L0 -2.4 L6 0 L0 2.4 Z" fill="#ffffff" opacity="0.4"/></g><g transform="translate(33 10) rotate(-40)"><path d="M-6 0 L0 -2.4 L6 0 L0 2.4 Z" fill="#ffffff" opacity="0.4"/></g><g transform="translate(11 30) rotate(-40)"><path d="M-6 0 L0 -2.4 L6 0 L0 2.4 Z" fill="#ffffff" opacity="0.4"/></g><g transform="translate(33 30) rotate(40)"><path d="M-6 0 L0 -2.4 L6 0 L0 2.4 Z" fill="#ffffff" opacity="0.4"/></g>
+</svg>

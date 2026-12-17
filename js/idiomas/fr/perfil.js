@@ -73,7 +73,6 @@ export default {
   "Hasta tres de tus equipos, para que tus amigos los vean y los copien. Se guarda una copia: si luego cambias el equipo, aquí sigue como estaba.": "Jusqu'à trois de tes équipes, pour que tes amis les voient et les copient. Une copie est enregistrée : si tu changes l'équipe ensuite, elle reste ici telle qu'elle était.",
   "En tu perfil": "Sur ton profil",
   "En tu ruleta": "Sur ta roue",
-  "¿Echamos un Nuzlocke?": "Un petit Nuzlocke ?",
   "Ver todo": "Tout voir",
   "Diseño y efecto de la ruleta": "Design et effet de la roue",
   "Ninguno todavía: elige abajo.": "Aucun pour l'instant : choisis en dessous.",

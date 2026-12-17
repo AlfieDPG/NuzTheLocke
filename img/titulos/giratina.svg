@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 287 276">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 287 276">
   <!-- Rey del Inframundo: el ala de Giratina (forma Alterada), calcada de su ala izquierda en la
        ilustración y en espejo (2026-11-29), negra como las cintas de antes: la raíz se estrecha hacia
        la tarjeta, que la tapa (x < 28); arriba, un pico hacia la izquierda; a la derecha, una
@@ -12,7 +12,7 @@
     @keyframes late { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.85; } }
     @media (prefers-reduced-motion: reduce) {
       .ala, .resplandor { animation: none; }
-    }
+    } #quieto:target .ala, #quieto:target .resplandor { animation: none; }
   </style>
   <defs>
     <filter id="difuso" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter>

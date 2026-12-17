@@ -10,7 +10,7 @@
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { usuarioActual } from "../comun/nube.js";
-import { claseMarcoDe } from "../comun/fichas.js";
+import { claseMarcoDe, colorEnChatDe } from "../comun/fichas.js";
 import { lockePorId, escucharActividad } from "../comun/lockes.js";
 import { escucharMensajesLocke, enviarMensajeLocke, MAX_MENSAJE } from "../comun/chat.js";
 import { textoSuceso, iconoSuceso } from "./actividad.js";
@@ -66,6 +66,7 @@ function plantillaHilo(locke) {
     for (const mensaje of mensajes) {
       if (uidFiltrado && mensaje.uid !== uidFiltrado) continue;
       const mio = mensaje.uid === yo;
+      const color = colorEnChatDe(mensaje.uid); // del color de su perfil, como en js/chat.js
       const nombre = nombres[mensaje.uid] || t("Jugador");
       const foto = (locke.fotos || {})[mensaje.uid] || "";
       // La cara de quien habla: a la izquierda la de los demás, a la derecha la tuya
@@ -75,7 +76,7 @@ function plantillaHilo(locke) {
         html: `
           <div class="panel-linea ${mio ? "mio" : ""}">
             ${mio ? "" : cara}
-            <div class="panel-mensaje ${mio ? "mio" : ""}">
+            <div class="panel-mensaje ${mio ? "mio" : ""} ${color.clase}" style="${color.estilo}">
               ${mio ? "" : `<b>${escaparHTML(nombre)}</b>`}
               <p>${escaparHTML(mensaje.texto)}</p>
             </div>

@@ -1,0 +1,15 @@
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44">
+  <!-- La lente y las tres luces de la Pokédex (Guardián de la Pokédex): se encienden por turnos -->
+  <style>.lente { animation: lente 2.6s ease-in-out infinite; } .luz { animation: luz 2.4s linear infinite; } .l2 { animation-delay: -1.6s; } .l3 { animation-delay: -0.8s; } @keyframes lente { 0%, 100% { opacity: 0; } 50% { opacity: 1; } } @keyframes luz { 0%, 30% { opacity: 1; } 34%, 96% { opacity: 0.3; } 100% { opacity: 1; } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } } #quieto:target * { animation: none !important; }</style>
+  <circle cx="22" cy="22" r="20" fill="#f4f7fa" stroke="#3a0610" stroke-width="2.6"/>
+  <circle cx="22" cy="22" r="15" fill="#1c74c8" stroke="#0c3258" stroke-width="2.4"/>
+  <circle class="lente" cx="22" cy="22" r="13.6" fill="#4fc0ff"/>
+  <path d="M33 26 C31.4 30.8, 27.4 33.4, 22.6 33.4" fill="none" stroke="#0f4e92" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12.6 20 C13.6 15.2, 17.4 12.4, 21.6 12.2 C22 15.6, 17.6 20.2, 12.6 20 Z" fill="#e6f8ff"/>
+  <circle cx="26.6" cy="14.6" r="1.8" fill="#e6f8ff"/>
+  <g stroke="#3a0610" stroke-width="1.5">
+    <circle cx="44.4" cy="6.2" r="3" fill="#7a1420"/><circle cx="44.4" cy="6.2" r="3" fill="#ff6a5a" class="luz"/>
+    <circle cx="52" cy="6.2" r="3" fill="#7a5a10"/><circle cx="52" cy="6.2" r="3" fill="#ffe14d" class="luz l2"/>
+    <circle cx="59.6" cy="6.2" r="3" fill="#1c5a2c"/><circle cx="59.6" cy="6.2" r="3" fill="#6ee07a" class="luz l3"/>
+  </g>
+</svg>

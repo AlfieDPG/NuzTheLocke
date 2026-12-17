@@ -6,6 +6,7 @@ import { iniciarSesionUI } from "./sesion.js";
 import { sumarContador } from "./comun/contadores.js";
 import { usuarioActual, alCambiarSesion } from "./comun/nube.js";
 import { perfilesDeAmigos } from "./comun/perfiles.js";
+import { soyAdministrador } from "./comun/foro.js";
 import { iniciarAjustes } from "./comun/ajustes.js";
 import { icono } from "./comun/iconos.js";
 import "./comun/numero.js"; // las flechas de las casillas de número (en toda la web)
@@ -95,7 +96,7 @@ document.addEventListener("click", (e) => {
 
 // Pulsar la foto de alguien (data-perfil="uid": Versus, cementerio, Amigos...) abre su perfil.
 // En captura, para ganar a lo que haga la tarjeta en la que está (desplegarse, por ejemplo).
-// Solo el tuyo o el de un amigo: el de otra persona no se puede leer.
+// Solo el tuyo o el de un amigo; el administrador, el de cualquiera (p. ej. quien manda una sugerencia).
 document.addEventListener(
   "click",
   async (e) => {
@@ -104,7 +105,7 @@ document.addEventListener(
     const usuario = usuarioActual();
     const uid = foto.dataset.perfil;
     const mio = usuario && uid === usuario.uid;
-    if (!usuario || (!mio && !perfilesDeAmigos().has(uid))) return;
+    if (!usuario || (!mio && !perfilesDeAmigos().has(uid) && !soyAdministrador())) return;
     e.stopPropagation();
     e.preventDefault();
     const { abrirMiPerfil, abrirPerfilDe } = await import("./perfil.js");

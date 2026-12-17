@@ -1,0 +1,8 @@
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56">
+  <!-- La llama de la racha (Racha imparable): tiembla por capas -->
+  <style>.a { animation: a 0.9s ease-in-out infinite alternate; transform-origin: 22px 54px; } .b { animation: b 0.7s ease-in-out infinite alternate; transform-origin: 22px 52px; } .c { animation: a 0.55s ease-in-out infinite alternate; transform-origin: 22px 51px; } @keyframes a { from { transform: scaleY(1) skewX(2deg); } to { transform: scaleY(0.94) skewX(-3deg); } } @keyframes b { from { transform: scaleY(0.93) skewX(-3deg); } to { transform: scaleY(1.04) skewX(3deg); } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } } #quieto:target * { animation: none !important; }</style>
+  <path class="a" d="M20 2 C23 9, 33 14, 37 24 C38 21.4, 38 19, 37.4 16.4 C42.4 22, 43.6 29, 42.6 36 C41 47, 33 54, 22 54 C10.4 54, 2 46.4, 1.4 35.6 C1 27.6, 4.6 22.6, 8 17.6 C8.6 20.6, 9.8 22.6, 11.8 24 C11.6 15, 15 8, 20 2 Z" fill="#f03a1e" stroke="#5a0e08" stroke-width="2.6" stroke-linejoin="round"/>
+  <path class="b" d="M22 19 C24 25, 33.6 29, 34.6 38.4 C35.4 46.4, 29.6 51.4, 22.4 51.4 C14.6 51.4, 9.2 46.4, 9.4 38.8 C9.6 34, 12 31, 14 28 C14.6 30.4, 15.6 31.6, 17.2 32.4 C17 27, 19 22.6, 22 19 Z" fill="#ff9a1f"/>
+  <path class="c" d="M22.4 33 C23.4 37, 28.6 39.4, 28.4 44.4 C28.2 48.4, 25.6 50.4, 22.2 50.4 C18.6 50.4, 16 48, 16.2 44.4 C16.4 40.4, 20.6 37.4, 22.4 33 Z" fill="#ffe668"/>
+  <path d="M6.4 31.6 C6.8 28.6, 7.6 26.8, 8.6 25.4" stroke="#ffc0a0" stroke-width="2" stroke-linecap="round" fill="none"/>
+</svg>

@@ -4130,3 +4130,198 @@ button.sugerencia-quien:hover {
   max-height: 92vh;
   border-radius: 0.6rem;
 }
+
+/* ---------- Moderación (solo el administrador): mensajes de inicio y moderadores ----------
+   Dos bloques con su cabecera de color. La lista del foro deja de ser un bloque para no meter uno en otro. */
+#vista-foro .foro-cuerpo.en-moderacion .foro-lista-bloque {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+
+#vista-foro .foro-cuerpo.en-moderacion .foro-lista-caja {
+  margin: 0;
+  padding: 0;
+}
+
+#vista-foro .moderacion {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: start;
+}
+
+#vista-foro .moderacion-bloque {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+#vista-foro .moderacion-cabecera {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3.1rem;
+  box-sizing: border-box;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.95rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+#vista-foro .moderacion-cabecera::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+#vista-foro .moderacion-cabecera > .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+#vista-foro .moderacion-cabecera h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-1);
+  font-weight: normal;
+  line-height: 1.15;
+}
+
+/* El botón de la cabecera: un tono más claro que ella, sencillo */
+#vista-foro .moderacion-nuevo {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.7rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--banda) 80%, white);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+#vista-foro .moderacion-nuevo:hover {
+  background: color-mix(in srgb, var(--banda) 70%, white);
+}
+
+#vista-foro :is(.moderacion-nuevo, .moderacion-boton, .sugerencia-responder) .icono {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+#vista-foro .moderacion .moderador {
+  max-width: none;
+  gap: 0.55rem;
+}
+
+#vista-foro .moderacion .moderador:last-child {
+  margin-bottom: 0;
+}
+
+/* El título en una línea y, debajo, el regalo y la fecha */
+#vista-foro .moderacion-mensaje {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+#vista-foro .moderacion-mensaje strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#vista-foro .moderacion-mensaje small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--t-gris);
+  font-size: 0.82rem;
+}
+
+#vista-foro :is(.moderacion-boton, .sugerencia-responder) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  border: none;
+  border-radius: 0.55rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#vista-foro :is(.moderacion-boton, .sugerencia-responder):hover {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+#vista-foro :is(.moderacion-boton, .moderacion-nuevo)[hidden] {
+  display: none;
+}
+
+/* Los que abren su perfil, sin crecer (eso es para las fotos) */
+#vista-foro .sugerencia [data-perfil]:hover {
+  transform: none;
+}
+
+/* «Perfil» y «Responder», a la derecha, al lado de la papelera */
+#vista-foro .sugerencia-responder {
+  margin-left: auto;
+  padding-block: 0.3rem;
+}
+
+#vista-foro .sugerencia-responder + :is(.sugerencia-responder, .sugerencia-borrar) {
+  margin-left: 0;
+}
+
+.dialogo-mensaje-inicio .mensaje-regalo {
+  max-width: 14rem;
+}
+
+@media (max-width: 1000px) {
+  #vista-foro .moderacion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* En el móvil, los botones de cada fila, solo con su icono */
+@media (max-width: 600px) {
+  #vista-foro :is(.moderador :is(.moderacion-boton, .moderador-quitar), .sugerencia-responder) {
+    gap: 0;
+    padding: 0.55rem;
+    font-size: 0;
+  }
+}

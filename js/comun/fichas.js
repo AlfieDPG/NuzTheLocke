@@ -38,6 +38,9 @@ import { FONDOS_TIENDA, fondoDe, claseFondo, estiloFondo } from "./fondos.js";
 import { fichasDeRegalos } from "./regalos.js";
 import { tiposEs } from "./tipos.js";
 import { t } from "./idioma.js";
+import { hoy, azarDelDia, AL_AZAR, elDeHoy } from "./azar.js";
+
+export { hoy, azarDelDia };
 
 export const FICHAS_POR_NIVEL = { bronce: 10, plata: 25, oro: 50, platino: 100 };
 
@@ -52,10 +55,6 @@ export const BONO_POR_DIA = 4;
 export const BONO_MAX = 40;
 
 // ---------- Días ----------
-
-export function hoy() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
-}
 
 function diaAntes(dia, cuantos = 1) {
   const fecha = new Date(`${dia}T12:00:00Z`);
@@ -94,23 +93,6 @@ export function bonoRacha(racha) {
   return Math.min(Math.max(racha - 1, 0) * BONO_POR_DIA, BONO_MAX);
 }
 
-// ---------- Azar del día ----------
-//
-// El mismo para todo el mundo: sale de la fecha y del nombre del juego.
-
-export function azarDelDia(semilla) {
-  let h = 2166136261;
-  for (const letra of semilla) h = Math.imul(h ^ letra.charCodeAt(0), 16777619);
-  let estado = h >>> 0;
-  return () => {
-    estado = (estado + 0x6d2b79f5) >>> 0;
-    let x = estado;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 // ---------- Saldo ----------
 
 export function fichasDeLogros(perfil) {
@@ -136,9 +118,9 @@ export function fichasDeJuegos(perfil) {
   return Number(((perfil && perfil.juegos) || {}).ganadas) || 0;
 }
 
-// Solo lo que sigue a la venta: si algo deja de venderse (los marcos de metal pasaron a ser
-// de logros), lo pagado vuelve al saldo. Salvo los marcos de tipo lisos, que también pasaron a ser
-// de logros pero quien los compró se los queda (y por eso no se le devuelve lo que pagó).
+// Solo lo que sigue a la venta: si algo deja de venderse, lo pagado vuelve al saldo. También lo de los títulos que
+// pasaron a ser de logros (2026-12-16, pedido): quien compró alguno se lo queda y recupera su dinero. Salvo los marcos
+// de tipo lisos: quien los compró se los queda, sin devolución.
 export function gastadas(perfil) {
   const aLaVenta = new Set([...ARTICULOS, ...MARCOS.filter((marco) => marco.liso)].map((articulo) => articulo.id));
   return Object.entries((perfil && perfil.compras) || {})
@@ -252,7 +234,7 @@ const MARCO_DE_TIPO = {
   normal: "marco-normal", fire: "marco-brasa", water: "marco-burbuja", electric: "marco-rayo",
   grass: "marco-hoja", ice: "marco-hielo", fighting: "marco-lucha", poison: "marco-veneno",
   ground: "marco-tierra", flying: "marco-volador", psychic: "marco-psiquico", bug: "marco-bicho",
-  rock: "marco-roca", ghost: "marco-sombra", dragon: "marco-dragonoriental", dark: "marco-noche",
+  rock: "marco-roca", ghost: "marco-sombra", dragon: "marco-dragon", dark: "marco-noche",
   steel: "marco-acero", fairy: "marco-hada"
 };
 
@@ -260,52 +242,69 @@ const MARCO_DE_TIPO = {
 const MARCO_DIBUJO = {
   normal: "Estrellas", fire: "Hoguera", water: "Gran burbuja", electric: "Voltio", grass: "Flores",
   ice: "Carámbanos", fighting: "Cinta de combate", poison: "Gotas de veneno", ground: "Tierra firme",
-  flying: "Entre nubes", psychic: "Ondas psíquicas", bug: "Oruga", rock: "Pedregal", ghost: "Sábana",
+  flying: "Entre nubes", psychic: "Tercer ojo", bug: "Oruga", rock: "Pedregal", ghost: "Fantasmita",
   dragon: "Cuernos de dragón", dark: "Luna negra", steel: "Engranaje", fairy: "Alas de mariposa"
 };
 
+// Por familias, como todo el catálogo: ver porPrecio
 export const MARCOS = [
   ...Object.entries(MARCO_DIBUJO).map(([tipo, nombre]) => ({ id: `marco-tipo-${tipo}`, nombre: t(nombre), tipo, dibujo: true, precio: PRECIO_MARCO_DIBUJO })),
   ...Object.entries(MARCO_DE_TIPO).map(([tipo, id]) => ({ id, nombre: tiposEs[tipo], tipo, liso: true, logro: `t-${tipo}` })),
-  { id: "marco-arcoiris", nombre: t("Arcoíris"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-estelar", nombre: t("Estelar"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-aura", nombre: t("Aura"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-llamarada", nombre: t("Llamarada"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-latido", nombre: t("Latido"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-chispazo", nombre: t("Chispazo"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-jungla", nombre: t("Jungla"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-celestial", nombre: t("Celestial"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-demoniaco", nombre: t("Demoníaco"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-escarcha", nombre: t("Escarcha"), precio: PRECIO_MARCO_ANIMADO },
-  // 2026-12-10
-  { id: "marco-corona", nombre: t("Corona real"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-sakura", nombre: t("Sakura"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-orbita", nombre: t("Órbita"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-espectro", nombre: t("Espectro"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-arcano", nombre: t("Arcano"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-tormenta", nombre: t("Tormenta"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-arrecife", nombre: t("Arrecife"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-fuegos", nombre: t("Noche de fuegos"), precio: PRECIO_MARCO_ANIMADO },
-  // 2026-12-16 (Rosquilla, Lacito y Girasol, quietos: como los de tipo, pero de ninguno)
-  { id: "marco-rosquilla", nombre: t("Rosquilla"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
-  { id: "marco-lacito", nombre: t("Lacito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
-  { id: "marco-atrapado", nombre: t("¡Atrapado!"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-navidad", nombre: t("Corona navideña"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-kraken", nombre: t("Kraken"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-girasol", nombre: t("Girasol"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
-  { id: "marco-gatito", nombre: t("Gatito"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-ojodebuey", nombre: t("Ojo de buey"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-vinilo", nombre: t("Vinilo"), precio: PRECIO_MARCO_ANIMADO },
-  // 2026-12-16, tercera tanda (los tres primeros, quietos)
+  // Con dibujo, de ningún tipo: de comer y de adorno
   { id: "marco-sandia", nombre: t("Sandía"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
   { id: "marco-huevofrito", nombre: t("Huevo frito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
-  { id: "marco-panda", nombre: t("Panda"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-rosquilla", nombre: t("Rosquilla"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-girasol", nombre: t("Girasol"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-cactus", nombre: t("Cactus"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  { id: "marco-lacito", nombre: t("Lacito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
+  // Animados. Animales
+  { id: "marco-gatito", nombre: t("Gatito"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-perrito", nombre: t("Perrito"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-panda", nombre: t("Panda"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-ranita", nombre: t("Ranita"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-panal", nombre: t("Panal"), precio: PRECIO_MARCO_ANIMADO },
+  // Criaturas y mar
   { id: "marco-dragonoriental", nombre: t("Dragón enroscado"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-engranajes", nombre: t("Engranajes"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-noria", nombre: t("Noria"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-boladenieve", nombre: t("Bola de nieve"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-calabaza", nombre: t("Calabaza"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-kraken", nombre: t("Kraken"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-arrecife", nombre: t("Arrecife"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-koi", nombre: t("Carpas koi"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-ojodebuey", nombre: t("Ojo de buey"), precio: PRECIO_MARCO_ANIMADO },
+  // Plantas
+  { id: "marco-jungla", nombre: t("Jungla"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-sakura", nombre: t("Sakura"), precio: PRECIO_MARCO_ANIMADO },
+  // El tiempo
+  { id: "marco-arcoiris", nombre: t("Arcoíris"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-tormenta", nombre: t("Tormenta"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-chispazo", nombre: t("Chispazo"), precio: PRECIO_MARCO_ANIMADO },
+  // Fuego y hielo
+  { id: "marco-llamarada", nombre: t("Llamarada"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-escarcha", nombre: t("Escarcha"), precio: PRECIO_MARCO_ANIMADO },
+  // Espacio
+  { id: "marco-estelar", nombre: t("Estelar"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-orbita", nombre: t("Órbita"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-ovni", nombre: t("Abducción"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-astronauta", nombre: t("Astronauta"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-noche", nombre: t("Noche estrellada"), precio: PRECIO_MARCO_ANIMADO },
+  // Magia
+  { id: "marco-aura", nombre: t("Aura"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-arcano", nombre: t("Arcano"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-espectro", nombre: t("Espectro"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-celestial", nombre: t("Celestial"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-demoniaco", nombre: t("Demoníaco"), precio: PRECIO_MARCO_ANIMADO },
+  // De todo
+  { id: "marco-latido", nombre: t("Latido"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-corona", nombre: t("Corona real"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-atrapado", nombre: t("¡Atrapado!"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-ditto", nombre: t("Ditto"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-vinilo", nombre: t("Vinilo"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-auriculares", nombre: t("Auriculares"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-engranajes", nombre: t("Engranajes"), precio: PRECIO_MARCO_ANIMADO },
+  // Fiestas
+  { id: "marco-noria", nombre: t("Noria"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-fuegos", nombre: t("Noche de fuegos"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-calabaza", nombre: t("Calabaza"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-navidad", nombre: t("Corona navideña"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-boladenieve", nombre: t("Bola de nieve"), precio: PRECIO_MARCO_ANIMADO },
   // Los de metal no se compran: vienen con los mismos logros que los fondos de metal
   // (25 logros, 50 y todos: ver LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
   { id: "marco-plata", nombre: t("Plata"), logro: "m-30" },
@@ -322,64 +321,116 @@ export const MARCOS = [
 const PRECIO_TITULO = { sencillo: 100, detallado: 250, animado: 550, adornado: 700 };
 
 export const TITULOS = [
+  // Por familias, como todo el catálogo: ver porPrecio
+  // Sencillos. Entrenadores
+  { id: "titulo-alma", nombre: t("Alma de entrenador"), nivel: "plata", acabado: "sencillo" },
+  { id: "titulo-estratega", nombre: t("Estratega"), nivel: "plata", acabado: "sencillo" },
+  { id: "titulo-pantalon", nombre: t("Fan del pantalón corto"), nivel: "bronce", acabado: "sencillo" },
+  { id: "titulo-madrugador", nombre: t("Madrugador"), nivel: "bronce", acabado: "sencillo" },
+  // De los retos
   { id: "titulo-ojo", nombre: t("Ojo de halcón"), nivel: "bronce", acabado: "sencillo" },
   { id: "titulo-detective", nombre: t("Detective Pokémon"), nivel: "bronce", acabado: "sencillo" },
-  { id: "titulo-madrugador", nombre: t("Madrugador"), nivel: "bronce", acabado: "sencillo" },
-  { id: "titulo-estratega", nombre: t("Estratega"), nivel: "plata", acabado: "sencillo" },
-  { id: "titulo-alma", nombre: t("Alma de entrenador"), nivel: "plata", acabado: "sencillo" },
-  { id: "titulo-trotamundos", nombre: t("Trotamundos"), nivel: "plata", acabado: "sencillo" },
-  { id: "titulo-casino", nombre: t("Habitual del Casino"), nivel: "plata", acabado: "detallado" },
-  { id: "titulo-profesor", nombre: t("Profesor en prácticas"), nivel: "plata", acabado: "detallado" },
-  { id: "titulo-racha", nombre: t("Racha imparable"), nivel: "oro", acabado: "detallado" },
-  { id: "titulo-siluetas", nombre: t("Maestro de las siluetas"), nivel: "oro", acabado: "detallado" },
-  { id: "titulo-tipos", nombre: t("Domador de tipos"), nivel: "oro", acabado: "detallado" },
-  { id: "titulo-calle", nombre: t("Veterano de Calle Victoria"), nivel: "oro", acabado: "detallado" },
-  // Con adornos (quien compró alguno de los de antes a 800 lo conserva: se guarda lo que pagó)
-  { id: "titulo-coleccionista", nombre: t("Gran coleccionista"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-guardian", nombre: t("Guardián de la Pokédex"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-leyenda", nombre: t("Leyenda del Casino"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-nuzlocke", nombre: t("Maestro Nuzlocke"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-leyendas", nombre: t("Cazador de leyendas"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-campeon", nombre: t("Campeón de la Liga"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-shiny", nombre: t("Shiny Hunter"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-goat", nombre: t("GOAT"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-baddie", nombre: t("Baddie de Alola"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-espacial", nombre: t("Explorador espacial"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-temporal", nombre: t("Viajero temporal"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-giratina", nombre: t("Rey del Inframundo"), nivel: "platino", acabado: "adornado" },
-  // Uno por región (Alola es el Baddie) y tres de personajes (2026-12-10)
-  { id: "titulo-kanto", nombre: t("OG de Kanto"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-johto", nombre: t("Campanero de Johto"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-hoenn", nombre: t("Náufrago de Hoenn"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-sinnoh", nombre: t("Minero de Sinnoh"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-teselia", nombre: t("Urbanita de Teselia"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-kalos", nombre: t("Fashionista de Kalos"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-galar", nombre: t("Chef de curri de Galar"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-paldea", nombre: t("Teracristal de Paldea"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-rocket", nombre: t("Agente del Team Rocket"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-red", nombre: t("Entrenador legendario"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-ash", nombre: t("Maestro Pokémon"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-criador", nombre: t("Criador Pokémon"), nivel: "oro", acabado: "adornado" },
-  // 2026-12-16
-  { id: "titulo-bichos", nombre: t("Cazabichos"), nivel: "bronce", acabado: "sencillo" },
-  { id: "titulo-pantalon", nombre: t("Fan del pantalón corto"), nivel: "bronce", acabado: "sencillo" },
+  // Detallados. Entrenadores
   { id: "titulo-guay", nombre: t("Entrenador guay"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-calle", nombre: t("Veterano de Calle Victoria"), nivel: "oro", acabado: "detallado" },
+  { id: "titulo-montanero", nombre: t("Alpinista"), nivel: "plata", acabado: "detallado" },
   { id: "titulo-safari", nombre: t("Explorador del Safari"), nivel: "plata", acabado: "detallado" },
-  { id: "titulo-missingno", nombre: t("MissingNo."), nivel: "platino", acabado: "animado" },
-  { id: "titulo-siesta", nombre: t("Siesta de Snorlax"), nivel: "oro", acabado: "animado" },
-  { id: "titulo-arceus", nombre: t("Elegido de Arceus"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-almas", nombre: t("Alma gemela"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-pescador", nombre: t("Maestro pescador"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-medium", nombre: t("Médium de Pueblo Lavanda"), nivel: "platino", acabado: "adornado" },
+  // De los retos
+  { id: "titulo-profesor", nombre: t("Profesor en prácticas"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-tipos", nombre: t("Domador de tipos"), nivel: "oro", acabado: "detallado" },
+  { id: "titulo-siluetas", nombre: t("Maestro de las siluetas"), nivel: "oro", acabado: "detallado" },
+  // De suerte
   { id: "titulo-suerte", nombre: t("Suerte de novato"), nivel: "plata", acabado: "detallado" },
-  { id: "titulo-unps", nombre: t("Vivo con 1 PS"), nivel: "oro", acabado: "adornado" },
-  { id: "titulo-cinturon", nombre: t("Maestro karateka"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-casino", nombre: t("Habitual del Casino"), nivel: "plata", acabado: "detallado" },
+  // Animados
+  { id: "titulo-siesta", nombre: t("Siesta de Snorlax"), nivel: "oro", acabado: "animado" },
+  { id: "titulo-missingno", nombre: t("MissingNo."), nivel: "platino", acabado: "animado" },
+  // Con adornos (quien compró alguno de los de antes a 800 lo conserva: se guarda lo que pagó). De suerte, como los de arriba
+  { id: "titulo-leyenda", nombre: t("Leyenda del Casino"), nivel: "platino", acabado: "adornado" },
+  // Personajes
+  { id: "titulo-red", nombre: t("Entrenador legendario"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-goat", nombre: t("GOAT"), nivel: "oro", acabado: "adornado" },
+  { id: "titulo-rocket", nombre: t("Agente del Team Rocket"), nivel: "platino", acabado: "adornado" },
+  // Pokémon: los de Kanto, los fantasmas y los legendarios (por regiones, y al final los de todos)
+  { id: "titulo-charizard", nombre: t("Casi dragón"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-gengar", nombre: t("Sombra risueña"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-mimikyu", nombre: t("Detrás del disfraz"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-mewtwo", nombre: t("Experimento genético"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-hooh", nombre: t("Plumas del arcoíris"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-lugia", nombre: t("Guardián de los mares"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-rayquaza", nombre: t("Señor del cielo"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-temporal", nombre: t("Viajero temporal"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-espacial", nombre: t("Explorador espacial"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-giratina", nombre: t("Rey del Inframundo"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-arceus", nombre: t("Elegido de Arceus"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-mew", nombre: t("Travieso como Mew"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-leyendas", nombre: t("Cazador de leyendas"), nivel: "platino", acabado: "adornado" },
+  // Los demás
   { id: "titulo-concurso", nombre: t("Estrella de Concurso"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-montanero", nombre: t("Montañero"), nivel: "plata", acabado: "detallado" },
-  { id: "titulo-fallo", nombre: t("Fallo al 95 %"), nivel: "oro", acabado: "animado" },
-  { id: "titulo-domadragon", nombre: t("Domadragón"), nivel: "platino", acabado: "adornado" },
-  { id: "titulo-ultimo", nombre: t("Último en pie"), nivel: "platino", acabado: "adornado" }
-].map((titulo) => ({ ...titulo, precio: PRECIO_TITULO[titulo.acabado] }));
+  { id: "titulo-almas", nombre: t("Alma gemela"), nivel: "platino", acabado: "adornado" },
+  // Los de logros (2026-12-16): no se venden, vienen con su logro. Quien compró alguno cuando se vendían lo conserva y se le
+  // devuelve lo que pagó (ver gastadas). El logro se llama como su título (2026-12-17, pedido)
+  // Los de platino: cada uno lleva el suyo
+  { id: "titulo-ash", nombre: t("Maestro Pokémon"), nivel: "platino", acabado: "adornado", logro: "v-ganar-25" },
+  { id: "titulo-coleccionista", nombre: t("Gran coleccionista"), nivel: "platino", acabado: "adornado", logro: "c-todas" },
+  { id: "titulo-estrellas", nombre: t("Lluvia de estrellas"), nivel: "platino", acabado: "adornado", logro: "c-shiny-50" },
+  { id: "titulo-guardian", nombre: t("Guardián de la Pokédex"), nivel: "platino", acabado: "adornado", logro: "x-todos" },
+  { id: "titulo-lagrimas", nombre: t("Valle de lágrimas"), nivel: "platino", acabado: "adornado", logro: "c-muertos-100" },
+  { id: "titulo-retos", nombre: t("Leyenda de los retos"), nivel: "platino", acabado: "adornado", logro: "j-retos-500" },
+  { id: "titulo-todo", nombre: t("Lo tengo todo"), nivel: "platino", acabado: "adornado", logro: "t-todo" },
+  { id: "titulo-completista", nombre: t("Completista"), nivel: "platino", acabado: "adornado", logro: "m-todos" },
+  // Los otros dos de conseguir logros
+  { id: "titulo-oro", nombre: t("Toque de oro"), nivel: "oro", acabado: "adornado", logro: "m-60" },
+  { id: "titulo-plata", nombre: t("Brillo de plata"), nivel: "plata", acabado: "adornado", logro: "m-30" },
+  // Los demás de lockes, partidas y colección
+  { id: "titulo-nuzlocke", nombre: t("Maestro Nuzlocke"), nivel: "platino", acabado: "adornado", logro: "v-intocable" },
+  { id: "titulo-unps", nombre: t("Vivo con 1 PS"), nivel: "oro", acabado: "adornado", logro: "v-limite" },
+  { id: "titulo-ultimo", nombre: t("Último en pie"), nivel: "platino", acabado: "adornado", logro: "v-ganar-cuatro" },
+  { id: "titulo-campeon", nombre: t("Campeón de la Liga"), nivel: "oro", acabado: "adornado", logro: "l-campeon" },
+  { id: "titulo-trotamundos", nombre: t("Trotamundos"), nivel: "plata", acabado: "adornado", logro: "r-150" },
+  { id: "titulo-racha", nombre: t("Racha imparable"), nivel: "oro", acabado: "adornado", logro: "j-racha-30" },
+  { id: "titulo-shiny", nombre: t("Shiny Hunter"), nivel: "platino", acabado: "adornado", logro: "c-shiny-10" },
+  { id: "titulo-criador", nombre: t("Criador Pokémon"), nivel: "oro", acabado: "adornado", logro: "c-huevos-100" },
+  // Uno por región, al pasarse un locke en ella (Alola es el Baddie)
+  { id: "titulo-kanto", nombre: t("OG de Kanto"), nivel: "oro", acabado: "adornado", logro: "v-region-kanto" },
+  { id: "titulo-johto", nombre: t("Campanero de Johto"), nivel: "oro", acabado: "adornado", logro: "v-region-johto" },
+  { id: "titulo-hoenn", nombre: t("Náufrago de Hoenn"), nivel: "platino", acabado: "adornado", logro: "v-region-hoenn" },
+  { id: "titulo-sinnoh", nombre: t("Minero de Sinnoh"), nivel: "oro", acabado: "adornado", logro: "v-region-sinnoh" },
+  { id: "titulo-teselia", nombre: t("Urbanita de Teselia"), nivel: "platino", acabado: "adornado", logro: "v-region-teselia" },
+  { id: "titulo-kalos", nombre: t("Fashionista de Kalos"), nivel: "platino", acabado: "adornado", logro: "v-region-kalos" },
+  { id: "titulo-baddie", nombre: t("Baddie de Alola"), nivel: "platino", acabado: "adornado", logro: "v-region-alola" },
+  { id: "titulo-galar", nombre: t("Chef de curri de Galar"), nivel: "oro", acabado: "adornado", logro: "v-region-galar" },
+  { id: "titulo-paldea", nombre: t("Teracristal de Paldea"), nivel: "platino", acabado: "adornado", logro: "v-region-paldea" },
+  // Uno por tipo
+  { id: "titulo-normal", nombre: t("Campista"), nivel: "oro", acabado: "adornado", logro: "t-normal" },
+  { id: "titulo-fuego", nombre: t("Comefuego"), nivel: "oro", acabado: "adornado", logro: "t-fire" },
+  { id: "titulo-pescador", nombre: t("Maestro pescador"), nivel: "oro", acabado: "adornado", logro: "t-water" },
+  { id: "titulo-planta", nombre: t("Jardinero"), nivel: "oro", acabado: "adornado", logro: "t-grass" },
+  { id: "titulo-electrico", nombre: t("Guitarrista"), nivel: "oro", acabado: "adornado", logro: "t-electric" },
+  { id: "titulo-hielo", nombre: t("Esquiador"), nivel: "oro", acabado: "adornado", logro: "t-ice" },
+  { id: "titulo-cinturon", nombre: t("Maestro karateka"), nivel: "oro", acabado: "adornado", logro: "t-fighting" },
+  { id: "titulo-veneno", nombre: t("Motorista"), nivel: "oro", acabado: "adornado", logro: "t-poison" },
+  { id: "titulo-tierra", nombre: t("Ruinamaníaco"), nivel: "oro", acabado: "adornado", logro: "t-ground" },
+  { id: "titulo-volador", nombre: t("Ornitólogo"), nivel: "oro", acabado: "adornado", logro: "t-flying" },
+  { id: "titulo-psiquico", nombre: t("Mentalista"), nivel: "oro", acabado: "adornado", logro: "t-psychic" },
+  { id: "titulo-bichos", nombre: t("Cazabichos"), nivel: "bronce", acabado: "adornado", logro: "t-bug" },
+  { id: "titulo-roca", nombre: t("Montañero"), nivel: "oro", acabado: "adornado", logro: "t-rock" },
+  { id: "titulo-medium", nombre: t("Médium de Pueblo Lavanda"), nivel: "platino", acabado: "adornado", logro: "t-ghost" },
+  { id: "titulo-domadragon", nombre: t("Domadragón"), nivel: "platino", acabado: "adornado", logro: "t-dragon" },
+  { id: "titulo-siniestro", nombre: t("Ladrón"), nivel: "oro", acabado: "adornado", logro: "t-dark" },
+  { id: "titulo-acero", nombre: t("Obrero"), nivel: "oro", acabado: "adornado", logro: "t-steel" },
+  { id: "titulo-hada", nombre: t("Polvo de hadas"), nivel: "oro", acabado: "adornado", logro: "t-fairy" },
+  // Eevee y sus evoluciones
+  { id: "titulo-caminos", nombre: t("Ocho caminos"), nivel: "platino", acabado: "adornado", logro: "x-eeveelutions" },
+  { id: "titulo-sirena", nombre: t("Canto de sirena"), nivel: "platino", acabado: "adornado", logro: "x-vaporeon" },
+  { id: "titulo-pelos", nombre: t("Pelos de punta"), nivel: "platino", acabado: "adornado", logro: "x-jolteon" },
+  { id: "titulo-bolafuego", nombre: t("Bola de fuego"), nivel: "platino", acabado: "adornado", logro: "x-flareon" },
+  { id: "titulo-alba", nombre: t("Luz del alba"), nivel: "platino", acabado: "adornado", logro: "x-espeon" },
+  { id: "titulo-luna", nombre: t("Luz de luna"), nivel: "platino", acabado: "adornado", logro: "x-umbreon" },
+  { id: "titulo-hojanueva", nombre: t("Hoja nueva"), nivel: "platino", acabado: "adornado", logro: "x-leafeon" },
+  { id: "titulo-diamante", nombre: t("Polvo de diamante"), nivel: "platino", acabado: "adornado", logro: "x-glaceon" },
+  { id: "titulo-lazo", nombre: t("Lazo eterno"), nivel: "platino", acabado: "adornado", logro: "x-sylveon" }
+].map((titulo) => (titulo.logro ? titulo : { ...titulo, precio: PRECIO_TITULO[titulo.acabado] }));
 
 // Las clases con las que se pinta un título (el de un logro o uno de la Tienda), donde salga
 export function claseTitulo(titulo) {
@@ -390,14 +441,19 @@ export function claseTitulo(titulo) {
   return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${bordada ? "placa-bordada" : ""} ${titulo.acabado === "adornado" ? "placa-adornada" : ""}`;
 }
 
-// El título que lleva alguien (perfil.titulo): uno comprado en la Tienda, solo si de verdad lo
-// tiene. null si ninguno. (Antes los logros también daban título: quien llevaba uno se queda sin
+// Un título: comprado o, los de logro, con su logro (o comprado cuando se vendían)
+export function tieneTitulo(perfil, titulo) {
+  return loTiene(perfil, titulo.id) || Boolean(titulo.logro && ((perfil && perfil.logros) || {})[titulo.logro]);
+}
+
+// El título que lleva alguien (perfil.titulo), solo si de verdad lo tiene. null si ninguno. (Antes los logros también daban título: quien llevaba uno se queda sin
 // título; en su perfil sigue el id del logro, pero ya no vale.)
 export function tituloDe(perfil) {
   const id = perfil && perfil.titulo;
   if (!id) return null;
-  const comprado = TITULOS.find((cada) => cada.id === id);
-  return comprado && loTiene(perfil, id) ? comprado : null;
+  if (id === AL_AZAR) return elDeHoy(TITULOS.filter((cada) => tieneTitulo(perfil, cada)), `titulo|${perfil.uid}`);
+  const suyo = TITULOS.find((cada) => cada.id === id);
+  return suyo && tieneTitulo(perfil, suyo) ? suyo : null;
 }
 
 // Su plaquita, para ponerla junto a su nombre (Amigos, el foro, la clasificación...). «clase»:
@@ -470,13 +526,30 @@ export function rgbDePerfil(perfil) {
   return COLORES_PERFIL.find((color) => color.id === id).rgb;
 }
 
-// Del más barato al más caro (los que no se compran, al final)
+// El color de alguien en los chats (js/chat.js y el panel de Lockes): la cabecera de su conversación y sus mensajes.
+// Vacío si no ha elegido ninguno (entonces, lo de siempre: css/chat.css). La letra, blanca; en los colores claros
+// (amarillo, menta, melocotón...) no se leería: oscura y sin sombra. Van como en css/chat.css: al 85 % con negro
+export function colorEnChat(perfil) {
+  if (!colorElegido(perfil)) return { clase: "", estilo: "" };
+  const rgb = rgbDePerfil(perfil);
+  const [r, g, b] = rgb.split(",").map((canal) => {
+    const parte = (Number(canal) * 0.85) / 255;
+    return parte <= 0.04045 ? parte / 12.92 : ((parte + 0.055) / 1.055) ** 2.4;
+  });
+  const contrasteDelBlanco = 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+  const letra = contrasteDelBlanco < 3 ? " --persona-letra: #22201f; --persona-sombra: none;" : "";
+  return { clase: "de-color", estilo: `--persona: ${rgb};${letra}` };
+}
+
+// Del más barato al más caro (los que no se compran, al final). Con el mismo precio se quedan en el orden del catálogo, y
+// los catálogos van por familias (2026-12-16, pedido): lo que tiene que ver sale junto (los animales, los legendarios,
+// las regiones...). Lo nuevo se pone al lado de los suyos, no al final
 export function porPrecio(lista) {
   return lista.slice().sort((uno, otro) => (uno.precio || Infinity) - (otro.precio || Infinity));
 }
 
-// Lo que se compra (los marcos de metal, no)
-export const ARTICULOS = [...FONDOS_TIENDA, ...MARCOS.filter((marco) => marco.precio), ...TITULOS, ...EFECTOS_RULETA, ...DISENOS_RULETA];
+// Lo que se compra (los marcos y títulos de logros, no)
+export const ARTICULOS = [...FONDOS_TIENDA, ...MARCOS.filter((marco) => marco.precio), ...TITULOS.filter((titulo) => titulo.precio), ...EFECTOS_RULETA, ...DISENOS_RULETA];
 
 // ---------- Ofertas del día ----------
 // Cada día, unos cuantos artículos de cada clase al azar con un DESCUENTO: los mismos para todos (la semilla es
@@ -492,7 +565,7 @@ export function ofertasDeHoy() {
   if (ofertasCalculadas.dia === dia) return ofertasCalculadas.ids;
   const azar = azarDelDia(`${dia}|tienda`);
   const ids = [];
-  const clases = [FONDOS_TIENDA, MARCOS.filter((marco) => marco.precio), TITULOS, [...DISENOS_RULETA, ...EFECTOS_RULETA]];
+  const clases = [FONDOS_TIENDA, MARCOS.filter((marco) => marco.precio), TITULOS.filter((titulo) => titulo.precio), [...DISENOS_RULETA, ...EFECTOS_RULETA]];
   for (const [n, clase] of clases.entries()) {
     const quedan = clase.slice();
     for (let i = 0; i < OFERTAS_POR_CLASE[n] && quedan.length; i++) ids.push(quedan.splice(Math.floor(azar() * quedan.length), 1)[0].id);
@@ -511,6 +584,14 @@ export function loTiene(perfil, id) {
   return Boolean(((perfil && perfil.compras) || {})[id]);
 }
 
+// El diseño o el efecto que lleva tu ruleta (lista: todos los de ese tipo; id: el guardado con las ruletas). "" si
+// ninguno o si no lo tienes
+export function deLaRuleta(perfil, lista, id) {
+  if (id !== AL_AZAR) return id && loTiene(perfil, id) ? id : "";
+  const suyos = lista.filter((cada) => loTiene(perfil, cada.id));
+  return suyos.length ? elDeHoy(suyos, `${suyos[0].id.split("-")[0]}|${perfil.uid}`).id : "";
+}
+
 // Un marco: comprado o, los de logro, con su logro (los de tipo lisos, también si se compraron antes)
 export function tieneMarco(perfil, marco) {
   if (!marco.logro) return loTiene(perfil, marco.id);
@@ -519,6 +600,10 @@ export function tieneMarco(perfil, marco) {
 
 // El marco que lleva puesto ("" si ninguno o si no lo tiene)
 export function marcoDe(perfil) {
+  if (perfil && perfil.marco === AL_AZAR) {
+    const hoyToca = elDeHoy(MARCOS.filter((cada) => tieneMarco(perfil, cada)), `marco|${perfil.uid}`);
+    return hoyToca ? hoyToca.id : "";
+  }
   const marco = MARCOS.find((cada) => cada.id === (perfil && perfil.marco));
   return marco && tieneMarco(perfil, marco) ? marco.id : "";
 }
@@ -544,6 +629,10 @@ function perfilConocido(uid) {
   const usuario = usuarioActual();
   if (usuario && uid === usuario.uid) return miPerfil();
   return perfilesDeAmigos().get(uid) || perfilesDeOtros.get(uid) || null;
+}
+
+export function colorEnChatDe(uid) {
+  return colorEnChat(perfilConocido(uid));
 }
 
 export function claseMarcoDe(uid) {

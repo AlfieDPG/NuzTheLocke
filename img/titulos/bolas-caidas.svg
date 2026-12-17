@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 42">
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 42">
   <!-- Las que se quedaron por el camino, rotas, y la última, encima y brillando (Último en pie) -->
   <style>
     .u { transform-origin: 22px 24px; animation: aguanta 3s ease-in-out infinite; }
     .d { transform-origin: 33.4px 6.6px; animation: brilla 3s ease-in-out infinite; }
     @keyframes aguanta { 0%, 60%, 100% { transform: none; } 68% { transform: rotate(-9deg); } 78% { transform: rotate(7deg); } 88% { transform: rotate(-3deg); } }
     @keyframes brilla { 0%, 100% { transform: scale(0.55) rotate(0deg); } 40% { transform: scale(1.1) rotate(45deg); } }
-    @media (prefers-reduced-motion: reduce) { .u, .d { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .u, .d { animation: none; } } #quieto:target .u, #quieto:target .d { animation: none; }
   </style>
   <g transform="rotate(-24 11.4 30.4)">
     <circle cx="11.4" cy="30.4" r="9.2" fill="#c4b8b8" stroke="#2c1420" stroke-width="1.9"/>

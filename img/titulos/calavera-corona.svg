@@ -1,0 +1,16 @@
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 54">
+  <!-- La calavera del campeón (Maestro Nuzlocke): con su corona; los ojos se encienden -->
+  <style>.ojo { animation: ojo 2.4s ease-in-out infinite; } .brilla { animation: brilla 2.4s ease-in-out infinite; transform-origin: 37px 8px; } @keyframes ojo { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } } @keyframes brilla { 0%, 55%, 100% { transform: scale(0); } 75% { transform: scale(1) rotate(45deg); } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } } #quieto:target * { animation: none !important; }</style>
+  <g stroke="#2a0610" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 17 C35.6 17, 43 24, 43 33 C43 38.4, 40.4 41.8, 36.4 43.4 V48.6 C36.4 50.6, 35 52, 33 52 H15 C13 52, 11.6 50.6, 11.6 48.6 V43.4 C7.6 41.8, 5 38.4, 5 33 C5 24, 12.4 17, 24 17 Z" fill="#fff6e6"/>
+    <path d="M19 52 V46.6 M24 52 V46.6 M29 52 V46.6" stroke-width="2"/>
+    <path d="M7.6 21.6 L4.6 7.4 L14 13 L24 3 L34 13 L43.4 7.4 L40.4 21.6 C35.4 18.8, 12.6 18.8, 7.6 21.6 Z" fill="#ffc93a"/>
+  </g>
+  <path d="M8.4 38.6 C10 40.8, 12.6 41.6, 13.6 42.4 V46" fill="none" stroke="#dcc6a4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M11.4 17.4 L9.4 12.4 M24 6.8 L17.6 13.4" stroke="#fff0b0" stroke-width="1.8" stroke-linecap="round"/>
+  <g stroke="#2a0610" stroke-width="1.3"><circle cx="4.8" cy="7" r="2.3" fill="#ff5a6e"/><circle cx="43.2" cy="7" r="2.3" fill="#ff5a6e"/><circle cx="24" cy="3.4" r="2.6" fill="#ff5a6e"/><circle cx="24" cy="15.6" r="2.2" fill="#ff5a6e"/></g>
+  <path d="M10.4 33 C10.4 28.6, 13.4 26.8, 16.4 27.4 C19.8 28, 21.2 30.6, 20.8 33.6 C20.4 36.8, 17.8 38.4, 15 38 C12.2 37.6, 10.4 36, 10.4 33 Z M37.6 33 C37.6 28.6, 34.6 26.8, 31.6 27.4 C28.2 28, 26.8 30.6, 27.2 33.6 C27.6 36.8, 30.2 38.4, 33 38 C35.8 37.6, 37.6 36, 37.6 33 Z" fill="#2a0610"/>
+  <path d="M24 37 L21.4 42 H26.6 Z" fill="#2a0610" stroke="#2a0610" stroke-width="1" stroke-linejoin="round"/>
+  <g class="ojo"><circle cx="15.8" cy="33" r="2.7" fill="#ff3048"/><circle cx="32.2" cy="33" r="2.7" fill="#ff3048"/><circle cx="15" cy="32" r="0.9" fill="#ffd0d0"/><circle cx="31.4" cy="32" r="0.9" fill="#ffd0d0"/></g>
+  <path class="brilla" d="M37 3.4 L38.2 6.8 L41.6 8 L38.2 9.2 L37 12.6 L35.8 9.2 L32.4 8 L35.8 6.8 Z" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 40">
+  <!-- La pradera (Cazabichos), en tesela de 90: hierba alta y florecillas -->
+  <path d="M0 40 V30 L3 22 L6 31 L10 18 L14 31 L18 24 L21 32 L26 20 L30 31 L34 25 L37 32 L42 17 L46 31 L50 24 L54 32 L58 21 L62 31 L67 26 L70 32 L75 19 L79 31 L84 23 L87 31 L90 30 V40 Z" fill="#79b838"/>
+  <path d="M0 40 V34 L4 28 L8 35 L13 26 L17 35 L23 29 L27 36 L32 27 L37 35 L43 29 L48 36 L53 27 L58 35 L64 29 L68 36 L73 27 L78 35 L83 29 L87 35 L90 34 V40 Z" fill="#549022"/>
+  <g stroke="#3f6e16" stroke-width="0.9"><circle cx="20" cy="27" r="2.6" fill="#ffffff"/><circle cx="20" cy="27" r="1" fill="#ffd23f"/><circle cx="61" cy="26" r="2.6" fill="#ffd23f"/><circle cx="61" cy="26" r="1" fill="#e0802a"/></g>
+</svg>

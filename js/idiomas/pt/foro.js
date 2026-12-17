@@ -1,6 +1,18 @@
 // Portugués (de Brasil): lo de js/idiomas/en/foro.js, en el mismo orden.
 
 export default {
+  // ---------- Moderación (js/foro/moderacion.js) ----------
+  "Mensajes de inicio": "Mensagens de início",
+  "Ninguno activo.": "Nenhuma ativa.",
+  "¿Quitar «{titulo}»?\n\nDeja de salirle a la gente. Quien ya tenga el regalo lo conserva.": "Remover «{titulo}»?\n\nDeixa de aparecer para as pessoas. Quem já tem o presente fica com ele.",
+  "Nuevo mensaje de inicio": "Nova mensagem de início",
+  "Pokédólares de regalo": "Pokédólares de presente",
+  "También en inglés": "Também em inglês",
+  "Faltan el título o el mensaje.": "Falta o título ou a mensagem.",
+  "El regalo tiene que ser un número entero, de 0 a {n}.": "O presente tem de ser um número inteiro, de 0 a {n}.",
+  "¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar, con {n} Pokédólares.": "Publicar «{titulo}»?\n\nVai aparecer para todos ao entrar, com {n} Pokédólares.",
+  "¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar.": "Publicar «{titulo}»?\n\nVai aparecer para todos ao entrar.",
+  "No se ha podido publicar. Prueba de nuevo.": "Não foi possível publicar. Tente de novo.",
   "{quien} ha abierto un hilo": "{quien} abriu um tópico",
   "{n} respuesta nueva en el foro": "{n} resposta nova no fórum",
   "{n} respuestas nuevas en el foro": "{n} respostas novas no fórum",
@@ -170,6 +182,8 @@ export default {
   "{n} personas": "{n} pessoas",
   "Ver 1 respuesta más": "Ver mais 1 resposta",
   "Ver {n} respuestas más": "Ver mais {n} respostas",
+  "{quien} te ha mandado una sugerencia": "{quien} te mandou uma sugestão",
+  "Ir a Sugerencias": "Ir para Sugestões",
   "{quien} te ha respondido": "{quien} te respondeu",
   "{quien} quiere unirse a tu grupo": "{quien} quer entrar no seu grupo",
   "{n} personas quieren unirse a tu grupo": "{n} pessoas querem entrar no seu grupo",

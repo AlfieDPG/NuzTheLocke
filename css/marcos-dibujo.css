@@ -23,16 +23,29 @@
 }
 
 .con-marco.marco-tipo-normal {
-  border-color: #a8a77a !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #5e5d40;
+  border-color: #d8c896 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #7a6a3e;
 }
 
 .con-marco.marco-tipo-normal::after {
-  left: -20%;
-  top: -20%;
-  width: 140%;
-  height: 140%;
+  left: -26%;
+  top: -26%;
+  width: 152%;
+  height: 152%;
   background-image: url("../img/marcos/tipo-normal.svg");
+}
+
+.con-marco.marco-tipo-normal::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -26%;
+  top: -26%;
+  width: 152%;
+  height: 152%;
+  background: url("../img/marcos/tipo-normal-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .con-marco.marco-tipo-fire {
@@ -41,10 +54,10 @@
 }
 
 .con-marco.marco-tipo-fire::after {
-  left: -22%;
-  top: -22%;
-  width: 144%;
-  height: 144%;
+  left: -28%;
+  top: -28%;
+  width: 156%;
+  height: 156%;
   background-image: url("../img/marcos/tipo-fire.svg");
 }
 
@@ -59,6 +72,19 @@
   width: 170%;
   height: 170%;
   background-image: url("../img/marcos/tipo-water.svg");
+}
+
+.con-marco.marco-tipo-water::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  background: url("../img/marcos/tipo-water-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .con-marco.marco-tipo-electric {
@@ -101,16 +127,29 @@
 }
 
 .con-marco.marco-tipo-ice {
-  border-color: #96d9d6 !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #3a8a90;
+  border-color: #a8e4f6 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #2f7ea6;
 }
 
 .con-marco.marco-tipo-ice::after {
-  left: -20%;
-  top: -20%;
-  width: 140%;
-  height: 140%;
+  left: -24%;
+  top: -22%;
+  width: 148%;
+  height: 150%;
   background-image: url("../img/marcos/tipo-ice.svg");
+}
+
+.con-marco.marco-tipo-ice::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -24%;
+  top: -22%;
+  width: 148%;
+  height: 150%;
+  background: url("../img/marcos/tipo-ice-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .con-marco.marco-tipo-fighting {
@@ -121,7 +160,7 @@
 .con-marco.marco-tipo-fighting::after {
   left: -20%;
   top: -20%;
-  width: 148%;
+  width: 160%;
   height: 140%;
   background-image: url("../img/marcos/tipo-fighting.svg");
 }
@@ -133,23 +172,36 @@
   inset: auto;
   left: -20%;
   top: -20%;
-  width: 148%;
+  width: 160%;
   height: 140%;
   background: url("../img/marcos/tipo-fighting-delante.svg") center / 100% 100% no-repeat;
   pointer-events: none;
 }
 
 .con-marco.marco-tipo-poison {
-  border-color: #a33ea1 !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #5a1a58;
+  border-color: #b455c8 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #4e1a5e;
 }
 
 .con-marco.marco-tipo-poison::after {
-  left: -20%;
-  top: -20%;
-  width: 140%;
-  height: 150%;
+  left: -24%;
+  top: -24%;
+  width: 148%;
+  height: 162%;
   background-image: url("../img/marcos/tipo-poison.svg");
+}
+
+.con-marco.marco-tipo-poison::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -24%;
+  top: -24%;
+  width: 148%;
+  height: 162%;
+  background: url("../img/marcos/tipo-poison-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .con-marco.marco-tipo-ground {
@@ -205,15 +257,15 @@
 }
 
 .con-marco.marco-tipo-psychic {
-  border-color: #f95587 !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #8a1a40;
+  border-color: #ff6a9c !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #7a1a4a;
 }
 
 .con-marco.marco-tipo-psychic::after {
-  left: -23%;
-  top: -23%;
-  width: 146%;
-  height: 146%;
+  left: -20%;
+  top: -28%;
+  width: 140%;
+  height: 148%;
   background-image: url("../img/marcos/tipo-psychic.svg");
 }
 
@@ -222,10 +274,10 @@
   position: absolute;
   z-index: 1;
   inset: auto;
-  left: -23%;
-  top: -23%;
-  width: 146%;
-  height: 146%;
+  left: -20%;
+  top: -28%;
+  width: 140%;
+  height: 148%;
   background: url("../img/marcos/tipo-psychic-delante.svg") center / 100% 100% no-repeat;
   pointer-events: none;
 }
@@ -283,41 +335,67 @@
 }
 
 .con-marco.marco-tipo-ghost {
-  border-color: #735797 !important;
+  border-color: #8a6aae !important;
   box-shadow: 0 0 0 calc(var(--g) * 2) #3e2a58;
 }
 
 .con-marco.marco-tipo-ghost::after {
-  left: -38%;
-  top: -20%;
-  width: 176%;
-  height: 160%;
+  left: -36%;
+  top: -24%;
+  width: 172%;
+  height: 148%;
   background-image: url("../img/marcos/tipo-ghost.svg");
 }
 
+.con-marco.marco-tipo-ghost::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -36%;
+  top: -24%;
+  width: 172%;
+  height: 148%;
+  background: url("../img/marcos/tipo-ghost-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
 .con-marco.marco-tipo-dragon {
-  border-color: #6f35fc !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #3a1a8a;
+  border-color: #7a45f2 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #2e1478;
 }
 
 .con-marco.marco-tipo-dragon::after {
-  left: -24%;
-  top: -34%;
-  width: 148%;
-  height: 150%;
+  left: -38%;
+  top: -36%;
+  width: 176%;
+  height: 164%;
   background-image: url("../img/marcos/tipo-dragon.svg");
 }
 
+.con-marco.marco-tipo-dragon::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -38%;
+  top: -36%;
+  width: 176%;
+  height: 164%;
+  background: url("../img/marcos/tipo-dragon-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
 .con-marco.marco-tipo-dark {
-  border-color: #4a3a6a !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #241a38;
+  border-color: #3e3168 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #17102c;
 }
 
 .con-marco.marco-tipo-dark::after {
-  left: -25%;
-  top: -25%;
-  width: 150%;
-  height: 150%;
+  left: -20%;
+  top: -24%;
+  width: 140%;
+  height: 148%;
   background-image: url("../img/marcos/tipo-dark.svg");
 }
 
@@ -326,38 +404,64 @@
   position: absolute;
   z-index: 1;
   inset: auto;
-  left: -25%;
-  top: -25%;
-  width: 150%;
-  height: 150%;
+  left: -20%;
+  top: -24%;
+  width: 140%;
+  height: 148%;
   background: url("../img/marcos/tipo-dark-delante.svg") center / 100% 100% no-repeat;
   pointer-events: none;
 }
 
 .con-marco.marco-tipo-steel {
-  border-color: #b7b7ce !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #5a5a70;
+  border-color: #aab6cc !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #3a4458;
 }
 
 .con-marco.marco-tipo-steel::after {
-  left: -20%;
-  top: -20%;
-  width: 140%;
-  height: 140%;
+  left: -24%;
+  top: -24%;
+  width: 154%;
+  height: 154%;
   background-image: url("../img/marcos/tipo-steel.svg");
 }
 
+.con-marco.marco-tipo-steel::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -24%;
+  top: -24%;
+  width: 154%;
+  height: 154%;
+  background: url("../img/marcos/tipo-steel-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
 .con-marco.marco-tipo-fairy {
-  border-color: #d685ad !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #8a3a6a;
+  border-color: #f49ac4 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #8a2a64;
 }
 
 .con-marco.marco-tipo-fairy::after {
-  left: -35%;
-  top: -20%;
-  width: 170%;
-  height: 140%;
+  left: -27%;
+  top: -24%;
+  width: 154%;
+  height: 136%;
   background-image: url("../img/marcos/tipo-fairy.svg");
+}
+
+.con-marco.marco-tipo-fairy::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto;
+  left: -27%;
+  top: -24%;
+  width: 154%;
+  height: 136%;
+  background: url("../img/marcos/tipo-fairy-delante.svg") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .con-marco.marco-rosquilla {
@@ -490,28 +594,28 @@
   pointer-events: none;
 }
 
-.con-marco.marco-panda {
-  border-color: #fbf8f2 !important;
+.con-marco.marco-cactus {
+  border-color: #4fae5a !important;
   box-shadow: none;
 }
 
-.con-marco.marco-panda::after {
-  left: -21%;
-  top: -28%;
-  width: 142%;
-  height: 146%;
-  background-image: url("../img/marcos/panda.svg");
+.con-marco.marco-cactus::after {
+  left: -28%;
+  top: -24%;
+  width: 156%;
+  height: 140%;
+  background-image: url("../img/marcos/cactus.svg");
 }
 
-.con-marco.marco-panda::before {
+.con-marco.marco-cactus::before {
   content: "";
   position: absolute;
   z-index: 1;
   inset: auto;
-  left: -21%;
-  top: -28%;
-  width: 142%;
-  height: 146%;
-  background: url("../img/marcos/panda-delante.svg") center / 100% 100% no-repeat;
+  left: -28%;
+  top: -24%;
+  width: 156%;
+  height: 140%;
+  background: url("../img/marcos/cactus-delante.svg") center / 100% 100% no-repeat;
   pointer-events: none;
 }

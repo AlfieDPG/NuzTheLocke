@@ -174,19 +174,6 @@ function palmera(l, x, y, tam, [oscuro, claro, tronco], a, lado = 1) {
 // misma capa): los momentos justo antes y justo en cada cambio (también el del final de la vuelta:
 // si no, el último tramo se desliza hasta el principio), y cuál de dos toca en cada momento
 const saltos = (n) => Array.from({ length: n }, (_, i) => [(i + 1) / n - 0.0001, (i + 1) / n]).flat();
-const turno = (t, n) => Math.floor(t * n + 1e-6) % 2;
-
-// Una secuencia de dibujos (uno al lado del otro en la capa, de «ancho» cada uno):
-// [[desde, dibujo], ...] (en la vuelta, de 0 a 1; la primera desde 0 y la última con el mismo dibujo
-// que la primera). Da las paradas (cada cambio, de golpe) y cuánto se desplaza la capa
-function secuencia(pasos, ancho) {
-  const dibujoEn = (t) => pasos.reduce((dibujo, [desde, cual]) => (t + 1e-6 >= desde ? cual : dibujo), pasos[0][1]);
-  return {
-    paradas: pasos.slice(1).flatMap(([desde]) => [desde - 0.0001, desde]),
-    mueve: (t) => [-dibujoEn(t) * ancho, 0] // hacia la izquierda: así se ve justo ese dibujo
-  };
-}
-
 // Un dibujito escrito con letras: cada letra, un color (las que no están, transparentes)
 function mapa(l, x, y, filas, colores, a) {
   filas.forEach((fila, dy) => [...fila].forEach((c, dx) => {
@@ -251,8 +238,8 @@ function nubesEsponjosasDeDia(l, azar) {
   }
 }
 
-// Wobbuffet de pegatina, en la Guarida Rocket (2026-12-03, pedido: el PNG de Wobbuffet de verdad
-// pasado a bordado, como una pegatina pegada encima, que aparece y se menea). Es su sprite de
+// Wobbuffet, en la Guarida Rocket (2026-12-03, pedido: el PNG de Wobbuffet de verdad
+// pasado a bordado, que aparece y se menea; hasta el 2026-12-17, con borde blanco de pegatina). Es su sprite de
 // Pokémon Negro y Blanco, el de PokeAPI (PokeAPI/sprites, acreditado en legal.html; de Nintendo y
 // Game Freak), reducido al 78 % (pedido: algo más pequeño; 36 × 40) mirando de no perder los ojos ni
 // la boca. El contorno de fuera (negro y azul oscuro) no se pinta: lo hace el bordado, del color de
@@ -305,12 +292,12 @@ const COLORES_WOBBUFFET = {
 };
 const ALTO_WOBBUFFET = SPRITE_WOBBUFFET.length;
 
-// La pegatina de Wobbuffet, de pie con los pies en «abajo» y centrada en cx, ladeada «lado» píxeles
+// Wobbuffet, de pie con los pies en «abajo» y centrada en cx, ladeada «lado» píxeles
 // (para menearse): la cabeza y los brazos, de una pieza, y las piernas cada vez menos
-function pintarPegatinaWobbuffet(l, cx, abajo, lado) {
+function pintarWobbuffet(l, cx, abajo, lado) {
   const [x0, y0] = [cx - SPRITE_WOBBUFFET[0].length / 2, abajo - (ALTO_WOBBUFFET - 1)];
   const hay = (x, y) => ((SPRITE_WOBBUFFET[y] || "")[x] || ".") !== ".";
-  pegatina(l, (t) => SPRITE_WOBBUFFET.forEach((fila, y) => [...fila].forEach((c, x) => {
+  bordado(l, (t) => SPRITE_WOBBUFFET.forEach((fila, y) => [...fila].forEach((c, x) => {
     if (c === ".") return;
     const fuera = !hay(x - 1, y) || !hay(x + 1, y) || !hay(x, y - 1) || !hay(x, y + 1);
     if (fuera && (c === "k" || c === "n")) return;
@@ -377,67 +364,6 @@ function cortina(l, azar, { base, alto, colores: [borde, medio, arriba], a }) {
     }
   }
 }
-
-// Dibujitos de 4×5 para las tragaperras: «7», cerezas y «BAR»
-const SIMBOLOS = {
-  siete: ["rrrr", "...r", "..r.", ".r..", ".r.."],
-  cereza: ["..gg", ".g.g", ".g.g", "rr.r", "rr.."],
-  bar: ["....", "kkkk", "k..k", "kkkk", "...."]
-};
-const COLOR_SIMBOLO = { r: "#d8283a", g: "#3a9a4a", k: "#2a2228" };
-
-// Sin pantalla: sin los dibujos de los rodillos ni la palanca (los pone pantallaTragaperras)
-function tragaperras(l, x, base, [cuerpo, sombra], simbolos, a, sinPantalla = false) {
-  rect(l, x, base - 32, 20, 32, cuerpo, a);
-  rect(l, x + 16, base - 32, 4, 32, sombra, a);
-  rect(l, x, base - 33, 20, 3, "#f0c040", a);
-  for (let k = 1; k < 20; k += 3) l.poner(x + k, base - 32, "#fff6c0", a);
-  rect(l, x + 2, base - 26, 16, 11, "#3a2a30", a);
-  rect(l, x + 3, base - 25, 14, 9, "#f4f0e6", a);
-  if (sinPantalla) simbolos = [];
-  simbolos.forEach((nombre, i) => {
-    SIMBOLOS[nombre].forEach((fila, dy) => {
-      [...fila].forEach((c, dx) => { if (c !== ".") l.poner(x + 4 + i * 5 + dx, base - 23 + dy, COLOR_SIMBOLO[c], a); });
-    });
-  });
-  rect(l, x + 4, base - 9, 12, 4, "#2a2228", a);
-  for (const dx of [6, 9, 12]) l.poner(x + dx, base - 7, "#f0c040", a);
-  if (sinPantalla) return;
-  rect(l, x + 20, base - 26, 1, 10, "#b8b8c0", a);
-  rect(l, x + 20, base - 28, 2, 2, "#e83a4a", a);
-}
-
-// La pantalla y la palanca de la tragaperras que se pone en marcha. dibujo: 0 quieta, 1 palanca
-// abajo y rodillos girando, 2 y 3 rodillos girando, 4 el premio (tres sietes y la pantalla dorada)
-function pantallaTragaperras(l, x, base, dibujo) {
-  const a = 0.95;
-  rect(l, x + 3, base - 25, 14, 9, dibujo === 4 ? "#fff3a0" : "#f4f0e6", a);
-  if (dibujo === 0 || dibujo === 4) {
-    (dibujo === 4 ? ["siete", "siete", "siete"] : ["cereza", "bar", "siete"]).forEach((nombre, i) => {
-      SIMBOLOS[nombre].forEach((fila, dy) => [...fila].forEach((c, dx) => {
-        if (c !== ".") l.poner(x + 4 + i * 5 + dx, base - 23 + dy, COLOR_SIMBOLO[c], a);
-      }));
-    });
-  } else {
-    for (let i = 0; i < 3; i++) {
-      for (let dy = 0; dy < 7; dy++) {
-        for (let dx = 0; dx < 4; dx++) if ((dy + dibujo * 2 + i) % 3 === 0) l.poner(x + 4 + i * 5 + dx, base - 24 + dy, dx % 2 ? "#d8283a" : "#9a90a0", a);
-      }
-    }
-  }
-  if (dibujo === 4) {
-    for (const [dx, dy] of [[1, -29], [10, -30], [18, -29], [-2, -20], [22, -20]]) mapa(l, x + dx, base + dy, DESTELLO_PREMIO, { a: "#fff3a0", b: "#ffffff" }, a);
-    for (const dx of [5, 8, 11, 14]) rect(l, x + dx, base - 8, 2, 2, "#f0c040", a);
-  }
-  if (dibujo === 1) {
-    rect(l, x + 20, base - 18, 1, 6, "#b8b8c0", a);
-    rect(l, x + 20, base - 12, 2, 2, "#e83a4a", a);
-  } else {
-    rect(l, x + 20, base - 26, 1, 10, "#b8b8c0", a);
-    rect(l, x + 20, base - 28, 2, 2, "#e83a4a", a);
-  }
-}
-const DESTELLO_PREMIO = [".a.", "aba", ".a."];
 
 function ficha(l, x, y, a) {
   const dibujo = [".ooo.", "oyyyo", "oy.yo", "oyyyo", ".ooo."];
@@ -650,51 +576,6 @@ function esquinaFlorida(l, azar, espejoX, espejoY, [w, h] = [l.ancho, l.alto]) {
   }
 }
 
-// Una enfermera de Centro Pokémon, de cintura para arriba (detrás del mostrador): pelo rosa con
-// sus dos aros a los lados, cofia blanca con la cruz roja, uniforme rosa con delantal blanco.
-// (cx: el centro; y0: lo de más arriba, la cofia)
-function enfermera(l, cx, y0) {
-  const [pelo, peloSombra, piel, pielSombra] = ["#ff8ab4", "#e0608e", "#ffe2cc", "#f4c4aa"];
-  // Los aros del pelo, a los lados (con su hueco)
-  for (const lado of [-1, 1]) {
-    disco(l, cx + lado * 7, y0 + 13, 3, lado < 0 ? pelo : peloSombra);
-    l.poner(cx + lado * 7, y0 + 13, "#000000", 0);
-    rect(l, cx + lado * 6 - (lado > 0 ? 1 : 0), y0 + 8, 2, 4, lado < 0 ? pelo : peloSombra);
-  }
-  // El uniforme
-  rect(l, cx - 6, y0 + 18, 13, 6, "#ff9cc2");
-  rect(l, cx + 3, y0 + 18, 4, 6, "#e87aa6");
-  rect(l, cx - 6, y0 + 18, 1, 6, "#e87aa6");
-  rect(l, cx - 5, y0 + 17, 11, 1, "#ff9cc2");
-  rect(l, cx - 2, y0 + 17, 5, 2, "#ffffff");
-  l.poner(cx, y0 + 18, "#ff9cc2");
-  rect(l, cx - 3, y0 + 20, 7, 4, "#ffffff");
-  rect(l, cx + 2, y0 + 20, 2, 4, "#ece4ee");
-  // El cuello y la cara
-  rect(l, cx - 1, y0 + 16, 3, 1, pielSombra);
-  rect(l, cx - 4, y0 + 9, 9, 5, piel);
-  rect(l, cx - 3, y0 + 14, 7, 1, piel);
-  rect(l, cx - 2, y0 + 15, 5, 1, pielSombra);
-  rect(l, cx + 4, y0 + 10, 1, 4, pielSombra);
-  for (const dx of [-2, 2]) rect(l, cx + dx, y0 + 11, 1, 2, "#3a5ab0");
-  for (const dx of [-2, 2]) l.poner(cx + dx, y0 + 11, "#8ab0f0");
-  for (const dx of [-3, 3]) l.poner(cx + dx, y0 + 13, "#ffaab8");
-  rect(l, cx - 1, y0 + 14, 3, 1, "#e0607a");
-  // El pelo de arriba y el flequillo
-  rect(l, cx - 5, y0 + 4, 11, 4, pelo);
-  rect(l, cx - 4, y0 + 3, 9, 1, pelo);
-  rect(l, cx + 3, y0 + 4, 3, 4, peloSombra);
-  for (const dx of [-5, -4, -1, 0, 3, 5]) l.poner(cx + dx, y0 + 8, dx > 2 ? peloSombra : pelo);
-  rect(l, cx - 5, y0 + 9, 1, 3, pelo);
-  rect(l, cx + 5, y0 + 9, 1, 3, peloSombra);
-  // La cofia con la cruz
-  rect(l, cx - 3, y0, 7, 4, "#ffffff");
-  rect(l, cx - 2, y0 - 1, 5, 1, "#ffffff");
-  rect(l, cx + 3, y0, 1, 4, "#e2dae6");
-  rect(l, cx, y0, 1, 3, "#ee3a4c");
-  rect(l, cx - 1, y0 + 1, 3, 1, "#ee3a4c");
-}
-
 // Una sombrilla de playa a gajos (el palo, de pie en y + 15) con su toalla de rayas al lado
 function sombrilla(l, x, y, [uno, otro, borde], [toalla, toalla2]) {
   rect(l, x, y, 1, 16, "#8a6a4a");
@@ -761,14 +642,6 @@ function naipe(l, x, y, letra, palo) {
   mapa(l, x + 3, y + 8, PALOS[palo], { a: color }, 1);
 }
 
-// Una ficha de póquer vista desde arriba, con las muescas blancas del borde
-function fichaPoker(l, x, y, color) {
-  disco(l, x, y, 3, color);
-  for (const [dx, dy] of [[0, -3], [3, 0], [0, 3], [-3, 0]]) l.poner(x + dx, y + dy, "#ffffff");
-  disco(l, x, y, 1, "#ffffff");
-  l.poner(x, y, color);
-}
-
 // Una pila de fichas de lado (n fichas), de pie en base
 function pilaDeFichas(l, x, base, n, color) {
   for (let k = 0; k < n; k++) {
@@ -817,10 +690,10 @@ function montonDeHojas(l, azar, cx, base, ancho, alto) {
 // Una calabaza de pie en base (cx: el centro; r: medio ancho): gajos redondos que se solapan (los
 // de los lados, más oscuros), el borde de cada uno marcado, la luz arriba a la izquierda, el rabo y
 // una hoja
-function calabaza(l, cx, base, r) {
+function calabaza(l, cx, base, r, [lado, media, centro, borde, luz] = ["#d8681e", "#f08028", "#ff9634", "#b8501a", "#ffb860"]) {
   const alto = Math.round(r * 1.45);
   const cy = base - alto / 2;
-  const gajos = [[-0.5, 0.55, "#d8681e"], [0.5, 0.55, "#d8681e"], [-0.24, 0.6, "#f08028"], [0.24, 0.6, "#f08028"], [0, 0.5, "#ff9634"]];
+  const gajos = [[-0.5, 0.55, lado], [0.5, 0.55, lado], [-0.24, 0.6, media], [0.24, 0.6, media], [0, 0.5, centro]];
   for (const [dx, ancho, color] of gajos) {
     const [ex, rx, ry] = [cx + dx * r, r * ancho, alto / 2];
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
@@ -828,8 +701,8 @@ function calabaza(l, cx, base, r) {
         const d = ((x - ex) / rx) ** 2 + ((y - cy) / ry) ** 2;
         if (d > 1) continue;
         let c = color;
-        if (d > 0.78) c = "#b8501a";
-        else if (dx <= 0 && x < ex - rx * 0.3 && y < cy - ry * 0.2 && umbral(x, y) < 0.6) c = "#ffb860";
+        if (d > 0.78) c = borde;
+        else if (dx <= 0 && x < ex - rx * 0.3 && y < cy - ry * 0.2 && umbral(x, y) < 0.6) c = luz;
         l.poner(x, y, c);
       }
     }
@@ -854,13 +727,6 @@ function liana(l, x, y0, largo, hojas) {
     if (k % 5 === 3) hojaOval(l, px, y0 + k, 4, Math.PI / 2 + (k % 10 < 5 ? 0.9 : -0.9), hojas[k % hojas.length]);
   }
   hojaOval(l, x + Math.round(Math.sin(largo / 4) * 1.5), y0 + largo - 1, 5, Math.PI / 2, hojas[0]);
-}
-
-// Un naipe boca abajo (11×15): rojo con un enrejado blanco
-function naipeReves(l, x, y) {
-  rect(l, x, y, 11, 15, "#4a3a48");
-  rect(l, x + 1, y + 1, 9, 13, "#ffffff");
-  for (let dy = 2; dy < 13; dy++) for (let dx = 2; dx < 9; dx++) l.poner(x + dx, y + dy, (dx + dy) % 3 ? "#c8283a" : "#ff8a96");
 }
 
 // Un montoncito de nieve que baja hasta abajo del todo (para que lo de encima no flote), con su luz
@@ -1369,14 +1235,10 @@ const ciclo = (n, k, desfase = 0) => Array.from({ length: n }, (_, i) => [i / n,
 //   que se desplaza en una vuelta de la animación, [derecha, abajo] (un múltiplo de su tamaño, para
 //   que no se note el salto al volver a empezar), o una función del momento (0…1) si no va recto.
 
-// Lo que hace la pegatina de Wobbuffet en la Guarida Rocket a lo largo de la vuelta: [desde, dibujo]
+// Lo que hace Wobbuffet en la Guarida Rocket a lo largo de la vuelta: [desde, dibujo]
 // (0 recta; 1 y 2, meneándose a un lado y al otro). Está siempre (pedido: antes aparecía y se iba)
 const WOBBUFFET = [[0, 0], [0.3, 1], [0.35, 2], [0.4, 1], [0.45, 2], [0.5, 0], [0.8, 1], [0.85, 2], [0.9, 0]];
 const LADEOS_WOBBUFFET = [0, -2, 2];
-
-// La tragaperras que se pone en marcha en el Casino: quieta, baja la palanca, los rodillos giran y
-// sale el premio (dibujos de pantallaTragaperras)
-const JUGADA = secuencia([[0, 0], [0.55, 1], [0.58, 2], [0.61, 3], [0.64, 2], [0.67, 3], [0.7, 2], [0.73, 4], [0.92, 0]], 256);
 
 // Las estrellas fugaces de «Noche estrellada»: [empieza, acaba] (en la vuelta, de 0 a 1) y de dónde sale
 const FUGACES = [[0.12, 0.18, -30], [0.47, 0.53, 120], [0.8, 0.86, 40]];
@@ -1545,46 +1407,22 @@ function cortesDe(capa) {
   };
 }
 
-// Una pegatina (2026-12-03, pedido): lo que pinte «dibujar» (en un lienzo aparte), bordado, con el
-// borde blanco de pegatina alrededor y una sombrita debajo. ladeo(y): cuántos píxeles se corre cada
-// fila, ya bordada (para menearse sin deformar la cara). La capa va con sinBordar: se borda aquí.
-function pegatina(l, dibujar, ladeo = () => 0) {
+// Un Pokémon bordado (2026-12-17, pedido: sin el borde blanco de pegatina que llevaban; cosido a la tela,
+// como lo demás): lo que pinte «dibujar» (en un lienzo aparte), bordado, con su contorno de hilo y su sombrita.
+// ladeo(y): cuántos píxeles se corre cada fila, ya bordada (para menearse sin deformar la cara). La capa va con
+// sinBordar: se borda aquí.
+function bordado(l, dibujar, ladeo = () => 0) {
   const t = lienzo(l.ancho, l.alto, false, false, true);
   dibujar(t);
-  bordarDibujo(t.datos, t.costuras, t.ancho, t.alto);
+  bordarDibujo(t.datos, t.costuras, t.ancho, t.alto, { sinCostura: t.sinCostura });
   const { ancho, alto } = l;
-  const pieza = new Uint8Array(ancho * alto * 4);
   for (let y = 0; y < alto; y++) {
     const corre = Math.round(ladeo(y));
-    for (let x = 0; x < ancho; x++) {
+    for (let x = Math.max(0, corre); x < Math.min(ancho, ancho + corre); x++) {
       const i = (y * ancho + x - corre) * 4;
-      if (x - corre >= 0 && x - corre < ancho && t.datos[i + 3] >= 200) pieza.set(t.datos.subarray(i, i + 4), (y * ancho + x) * 4);
+      if (t.datos[i + 3]) l.poner(x, y, `#${[...t.datos.subarray(i, i + 3)].map((c) => c.toString(16).padStart(2, "0")).join("")}`, t.datos[i + 3] / 255);
     }
   }
-  const hay = (x, y) => x >= 0 && y >= 0 && x < ancho && y < alto && pieza[(y * ancho + x) * 4 + 3] > 0;
-  // El borde blanco: hasta 2,5 píxeles de la pieza
-  const papel = new Uint8Array(ancho * alto);
-  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
-    let cerca = hay(x, y);
-    for (let dy = -2; dy <= 2 && !cerca; dy++) for (let dx = -2; dx <= 2 && !cerca; dx++) cerca = dx * dx + dy * dy <= 6.5 && hay(x + dx, y + dy);
-    papel[y * ancho + x] = cerca ? 1 : 0;
-  }
-  const enPapel = (x, y) => x >= 0 && y >= 0 && x < ancho && y < alto && papel[y * ancho + x];
-  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
-    const i = (y * ancho + x) * 4;
-    if (hay(x, y)) l.poner(x, y, `#${[...pieza.subarray(i, i + 3)].map((c) => c.toString(16).padStart(2, "0")).join("")}`);
-    else if (enPapel(x, y)) l.poner(x, y, "#ffffff");
-    else if (enPapel(x - 1, y - 2)) l.poner(x, y, "#000000", 0.35);
-  }
-}
-
-// Las dos rocas de «Magma», cada una en su capa (cual: "lejos", "cerca" o nada, solo el tope de la de
-// cerca): siempre del mismo azar, para que casen las tres capas
-function montesMagma(l, cual) {
-  const azar = azarFijo("magma-montes");
-  const nada = { ancho: l.ancho, alto: l.alto, poner() {} };
-  monte(cual === "lejos" ? l : nada, azar, { base: 26, alto: 18, ondas: [[2, 0.3], [5, 0.2], [13, 0.06]], color: "#5a3028", claro: "#74402f", a: 1 });
-  return monte(cual === "cerca" ? l : nada, azar, { base: 36, alto: 14, ondas: [[3, 0.3], [7, 0.15], [17, 0.06]], color: "#2e1a18", claro: "#4a2a22", a: 1 });
 }
 
 // ---------- Piezas de los tres de 2026-12-16 (Estanque de koi, Pastelería y Mapa del tesoro) ----------
@@ -1824,7 +1662,7 @@ function equis(l, cx, cy, r) {
   }
 }
 
-// ---------- Piezas de los seis de 2026-12-16 (Cuaderno, Laboratorio, Plataformas, Campo de lavanda, Tren de vapor y Barra de sushi) ----------
+// ---------- Piezas de los seis de 2026-12-16 (Cuaderno, Laboratorio, Plataformas, Tren de vapor y Barra de sushi) ----------
 
 // Una línea de un punto a otro, de un grosor
 function rayaEntre(l, [x0, y0], [x1, y1], color, grueso = 1, a = 1) {
@@ -1986,31 +1824,10 @@ function espiga(l, x, base, alto, curva, [oscuro, medio, claro], tallo = "#5f9a5
   }
 }
 
-// Una mariposa volando hacia la derecha, con las alas abiertas (0), a medias (1) o juntas (2)
-function mariposaDeLado(l, x, y, cuadro, colores) {
-  mapa(l, x, y, [
-    ["..bb.....bb", ".baab...baa", ".baaabkbaab", "..baabkbab.", "...bbckcb..", "..baabkbab.", "..bab.k.bb.", "...b......."],
-    ["...bb..bb..", "..baab.bab.", "..baabkbab.", "...babkab..", "...bbckcb..", "...babkab..", "...bb.kb...", "..........."],
-    [".....bb....", "....baab...", "....baabk..", "....baab.k.", ".....bckk..", "....kkk....", "....bab....", ".....b....."]
-  ][cuadro], { a: colores[0], b: colores[1], c: colores[2], k: "#3a2a4a" });
-}
-
-// Un ramo de lavanda colgado del techo, boca abajo, con su lazo
-function ramoColgado(l, cx, cuelga, largo) {
-  rect(l, cx, 0, 1, cuelga, "#b89a6a");
-  for (let k = -3; k <= 3; k++) {
-    const [oscuro, medio, claro] = LAVANDAS[(k + 3) % 3];
-    const abre = k * 2.1;
-    const fin = largo - Math.abs(k) * 1.6;
-    for (let s = 0; s <= fin; s += 0.5) l.poner(Math.round(cx + (abre * s) / largo + k * 0.5), Math.round(cuelga + s), "#6ea564");
-    for (let i = 0; i < 4; i++) {
-      const s = fin - i * 3;
-      const [px, py] = [Math.round(cx + (abre * s) / largo + k * 0.5), Math.round(cuelga + s)];
-      for (let dx = -1; dx <= 1; dx++) { l.poner(px + dx, py, medio); l.poner(px + dx, py + 1, oscuro); }
-      l.poner(px - 1, py, claro);
-    }
-  }
-  mapa(l, cx - 5, cuelga + 2, [".rr...rr.", "rllr.rllr", "rrrrorrrr", ".rr.o.rr.", "...r.r...", "..r...r.."], { r: "#f07aa8", l: "#ffc2d8", o: "#c84a7c" });
+// Una margarita pequeña
+function margarita(l, x, y) {
+  mapa(l, Math.round(x) - 2, Math.round(y) - 2, [".w.w.", "wwwww", ".wcw.", "wwwww", ".w.w."], { w: "#ffffff", c: "#ffc23a" });
+  l.poner(Math.round(x), Math.round(y) - 1, "#ffc23a");
 }
 
 // El tren de vapor (hacia la derecha), de la cola a la locomotora; x: el morro; base: el carril
@@ -2176,190 +1993,1060 @@ const capaDeTela = (tela, fuerza = 1) => {
   };
 };
 
+// ---------- Piezas de los rehechos el 2026-12-16 (Otoño, Bosque, Cueva, Huerto de bayas, Surf, Magma e Islas flotantes) ----------
+
+// La copa de un árbol, a bolas de hojas ([x, y, r, [oscuro, medio, claro]]): cada bola con sus hojitas, claras
+// arriba a la izquierda y oscuras al otro lado
+function follaje(l, azar, bolas) {
+  for (const [cx, cy, r, [oscuro, medio, claro]] of bolas) {
+    disco(l, cx, cy, r, oscuro);
+    disco(l, cx - 1, cy - 1, r - 1, medio);
+    for (let k = 0; k < r * r * 0.17; k++) {
+      const [a, d] = [azar() * Math.PI * 2, Math.sqrt(azar()) * (r - 2)];
+      const [x, y] = [Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d)];
+      mapa(l, x - 1, y - 1, azar() < 0.5 ? [".a.", "aaa"] : ["aa.", ".aa"], { a: x - cx + y - cy < r * 0.1 ? claro : oscuro }, 1);
+    }
+  }
+}
+
+// Un tronco de pie (x: el centro; media: medio ancho; abre: lo que se ensanchan las raíces abajo), con sus vetas
+function tronco(l, x, y0, y1, media, [oscuro, medio, claro], abre = 0) {
+  for (let y = y0; y <= y1; y++) {
+    const m = media + Math.max(0, 1 - (y1 - y) / 16) ** 2 * abre + Math.sin(y / 9) * 0.6;
+    for (let dx = -Math.round(m); dx <= Math.round(m); dx++) {
+      const veta = vuelta(dx + Math.round(Math.sin(y / 7 + dx) * 0.9), 4) === 0 && vuelta(y * 5 + dx * 13, 17) > 5;
+      l.poner(x + dx, y, veta ? oscuro : dx < -m * 0.45 ? claro : dx > m * 0.55 ? oscuro : medio);
+    }
+  }
+}
+
+// Un farol que cuelga de una cuerda (x: el centro; y0: de dónde; largo: el de la cuerda), encendido
+function farolColgado(l, x, y0, largo, [metal, metalLuz] = ["#4a3428", "#7a5a40"], cuerda = "#6a4a30") {
+  brillo(l, x, y0 + largo + 6, 17, "#ffd86a", 0.8, 0.5);
+  for (let k = 0; k < largo; k++) l.poner(x, y0 + k, cuerda);
+  mapa(l, x - 4, y0 + largo, [
+    "...mmm...", "..mMMMm..", ".mmmmmmm.", "..lyylm..", "..lywym..", "..yywym..", "..lyyym..", ".mmmmmmm.", "..mmmmm.."
+  ], { m: metal, M: metalLuz, l: "#ffe890", y: "#ffc83a", w: "#fffbe0" }, 1);
+}
+
+// Una casita dentro de una seta gigante, de pie en base: el sombrero rojo con lunares y una ventana encendida, la
+// puerta con su escalón y la chimenea
+function casaSeta(l, cx, base) {
+  const arriba = base - 25;
+  rect(l, cx + 11, arriba - 23, 6, 12, "#9a8a80");
+  rect(l, cx + 11, arriba - 23, 2, 12, "#c8b8ac");
+  rect(l, cx + 10, arriba - 24, 8, 3, "#7a6a62");
+  for (let y = arriba; y < base; y++) {
+    const m = 12 + Math.round(((y - arriba) / 25) ** 2 * 3);
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, y, y < arriba + 5 ? "#d2bd9c" : dx < -m * 0.5 ? "#fffaf0" : dx > m * 0.55 ? "#dccbb0" : "#f6ead4");
+  }
+  // La puerta
+  for (let y = 0; y < 15; y++) {
+    const m = y < 4 ? [2, 3, 4, 5][y] : 5;
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - 15 + y, Math.abs(dx) === m || y === 0 ? "#5a2e14" : dx % 3 === 0 ? "#9a5426" : "#b86a34");
+  }
+  l.poner(cx + 3, base - 7, "#ffd84a");
+  rect(l, cx - 8, base - 2, 16, 2, "#b8a898");
+  // El sombrero, con su canto por debajo
+  for (let y = -21; y <= 5; y++) for (let dx = -26; dx <= 26; dx++) {
+    const ry = y <= 0 ? 21 : 5;
+    if ((dx / 26) ** 2 + (y / ry) ** 2 > 1) continue;
+    l.poner(cx + dx, arriba + y, y > 2 ? "#a82828" : dx * 0.6 + y < -17 ? "#ff8a78" : dx > 14 ? "#c4302e" : "#e8443a");
+  }
+  for (const [x, y, rx, ry] of [[-16, -7, 4, 4], [-4, -17, 4, 2], [13, -12, 3, 3], [20, -3, 3, 2], [-22, 0, 2, 2], [-8, 2, 3, 1], [9, 1, 3, 1]]) {
+    for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) if ((dx / (rx + 0.4)) ** 2 + (dy / (ry + 0.4)) ** 2 <= 1) l.poner(cx + x + dx, arriba + y + dy, dx > rx * 0.4 ? "#f0dcd0" : "#ffffff");
+  }
+  // La ventana redonda
+  disco(l, cx, arriba - 7, 5, "#5a2e14");
+  disco(l, cx, arriba - 7, 4, "#ffd84a");
+  disco(l, cx - 1, arriba - 8, 2, "#fff6b8");
+  rect(l, cx, arriba - 11, 1, 9, "#5a2e14");
+  rect(l, cx - 4, arriba - 7, 9, 1, "#5a2e14");
+}
+
+// Una vagoneta de mina llena de cristales, sobre sus ruedas (cx: el centro)
+const CRISTALES_MINA = [["#6a3aa8", "#a070e0", "#e8d4ff"], ["#1f86b0", "#4cc8ec", "#d4f8ff"], ["#b03a7a", "#f07ab4", "#ffd8ec"], ["#b07a1a", "#ffc83a", "#fff2b8"]];
+function vagoneta(l, cx, base) {
+  const arriba = base - 20;
+  brillo(l, cx, arriba - 4, 26, "#f0dcff", 0.7, 0.45);
+  for (const [dx, alto, ancho, inclina, k] of [[-13, 12, 2, -0.35, 1], [13, 13, 2, 0.35, 0], [-8, 17, 3, -0.18, 0], [8, 18, 3, 0.2, 1], [-1, 23, 4, 0.02, 2], [-4, 11, 2, -0.1, 3], [5, 10, 2, 0.12, 3], [-11, 8, 2, -0.1, 2], [11, 8, 2, 0.1, 2]]) {
+    cristal(l, cx + dx, arriba + 3, alto, ancho, inclina, CRISTALES_MINA[k]);
+  }
+  for (let y = 0; y < 14; y++) {
+    const m = 19 - Math.round(y * 0.36);
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, arriba + y, y < 3 ? (y ? "#9aa4ba" : "#d4dcec") : dx < -m * 0.6 ? "#8a94ac" : dx > m * 0.6 ? "#4c546c" : "#6a748e");
+  }
+  for (const dx of [-12, 0, 12]) { rect(l, cx + dx - 1, arriba + 4, 2, 9, "#4c546c"); l.poner(cx + dx - 1, arriba + 1, "#4c546c"); }
+  for (const dx of [-10, 10]) {
+    disco(l, cx + dx, base - 4, 4, "#3a3440");
+    disco(l, cx + dx, base - 4, 2, "#a8a0b0");
+    l.poner(cx + dx, base - 4, "#3a3440");
+  }
+}
+
+// Un murciélago dormido, cabeza abajo, envuelto en sus alas (cuelga de y)
+function murcielagoDormido(l, x, y) {
+  mapa(l, x - 4, y, ["...o.o...", "..ooooo..", ".aobbboa.", "aaobbboaa", "aaobbboaa", "aaobbboaa", ".aobbboa.", ".aapppaa.", "..pkpkp..", "..ppppp..", "..p...p..", "..p...p.."], { o: "#4a2c5e", a: "#8a4c8e", b: "#b672b4", p: "#f0bcd2", k: "#2a1432" }, 1);
+}
+
+// Un arbusto de bayas sobre la tierra (cx: el centro): el color de sus bayas lo distingue
+function arbusto(l, cx, base, alto, cual, azar) {
+  const verdes = [["#2e7424", "#4a9a34", "#a0dc80"], ["#37802e", "#58ac40", "#b4e890"]];
+  rect(l, cx - 1, base - 5, 3, 5, "#7a5430");
+  follaje(l, azar, [[cx - 5, base - alto * 0.45, alto * 0.3, verdes[0]], [cx + 5, base - alto * 0.45, alto * 0.3, verdes[0]], [cx, base - alto * 0.68, alto * 0.32, verdes[1]]].map(([x, y, r, c]) => [x, Math.round(y), Math.round(r), c]));
+  for (const [dx, t] of [[-7, 0.38], [6, 0.36], [0, 0.5], [-4, 0.72], [4, 0.78]]) baya(l, cx + dx, Math.round(base - alto * t), 2, COLORES_BAYA[cual]);
+}
+
+// Una regadera turquesa (x: donde empieza el pitorro, a la izquierda)
+function regadera(l, x, base) {
+  const [oscuro, medio, claro] = ["#1f7a8c", "#38aec2", "#a4ecf4"];
+  // El asa, por detrás
+  for (let k = 0; k <= 40; k++) {
+    const a = -Math.PI * 0.95 + (k / 40) * Math.PI * 1.35;
+    const [px, py] = [Math.round(x + 21 + Math.cos(a) * 8), Math.round(base - 12 + Math.sin(a) * 8)];
+    l.poner(px, py, oscuro); l.poner(px, py + 1, medio);
+  }
+  // El pitorro, con su rosa
+  for (let k = 0; k < 12; k++) for (let j = 0; j < 3; j++) l.poner(x + 3 + k, base - 14 + Math.round(k * 0.85) + j, j ? medio : claro);
+  for (const [dx, dy] of [[0, -14], [1, -15], [2, -16], [3, -17], [0, -13], [1, -14], [2, -15], [3, -16], [1, -13], [2, -14], [3, -15], [4, -16]]) l.poner(x + dx, base + dy, (dx + dy) % 2 ? oscuro : claro);
+  for (let y = 0; y < 13; y++) for (let dx = -7; dx <= 7; dx++) l.poner(x + 19 + dx, base - 13 + y, y === 0 ? claro : dx < -3 ? claro : dx > 4 ? oscuro : y === 4 || y === 10 ? oscuro : medio);
+}
+
+// La ola gigante de Surf (cuadro: 0…2, sus dibujos): el tubo, en espiral, con la cresta cayendo hacia la izquierda; la
+// espuma, a garras por todo el borde y saltando abajo
+function olaGigante(l, cuadro) {
+  const [CX, CY, R] = [62, 35, 17];
+  const T = ["#0d4a80", "#1566a6", "#2288cc", "#48ace6", "#8ed6f6"];
+  const azar = azarFijo("ola-gigante");
+  const espalda = (x) => 5 + (Math.max(0, x - CX) / (l.ancho - CX)) ** 1.35 * 42;
+  const labio = (g) => 12.5 * Math.max(0, 1 - g / 138) ** 0.65; // el grueso de la cresta, según cuánto ha girado
+  for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+    const [dx, dy] = [x - CX, y - CY];
+    const d = Math.hypot(dx, dy * 1.04);
+    const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const g = (-90 - ang + 720) % 360; // 0 arriba, 90 a la izquierda
+    let color = null;
+    if (d < R) {
+      // Dentro del tubo: más oscuro hacia el fondo, con los hilos del agua girando
+      const s = Math.floor((d * 1.1 + ang / 20 + cuadro * 1.2 + 40) / 2.6) % 4;
+      color = d < R * 0.45 ? (s ? "#083258" : T[0]) : s === 0 ? T[2] : s === 1 ? T[1] : T[0];
+    } else if (x < CX ? d < R + labio(g) && g < 138 : y >= espalda(x)) {
+      const s = Math.floor((d + ang / 26 + cuadro * 1.2 + 40) / 3.3) % 5;
+      color = x < CX && d < R + 2 ? T[4] : [T[2], T[3], T[2], T[1], T[4]][s];
+      if (x >= CX && y - espalda(x) > 26) color = s % 2 ? T[1] : T[2];
+    }
+    const base = 54 + Math.round(Math.sin((x + cuadro * 4) / 7) * 1.2) - Math.max(0, (x - 40) / 12) ** 1.5;
+    if (!color && y >= base && x < CX + R) color = y < base + 2 ? T[4] : (x + y * 2 + cuadro * 2) % 11 < 3 ? T[3] : T[2];
+    else if (x < CX + 8 && y >= base + 3) color = (x + y * 2 + cuadro * 2) % 11 < 3 ? T[3] : T[2];
+    if (color) l.poner(x, y, color);
+  }
+  // La espuma: por fuera de la cresta, hasta la punta; en la punta, las garras; y por lo alto de la espalda
+  const blanco = (x, y, r) => { disco(l, Math.round(x), Math.round(y), r, "#cfeaf8"); disco(l, Math.round(x) - 1, Math.round(y) - 1, Math.max(1, r - 1), "#ffffff"); };
+  for (let g = 0; g <= 134; g += 9) {
+    const a = ((-90 - g) * Math.PI) / 180;
+    const r = R + labio(g) + (azar() - 0.3) * 2 + (cuadro === 1 ? 0.8 : 0);
+    blanco(CX + Math.cos(a) * r, CY + Math.sin(a) * r, 2 + Math.round(azar() * 1.4 + (g > 90 ? 0.8 : 0)));
+  }
+  for (const [g, r, k] of [[112, 8, 3], [124, 5, 3], [136, 2, 3], [146, 1, 2], [128, -3, 2]]) {
+    const a = ((-90 - g) * Math.PI) / 180;
+    blanco(CX + Math.cos(a) * (R + r) - (cuadro === 2 ? 1 : 0), CY + Math.sin(a) * (R + r) + cuadro, k);
+  }
+  for (let x = CX; x < l.ancho - 22; x += 8) blanco(x, espalda(x) + (azar() - 0.5) * 2, 2 + Math.round((1 - (x - CX) / 90) * 1.2));
+  // Gotas sueltas
+  for (let k = 0; k < 9; k++) {
+    const [x, y] = [CX - 34 + azar() * 46, 2 + azar() * 22];
+    if (Math.hypot(x - CX, y - CY) > R + 15) l.poner(Math.round(x - cuadro * 2), Math.round(y + cuadro * 2), "#ffffff");
+  }
+  // Donde cae
+  for (const [x, y, r] of [[34, 56, 4], [40, 53, 5], [47, 56, 4], [28, 59, 3], [53, 58, 3], [22, 61, 2]]) blanco(x + (cuadro - 1), y - (cuadro === 1 ? 1 : 0), r);
+}
+
+// Un patito de goma con gafas de sol, de pie en su tabla de surf (cx: el centro; base: la de la tabla)
+function patitoSurfista(l, cx, base) {
+  for (let dx = -15; dx <= 15; dx++) {
+    const sube = Math.round((Math.abs(dx) / 15) ** 3 * 4) + (dx < 0 ? 0 : 0);
+    for (let k = 0; k < 3; k++) l.poner(cx + dx, base - 1 - sube - k, Math.abs(dx) < 2 ? "#ffffff" : k === 2 ? "#ffb0a0" : k === 1 ? "#ff6a5a" : "#c83a38");
+  }
+  mapa(l, cx - 9, base - 19, [
+    "....yyyyy.......", "...yyyyyyy......", "..YYyyyyyyy.....", "..kkkkkkkkk.....", "oookkykkkyy.....", "ooooyyyyyyy.....", ".ooyyyyyyy....y.", "...yyyyyyy...yy.", "..yyyyyyyyyyyyy.", ".YYyyyyyyyyyyyy.", ".YyyyydddddyyyD.", ".YyyyyydddyyyyD.", "..yyyyyyyyyyyD..", "...yyyyyyyyDD...", ".....DDDDDD....."
+  ], { y: "#ffd83a", Y: "#fff0a0", D: "#e0a820", d: "#f0bc28", k: "#26262e", o: "#ff8a2a" }, 1);
+  l.poner(cx - 5, base - 16, "#8a8a98");
+}
+
+// El volcán de Magma (cx: el centro; base: el pie), con sus ríos de lava; devuelve dónde está el cráter
+function volcanEnErupcion(l, cx, base, alto, media) {
+  const boca = 9;
+  const tope = base - alto;
+  const borde = (y) => boca + (media - boca) * ((y - tope) / alto) ** 1.5;
+  for (let y = tope; y < base; y++) for (let x = cx - media - 3; x <= cx + media + 3; x++) {
+    const m = borde(y) + Math.sin(y / 3 + (x < cx ? 0 : 2)) * 0.8;
+    const dx = x - cx;
+    if (Math.abs(dx) > m) continue;
+    const t = dx / m;
+    const faceta = Math.sin(dx / 4 + y / 9) + Math.sin(dx / 7 - y / 5) * 0.7;
+    l.poner(x, y, t < -0.35 + faceta * 0.12 ? "#7a4048" : t < 0.3 + faceta * 0.15 ? "#5a2c38" : "#3e1d2a");
+  }
+  // Los ríos: bajan torciéndose y ensanchándose, con el centro claro
+  for (const [x0, tuerce, ancho, hasta] of [[-5, -0.62, 2.2, 1], [1, 0.1, 2.8, 1], [6, 0.75, 1.8, 0.72]]) {
+    for (let k = 0; k < alto * hasta; k++) {
+      const y = tope + k;
+      const x = cx + x0 + tuerce * k * (0.5 + k / alto / 1.6) + Math.sin(k / 4 + x0) * 1.8;
+      const g = ancho * (0.6 + (k / alto) * 0.7);
+      for (let dx = -Math.ceil(g) - 1; dx <= Math.ceil(g) + 1; dx++) {
+        if (Math.abs(x + dx - cx) > borde(y) - 1) continue;
+        const d = Math.abs(dx) / g;
+        if (d <= 1.35) l.poner(Math.round(x + dx), y, d < 0.45 ? "#fff0a0" : d < 0.95 ? "#ffb02e" : "#ee5a1e");
+      }
+    }
+  }
+  // La boca, al rojo
+  for (let dx = -boca; dx <= boca; dx++) for (let dy = -2; dy <= 2; dy++) if ((dx / boca) ** 2 + (dy / 2.4) ** 2 <= 1) l.poner(cx + dx, tope + dy, Math.abs(dx) < boca * 0.6 && dy < 2 ? "#fff0a0" : "#ff9a2a");
+}
+
+// Unas columnas de basalto, como las de los volcanes: de pie, pegadas y cada una de su alto ([x, alto])
+function basalto(l, columnas) {
+  for (const [x, alto] of columnas) {
+    for (let y = l.alto - alto; y < l.alto; y++) for (let dx = 0; dx < 8; dx++) l.poner(x + dx, y, y < l.alto - alto + 3 ? (dx === 0 || dx === 7) && y === l.alto - alto ? "#5a3a48" : "#a87880" : dx < 2 ? "#7a4e5a" : dx < 5 ? "#5a3644" : "#402532");
+  }
+}
+
+// Una isla que flota (cx, y: el centro de arriba; media: medio ancho; hondo: lo que cuelga la roca): césped arriba, que
+// asoma por el borde, y la roca en picos por debajo
+function islaFlotante(l, cx, y, media, hondo, azar) {
+  // Los picos de roca, cada uno de su ancho y su largo, con una cara al sol y otra en sombra
+  const picos = [];
+  for (let x = -media; x <= media;) { const ancho = 7 + Math.floor(azar() * 9); picos.push([x, ancho, 0.62 + 0.38 * azar(), 0.35 + azar() * 0.3]); x += ancho; }
+  for (let dx = -media; dx <= media; dx++) {
+    const t = Math.abs(dx) / media;
+    const [x0, ancho, cuelga, punta] = picos.findLast(([x]) => dx >= x);
+    const k = (dx - x0) / ancho;
+    const diente = k < punta ? k / punta : (1 - k) / (1 - punta);
+    const largo = Math.round((1 - t ** 1.8) * hondo * cuelga * (0.56 + 0.44 * diente) + 3);
+    for (let j = 0; j < largo; j++) {
+      const cara = k < punta - j * 0.012;
+      l.poner(cx + dx, y + 2 + j, j < 5 ? (j > 3 && umbral(cx + dx, y + j) < 0.5 ? "#a8846c" : "#8a6248") : cara ? (umbral(cx + dx, y + j) * 0.5 < j / hondo - 0.35 ? "#a890ac" : "#c4b0bc") : (umbral(cx + dx, y + j) * 0.5 < j / hondo - 0.35 ? "#7a6688" : "#927c98"));
+    }
+    const alto = Math.round(Math.sqrt(1 - t * t) * 3);
+    const cae = 2 + Math.round(Math.abs(Math.sin(dx * 0.9) + Math.sin(dx * 0.37)) * 1.5);
+    for (let j = -alto; j <= cae; j++) l.poner(cx + dx, y + j, j === -alto ? "#c4ec8a" : j > cae - 2 ? "#4c9a44" : "#7ccb58");
+  }
+}
+
+// El molino de Islas flotantes (cx: el centro; base: el pie), con las aspas giradas
+function molino(l, cx, base, giro) {
+  for (let y = 0; y < 18; y++) {
+    const m = Math.round(4 + y * 0.16);
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - 18 + y, dx < -1 ? "#fffaf0" : dx > m * 0.5 ? "#dcc8b0" : "#f6e8d4");
+  }
+  for (let y = 0; y < 7; y++) for (let dx = -y; dx <= y; dx++) l.poner(cx + dx, base - 25 + y, dx < 0 ? "#f07a6a" : "#c84a48");
+  for (let y = 0; y < 7; y++) for (let dx = -2; dx <= 2; dx++) if (y || Math.abs(dx) < 2) l.poner(cx + dx, base - 7 + y, "#9a5a34");
+  for (let k = 0; k < 4; k++) {
+    const a = giro + (k * Math.PI) / 2;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    for (let d = 1; d <= 12; d += 0.5) {
+      l.poner(Math.round(cx + ux * d), Math.round(base - 17 + uy * d), "#7a5238");
+      if (d > 3) for (let j = 1; j <= 3; j += 0.5) l.poner(Math.round(cx + ux * d - uy * j), Math.round(base - 17 + uy * d + ux * j), Math.round(d) % 4 === 0 ? "#b8d4ea" : "#ffffff");
+    }
+  }
+  disco(l, cx, base - 17, 1, "#e8a83a");
+}
+
+// ---------- Casino, Nevada, Aurora, Eeveelutions y Guarida Rocket, retocados el 2026-12-16 ----------
+
+const VELVET = ["#86122a", "#b81e38", "#dc4058"];
+const ORO_CASINO = ["#9a6a18", "#f2c23c", "#fff3b0"];
+
+// Una moneda tumbada (7×4), de las de los montones del Casino
+function monedaTumbada(l, x, y) {
+  mapa(l, x - 3, y - 2, [".omlo.", "omllmo", "ommmmo", ".oooo."], { o: ORO_CASINO[0], m: ORO_CASINO[1], l: ORO_CASINO[2] }, 1);
+}
+
+// Un montón de monedas: en la base, media de ancho a cada lado; más bajo hacia los lados
+function montonDeMonedas(l, azar, cx, base, media, alto) {
+  for (let y = 0; y < alto; y += 2) {
+    const m = media * (1 - (y / alto) ** 1.4);
+    for (let x = -m; x <= m; x += 4) monedaTumbada(l, Math.round(cx + x + azar() * 2 - 1), Math.round(base - y - 1 - azar()));
+  }
+}
+
+// El telón de arriba: ondas de terciopelo con sus pliegues y un fleco dorado (ancho: el de una onda)
+function telon(l, ancho) {
+  for (let x = 0; x < l.ancho; x++) {
+    const u = vuelta(x, ancho) / ancho;
+    const hondo = 4 + Math.round(Math.sin(u * Math.PI) * 8);
+    for (let y = 0; y < hondo; y++) {
+      const pliegue = Math.sin((u - 0.5) * (6 + y * 0.9) * 2.1 + Math.PI / 2);
+      l.poner(x, y, pliegue > 0.45 ? VELVET[2] : pliegue < -0.35 ? VELVET[0] : VELVET[1]);
+    }
+    l.poner(x, hondo, ORO_CASINO[1]);
+    l.poner(x, hondo + 1, x % 2 ? ORO_CASINO[0] : ORO_CASINO[1]);
+    if (x % 2 === 0) l.poner(x, hondo + 2, ORO_CASINO[1]);
+  }
+}
+
+// El telón recogido de la esquina de arriba a la derecha: cae, se estrecha en el cordón y vuelve a abrirse
+function telonRecogido(l) {
+  const W0 = l.ancho;
+  const nudo = 36;
+  for (let y = 0; y < 58; y++) {
+    const abre = y < nudo ? 11 + 25 * (1 - y / nudo) ** 1.7 : 11 + (y - nudo) * 0.35;
+    for (let k = 0; k < abre; k++) {
+      const pliegue = Math.sin((k / abre) * 13 + (y < nudo ? 0 : 1));
+      l.poner(W0 - 1 - k, y, pliegue > 0.35 ? VELVET[2] : pliegue < -0.4 ? VELVET[0] : VELVET[1]);
+    }
+    if (y >= 56) for (let k = 0; k < abre; k++) l.poner(W0 - 1 - k, y, ORO_CASINO[y === 56 ? 1 : 0]);
+  }
+  for (let k = 0; k < 13; k++) for (let j = 0; j < 3; j++) l.poner(W0 - 1 - k, nudo - 1 + j + Math.round(k / 8), ORO_CASINO[2 - j]);
+  // La borla
+  rect(l, W0 - 14, nudo + 2, 1, 5, ORO_CASINO[0]);
+  disco(l, W0 - 14, nudo + 8, 2, ORO_CASINO[1]);
+  for (let y = 0; y < 7; y++) for (let dx = -2; dx <= 2; dx++) l.poner(W0 - 14 + dx, nudo + 10 + y, dx % 2 ? ORO_CASINO[1] : ORO_CASINO[0]);
+}
+
+const RODILLO = {
+  siete: ["rrrrrr", "rrrrrr", "....rr", "...rr.", "..rr..", "..rr..", "..rr.."],
+  cereza: ["....g.", "..gg..", ".g..g.", "rr..g.", "rwr.rr", "rrrrwr", ".rr.rr"],
+  campana: ["..yy..", ".yyyy.", ".ywyy.", ".yyyy.", ".yyyy.", "yyyyyy", "..oo.."]
+};
+const COLOR_RODILLO = { r: "#d8283a", g: "#2f9a4a", w: "#ffffff", y: "#f2b632", o: "#9a6a18" };
+
+// La máquina del premio gordo, de pie en base (cx: su centro): 46 de ancho por 60 de alto, sin los rodillos, las
+// bombillas ni la palanca (los pone jugadaDeLaMaquina)
+function maquinaDelPremio(l, cx, base) {
+  const [ROJO, ROJO_OSCURO, ROJO_CLARO] = ["#e03048", "#a81c34", "#ff7a86"];
+  // La corona: un arco dorado con el cartel
+  for (let dy = -19; dy <= 0; dy++) for (let dx = -19; dx <= 19; dx++) {
+    const d = Math.hypot(dx, dy);
+    if (d <= 19) l.poner(cx + dx, base - 41 + dy, d > 15.5 ? ORO_CASINO[d > 18 ? 0 : 1] : "#4a1c5c");
+  }
+  // El cuerpo
+  for (let y = 0; y < 38; y++) for (let dx = -19; dx <= 19; dx++) l.poner(cx + dx, base - 41 + y, dx < -16 ? ROJO_CLARO : dx > 14 ? ROJO_OSCURO : ROJO);
+  rect(l, cx - 21, base - 42, 43, 3, ORO_CASINO[1]);
+  rect(l, cx - 21, base - 42, 43, 1, ORO_CASINO[2]);
+  rect(l, cx - 21, base - 4, 43, 4, ORO_CASINO[1]);
+  rect(l, cx - 21, base - 1, 43, 1, ORO_CASINO[0]);
+  rect(l, cx - 21, base - 4, 43, 1, ORO_CASINO[2]);
+  // La ventana de los rodillos
+  rect(l, cx - 15, base - 37, 31, 15, ORO_CASINO[0]);
+  rect(l, cx - 15, base - 37, 31, 1, ORO_CASINO[2]);
+  rect(l, cx - 14, base - 36, 29, 13, "#3a1a2c");
+  // Los botones
+  rect(l, cx - 15, base - 20, 31, 5, "#7a1428");
+  for (const [dx, c] of [[-11, "#ffd23a"], [-4, "#5ac8f0"], [3, "#7ad05a"], [10, "#ff8ac0"]]) { rect(l, cx + dx, base - 19, 3, 2, c); rect(l, cx + dx, base - 17, 3, 1, "#3a1a2c", 0.6); }
+  // El cajón de las monedas
+  rect(l, cx - 12, base - 13, 25, 8, ORO_CASINO[0]);
+  rect(l, cx - 11, base - 12, 23, 6, "#2c1020");
+  for (const dx of [-8, -3, 2, 7]) monedaTumbada(l, cx + dx, base - 6);
+}
+
+// Lo que cambia de la máquina al jugar: 0, parada; 1, palanca abajo y rodillos girando; 2 y 3, girando; 4 y 5, tres
+// sietes, con las bombillas turnándose
+function jugadaDeLaMaquina(l, cx, base, dibujo) {
+  const premio = dibujo >= 4;
+  const simbolos = premio ? ["siete", "siete", "siete"] : ["cereza", "campana", "siete"];
+  for (let i = 0; i < 3; i++) {
+    const x = cx - 13 + i * 9;
+    rect(l, x, base - 35, 8, 11, premio ? "#fff2a0" : "#fffaf0");
+    if (dibujo > 0 && !premio) {
+      for (let y = 0; y < 11; y++) for (let k = 1; k < 7; k++) {
+        const c = ["#e0506a", "#f2c860", "#ffffff", "#8ac89a"][(Math.floor(y / 2) + dibujo * 2 + i) % 4];
+        l.poner(x + k, base - 35 + y, c, k === 1 || k === 6 ? 0.45 : 0.9);
+      }
+    } else mapa(l, x + 1, base - 33, RODILLO[simbolos[i]], COLOR_RODILLO, 1);
+    rect(l, x, base - 35, 8, 1, "#000000", 0.2);
+    rect(l, x, base - 25, 8, 1, "#000000", 0.2);
+  }
+  // Las bombillas de la corona y la estrella del cartel
+  for (let k = 0; k <= 10; k++) {
+    const a = Math.PI + (k / 10) * Math.PI;
+    const encendida = premio ? (k + dibujo) % 2 === 0 : k % 2 === 0;
+    const [x, y] = [Math.round(cx + Math.cos(a) * 17), Math.round(base - 42 + Math.sin(a) * 17)];
+    rect(l, x, y, 2, 2, encendida ? "#ffffff" : "#c88a20");
+  }
+  estrella5Pixel(l, cx, base - 48, dibujo === 5 ? 7 : 6, premio ? ["#ffe45a", "#ffffff", "#f2a020"] : ["#f2c23c", "#fff3b0", "#b87a18"]);
+  // La palanca
+  const arriba = dibujo !== 1;
+  rect(l, cx + 20, base - 28, 3, 4, ORO_CASINO[0]);
+  for (let k = 0; k < 11; k++) l.poner(cx + 23, base - 26 + (arriba ? -k : k), "#c8ccd8");
+  for (let k = 0; k < 11; k++) l.poner(cx + 24, base - 26 + (arriba ? -k : k), "#8a90a0");
+  disco(l, cx + 23, base - 26 + (arriba ? -12 : 12), 2, "#e83048");
+  l.poner(cx + 22, base - 27 + (arriba ? -12 : 12), "#ffb0b8");
+}
+
+// Una rama de abeto nevada: sale de (x0, y0) hacia el ángulo, con las agujas a los dos lados y la nieve encima
+function ramaNevada(l, x0, y0, largo, angulo) {
+  const VERDES = ["#23594e", "#37786a", "#5c9c88"];
+  const [ux, uy] = [Math.cos(angulo), Math.sin(angulo)];
+  for (let k = largo; k >= 0; k--) {
+    const caida = (k / largo) ** 2 * largo * 0.14;
+    const [x, y] = [x0 + ux * k, y0 + uy * k + caida];
+    const pelo = Math.max(2, (1 - k / largo) * 8 + 2);
+    for (const lado of [-1, 1]) for (let j = 0; j < pelo; j++) {
+      const a = angulo + lado * 0.75;
+      l.poner(Math.round(x + Math.cos(a) * j), Math.round(y + Math.sin(a) * j), VERDES[j < 2 ? 0 : (k + j) % 4 === 0 ? 2 : 1]);
+    }
+  }
+  for (let k = 0; k < largo - 2; k++) {
+    const caida = (k / largo) ** 2 * largo * 0.14;
+    const [x, y] = [x0 + ux * k, y0 + uy * k + caida];
+    const gordo = 1 + Math.round((1 - k / largo) * 2 + Math.abs(Math.sin(k / 3)) * 1.2);
+    for (let j = 0; j < gordo; j++) l.poner(Math.round(x), Math.round(y) - 1 - j, j === 0 ? "#cfe0f2" : "#ffffff");
+  }
+}
+
+// El refugio de montaña, de frente, de pie en base: troncos, tejado a dos aguas con su nieve, ventanas encendidas,
+// puerta con una corona y luces de colores por el alero
+function refugio(l, cx, base) {
+  const [MADERA, OSCURA, CLARA] = ["#8a5a38", "#643c22", "#b07c50"];
+  // La chimenea, detrás
+  rect(l, cx + 11, base - 42, 6, 14, "#8c7c80");
+  for (let y = 0; y < 14; y += 3) rect(l, cx + 11, base - 42 + y, 6, 1, "#6a5c62");
+  rect(l, cx + 10, base - 44, 8, 3, "#ffffff");
+  // La pared y el triángulo de arriba, de troncos
+  for (let y = 0; y < 17; y++) for (let dx = -18; dx <= 18; dx++) l.poner(cx + dx, base - 1 - y, y % 4 === 0 ? OSCURA : y % 4 === 3 ? CLARA : MADERA);
+  for (let y = 0; y < 19; y++) {
+    const m = Math.round(19 - y);
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - 18 - y, y % 4 === 3 ? OSCURA : y % 4 === 2 ? CLARA : MADERA);
+  }
+  const ventana = (x, y, w, h) => {
+    rect(l, x - 1, y - 1, w + 2, h + 2, OSCURA);
+    rect(l, x, y, w, h, "#ffd25a");
+    rect(l, x, y, w, 2, "#fff2b0");
+    rect(l, x + Math.floor(w / 2), y, 1, h, OSCURA);
+    rect(l, x, y + Math.floor(h / 2), w, 1, OSCURA);
+    rect(l, x - 1, y + h + 1, w + 2, 1, "#ffffff");
+  };
+  ventana(cx - 14, base - 14, 7, 7);
+  ventana(cx + 8, base - 14, 7, 7);
+  ventana(cx - 3, base - 29, 7, 6);
+  // La puerta
+  rect(l, cx - 4, base - 13, 9, 13, OSCURA);
+  rect(l, cx - 3, base - 12, 7, 12, "#a83a3a");
+  rect(l, cx + 2, base - 6, 1, 1, "#ffe080");
+  disco(l, cx, base - 8, 2, "#3e9a5a");
+  l.poner(cx, base - 8, "#a83a3a");
+  l.poner(cx, base - 6, "#ffd23a");
+  // El tejado: la nieve gorda y, debajo, el alero con las luces
+  for (let k = 0; k <= 25; k++) for (const lado of [-1, 1]) {
+    const [x, y] = [cx + lado * k, base - 38 + k];
+    for (let j = 0; j < 6; j++) l.poner(x, y - 4 + j, j === 5 ? OSCURA : j === 4 ? "#c4d8ee" : "#ffffff");
+    if (k % 4 === 2) { rect(l, x, y + 2, 1, 2, ["#ff5a5a", "#ffd23a", "#5ac8f0", "#7ad05a"][(k >> 2) % 4]); }
+  }
+  // Escalón y nieve al pie
+  for (let dx = -26; dx <= 26; dx++) {
+    const alto = 2 + Math.round(Math.abs(Math.sin(dx / 5)) * 2);
+    if (Math.abs(dx) > 4) for (let y = 0; y < alto; y++) l.poner(cx + dx, base - 1 - y, y === 0 ? "#d8e4f0" : "#ffffff");
+  }
+}
+
+// El humo de la chimenea: volutas que suben (tres momentos)
+function humo(l, cx, base, momento) {
+  for (let k = 0; k < 4; k++) {
+    const y = (k * 3 + momento) * 2;
+    if (y < 22) disco(l, cx + Math.round(Math.sin((k * 3 + momento) / 2) * 2 + y * 0.25), base - y, 1 + Math.floor(y / 8), "#eef2f8", 0.75 - y * 0.026);
+  }
+}
+
+// Una cabina de teleférico que cuelga del cable (y: el cable)
+function cabinaDeTeleferico(l, cx, y, [color, sombra, luz]) {
+  rect(l, cx - 3, y - 1, 7, 2, "#3c4a66");
+  rect(l, cx, y, 1, 7, "#3c4a66");
+  for (let dy = 0; dy < 13; dy++) for (let dx = -8; dx <= 8; dx++) {
+    if ((dy === 0 || dy === 12) && Math.abs(dx) > 6) continue;
+    l.poner(cx + dx, y + 7 + dy, dx > 5 ? sombra : dx < -6 ? luz : color);
+  }
+  for (const dx of [-6, -1, 4]) { rect(l, cx + dx, y + 10, 4, 5, "#dff4ff"); rect(l, cx + dx, y + 10, 4, 1, "#ffffff"); rect(l, cx + dx, y + 14, 4, 1, "#9cc8e8"); }
+  rect(l, cx - 8, y + 16, 17, 1, "#ffffff");
+  for (let dx = -8; dx <= 8; dx++) { l.poner(cx + dx, y + 6, "#ffffff"); if (Math.abs(dx) < 6) l.poner(cx + dx, y + 5, "#ffffff"); }
+}
+
+// La tienda de campaña encendida, junto al lago de la Aurora, con su reflejo (agua: dónde empieza)
+function tiendaDeCampana(l, cx, agua) {
+  for (let y = 0; y < 14; y++) {
+    const m = Math.round(2 + y * 0.82);
+    for (let dx = -m; dx <= m; dx++) {
+      const puerta = Math.abs(dx) < (y - 4) * 0.36;
+      l.poner(cx + dx, agua - 14 + y, puerta ? (Math.abs(dx) < (y - 6) * 0.22 ? "#fff3b0" : "#ffd25a") : Math.abs(dx) === m ? "#8a3c20" : dx > 0 ? "#d8702c" : "#f29a44");
+    }
+  }
+  for (const lado of [-1, 1]) l.poner(cx + lado, agua - 15, "#8a3c20");
+  // El reflejo, a rayas
+  for (let y = 0; y < 7; y++) {
+    const m = Math.round(10 - y * 1.3);
+    for (let dx = -m; dx <= m; dx++) if ((dx + y * 3) % 4 && y % 2 === 0) l.poner(cx + dx, agua + 1 + y, Math.abs(dx) < 3 ? "#ffe08a" : "#e8883a", 0.5);
+  }
+}
+
+// La hoguera de al lado (tres momentos), con su luz en la nieve y en el agua
+function hoguera(l, cx, agua, momento) {
+  brillo(l, cx, agua - 3, 11, "#ffb04a", 0.55, 0.45);
+  mapa(l, cx - 2, agua - 7, [
+    ["..r..", ".ror.", ".oyo.", "royor", "oywyo"],
+    [".r...", ".rr..", "royr.", "oyyor", "oywyo"],
+    ["...r.", "..rr.", ".ryor", "royyo", "oywyo"]
+  ][momento], { r: "#ff6a2a", o: "#ff9a3a", y: "#ffd84a", w: "#fffbe0" }, 1);
+  rect(l, cx - 3, agua - 2, 7, 1, "#6a4426");
+  rect(l, cx - 2, agua - 1, 5, 1, "#4a2c18");
+  for (const [dx, dy] of [[0, 2], [-1 + momento, 4], [1 - momento, 6]]) rect(l, cx + dx - 1, agua + dy, 3, 1, "#ffc04a", 0.6);
+}
+
+// Eevee trotando, calcado fotograma a fotograma del de Mundo Misterioso (SpriteCollab, en legal.html)
+const EEVEE_TROTE = [
+  [
+    "..........kk..........",
+    ".........knk..........",
+    "........knmk..........",
+    ".......knmk...........",
+    "......kmmokkkkk.......",
+    "...kkkkkokknnnk..kk...",
+    "..kmnnmoknokmk...kck..",
+    ".kmnmnnknkomk....kldk.",
+    ".knwknnmommk....kclcdk",
+    "kmnkknmookkk....kllcck",
+    "knnmknmmokook..kcldcdk",
+    "knnnnmmmkccdok.kmnnmmk",
+    ".knnmmoddcccdk.knnmmk.",
+    "..kooodccddcookmnmmok.",
+    "..kkcddllcodkmommokk..",
+    "..klcdllcdokmnokkk....",
+    "..kcddlcdokonnmk......",
+    "...kdodkokkkonmk......",
+    "...kkkknkkmoknmk......",
+    "....kknok.kknmok......",
+    ".....kkk....kkk......."
+  ],
+  [
+    "..........kkkkk..........",
+    "....kkkkkkmnnmk..........",
+    "...kmnnmkokkkk...........",
+    "..kmnmnnmomnnmkk.........",
+    "..knwknnmmkkonnmk........",
+    ".kmnkknmmkmmnmok.........",
+    ".knnmknmmookkkk..........",
+    ".knnnnmmookccdk..........",
+    "kmknnmmoddcclcok..kkkk...",
+    "kkdkookdclddcomokkmnnmk..",
+    ".kcdkkdcllcokmnnmmnnnnck.",
+    "..kmnnoklcdkmnnmomnnnllk.",
+    "...kkkkoddkonnnokmmmmclck",
+    ".......kkkkkonnokkomdcclk",
+    "..........kmkonok.kkkkkck",
+    "...........kkonmk......kk",
+    "............knmk........k",
+    ".............kk.........."
+  ],
+  [
+    "...................kkkk",
+    ".................kkcllk",
+    "................kdlllck",
+    ".kkkk...........kcdlcdk",
+    ".kmnmkk........kmnnnck.",
+    ".komnnok.......knnnmdk.",
+    "..komnmok......knnnmk..",
+    "...kkoookk....kmnmmk...",
+    "..kmmmmkomkkkkommkk....",
+    ".kmnnmkmnnkokookk......",
+    ".knwmnknnmkdokmk.......",
+    ".knkonknmkdcdkmok......",
+    "kmnoknokkdccdommk......",
+    "knnnnnmmoddckmnnok.....",
+    ".kmnnmmolcokokmnnmk....",
+    "..kkoollcdokk.konnk....",
+    "..kcdclcdok....kkk.....",
+    "...kocdkokk............",
+    "....kkkonmk............",
+    "......knmk.............",
+    "......kkk.............."
+  ]
+];
+const COLOR_EEVEE = { k: "#4a2410", n: "#df771f", m: "#b8651f", o: "#8a4a10", c: "#dcc46c", d: "#b88a2c", l: "#fff3a4", w: "#ffffff" };
+// En cada momento del trote: [desde, dibujo, cuánto sube]
+const PASOS_EEVEE = [[0, 0, 0], [0.15, 1, 2], [0.31, 1, 4], [0.46, 2, 5], [0.62, 2, 3], [0.85, 0, 0]];
+
+// ---------- Pokémon bordados (2026-12-17) ----------
+//
+// Como Wobbuffet: su sprite, pasado a letras (sin el contorno oscuro de fuera, que lo hace el bordado), bordado. Lotad (Día de lluvia) es el de HeartGold y SoulSilver; Chansey (Centro Pokémon), el de Blanco y Negro:
+// los dos de PokeAPI/sprites (legal.html).
+const SPRITE_LOTAD = [
+  ".......aaaaabbbbbbbb..............",
+  "....aaabbbbbbbbbbbbbbbbb..........",
+  "..aabbbbbbbbbbbbbbbbbbbbbbb.......",
+  ".abbbbbbbcccccccccccbbbbbbbb......",
+  ".abbbbcccbbabbbbbbaacccbbbbb......",
+  "dcbbccbbbbbaabbbbbaaaaaaccb.......",
+  "dcbcaebbbbbddaebbbdddaaaa.........",
+  "dccaaddbbbbdddddbeddddd...........",
+  "adcaddddabbddddddddddc............",
+  "adcadddddddddddddeecc.............",
+  "aadcaddddddeeeeeedddddb..........a",
+  "aaadceeeeeeddddddddddddddddb....ca",
+  ".aaadccdddddddddddddeedddddddddeca",
+  ".baaaddccdddebeddddddbbedddddddcab",
+  "..baaaaddcccebbbeddddbbbbedddfcabb",
+  "...caaaaadddccccbbedddbbbfffcaabb.",
+  "....cbaaaaaaaaaacffffffccaaaabbbb.",
+  "..ghijcaaaabbbbbaaaaaaaaabbbbbbb..",
+  ".gklmhhfcabbbbbbbbbbbbbbbbbbbb....",
+  ".gigmmhhhffjjjbbbbbbbbbbbbbb......",
+  ".likgmmhhhhififcbbbbbbbbcff.......",
+  ".lkikkgmhhhjijhhffffffffhh........",
+  "..lkkkkkllhhhhhhhhhhhhhhhhh.......",
+  "....gkkkkkggglhhhhhhhhhhnhh.......",
+  "......gggggllnhhhhhhhhh..hh.......",
+  "...........nhhhhnhhhhh............",
+  "............mmhh...nhh............",
+  "............mmh.....hh............"
+];
+const COLORES_LOTAD = { a: "#62bd31", b: "#4a8b29", c: "#315218", d: "#7bd54a", e: "#4aac29", f: "#101010", g: "#d5ac39", h: "#317394", i: "#ffffff", j: "#94b4de", k: "#ffd54a", l: "#8b7331", m: "#528bcd", n: "#31415a" };
+const SPRITE_CHANSEY = [
+  ".....................aaaabbbb......................",
+  "...................aacccccdddbb....................",
+  ".................aaccccccccddddbb..................",
+  "................bdcccccccccdddddde.................",
+  "...............bdccccccccccdddddda.................",
+  "..............bddccccccccccdddddaaa................",
+  ".............bddddccccccccddddddaaaa...............",
+  "............bddddddcccccddddddddaaaaa..............",
+  "...........ebdddddfdddddfddddddddaaaaa.............",
+  "..........ebddddddgdddddgddddddddaaaaaae...........",
+  ".........edaddddddgdddddgdddddddddaaaaadee.........",
+  ".......eedaddddddddddddddddddddddddaaabdddeeeee....",
+  ".....eedbddddddddddgggggdddddddddddbaaabbdddhhiee..",
+  "...eeddbdadddddddddaeiieddddddddddddeadddeeahhiiie.",
+  "..ehheedbdddddddddddaeeadddddddddadddedddddgggiiie.",
+  ".eieehdeddddddddddddddddddddddddddadddeedddahhgg...",
+  ".eeiiheddddadddddddddaaddddddddddddbddddggahhhiiie.",
+  "eiiiighhddbdddddddddddddddddddddddddbdddahgghhiiiie",
+  "eiigghhhhedddddddddddddddddddddddddddeaahhhhggeiiie",
+  ".egiiihhgdddddadddddddddddddddddddddddghhhhhiigeee.",
+  "..iiiiigdddddaaddddddjjjddddddaddddddaagghhhiii....",
+  "..iii.gddddddddbdddjjkkljjdddbaadddddaaaaggiiii....",
+  "......bdddddddccbdjffffkkljdbddddddddaaaaaagg......",
+  "......bdddddddcccbffffffkklbccdddddddaaaaaaa.......",
+  "......bddddbbedccbffffffkkbcccddddddaaaaaaaa.......",
+  "......baddddddeeeffffffffkbccddebbddaaaaaaaa.......",
+  "......baddddddddjffffffffkkeeeeddddaaaaaaaaa.......",
+  ".......eadddddddeffffffffkkkgddddddaaaaaaaaa.......",
+  ".......eaadddddeheeffffffkeehgddddaaaaaaaaa........",
+  ".......eaadddddeaaheeeeeeehhhgddddaaaaaaaaa........",
+  "........eaaddddeaaaaaaaaahhhhgdddaaaaaaaaaageee....",
+  "........eaaaaddehaaaaaaaahhhigdaaaaaaaaaaagaaaae...",
+  ".........eaaaaaaeaaaaaaahhhhgaaaaaaaaaaaaagaaa.....",
+  ".........eaaaaaaehaaaahhhhhigaaaaaaaaaaaagaaa......",
+  "..........eaaaaaaeihhhhhhhigaaaaaaaaaaaagaa........",
+  "...........eaaaaaaeeihhhiggaaaaaaaaaaaagaee........",
+  "............eaaaaaaaeggggaaaaaaaaaaaaa.ee..........",
+  ".............eaaaaaaaaaaaaaaaaaaaaaaa..............",
+  ".............gggaaaaaaaaaaaaaaaaaaag...............",
+  "............eeeeggaaaaaaaaaaaaaaaggee..............",
+  "..........eeeeeee.....aaaaaa....geeeeii............",
+  "..........eeeee..................eeeiiai...........",
+  "...................................eiiii..........."
+];
+const COLORES_CHANSEY = { a: "#ffacac", b: "#e6737b", c: "#ffe6e6", d: "#ffd5d5", e: "#8b4141", f: "#ffffff", g: "#101010", h: "#ff835a", i: "#ee5a31", j: "#736a4a", k: "#e6debd", l: "#aca473" };
+
+// De pie en «abajo», con su lado izquierdo en x0. ladeo: ver bordado
+function bordadoDe(l, filas, colores, x0, abajo, ladeo) {
+  bordado(l, (t) => mapa(t, x0, abajo - filas.length + 1, filas, colores), ladeo);
+}
+
+// Sin el contorno oscuro de fuera («k»): el que toca lo transparente
+function sinContorno(filas) {
+  const hay = (x, y) => ((filas[y] || "")[x] || ".") !== ".";
+  return filas.map((fila, y) => [...fila].map((c, x) => (c === "k" && (!hay(x - 1, y) || !hay(x + 1, y) || !hay(x, y - 1) || !hay(x, y + 1)) ? "." : c)).join(""));
+}
+
+// Una hortensia: la bola, con sus florecitas de cuatro pétalos
+function hortensia(l, cx, cy, r, [claro, medio, oscuro]) {
+  disco(l, cx, cy, r, oscuro);
+  for (let fila = -r; fila <= r; fila += 3) {
+    for (let k = -r; k <= r; k += 4) {
+      const [x, y] = [k + (Math.abs(Math.round(fila / 3)) % 2 ? 2 : 0), fila];
+      if (Math.hypot(x, y) > r - 1) continue;
+      const tono = x + y < 1 ? claro : medio;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.hypot(x + dx, y + dy) <= r) l.poner(cx + x + dx, cy + y + dy, tono);
+      l.poner(cx + x, cy + y, "#fff6c0");
+    }
+  }
+}
+
+// Una hoja ancha y en punta, desde su rabito, con el nervio
+function hojaAncha(l, x, y, largo, angulo, [oscuro, medio, claro]) {
+  const [ux, uy] = [Math.cos(angulo), Math.sin(angulo)];
+  for (let dy = -largo; dy <= largo; dy++) {
+    for (let dx = -largo; dx <= largo; dx++) {
+      const a = dx * ux + dy * uy;
+      const b = -dx * uy + dy * ux;
+      if (a < 0 || a > largo) continue;
+      const media = Math.sin(Math.PI * (a / largo) ** 0.8) * largo * 0.34;
+      if (Math.abs(b) > media) continue;
+      l.poner(x + dx, y + dy, Math.abs(b) < 0.6 ? oscuro : b < 0 ? claro : medio);
+    }
+  }
+}
+const VERDE_HOJA = ["#1f6a3e", "#2f8f52", "#55b566"];
+
+// Un teru teru bōzu (el muñequito que se cuelga para que pare de llover), con su hilo; lado: hacia dónde se mece
+function teruTeru(l, cx, largo, lado, lazo) {
+  for (let y = 0; y < largo; y++) l.poner(cx + Math.round((lado * y) / (largo + 10)), y, "#f4f6ff");
+  mapa(l, cx - 5 + lado, largo, [
+    "...wwwww...",
+    "..wwwwwww..",
+    ".wwwwwwwwg.",
+    ".wwkwwwkwg.",
+    ".wwkwwwkwg.",
+    ".wpwwwwwpg.",
+    "..wwkkkwg..",
+    "...rrrrr..."
+  ], { w: "#ffffff", g: "#d4dcf2", k: "#3a3a5a", p: "#ff9ab0", r: lazo });
+  mapa(l, cx - 6 + lado * 2, largo + 8, [
+    "...wwrrwwg...",
+    "..wwwwrwwwg..",
+    ".wwwwwwwwwgg.",
+    ".wwwwwwwwwgg.",
+    "wwwwwwwwwwwgg",
+    "ww.wwww.wwwgg",
+    "w...ww...ww.g"
+  ], { w: "#ffffff", g: "#d4dcf2", r: lazo });
+}
+
+// Un barquito de papel, con la quilla en «base»
+function barcoDePapel(l, x, base) {
+  mapa(l, x, base - 10, [
+    "..........w..........",
+    ".........wwg.........",
+    "........wwwgg........",
+    ".......wwwwggg.......",
+    "ww....wwwwwgggg....gg",
+    "wwww.wwwwwwggggg.gggg",
+    ".wwrrrrrrrrrrrrrrrgg.",
+    ".wwwwwwwwwwggggggggg.",
+    "..wwwwwwwwwgggggggg..",
+    "...wwwwwwwwggggggg...",
+    "....wwwwwwwgggggg...."
+  ], { w: "#fff6dc", g: "#f2cf8e", r: "#ff6a5a" });
+}
+
+// Una tabla de surf clavada en la arena
+function tablaDeSurf(l, cx, base, alto, [fondo, raya, luz]) {
+  for (let y = 0; y < alto; y++) {
+    const t = y / alto;
+    const media = Math.max(0.6, Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.86)) ** 0.6 * 4.3);
+    for (let dx = -Math.floor(media); dx <= Math.floor(media); dx++) {
+      const franja = Math.abs(t - 0.36) < 0.06 || Math.abs(t - 0.5) < 0.04;
+      l.poner(cx + dx, base - alto + y, franja || dx === 0 ? raya : dx < 0 ? luz : fondo);
+    }
+  }
+}
+
+// Un hibisco: cinco pétalos y el pistilo amarillo
+function hibisco(l, cx, cy, r, [claro, medio, oscuro]) {
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * 2 * Math.PI - Math.PI / 2;
+    disco(l, cx + Math.round(Math.cos(a) * r * 0.62), cy + Math.round(Math.sin(a) * r * 0.62), Math.round(r * 0.46), k % 2 ? medio : claro);
+  }
+  disco(l, cx, cy, 1, oscuro);
+  for (let k = 0; k < 3; k++) l.poner(cx + k, cy - k, "#ffe14a");
+}
+
+// Un velero, con los pies en «base»: [vela, sombra de la vela, casco, raya]
+function velero(l, cx, base, [vela, sombra, casco, raya]) {
+  mapa(l, cx - 8, base - 15, [
+    ".......p.........",
+    "......vp.........",
+    ".....vvps........",
+    ".....vvpss.......",
+    "....vvvpss.......",
+    "....vvvpsss......",
+    "...vvvvpsss......",
+    "...vvvvpssss.....",
+    "..vvvvvpssss.....",
+    "..vvvvvpsssss....",
+    ".vvvvvvpsssss....",
+    ".......p.........",
+    "cccccccccccccccc.",
+    ".rrrrrrrrrrrrrr..",
+    ".cccccccccccccc..",
+    "..cccccccccccc..."
+  ], { v: vela, s: sombra, c: casco, r: raya, p: "#7a5a3a" });
+}
+
+// Lo robado que va por la cinta de la Guarida Rocket, de pie en base: Poké Balls (de las cuatro), cajas y una pepita
+const BOLAS_ROBADAS = { poke: ["#e8343c", "#ff8a8a"], super: ["#3a78e0", "#e8343c"], ultra: ["#2e2e36", "#f2c230"], master: ["#8a4ac8", "#ff8ad0"] };
+function loRobado(l, cx, base, que) {
+  if (que === "caja") return cajaRocket(l, cx - 8, base - 13);
+  if (que === "pepita") {
+    mapa(l, cx - 5, base - 8, ["...oooo...", "..olllmo..", ".ollmmmmo.", "ollmmmmmmo", "olmmmmmmoo", "ommmmmmooo", ".ommmmooo.", "..oooooo.."], { o: "#b87a18", m: "#f2c23c", l: "#fff3b0" }, 1);
+    return;
+  }
+  const [arriba, marca] = BOLAS_ROBADAS[que];
+  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
+    const d = Math.hypot(x, y);
+    if (d > 5.4) continue;
+    l.poner(cx + x, base - 6 + y, d > 4.5 ? "#1c1a20" : Math.abs(y) < 1 ? "#1c1a20" : y < 0 ? arriba : x > 2 ? "#cfcad4" : "#ffffff");
+  }
+  if (que !== "poke") for (const dx of [-3, 3]) { l.poner(cx + dx, base - 9, marca); l.poner(cx + dx, base - 8, marca); }
+  else l.poner(cx - 2, base - 9, marca);
+  mapa(l, cx - 1, base - 7, [".k.", "kwk", ".k."], { k: "#1c1a20", w: "#ffffff" }, 1);
+}
+
 const TIENDA = {
   // ----- Los sencillos: diseños para la tarjeta, no paisajes (estampado, esquinas y bordes) -----
 
-  // El id sigue siendo «hierba» (es el que guardan las compras), pero ahora es «Otoño»
-  hierba: {
-    comentario: "Otoño: un diseño para la tarjeta: crema con hojas de colores esparcidas por todo el fondo, una guirnalda de hojas colgando arriba, montones de hojas por abajo, una calabaza y bellotas en las esquinas de abajo",
-    cielo: "linear-gradient(160deg, #fff4e0, #ffe2c0 55%, #f8cc9c)",
-    tejido: "media",
-    capas: [
-      ...esquinas(72, 46, (l, azar) => {
-        montonDeHojas(l, azar, l.ancho - 30, l.alto, 30, 14);
-        calabaza(l, l.ancho - 22, l.alto - 2, 14);
-        for (const [x, y] of [[l.ancho - 52, l.alto - 6], [l.ancho - 46, l.alto - 4]]) bellota(l, x, y);
-      }, ["abajo-derecha"]),
-      ...esquinas(72, 46, (l, azar) => {
-        montonDeHojas(l, azar, l.ancho - 26, l.alto, 26, 12);
-        for (const [x, y] of [[l.ancho - 14, l.alto - 12], [l.ancho - 30, l.alto - 8], [l.ancho - 22, l.alto - 6]]) bellota(l, x, y);
-      }, ["abajo-izquierda"]), {
-        nombre: "guirnalda", ancho: 512, alto: 24, repetir: "x", sitio: { y: 0, desde: "arriba" },
-        pintar(l, azar) {
-          // Un cordel que cuelga entre clavos a distancias distintas (más o menos combado); de él,
-          // hojas a distancias distintas y, de vez en cuando, una bellota o una hoja que cuelga más
-          const clavos = [0];
-          while (clavos[clavos.length - 1] < l.ancho - 60) clavos.push(clavos[clavos.length - 1] + 40 + Math.floor(azar() * 50));
-          clavos.push(l.ancho);
-          const comba = clavos.map(() => 3 + Math.floor(azar() * 6));
-          const cordel = (x) => {
-            const i = clavos.findIndex((c, k) => x >= c && x < clavos[k + 1]);
-            const [x0, x1] = [clavos[i], clavos[i + 1]];
-            return 1 + Math.round(Math.sin((Math.PI * (x - x0)) / (x1 - x0)) * comba[i]);
-          };
-          for (let x = 0; x < l.ancho; x++) l.poner(x, cordel(x), "#8a5a3a");
-          for (const x of clavos.slice(0, -1)) rect(l, x - 1, 0, 3, 2, "#c8a070");
-          for (let x = 3; x < l.ancho - 4; x += 5 + Math.floor(azar() * 7)) {
-            const y = cordel(x);
-            const que = azar();
-            if (que < 0.08) {
-              for (let k = 1; k < 4; k++) l.poner(x, y + k, "#8a5a3a");
-              bellota(l, x, y + 4);
-            } else if (que < 0.2) {
-              const largo = 3 + Math.floor(azar() * 5);
-              for (let k = 1; k <= largo; k++) l.poner(x + 3, y + k, "#8a5a3a");
-              hojaArce(l, x, y + largo + 1, COLORES_OTONO[Math.floor(azar() * COLORES_OTONO.length)], azar() < 0.5);
-            } else hojaArce(l, x - 3, y + 1, COLORES_OTONO[Math.floor(azar() * COLORES_OTONO.length)], azar() < 0.5);
-          }
-        }
-      }, {
-        nombre: "hojas-abajo", ancho: 256, alto: 14, repetir: "x", sitio: { y: 0, desde: "abajo" },
-        pintar(l, azar) {
-          for (let x = 0; x < l.ancho; x += 32) montonDeHojas(l, azar, x + Math.floor(azar() * 10), l.alto, 12 + Math.floor(azar() * 8), 5 + Math.floor(azar() * 4));
-        }
-      }, {
-        nombre: "estampado", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" },
-        pintar(l, azar) {
-          // Hojas sueltas por todo el fondo (también por el medio), de colores y medio transparentes
-          for (const [x, y] of [[6, 8], [38, 4], [22, 30], [54, 26], [10, 50], [42, 48]]) {
-            const [color, sombra] = COLORES_OTONO[Math.floor(azar() * COLORES_OTONO.length)];
-            mapa(l, x, y, azar() < 0.5 ? ["..a..", "aaaaa", ".aaa.", "..b.."] : [".a.a.", "aaaa.", ".aab.", "...b."], { a: color, b: sombra }, 0.45);
-          }
-        }
-      }
-    ]
-  },
-
-  bosque: {
-    comentario: "Bosque: verde salvia con un estampado de hojitas; ramas con hojas (y bellotas) que entran por las esquinas de arriba, helechos y setas en las de abajo, una hiedra arriba de la que caen lianas y, abajo, musgo con setas, helechos y hierbas de punta a punta",
-    tejido: "canale",
-    cielo: "linear-gradient(160deg, #e2f2da, #c8e6c0 55%, #acd6a6)",
-    capas: [
-      ...esquinas(92, 64, (l, azar, abajo) => {
-        const hojas = [["#2e6e34", "#3e8a42", "#7cc070"], ["#3e8a3a", "#58a84a", "#a0dc80"], ["#5a8a2a", "#78aa3a", "#c0e07a"]];
-        if (abajo) {
+  hierba: (() => {
+    const ROJO = ["#a8322a", "#d24a30", "#f58a58"], NARANJA = ["#c45a1a", "#ee8428", "#ffc066"], DORADO = ["#cc8e1e", "#f2b632", "#ffe48a"];
+    return {
+      comentario: "Otoño: un diseño para la tarjeta: crema con cuadros escoceses suaves y hojas que se lleva el viento; un arce a la derecha, con la copa roja, naranja y dorada, un farol encendido colgando de su rama y calabazas y bellotas al pie; otra rama en la esquina de arriba a la izquierda y un manto de hojas por abajo",
+      cielo: "linear-gradient(160deg, #fff6e4, #ffe6c6 55%, #fbd2a2)",
+      tejido: "media",
+      capas: [
+        ...esquinas(104, 48, (l, azar) => {
           const [W0, H0] = [l.ancho, l.alto];
-          for (const [x, largo, lado] of [[W0 - 6, 34, -1], [W0 - 16, 26, -1], [W0 - 30, 20, 1], [W0 - 2, 22, -1]]) helecho(l, x, H0, largo, lado, ["#2e6e34", "#4a9a42", "#8cd070"]);
-          for (let x = W0 - 50; x < W0; x++) for (let y = H0 - 3 + Math.round(Math.sin(x / 4)); y < H0; y++) l.poner(x, y, (x + y) % 3 ? "#5a9a3a" : "#78b44a");
-          seta(l, W0 - 24, H0 - 1, 6);
-          seta(l, W0 - 13, H0 - 1, 4);
-          seta(l, W0 - 38, H0 - 1, 3);
-        } else {
-          esquinaFrondosa(l, azar, {
-            hojas,
-            tam: [76, 50],
-            fruto(l, x, y) {
-              mapa(l, x - 2, y, [".ccc.", "ccccc", ".bbb.", ".bbb.", "..b.."], { c: "#8a5a2a", b: "#c8884a" }, 1);
-            }
-          });
-        }
-      }), {
-        nombre: "franja", ancho: 256, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" },
-        pintar(l, azar) { bordeDeBosque(l, azar); }
-      }, {
-        nombre: "lianas", ancho: 256, alto: 40, repetir: "x", sitio: { y: 0, desde: "arriba" },
-        pintar(l) {
-          const hojas = [["#2e6e34", "#3e8a42", "#7cc070"], ["#3e8a3a", "#58a84a", "#a0dc80"]];
-          for (const [x, largo] of [[30, 18], [92, 30], [140, 14], [196, 26], [236, 20]]) liana(l, x, 2 + Math.round(Math.sin((x * 2 * Math.PI * 8) / 256) * 1.5), largo, hojas);
-        }
-      }, {
-        nombre: "hiedra", ancho: 128, alto: 12, repetir: "x", sitio: { y: 0, desde: "arriba" },
-        pintar(l) {
-          for (let x = 0; x < l.ancho; x++) {
-            const y = 2 + Math.round(Math.sin((x * 2 * Math.PI * 4) / l.ancho) * 1.5);
-            l.poner(x, y, "#5a7a3a");
-            if (x % 7 === 0) hojaOval(l, x, y + 1, 5, Math.PI / 2 + (x % 14 ? 0.5 : -0.5), [["#2e6e34", "#3e8a42", "#7cc070"], ["#3e8a3a", "#58a84a", "#a0dc80"]][x % 2]);
+          montonDeHojas(l, azar, W0 - 34, H0, 46, 12);
+          calabaza(l, W0 - 42, H0 - 2, 10, ["#d8c8a8", "#efe2c6", "#fff6e2", "#b8a482", "#ffffff"]);
+          calabaza(l, W0 - 20, H0 - 2, 16);
+          for (const [x, y] of [[W0 - 54, H0 - 7], [W0 - 4, H0 - 8]]) bellota(l, x, y);
+        }, ["abajo-derecha"]).map((capa) => ({ ...capa, sinCostura: true })), // (las puntadas, entre tanta hoja suelta, eran un lío de puntos)
+        ...esquinas(124, 46, (l, azar) => {
+          const W0 = l.ancho;
+          // La rama que sale hacia la izquierda y, colgado de ella, el farol
+          for (let k = 0; k < 100; k++) for (let j = 0; j < (k < 50 ? 4 : 3); j++) l.poner(W0 - k, 10 - Math.round(Math.sin(k / 26) * 3 + k * 0.05) + j, j ? "#6a4426" : "#9a6a3e");
+          farolColgado(l, W0 - 66, 12, 8);
+          follaje(l, azar, [[W0 - 98, 0, 8, DORADO], [W0 - 84, 2, 10, NARANJA], [W0 - 48, 2, 12, DORADO], [W0 - 68, -2, 11, ROJO], [W0 - 4, 19, 11, NARANJA], [W0 - 30, 4, 14, ROJO], [W0 - 12, 6, 15, NARANJA], [W0 - 22, -2, 11, DORADO]]);
+          for (const [x, y, k] of [[W0 - 112, 4, 1], [W0 - 100, 10, 0], [W0 - 82, 14, 3], [W0 - 50, 15, 2], [W0 - 36, 20, 0], [W0 - 22, 24, 1], [W0 - 14, 27, 3]]) hojaArce(l, x, y, COLORES_OTONO[k % COLORES_OTONO.length], k % 2 === 0);
+        }, ["arriba-derecha"]),
+        ...esquinas(92, 34, (l, azar) => {
+          const W0 = l.ancho;
+          for (let k = 0; k < 74; k++) for (let j = 0; j < 3; j++) l.poner(W0 - k, 7 - Math.round(Math.sin(k / 20) * 2) + j, j ? "#6a4426" : "#9a6a3e");
+          follaje(l, azar, [[W0 - 70, 2, 8, ROJO], [W0 - 54, 2, 10, DORADO], [W0 - 4, 14, 10, ROJO], [W0 - 34, 2, 12, NARANJA], [W0 - 14, 3, 13, DORADO]]);
+          for (const [x, y, k] of [[W0 - 84, 4, 2], [W0 - 60, 12, 0], [W0 - 40, 16, 3], [W0 - 22, 19, 1]]) hojaArce(l, x, y, COLORES_OTONO[k], k % 2 === 1);
+        }, ["arriba-izquierda"]), {
+          nombre: "hojas-abajo", ancho: 256, alto: 14, repetir: "x", sitio: { y: 0, desde: "abajo" },
+          pintar(l, azar) {
+            for (let x = 0; x < l.ancho; x += 32) montonDeHojas(l, azar, x + Math.floor(azar() * 10), l.alto, 12 + Math.floor(azar() * 8), 5 + Math.floor(azar() * 4));
           }
-        }
-      }, {
-        nombre: "estampado", ancho: 32, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" },
-        pintar(l) {
-          for (const [x, y, color, angulo] of [[8, 10, "#f4fcf0", -0.6], [24, 26, "#90c488", 2.5]]) {
-            for (let k = 0; k < 5; k++) {
-              const [px, py] = [x + Math.round(Math.cos(angulo) * k), y + Math.round(Math.sin(angulo) * k)];
-              l.poner(px, py, color, 0.6);
-              if (k > 0 && k < 4) l.poner(px + 1, py, color, 0.6);
+        }, {
+          nombre: "tronco", ancho: 34, alto: 300, repetir: "no", recortar: true, sitio: { x: 0, lado: "derecha", y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l) { tronco(l, 27, 0, l.alto - 1, 8, ["#5a3820", "#80532f", "#a87848"], 7); }
+        }, {
+          nombre: "estampado", ancho: 128, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+          pintar(l) {
+            // Hojas que se lleva el viento, con la estela en rizo
+            for (const [x, y, k] of [[10, 34, 0], [52, 62, 1], [92, 40, 2], [30, 84, 3], [112, 82, 0], [70, 14, 1]]) {
+              const [color, sombra] = COLORES_OTONO[k % COLORES_OTONO.length];
+              mapa(l, x, y, k % 2 ? ["..a....", ".aaa.a.", "aaaaaa.", ".aaaaab", "aaaab..", "...b...", "..b...."] : ["...a...", ".a.a.a.", "aaaaaaa", ".aaaaa.", "aaaaaaa", "...b...", "...b..."], { a: color, b: sombra }, 0.5);
+              for (let j = 0; j < 13; j++) l.poner(x - 4 - j, y + 3 + Math.round(Math.sin(j / 2.6) * 1.6), "#ffffff", 0.5);
+            }
+          }
+        }, {
+          nombre: "cuadros", ancho: 48, alto: 48, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+          pintar(l) {
+            // Cuadros escoceses: tiras anchas y, entre ellas, una fina
+            const tira = (v) => (v < 12 ? 0.14 : v >= 29 && v < 31 ? 0.22 : 0);
+            for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+              const a = tira(x) + tira(y);
+              if (a) l.poner(x, y, (x >= 29 && x < 31) || (y >= 29 && y < 31) ? "#d2552e" : "#f2a04c", a);
             }
           }
         }
-      }
-    ]
-  },
+      ]
+    };
+  })(),
 
-  cueva: {
-    comentario: "Cueva: piedra lila con un estampado de bloques de roca; racimos de cristales que brillan en las esquinas de abajo, estalactitas y cristales colgando en las de arriba, estalactitas por el borde de arriba y piedras abajo",
-    tejido: "acolchado",
-    cielo: "linear-gradient(160deg, #aaa6c8, #908cb2 55%, #7a76a0)",
-    capas: [
-      ...esquinas(72, 50, (l, azar, abajo) => {
-        const piedra = ["#4e4a6e", "#6a6690", "#a8a4c8"];
-        const amatista = ["#6a3aa8", "#a070e0", "#e8d4ff"];
-        const turquesa = ["#2a7aa8", "#50bce8", "#d4f6ff"];
-        if (abajo) {
+  bosque: (() => {
+    const VERDES = [["#2a6a38", "#3f9048", "#86cc74"], ["#3c8638", "#5cb04c", "#b0e488"], ["#1f5a3c", "#307a4c", "#6cbc7c"]];
+    const VERDE = ["#2e6e34", "#4a9a42", "#8cd070"];
+    return {
+      comentario: "Bosque: un diseño para la tarjeta: un claro del bosque: troncos que se pierden en la niebla verde, rayos de sol que entran por arriba, la copa de los árboles con lianas, una casita dentro de una seta gigante a la derecha (con la ventana encendida) y, abajo, musgo con setas y helechos de punta a punta",
+      tejido: "canale",
+      cielo: "linear-gradient(160deg, #f0f9dc, #d0ecc4 50%, #a4d8ae)",
+      capas: [
+        ...esquinas(98, 56, (l) => {
           const [W0, H0] = [l.ancho, l.alto];
-          for (let x = W0 - 60; x < W0; x++) {
-            const alto = Math.round(4 + Math.max(0, (x - (W0 - 60)) / 6) + Math.sin(x / 3) * 1.5);
-            for (let y = H0 - alto; y < H0; y++) l.poner(x, y, y === H0 - alto ? piedra[2] : (x + y) % 5 ? piedra[1] : piedra[0]);
-            if (alto >= 6 && (x % 4) < 2) l.poner(x, H0 - alto + 2, COSER);
+          for (const [x, largo, lado] of [[W0 - 4, 30, -1], [W0 - 62, 24, -1], [W0 - 66, 16, -1]]) helecho(l, x, H0, largo, lado, VERDE);
+          casaSeta(l, W0 - 32, H0 - 3);
+          for (let x = W0 - 78; x < W0; x++) for (let y = H0 - 4 + Math.round(Math.sin(x / 4)); y < H0; y++) l.poner(x, y, (x + y) % 3 ? "#5a9a3a" : "#78b44a");
+          // El caminito de piedras hasta la puerta
+          for (const [x, y, r] of [[W0 - 34, H0 - 1, 3], [W0 - 43, H0 - 1, 2], [W0 - 25, H0 - 1, 2]]) for (let dx = -r; dx <= r; dx++) for (let dy = -1; dy <= 0; dy++) l.poner(x + dx, y + dy, dy ? "#d8ccc0" : "#a89c94");
+          seta(l, W0 - 57, H0 - 2, 5);
+          seta(l, W0 - 69, H0 - 1, 3);
+          seta(l, W0 - 8, H0 - 2, 4);
+        }, ["abajo-derecha"]),
+        ...esquinas(80, 50, (l) => {
+          const [W0, H0] = [l.ancho, l.alto];
+          for (const [x, largo, lado] of [[W0 - 4, 32, -1], [W0 - 14, 25, -1], [W0 - 30, 18, 1], [W0 - 44, 13, -1]]) helecho(l, x, H0, largo, lado, VERDE);
+          // Un tronco caído, con sus anillos, y setas encima
+          for (let y = 0; y < 13; y++) for (let x = W0 - 46; x < W0; x++) l.poner(x, H0 - 14 + y, y < 3 ? "#78b44a" : y < 5 ? "#a87848" : (x * 3 + y * 5) % 11 < 2 ? "#5a3820" : y > 9 ? "#6a4426" : "#8a5c36");
+          for (const [r, color] of [[7, "#6a4426"], [6, "#e8c898"], [4, "#c89a64"], [3, "#f0d8ac"], [1, "#c89a64"]]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if ((dx * 1.5) ** 2 + dy * dy <= r * r + 1) l.poner(W0 - 46 + dx, H0 - 8 + dy, color);
+          seta(l, W0 - 24, H0 - 13, 5);
+          seta(l, W0 - 34, H0 - 13, 3);
+        }, ["abajo-izquierda"]),
+        ...esquinas(112, 36, (l, azar) => {
+          const W0 = l.ancho;
+          for (const [x, largo] of [[W0 - 70, 16], [W0 - 40, 17]]) liana(l, x, 8, largo, VERDES);
+          follaje(l, azar, [[W0 - 92, -2, 9, VERDES[2]], [W0 - 76, 0, 10, VERDES[0]], [W0 - 56, 1, 12, VERDES[2]], [W0 - 2, 20, 11, VERDES[2]], [W0 - 36, 2, 13, VERDES[0]], [W0 - 12, 5, 16, VERDES[1]]]);
+        }, ["arriba-derecha", "arriba-izquierda"]), {
+          nombre: "franja", ancho: 256, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" },
+          pintar(l, azar) { bordeDeBosque(l, azar); }
+        }, {
+          nombre: "copa", ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "arriba" },
+          pintar(l, azar) {
+            for (const [x, largo] of [[40, 16], [104, 22], [170, 12], [226, 20]]) liana(l, x, 4, largo, VERDES);
+            for (let x = 0, k = 0; x < l.ancho; x += 12 + Math.floor(azar() * 5), k++) follaje(l, azar, [[x, -4 + Math.floor(azar() * 3), 9 + Math.floor(azar() * 3), VERDES[k % 3]]]);
           }
-          racimoCristales(l, W0 - 16, H0 - 6, 1.3, amatista);
-          racimoCristales(l, W0 - 40, H0 - 3, 0.8, turquesa);
-        } else {
-          for (const [x, largo, ancho] of [[l.ancho - 3, 30, 4], [l.ancho - 12, 20, 3], [l.ancho - 22, 26, 3], [l.ancho - 34, 14, 2], [l.ancho - 44, 18, 2], [l.ancho - 56, 10, 2]]) estalactita(l, x, 0, largo, ancho, piedra);
-          // Unos cristales colgando, al revés
-          racimoCristales(espejado(l, false, true), l.ancho - 30, l.alto - 1, 0.6, turquesa);
-        }
-      }), {
-        nombre: "estalactitas", ancho: 96, alto: 14, repetir: "x", sitio: { y: 0, desde: "arriba" },
-        pintar(l, azar) {
-          rect(l, 0, 0, l.ancho, 2, "#6a6690");
-          for (let x = 4; x < l.ancho; x += 9 + Math.floor(azar() * 6)) estalactita(l, x, 1, 5 + Math.floor(azar() * 9), 1 + Math.floor(azar() * 2), ["#4e4a6e", "#6a6690", "#a8a4c8"]);
-        }
-      }, {
-        nombre: "piedras", ancho: 96, alto: 8, repetir: "x", sitio: { y: 0, desde: "abajo" },
-        pintar(l, azar) {
-          for (let x = 0; x < l.ancho; x++) {
-            const alto = 3 + Math.round(Math.sin(x / 5) + Math.sin(x / 2.3) * 0.6);
-            for (let y = l.alto - alto; y < l.alto; y++) l.poner(x, y, y === l.alto - alto ? "#a8a4c8" : "#5e5a80");
+        }, {
+          nombre: "tronco", ancho: 30, alto: 300, repetir: "no", recortar: true, sitio: { x: 0, lado: "derecha", y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l) {
+            tronco(l, 26, 0, l.alto - 1, 9, ["#4a3a2a", "#6e563c", "#947a56"], 5);
+            for (let y = 6; y < l.alto; y += 26) for (let k = 0; k < 16; k++) l.poner(16 + k, y + Math.round(k * 0.7), "#5cb04c");
           }
-          for (let i = 0; i < 6; i++) {
-            const x = Math.floor(azar() * l.ancho);
-            disco(l, x, l.alto - 4, 2, "#6a6690");
-            l.poner(x - 1, l.alto - 5, "#b8b4d8");
+        }, {
+          nombre: "rayos", ancho: 190, alto: 130, repetir: "no", sitio: { x: 10, lado: "derecha", y: 0, desde: "arriba" }, sinBordar: true, recortar: true,
+          pintar(l) {
+            // Rayos de sol en diagonal, que se van deshaciendo al bajar
+            for (const [x0, ancho, fuerza] of [[168, 16, 0.34], [132, 10, 0.26], [104, 18, 0.3], [66, 8, 0.2]]) {
+              for (let y = 0; y < l.alto; y++) {
+                const x = x0 - y * 0.55;
+                const a = fuerza * (1 - y / l.alto);
+                for (let k = 0; k < ancho + y * 0.14; k++) if (a > 0.02) l.poner(Math.round(x + k), y, "#fffbd0", a);
+              }
+            }
+          }
+        }, {
+          nombre: "estampado", ancho: 160, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l) {
+            // Los troncos de detrás, en la niebla: los más lejos, más claros
+            for (const [x, ancho, color, a] of [[14, 5, "#8cc094", 0.28], [44, 4, "#8cc094", 0.22], [88, 6, "#8cc094", 0.28], [128, 4, "#8cc094", 0.22], [28, 9, "#6cab7a", 0.3], [104, 11, "#6cab7a", 0.3], [146, 8, "#6cab7a", 0.28]]) {
+              for (let y = 0; y < l.alto; y++) for (let k = 0; k < ancho; k++) l.poner(x + k + Math.round(Math.sin((y * Math.PI * 2) / 64)), y, color, k < 2 ? a * 0.6 : (k * 5 + Math.floor(y / 5) * 3) % 7 === 0 ? a * 1.5 : a);
+            }
           }
         }
-      }, {
-        nombre: "estampado", ancho: 32, alto: 24, repetir: "xy", sitio: { y: 0, desde: "arriba" },
-        pintar(l) {
-          // Bloques de roca al tresbolillo: la junta oscura y el borde de arriba con luz
-          for (let y = 0; y < l.alto; y++) {
+      ]
+    };
+  })(),
+
+  cueva: (() => {
+    const PIEDRA = ["#4a4470", "#665f92", "#a6a0cc"];
+    return {
+      comentario: "Cueva: un diseño para la tarjeta: una mina en piedra lila, con cristales de colores asomando entre las rocas; estalactitas por arriba, un farol encendido y unos murciélagos dormidos a la derecha y, abajo, la vía de punta a punta con una vagoneta llena de cristales; en la otra esquina, un racimo de amatistas",
+      tejido: "acolchado",
+      cielo: "linear-gradient(120deg, #7d76b0, #958dc4 50%, #c4a8c8 88%, #dcbcbc)",
+      capas: [
+        ...esquinas(92, 56, (l) => { vagoneta(l, l.ancho - 36, l.alto - 5); }, ["abajo-derecha"]),
+        ...esquinas(86, 50, (l) => {
+          const [W0, H0] = [l.ancho, l.alto];
+          for (let x = W0 - 64; x < W0; x++) {
+            const alto = Math.round(5 + Math.max(0, (x - (W0 - 64)) / 6) + Math.sin(x / 3) * 1.5);
+            for (let y = H0 - alto; y < H0; y++) l.poner(x, y, y === H0 - alto ? PIEDRA[2] : (x + y) % 5 ? PIEDRA[1] : PIEDRA[0]);
+          }
+          racimoCristales(l, W0 - 20, H0 - 7, 1.3, CRISTALES_MINA[0]);
+          racimoCristales(l, W0 - 46, H0 - 4, 0.8, CRISTALES_MINA[1]);
+        }, ["abajo-izquierda"]),
+        ...esquinas(104, 36, (l) => {
+          const W0 = l.ancho;
+          for (const [x, largo, ancho] of [[W0 - 2, 30, 5], [W0 - 11, 19, 3], [W0 - 22, 13, 3], [W0 - 48, 17, 3], [W0 - 57, 11, 2], [W0 - 92, 12, 2]]) estalactita(l, x, 0, largo, ancho, PIEDRA);
+          farolColgado(l, W0 - 34, 0, 15, ["#3a3040", "#7a6a80"], "#3a3040");
+          murcielagoDormido(l, W0 - 69, 5);
+          murcielagoDormido(l, W0 - 81, 4);
+          for (let x = W0 - 100; x < W0; x++) for (let y = 0; y < Math.min(4 + Math.round(Math.sin(x / 4) + Math.sin(x / 7)), (x - W0 + 104) / 4); y++) l.poner(x, y, y < 2 ? PIEDRA[0] : PIEDRA[1]);
+        }, ["arriba-derecha"]),
+        ...esquinas(72, 36, (l) => {
+          for (const [x, largo, ancho] of [[l.ancho - 3, 30, 4], [l.ancho - 12, 20, 3], [l.ancho - 22, 26, 3], [l.ancho - 34, 14, 2], [l.ancho - 44, 18, 2], [l.ancho - 56, 10, 2]]) estalactita(l, x, 0, largo, ancho, PIEDRA);
+          racimoCristales(espejado(l, false, true), l.ancho - 30, l.alto - 1, 0.6, CRISTALES_MINA[1]);
+        }, ["arriba-izquierda"]), {
+          nombre: "estalactitas", ancho: 96, alto: 14, repetir: "x", sitio: { y: 0, desde: "arriba" },
+          pintar(l, azar) {
+            rect(l, 0, 0, l.ancho, 2, PIEDRA[1]);
+            for (let x = 4; x < l.ancho; x += 9 + Math.floor(azar() * 6)) estalactita(l, x, 1, 5 + Math.floor(azar() * 9), 1 + Math.floor(azar() * 2), PIEDRA);
+          }
+        }, {
+          nombre: "rail", ancho: 64, alto: 6, repetir: "x", sitio: { y: 2, desde: "abajo" }, sinCostura: true,
+          pintar(l) {
+            for (let x = 2; x < 64; x += 16) { rect(l, x, 3, 9, 3, "#8a5c36"); rect(l, x, 3, 9, 1, "#b8834e"); }
+            rect(l, 0, 1, 64, 2, "#8c94aa");
+            rect(l, 0, 0, 64, 1, "#dce2f0");
+          }
+        }, {
+          nombre: "piedras", ancho: 96, alto: 8, repetir: "x", sitio: { y: 0, desde: "abajo" },
+          pintar(l, azar) {
             for (let x = 0; x < l.ancho; x++) {
-              const fila = Math.floor(y / 12);
-              const xx = (x + (fila % 2) * 16) % 32;
-              if ((y % 12 === 11 && umbral(x, y) < 0.7) || (xx === 31 && y % 12 > 1 && y % 12 < 10)) l.poner(x, y, "#5a5680", 0.3);
-              else if (y % 12 === 0 && xx > 2 && xx < 28 && umbral(x, y) < 0.6) l.poner(x, y, "#c4c0e0", 0.25);
+              const alto = 4 + Math.round(Math.sin((x * Math.PI * 2) / 32) * 0.8 + Math.sin((x * Math.PI * 2) / 12) * 0.6);
+              for (let y = l.alto - alto; y < l.alto; y++) l.poner(x, y, y === l.alto - alto ? PIEDRA[2] : PIEDRA[0]);
+            }
+            for (let i = 0; i < 7; i++) {
+              const x = Math.floor(azar() * l.ancho);
+              disco(l, x, l.alto - 3, 1, PIEDRA[1]);
+            }
+          }
+        }, {
+          nombre: "estampado", ancho: 128, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l, azar) {
+            // La pared: rocas redondeadas que encajan (la junta, entre las dos más cercanas) y, en algunas, cristalitos
+            const rocas = Array.from({ length: 26 }, (_, k) => [((k % 6) * 22 + (Math.floor(k / 6) % 2) * 11 + azar() * 9) % 128, Math.floor(k / 6) * 20 + azar() * 8]);
+            for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+              const d = rocas.map(([rx, ry]) => {
+                const [dx, dy] = [Math.abs(x - rx), Math.abs(y - ry)];
+                return [Math.hypot(Math.min(dx, 128 - dx), Math.min(dy, 96 - dy) * 1.25), rx, ry];
+              }).sort((a, b) => a[0] - b[0]);
+              const junta = d[1][0] - d[0][0];
+              if (junta < 1.6) l.poner(x, y, "#4a4470", 0.3);
+              else if (junta < 4 && vuelta(y - d[0][2] + 48, 96) < 48 && umbral(x, y) < 0.6) l.poner(x, y, "#e8e0ff", 0.24);
+            }
+            for (const [x, y, k] of [[24, 30, 1], [84, 14, 2], [58, 66, 0], [112, 58, 3], [14, 82, 2], [96, 88, 1]]) {
+              mapa(l, x, y, ["..a..", ".abc.", ".abc.", ".abc.", "..b.."], { a: CRISTALES_MINA[k][2], b: CRISTALES_MINA[k][1], c: CRISTALES_MINA[k][0] }, 0.75);
+              l.poner(x + 5, y, "#ffffff", 0.6);
             }
           }
         }
-      }
-    ]
-  },
+      ]
+    };
+  })(),
 
-  atardecer: {
-    comentario: "Atardecer: un sol grande a medio esconder en el mar, cerca del centro, con su reflejo y pájaros; un solo islote con dos palmeras a su derecha; nubes largas y el mar",
+  atardecer: (() => {
+    // Los brillos del mar, la luz del faro y las estrellas: dibujos que se turnan
+    const brillos = [0, 1, 2].map((k) => ({
+      nombre: `brillos-${k}`, ancho: 256, alto: 24, repetir: "x", sitio: { y: 1, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        const azar = azarFijo("brillos-atardecer");
+        for (let i = 0; i < 26; i++) {
+          const [x, y, largo] = [Math.floor(azar() * 256), 1 + Math.floor(azar() * 22), 2 + Math.floor(azar() * 4)];
+          if (i % 3 !== k) rect(l, x, y, largo, 1, i % 3 === (k + 1) % 3 ? "#fff4c8" : "#ffd8a0", i % 3 === (k + 1) % 3 ? 0.95 : 0.6);
+        }
+      }
+    }));
+    const luces = [0, 1].map((k) => ({
+      nombre: `luz-${k}`, ancho: 60, alto: 30, repetir: "no", sitio: { x: 84, lado: "centro", y: 39, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        if (!k) return;
+        // El haz, hacia el mar
+        for (let x = 0; x < 30; x++) for (let y = -Math.round((30 - x) * 0.28) - 1; y <= Math.round((30 - x) * 0.28) + 1; y++) if (umbral(x, y + 40) < 0.75 * (x / 30)) l.poner(x, 15 + y, "#fff0a8", 0.75);
+        brillo(l, 30, 15, 8, "#fff6c8", 0.9, 0.8);
+      }
+    }));
+    const estrellas = [0, 1].map((k) => ({
+      nombre: `estrellas-${k}`, ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l) {
+        const azar = azarFijo("estrellas-atardecer");
+        for (let i = 0; i < 16; i++) {
+          const [x, y] = [Math.floor(azar() * 256), 2 + Math.floor(azar() * 24)];
+          if (i % 4 === 0 && (i / 4) % 2 === k) destello(l, x, y, ["#ffd8f0", "#ffffff"]);
+          else l.poner(x, y, "#ffe8f4", (i + k) % 2 ? 0.9 : 0.5);
+        }
+      }
+    }));
+    return {
+    comentario: "Atardecer: un sol grande a medio esconder en el mar, cerca del centro, con su reflejo, que brilla; un velero que pasa por delante, pájaros que vuelven, nubes esponjosas encendidas por debajo y las primeras estrellas; a la derecha, un islote con dos palmeras y un faro que se enciende y se apaga",
     cielo: "linear-gradient(to top, #ff9d55, #ee6f5c 30%, #9a4f9a 65%, #4a3478)",
     tejido: "canutillo",
-    capas: [{
+    animacion: [
+      { nombre: "pasan", eje: "x", duracion: 64, pasos: 512, mueve: { velero: [512, 0], pajaros: [-512, 0], nubes: [256, 0] } },
+      turnos(6, [
+        { capas: brillos, pasos: Array.from({ length: 9 }, (_, i) => [i / 9, i % 3]) },
+        { capas: luces, pasos: [[0, 0], [0.35, 1], [0.7, 0]] },
+        { capas: estrellas, pasos: Array.from({ length: 6 }, (_, i) => [i / 6, i % 2]) }
+      ])
+    ],
+    capas: [...luces, {
       // El horizonte, 26 píxeles por encima de abajo (como en el mar)
       nombre: "islote", ancho: 90, alto: 70, repetir: "no", sitio: { x: 105, lado: "centro", y: 0, desde: "abajo" },
       pintar(l) {
@@ -2369,8 +3056,15 @@ const TIENDA = {
           const alto = Math.round(Math.sin(t * Math.PI) ** 0.7 * 9 + (t > 0.3 && t < 0.6 ? 2 : 0));
           for (let y = horizonte - alto; y <= horizonte + 1; y++) l.poner(x, y, y === horizonte - alto && x < 40 ? "#4a2a54" : "#2a1a3a");
         }
-        palmera(l, 50, horizonte - 9, 24, ["#1e1230", "#2a1a40", "#2a1a3a"], 1, -1);
-        palmera(l, 30, horizonte - 7, 15, ["#1e1230", "#2a1a40", "#2a1a3a"], 1, 1);
+        // El faro: torre a rayas, su cuarto de cristal y el tejadillo
+        for (let y = 0; y < 17; y++) rect(l, 22 - (y > 9 ? 1 : 0), horizonte - 23 + y, 5 + (y > 9 ? 2 : 0), 1, Math.floor(y / 4) % 2 ? "#3a1e48" : "#7a4470");
+        rect(l, 21, horizonte - 24, 7, 1, "#1e1230");
+        rect(l, 22, horizonte - 28, 5, 4, "#ffd890");
+        rect(l, 24, horizonte - 28, 1, 4, "#1e1230");
+        rect(l, 21, horizonte - 29, 7, 1, "#1e1230");
+        rect(l, 23, horizonte - 31, 3, 2, "#1e1230");
+        palmera(l, 62, horizonte - 8, 24, ["#1e1230", "#2a1a40", "#2a1a3a"], 1, -1);
+        palmera(l, 42, horizonte - 8, 15, ["#1e1230", "#2a1a40", "#2a1a3a"], 1, 1);
         // Su reflejo en el agua, a rayas
         for (let y = horizonte + 2; y < horizonte + 8; y++) for (let x = 10; x <= 80; x++) if ((x + y * 2) % 4 < 2) l.poner(x, y, "#3a2050", 0.5);
       }
@@ -2391,27 +3085,27 @@ const TIENDA = {
           const media = Math.round(r - (y - horizonte) * 0.75);
           for (let dx = -media; dx <= media; dx++) if ((dx + y * 3 + 40) % 5 < 3) l.poner(cx + dx, y, y < horizonte + 6 ? "#ffd080" : "#ff9a60", 0.75);
         }
-        // Pájaros
-        for (const [x, y] of [[10, 14], [20, 8], [100, 16], [109, 10]]) {
-          for (const [dx, dy] of [[-2, -1], [-1, 0], [0, -1], [1, 0], [2, -1]]) l.poner(x + dx, y + dy, "#4a2a4a", 0.8);
-        }
+      }
+    }, ...brillos, {
+      // Delante del sol
+      nombre: "velero", ancho: 512, alto: 26, repetir: "x", sitio: { x: 70, y: 14, desde: "abajo" },
+      pintar(l) { velero(l, 30, l.alto - 3, ["#5a2a5c", "#43204e", "#2a1638", "#7a3a60"]); }
+    }, {
+      nombre: "pajaros", ancho: 512, alto: 24, repetir: "x", sitio: { y: 10, desde: "arriba" }, sinBordar: true,
+      pintar(l) {
+        for (const [x, y] of [[40, 8], [52, 4], [62, 10], [74, 15], [300, 5], [311, 10]]) mapa(l, x, y, ["kk...kk", "..k.k..", "...k..."], { k: "#3a1e48" }, 0.95);
       }
     }, {
-      nombre: "nubes", ancho: 256, alto: 20, repetir: "x", sitio: { y: 40, desde: "abajo" },
-      pintar(l, azar) {
-        // Nubes largas bordadas: de 1 a 3 de grueso (más en el medio), la panza encendida por el sol
-        // y una costura a lo largo
-        for (let i = 0; i < 5; i++) {
-          const x = i * 52 + Math.floor(azar() * 20);
-          const y = 3 + Math.floor(azar() * 12);
-          const largo = 24 + Math.floor(azar() * 26);
-          for (let k = 0; k < largo; k++) {
-            const punta = Math.min(k, largo - 1 - k);
-            const grueso = punta < 3 ? 1 : punta < 7 ? 2 : 3;
-            const arriba = 3 - grueso;
-            for (let g = 0; g < grueso; g++) l.poner(x + k, y + arriba + g, g === grueso - 1 ? "#ffb890" : "#b07aa0");
-          }
-          coserEje(l, Array.from({ length: Math.max(0, largo - 16) }, (_, k) => [x + 8 + k, y + 1]));
+      nombre: "nubes", ancho: 256, alto: 42, repetir: "x", sitio: { y: 34, desde: "abajo" },
+      pintar(l) {
+        // Esponjosas, con la panza encendida por el sol, y alguna larga y fina entre medias
+        for (const [x, base, ancho] of [[26, 25, 17], [104, 17, 11], [168, 29, 19], [232, 19, 12]]) {
+          nubeEsponjosa(l, x, base, ancho, ["#d894b4", "#b8709e", "#8a4f8e"]);
+          for (let dx = -ancho; dx <= ancho; dx++) { l.poner(x + dx, base + 1, "#ffc080"); l.poner(x + dx, base, umbral(x + dx, base) < 0.6 ? "#ffa878" : "#e88a8a"); }
+        }
+        for (const [x, y, largo] of [[56, 34, 30], [126, 37, 22], [200, 36, 26]]) {
+          rect(l, x, y, largo, 2, "#e08a94");
+          rect(l, x + 3, y + 2, largo - 8, 1, "#ffc080");
         }
       }
     }, {
@@ -2433,162 +3127,190 @@ const TIENDA = {
         }
       }
     }]
-  },
+    };
+  })(),
 
-  magma: {
-    comentario: "Magma: roca oscura agrietada con la lava brillando por las grietas, un río de lava con burbujas y brasas en el aire",
-    cielo: "linear-gradient(to top, #d9521f, #8a2716 40%, #3d1713 80%, #2a1210)",
-    tejido: "espiga",
-    // Bordado: la roca de lejos, la de cerca y la lava, cada una en su capa (así cada una es su pieza,
-    // con su contorno); las dos rocas, del mismo azar en las tres capas (la lava sigue el tope de la de cerca)
-    capas: [{
-      nombre: "lava", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l, azar) {
-        const tope = montesMagma(l, null);
-        // Las grietas: primero el resplandor, luego la lava (de dos de ancho: un hilo)
-        const puntos = [];
-        for (let i = 0; i < 9; i++) {
-          let x = Math.floor((i * l.ancho) / 9 + azar() * 20);
-          let y = tope[vuelta(x, l.ancho)] + 2;
-          for (let k = 0; k < 6 + Math.floor(azar() * 10) && y < 44; k++) {
-            puntos.push([x, y]);
-            y += 1;
-            x += Math.round((azar() - 0.5) * 2.6);
-          }
+  magma: (() => {
+    const CX = 46; // el volcán, desde la derecha
+    const ALTO = 40;
+    const azarBombas = azarFijo("magma-bombas");
+    const bombas = Array.from({ length: 20 }, (_, i) => ({ fase: i / 20, vx: (azarBombas() - 0.5) * 34, vy: 17 + azarBombas() * 11, r: 1 + (i % 3 === 0 ? 1 : 0) }));
+    const fuente = Array.from({ length: 5 }, (_, k) => ({
+      nombre: `fuente-${k}`, ancho: 64, alto: 34, repetir: "no", recortar: true, sitio: { x: CX - 32, lado: "derecha", y: ALTO - 1, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        // Un surtidor de lava: el chorro y las bombas, cada una en su punto del salto
+        const alto = 13 + (k % 2) * 2;
+        for (let y = 0; y < alto; y++) {
+          const m = Math.round(2 + y * 0.28 + Math.sin(y * 1.3 + k * 2) * 0.8);
+          for (let dx = -m; dx <= m; dx++) l.poner(32 + dx, l.alto - alto + y, Math.abs(dx) < m * 0.4 ? "#fff6b8" : Math.abs(dx) < m * 0.8 ? "#ffc03a" : "#f2601e");
         }
-        for (const [x, y] of puntos) brillo(l, x, y, 3, "#ff5a1a", 0.5, 0.5);
-        puntos.forEach(([x, y], i) => {
-          l.poner(x, y, i % 3 ? "#ff7a2a" : "#ffd060");
-          l.poner(x + 1, y, "#ff7a2a");
-        });
-        for (let x = 0; x < l.ancho; x++) {
-          const top = 43 + Math.round(Math.sin((x * 2 * Math.PI) / 32) * 1.2);
-          for (let y = top; y < l.alto; y++) {
-            const caliente = (y - top) / 6 + umbral(x, y) - 0.5;
-            l.poner(x, y, y === top ? "#ffe8a0" : caliente > 0.5 ? "#ff8a2a" : "#ffc040");
-          }
-          if ((x * 7) % 23 === 0) l.poner(x, top + 2, "#6a2a1a");
-        }
-        for (const x of [34, 90, 170, 214]) {
-          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.poner(x + dx, 46 + dy, "#ffe8a0");
-        }
-      }
-    }, {
-      nombre: "roca", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l) { montesMagma(l, "cerca"); }
-    }, {
-      nombre: "roca-lejos", ancho: 256, alto: 50, repetir: "x", sitio: { y: 0, desde: "abajo" },
-      pintar(l) { montesMagma(l, "lejos"); }
-    }, {
-      nombre: "brasas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" },
-      pintar(l, azar) {
-        // Puntos de hilo (macizos: bordados)
-        for (let i = 0; i < 18; i++) {
-          const x = Math.floor(azar() * 96);
-          const y = Math.floor(azar() * 96);
-          const c = ["#ffb040", "#ff7a2a", "#ffe080"][i % 3];
-          l.poner(x, y, c);
-          if (i % 3 === 0) l.poner(x, y + 1, "#ff5a1a");
-        }
-      }
-    }]
-  },
-
-  olas: (() => {
-    // Dos peces que saltan, uno detrás de otro (uno cada 3,5 s más o menos), cada uno en su sitio:
-    // escondidos (apartados) casi toda la vuelta; en su tramo salen del agua, suben y vuelven a caer
-    const VUELTA_SALTOS = 7;
-    const peces = [[40, [0.1, 0.28]], [110, [0.6, 0.78]]].map(([x, salto], k) => ({
-      salto,
-      capa: {
-        nombre: `pez-${k}`, archivo: "pez", ancho: 12, alto: 12, repetir: "no", sitio: { x, lado: "centro", y: 6, desde: "abajo" }, apartada: true,
-        pintar: k ? undefined : (l) => {
-          // Un pez naranja saltando hacia arriba a la derecha, con gotas
-          mapa(l, 1, 1, [
-            "......aa..",
-            ".....abba.",
-            "....abbkb.",
-            "...abbbbb.",
-            "..abbbbb..",
-            ".cabbbb...",
-            "cc.aab....",
-            "c....a...."
-          ], { a: "#c84a1a", b: "#ff8a3a", k: "#1a1a24", c: "#ffc040" }, 1);
-          for (const [x, y] of [[0, 9], [3, 11], [9, 10]]) l.poner(x, y, "#e6f7ff", 0.9);
+        for (const { fase, vx, vy, r } of bombas) {
+          const t = (fase + k / 5) % 1;
+          const [x, y] = [32 + vx * t, l.alto - 5 - vy * 4 * t * (1 - t) * 1.05];
+          disco(l, Math.round(x), Math.round(y), r, t < 0.7 ? "#ff8a2a" : "#d8401c");
+          if (t < 0.75) l.poner(Math.round(x), Math.round(y), "#fff0a0");
         }
       }
     }));
-    const mueveSalto = ({ capa, salto: [desde, hasta] }) => (t) => {
-      if (t < desde || t > hasta) return [0, lejos(capa) - apartadaDe(capa)];
-      return [0, -apartadaDe(capa) - Math.round(Math.sin((Math.PI * (t - desde)) / (hasta - desde)) * 26)];
-    };
     return {
-      comentario: "Surf: tres filas de olas que avanzan, cada una a su velocidad (las de delante, más deprisa y con espuma), y dos peces que saltan fuera del agua por turnos y vuelven a meterse",
-      cieloDeDia: true,
-      tejido: "gofre",
+      comentario: "Magma: un diseño para la tarjeta: el cielo encendido sobre una corteza agrietada; a la derecha, un volcán en erupción, con ríos de lava por las laderas y bombas que saltan del cráter, bajo una nube de ceniza; a la izquierda, columnas de basalto; abajo, un lago de lava que corre y, por el aire, brasas que suben",
+      cielo: "linear-gradient(to top, #ffa04a, #e2542a 30%, #8c2a3a 66%, #47193c)",
+      tejido: "espiga",
       animacion: [
-        { nombre: "olas", eje: "x", duracion: 12, pasos: 128 },
-        {
-          nombre: "salto", eje: "y", duracion: VUELTA_SALTOS,
-          paradas: [0, 1, ...peces.flatMap(({ salto: [desde, hasta] }) => [desde - 0.0001, ...Array.from({ length: 13 }, (_, i) => desde + ((hasta - desde) * i) / 12), hasta + 0.0001])],
-          mueve: Object.fromEntries(peces.map((pez) => [pez.capa.nombre, mueveSalto(pez)]))
-        }
+        { nombre: "corre", eje: "x", duracion: 14, pasos: 512, mueve: { lava: [-256, 0], "lava-lejos": [128, 0] } },
+        turnos(0.9, [{ capas: fuente, pasos: [0, 1, 2, 3, 4].map((k) => [k / 5, k]) }])
       ],
       capas: [{
-        nombre: "delante", ancho: 128, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" }, mueve: [384, 0],
-        // (bordado, 2026-12-03: las olas y el mar, macizos, con los colores de antes ya mezclados con el
-        // cielo; cada fila de olas, su pieza con su contorno)
-        pintar(l) { olas(l, { base: 11, alto: 8, crestas: 1, color: "#3484c0", claro: "#56a8dc", espuma: "#f2fbff", a: 1 }); }
-      }, ...peces.map(({ capa }) => capa), {
-        nombre: "medio", ancho: 128, alto: 12, repetir: "x", sitio: { y: 12, desde: "abajo" }, mueve: [256, 0],
-        pintar(l) { olas(l, { base: 8, alto: 5, crestas: 2, color: "#5aa6da", claro: "#76c0ed", espuma: "#e6f7ff", a: 1 }); }
-      }, {
-        nombre: "lejos", ancho: 128, alto: 10, repetir: "x", sitio: { y: 22, desde: "abajo" }, mueve: [128, 0],
-        pintar(l) { olas(l, { base: 7, alto: 3, crestas: 4, color: "#7ec2ee", claro: "#9ad2f6", espuma: "#e8f8ff", a: 1 }); }
-      }, {
-        nombre: "mar", ancho: 256, alto: 36, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
-        pintar(l, azar) {
-          const tonos = ["#a2d8fa", "#8ccaf4", "#78bcec"];
-          for (let y = 0; y < l.alto; y++) {
+        nombre: "lava", ancho: 128, alto: 11, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          for (let x = 0; x < l.ancho; x++) {
+            const top = 3 + Math.round(Math.sin((x * 2 * Math.PI) / 32) * 1.4 + Math.sin((x * 2 * Math.PI) / 64) * 1.2);
+            for (let y = top; y < l.alto; y++) l.poner(x, y, y === top ? "#fff6b8" : y < top + 3 ? "#ffd24a" : (y - top) / 8 + umbral(x, y) > 1 ? "#f0701e" : "#ff9e2c");
+          }
+          // Trozos de corteza que flotan y burbujas
+          for (const [x, ancho] of [[12, 13], [58, 9], [96, 15]]) for (let dx = 0; dx < ancho; dx++) for (let y = 7; y < 10; y++) if (y > 7 || (dx > 1 && dx < ancho - 2)) l.poner(x + dx, y, y === 7 ? "#8a4a48" : "#4e2430");
+          for (const x of [40, 82, 120]) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.poner(x + dx, 7 + dy, "#fff6b8");
+        }
+      }, ...fuente,
+        ...esquinas(124, 46, (l) => { volcanEnErupcion(l, l.ancho - CX, l.alto, ALTO, 58); }, ["abajo-derecha"]),
+        ...esquinas(84, 46, (l) => { basalto(l, [[l.ancho - 8, 40], [l.ancho - 16, 34], [l.ancho - 24, 38], [l.ancho - 32, 26], [l.ancho - 40, 30], [l.ancho - 48, 19], [l.ancho - 56, 22], [l.ancho - 64, 14]]); }, ["abajo-izquierda"]), {
+          nombre: "lava-lejos", ancho: 128, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l) {
             for (let x = 0; x < l.ancho; x++) {
-              const i = Math.floor((y / l.alto) * 2.6 + umbral(x, y) - 0.5);
-              l.poner(x, y, tonos[Math.max(0, Math.min(2, i))]);
+              const top = 3 + Math.round(Math.sin((x * 2 * Math.PI) / 64) * 1.6);
+              for (let y = top; y < l.alto; y++) l.poner(x, y, y === top ? "#ffc45a" : "#e65a1c");
             }
           }
-          for (let i = 0; i < 30; i++) rect(l, Math.floor(azar() * l.ancho), Math.floor(azar() * 14), 2, 1, "#ffffff", 0.6);
+        },
+        ...esquinas(112, 22, (l) => {
+          // La ceniza, con la panza encendida
+          for (const [dx, r] of [[-96, 5], [-86, 8], [-74, 7], [-62, 10], [-48, 11], [-34, 10], [-20, 12], [-6, 11]]) {
+            const [x, y] = [l.ancho + dx, 2];
+            disco(l, x, y, r, "#e0623a");
+            disco(l, x, y - 1, r, "#7a3a4e");
+            disco(l, x - 1, y - 3, Math.max(1, r - 2), "#5c2c48");
+          }
+        }, ["arriba-derecha"]), {
+          nombre: "brasas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+          pintar(l, azar) {
+            for (let i = 0; i < 12; i++) {
+              const [x, y] = [Math.floor(azar() * 96), Math.floor(azar() * 96)];
+              l.poner(x, y, ["#ffc85a", "#ff9a3a", "#ffe9a0"][i % 3]);
+              if (i % 3 === 0) l.poner(x, y + 1, "#ff6a2a");
+            }
+          }
+        }, {
+          nombre: "corteza", ancho: 96, alto: 72, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          pintar(l, azar) {
+            // Placas de roca con la grieta encendida
+            const placas = Array.from({ length: 12 }, (_, k) => [(k % 4) * 24 + azar() * 16, Math.floor(k / 4) * 24 + azar() * 16]);
+            for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+              const d = placas.map(([px, py]) => {
+                const [dx, dy] = [Math.abs(x - px), Math.abs(y - py)];
+                return Math.hypot(Math.min(dx, 96 - dx), Math.min(dy, 72 - dy));
+              }).sort((a, b) => a - b);
+              const junta = d[1] - d[0];
+              if (junta < 1) l.poner(x, y, "#ffb44a", 0.36);
+              else if (junta < 2.6) l.poner(x, y, "#ff7a2a", 0.18);
+            }
+          }
+        }
+      ]
+    };
+  })(),
+
+  olas: (() => {
+    const ola = [0, 1, 2].map((k) => ({
+      nombre: `ola-${k}`, ancho: 164, alto: 64, repetir: "no", recortar: true, sitio: { x: 0, lado: "derecha", y: 0, desde: "abajo" }, sinCostura: true, contornoClaro: "#7ab4dc",
+      pintar(l) { olaGigante(l, k); }
+    }));
+    // El patito va y viene por delante del tubo, subiendo y bajando con el agua
+    const patito = {
+      nombre: "patito", ancho: 36, alto: 24, repetir: "no", recortar: true, sitio: { x: 118, lado: "derecha", y: 6, desde: "abajo" },
+      pintar(l) { patitoSurfista(l, 17, 22); }
+    };
+    const animacionOla = turnos(1.5, [{ capas: ola, pasos: [[0, 0], [1 / 3, 1], [2 / 3, 2]] }]);
+    return {
+      comentario: "Surf: un diseño para la tarjeta: cielo claro con escamas de ola, el sol a rayas poniéndose, nubes y gaviotas; a la derecha, una ola gigante que rompe en tubo y, delante, un patito de goma con gafas que la surfea; abajo, dos filas de olas que avanzan",
+      tejido: "gofre",
+      cielo: "linear-gradient(180deg, #7accf6, #b8e8fb 55%, #fff0cc)",
+      animacion: [
+        { nombre: "olas", eje: "x", duracion: 16, pasos: 8, mueve: { delante: [-256, 0], medio: [-128, 0], patito: (t) => [Math.round(Math.sin(t * Math.PI * 4) * 7), 0], nubes: [256, 0] }, paradas: repartidos(64) },
+        { ...animacionOla, mueve: { ...animacionOla.mueve, patito: (t) => [0, [0, -2, -1][Math.floor(t * 3 + 1e-6) % 3]] } }
+      ],
+      capas: [{
+        nombre: "delante", ancho: 128, alto: 13, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) { olas(l, { base: 9, alto: 6, crestas: 2, color: "#1a72b4", claro: "#3e9cda", espuma: "#ffffff", a: 1 }); }
+      }, patito, ...ola, {
+        nombre: "medio", ancho: 128, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) { olas(l, { base: 8, alto: 5, crestas: 3, color: "#3c98d8", claro: "#6cbcec", espuma: "#e8f8ff", a: 1 }); }
+      }, {
+        nombre: "sol", ancho: 44, alto: 36, repetir: "no", recortar: true, sitio: { x: 168, lado: "derecha", y: 12, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          // El sol de los pósteres: de amarillo a coral y, hacia abajo, a rayas cada vez más anchas
+          for (let y = -18; y <= 17; y++) for (let x = -18; x <= 18; x++) {
+            if (x * x + y * y > 18 * 18 + 6) continue;
+            if ((y > 1 && y <= 2) || (y > 6 && y <= 8) || (y > 12 && y <= 15)) continue;
+            l.poner(22 + x, 18 + y, y < -8 ? "#ffd84a" : y < -1 ? "#ffb83e" : y < 6 ? "#ff9450" : "#ff7460");
+          }
+        }
+      }, {
+        nombre: "nubes", ancho: 256, alto: 34, repetir: "x", sitio: { y: 2, desde: "arriba" }, contornoClaro: "#9cc8e4",
+        pintar(l) {
+          const COLOR = ["#ffffff", "#f2faff", "#cfe6f4"];
+          nubeEsponjosa(l, 52, 18, 17, COLOR);
+          nubeEsponjosa(l, 182, 13, 13, COLOR);
+          for (const [x, y] of [[112, 12], [124, 18], [226, 22]]) mapa(l, x, y, [".ww...ww.", "g..wkw..g"], { w: "#4a6a88", g: "#6a8aa8", k: "#4a6a88" }, 1);
+        }
+      }, {
+        nombre: "estampado", ancho: 32, alto: 16, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          // Escamas de ola (seigaiha): arcos que se montan al tresbolillo
+          for (const [cx, cy] of [[0, 8], [32, 8], [16, 16], [16, 0]]) for (const r of [15, 10]) {
+            for (let a = 180; a <= 360; a += 3) {
+              const [x, y] = [cx + Math.cos((a * Math.PI) / 180) * r, cy + Math.sin((a * Math.PI) / 180) * r * 0.5];
+              l.poner(Math.round(x), Math.round(y), "#ffffff", 0.3);
+            }
+          }
         }
       }]
     };
   })(),
 
   nieve: {
-    comentario: "Nevada: copos que caen (los grandes, más deprisa y de lado: están más cerca), montes y pinos nevados que no se repiten en la portada (la tira mide 512), una cabaña con la luz encendida y un muñeco de nieve, cada uno una vez",
+    comentario: "Nevada: un diseño para la tarjeta: copos que caen (los grandes, más deprisa y de lado: están más cerca), un refugio de montaña a la derecha, con las ventanas encendidas, luces de colores en el alero y humo en la chimenea, entre abetos; un muñeco de nieve, un teleférico que cruza despacio y ramas nevadas con carámbanos en las esquinas de arriba; detrás, montes y pinos que no se repiten en la portada (la tira mide 512)",
     tejido: "ochos",
     cielo: "linear-gradient(to bottom, #4f73ad, #7d9fcf 55%, #a9c4e6)",
-    animacion: { duracion: 12, pasos: 128 },
+    animacion: [
+      { nombre: "cae", eje: "y", duracion: 12, pasos: 128, mueve: { "copos-cerca": [0, 256], "copos-lejos": [0, 128] } },
+      { nombre: "pasa", eje: "x", duracion: 48, pasos: 512, mueve: { "copos-cerca": [512, 0], cabinas: [-512, 0] } }
+    ],
     // (lo blanco, con el contorno azul claro: gris no pegaba)
     contornoClaro: "#9db4d6",
     capas: [{
-      nombre: "copos-cerca", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" }, mueve: [128, 256],
+      nombre: "copos-cerca", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" },
       pintar(l, azar) {
         for (let i = 0; i < 9; i++) copo(l, Math.floor(azar() * 128), Math.floor(azar() * 128), i % 3 ? 1 : 2, 0.88);
       }
-    }, {
-      nombre: "cabana", ancho: 34, alto: 36, repetir: "no", sitio: { x: 70, lado: "centro", y: 0, desde: "abajo" },
-      pintar(l) {
-        const [cx, base] = [8, 28];
-        montoncitoDeNieve(l, 17, base - 1, 17);
-        rect(l, cx, base - 9, 16, 9, "#7a5236", 0.95);
-        for (let y = base - 8; y < base; y += 2) rect(l, cx, y, 16, 1, "#5e3e28", 0.95);
-        rect(l, cx + 12, base - 15, 2, 4, "#4a3a34", 0.95);
-        for (let r = 0; r < 5; r++) for (let k = -2 + r; k <= 17 - r; k++) l.poner(cx + k, base - 10 - r, r === 0 ? "#dfe8f3" : "#ffffff", 0.95);
-        brillo(l, cx + 4, base - 5, 6, "#ffd66b", 0.5, 0.4);
-        rect(l, cx + 3, base - 6, 3, 3, "#ffd66b", 0.95);
-        rect(l, cx + 9, base - 5, 3, 5, "#3e2a1c", 0.95);
-        for (let i = 0; i < 4; i++) disco(l, cx + 13 + i * 2, base - 18 - i * 3, 1 + (i >> 1), "#c8ccd4", 0.35);
-      }
-    }, {
-      nombre: "muneco", ancho: 18, alto: 24, repetir: "no", sitio: { x: 20, lado: "centro", y: 0, desde: "abajo" },
+    },
+      ...esquinas(98, 78, (l) => {
+        const [W0, H0] = [l.ancho, l.alto];
+        for (const [x, alto] of [[W0 - 5, 46], [W0 - 66, 30], [W0 - 80, 20]]) {
+          abetoLiso(l, x, H0 - 3, alto, ["#2c5a58", "#3f7672", "#5b948c"]);
+          // Su nieve, en los tres pisos
+          for (const k of [0.12, 0.42, 0.72]) for (let dx = -Math.round(alto * (0.06 + k * 0.2)); dx <= alto * (0.06 + k * 0.2); dx++) for (let y = 0; y < 2 + (dx % 3 === 0 ? 1 : 0); y++) l.poner(x + dx, Math.round(H0 - 3 - alto + (alto - 4) * k + y + Math.abs(dx) * 0.25), "#ffffff");
+        }
+        humo(l, W0 - 17, H0 - 49, 1);
+        refugio(l, W0 - 33, H0 - 3);
+      }, ["abajo-derecha"]).map((capa) => ({ ...capa, sinCostura: true })),
+      ...esquinas(80, 40, (l) => {
+        const W0 = l.ancho;
+        for (const [x, largo] of [[W0 - 30, 9], [W0 - 22, 6], [W0 - 44, 7], [W0 - 10, 8]]) estalactita(l, x, 9, largo, 2, ["#9cc4e8", "#c8e2f8", "#ffffff"]);
+        ramaNevada(l, W0 + 2, 24, 34, Math.PI * 0.94);
+        ramaNevada(l, W0 - 6, -2, 62, Math.PI * 0.955);
+        ramaNevada(l, W0 + 4, 4, 52, Math.PI * 0.88);
+      }, ["arriba-derecha", "arriba-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+      nombre: "muneco", ancho: 18, alto: 24, repetir: "no", sitio: { x: 18, lado: "centro", y: 0, desde: "abajo" },
       pintar(lienzo) {
         montoncitoDeNieve(lienzo, 9, 18, 9);
         // El muñeco, dos píxeles a la derecha (centrado sobre su montoncito)
@@ -2608,6 +3330,15 @@ const TIENDA = {
         for (const y of [9, 11]) l.poner(7, y, "#2a2a34");
       }
     },
+      {
+        // El teleférico: el cable y dos cabinas, una cada media tira
+        nombre: "cabinas", ancho: 512, alto: 28, repetir: "x", sitio: { y: 22, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 2, l.ancho, 1, "#3c4a66");
+          cabinaDeTeleferico(l, 90, 2, ["#e8484e", "#b82c3c", "#ff8a8a"]);
+          cabinaDeTeleferico(l, 346, 2, ["#f2b632", "#c08418", "#ffe08a"]);
+        }
+      },
       // El paisaje en tres capas (2026-12-03: los pinos, medio transparentes, no se bordaban y parecían
       // pixel art): la nieve de delante (su costura, de hilo azul claro: la gris no pegaba), los pinos,
       // macizos (los colores de antes ya mezclados con lo de detrás), cada uno su pieza y cosido por el
@@ -2628,7 +3359,7 @@ const TIENDA = {
           for (let i = 0; i < 40; i++) de("paisaje").poner(Math.floor(azar() * l.ancho), 36 + Math.floor(azar() * 4), "#b8cce4", 0.9);
         }
       })), {
-      nombre: "copos-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, mueve: [0, 128],
+      nombre: "copos-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" },
       pintar(l, azar) {
         for (let i = 0; i < 14; i++) copo(l, Math.floor(azar() * 64), Math.floor(azar() * 64), i % 5 ? 0 : 1, 0.6);
       }
@@ -2700,121 +3431,105 @@ const TIENDA = {
   },
 
   casino: (() => {
-    // La pantalla de la tragaperras de la esquina: un dibujo por momento, en el mismo sitio (ver
-    // pantallaTragaperras), que se turnan como dice JUGADA
-    const dibujoEn = (t) => Math.round(-JUGADA.mueve(t)[0] / 256);
-    const pantallas = Array.from({ length: 5 }, (_, dibujo) => {
-      const capa = {
-        nombre: `pantalla-${dibujo}`, ancho: 72, alto: 50, repetir: "no", recortar: true, sitio: { x: 0, lado: "derecha", y: 0, desde: "abajo" },
-        apartada: dibujo > 0,
-        pintar(l) { pantallaTragaperras(l, 38, l.alto - 11, dibujo); }
-      };
-      capa.mueve = (t) => [0, dibujoEn(t) === dibujo ? -apartadaDe(capa) : lejos(capa) - apartadaDe(capa)];
-      return capa;
-    });
-    // La mano que se reparte en la mesa, a la derecha del centro (a la izquierda va la foto): las
-    // cartas caen boca abajo de una en una, se van volviendo, salen dos más y se recogen
-    const MANO = secuencia([[0, 0], [0.04, 1], [0.08, 2], [0.12, 3], [0.2, 4], [0.27, 5], [0.34, 6], [0.44, 7], [0.54, 8], [0.9, 0]], 1);
-    const manoEn = (t) => Math.round(-MANO.mueve(t)[0]);
-    const cartas = Array.from({ length: 8 }, (_, i) => {
-      const dibujo = i + 1;
-      const capa = {
-        nombre: `cartas-${dibujo}`, ancho: 66, alto: 15, repetir: "no", sitio: { x: 40, lado: "centro", y: 14, desde: "abajo" },
-        apartada: true,
-        pintar(l) {
-          const caras = [["A", "corazon"], ["K", "pica"], ["Q", "diamante"], ["J", "trebol"], ["A", "pica"]];
-          const vueltas = Math.max(0, dibujo - 3);
-          for (let k = 0; k < Math.min(5, dibujo <= 3 ? dibujo : 3 + Math.max(0, dibujo - 6)); k++) {
-            if (k < vueltas) naipe(l, k * 13, 0, ...caras[k]);
-            else naipeReves(l, k * 13, 0);
-          }
-        }
-      };
-      capa.mueve = (t) => [0, manoEn(t) === dibujo ? -apartadaDe(capa) : lejos(capa) - apartadaDe(capa)];
-      return capa;
-    });
-    const luces = (nombre, vertical, sitio, signo) => ({
-      nombre, archivo: vertical ? "luces-v" : "luces", ancho: vertical ? 6 : 8, alto: vertical ? 8 : 6, repetir: vertical ? "y" : "x", sitio,
-      mueve: (t) => (vertical ? [0, signo * turno(t, 16) * 4] : [signo * turno(t, 16) * 4, 0]),
+    const CX = 29; // la máquina, desde la derecha
+    // Lo que va cambiando de la máquina (jugadaDeLaMaquina) y las monedas que saltan con el premio
+    const jugada = [0, 1, 2, 3, 4, 5].map((k) => ({
+      nombre: `jugada-${k}`, ancho: 62, alto: 68, repetir: "no", recortar: true, sitio: { x: 0, lado: "derecha", y: 4, desde: "abajo" }, sinBordar: true,
+      pintar(l) { jugadaDeLaMaquina(l, l.ancho - CX, l.alto, k); }
+    }));
+    const azarPremio = azarFijo("casino-premio");
+    const saltarinas = Array.from({ length: 18 }, (_, i) => ({ fase: i / 18, vx: (azarPremio() - 0.62) * 62, vy: 15 + azarPremio() * 17 }));
+    const premio = [0, 1, 2, 3].map((k) => ({
+      nombre: `premio-${k}`, ancho: 84, alto: 48, repetir: "no", recortar: true, sitio: { x: 0, lado: "derecha", y: 2, desde: "abajo" }, sinBordar: true,
       pintar(l) {
-        for (const [k, color, centro] of [[1, "#ffd040", "#ffffff"], [5, "#7a5a28", "#9a7a40"]]) {
-          if (vertical) rect(l, 1, k, 3, 3, color);
-          else rect(l, k, 1, 3, 3, color);
-          l.poner(vertical ? 2 : k + 1, vertical ? k + 1 : 2, centro);
+        for (const { fase, vx, vy } of saltarinas) {
+          const t = (fase + k / 4) % 1;
+          const [x, y] = [Math.round(l.ancho - CX + vx * t), Math.round(l.alto - 11 - vy * 4 * t * (1 - t) + t * 9)];
+          if (Math.floor((t + fase) * 8) % 2) mapa(l, x - 2, y - 2, [".oo.", "omlo", "ommo", "ommo", ".oo."], { o: ORO_CASINO[0], m: ORO_CASINO[1], l: ORO_CASINO[2] }, 1);
+          else rect(l, x, y - 2, 2, 5, ORO_CASINO[1]);
         }
       }
-    });
-    const franja = (nombre, vertical, sitio) => ({
-      nombre, ancho: vertical ? 9 : 16, alto: vertical ? 16 : 9, repetir: vertical ? "y" : "x", sitio,
-      pintar(l) {
-        // Dibujada para la de arriba (o la de la izquierda): granate, y por dentro el filo dorado
-        const e = sitio.desde === "abajo" ? espejado(l, false, true) : sitio.lado === "derecha" ? espejado(l, true, false) : l;
-        for (let a = 0; a < 16; a++) {
-          for (let b = 0; b < 9; b++) {
-            const [x, y] = vertical ? [b, a] : [a, b];
-            e.poner(x, y, b < 7 ? "#6a1424" : b === 7 ? "#b8862a" : "#f0c040");
-          }
-        }
-      }
-    });
+    }));
+    const nada = { nombre: "nada", sitio: {} }; // (mientras no hay premio, ninguna)
     return {
-      comentario: "Casino: un diseño para la tarjeta: tapete verde con los palos de la baraja, un marco de bombillas que se persiguen alrededor, una mano de cartas que se reparte y se recoge en la mesa, naipes en abanico, fichas y dados en las esquinas y una tragaperras que de vez en cuando se pone en marcha y da premio",
+      comentario: "Casino: un diseño para la tarjeta: tapete esmeralda de rombos dorados con los palos de la baraja, un telón de terciopelo con fleco por arriba, recogido con sus cordones en las esquinas, y un suelo de monedas de oro; a la derecha, la máquina del premio gordo, que de vez en cuando se pone en marcha, saca tres sietes y suelta un chorro de monedas; a la izquierda, naipes, fichas y dados",
       tejido: "fieltro",
-      cielo: "linear-gradient(160deg, #2e9a5e, #23824c 55%, #1a6a3e)",
-      // Las bombillas avanzan una cada 0,45 s; la tragaperras, como dice JUGADA
-      animacion: { duracion: 7.2, paradas: [0, ...saltos(16), ...JUGADA.paradas, ...MANO.paradas, 1] },
+      cielo: "linear-gradient(160deg, #35b27a, #1f9463 55%, #147a50)",
+      animacion: [
+        turnos(9, [
+          { capas: jugada, pasos: [[0, 0], [0.3, 1], ...Array.from({ length: 10 }, (_, i) => [0.33 + i * 0.018, 2 + (i % 2)]), ...Array.from({ length: 10 }, (_, i) => [0.52 + i * 0.04, 4 + (i % 2)]), [0.92, 0]] },
+          { capas: [nada, ...premio], pasos: [[0, 0], ...Array.from({ length: 18 }, (_, i) => [0.53 + i * 0.02, 1 + (i % 4)]), [0.89, 0]] }
+        ])
+      ],
       capas: [
-        ...cartas,
-        luces("luces-arriba", false, { y: 1, desde: "arriba" }, 1),
-        luces("luces-abajo", false, { y: 1, desde: "abajo" }, -1),
-        luces("luces-izquierda", true, { x: 1, y: 0, desde: "arriba" }, -1),
-        luces("luces-derecha", true, { x: 1, lado: "derecha", y: 0, desde: "arriba" }, 1),
-        franja("franja-arriba", false, { y: 0, desde: "arriba" }),
-        franja("franja-abajo", false, { y: 0, desde: "abajo" }),
-        franja("franja-izquierda", true, { x: 0, y: 0, desde: "arriba" }),
-        franja("franja-derecha", true, { x: 0, lado: "derecha", y: 0, desde: "arriba" }),
-        ...pantallas,
-        ...esquinas(72, 50, (l, azar, abajo) => {
-          if (abajo) {
-            tragaperras(l, 38, l.alto - 11, ["#b8283a", "#8c1c2c"], [], 1, true);
-            pilaDeFichas(l, 28, l.alto - 11, 5, "#2a6ae0");
-            pilaDeFichas(l, 20, l.alto - 11, 3, "#e8383a");
-            fichaPoker(l, 64, l.alto - 14, "#2a2228");
-            return;
+        ...premio, ...jugada,
+        ...esquinas(96, 68, (l, azar) => {
+          const [W0, H0] = [l.ancho, l.alto];
+          maquinaDelPremio(l, W0 - CX, H0 - 4);
+          montonDeMonedas(l, azar, W0 - 4, H0, 18, 7);
+          montonDeMonedas(l, azar, W0 - 58, H0, 20, 11);
+          pilaDeFichas(l, W0 - 72, H0 - 5, 5, "#3a6ae8");
+          pilaDeFichas(l, W0 - 80, H0 - 4, 3, "#e8383a");
+        }, ["abajo-derecha"]).map((capa) => ({ ...capa, sinCostura: true })),
+        ...esquinas(84, 44, (l, azar) => {
+          const [W0, H0] = [l.ancho, l.alto];
+          [["J", "trebol"], ["Q", "diamante"], ["K", "pica"], ["A", "corazon"]].forEach(([letra, palo], k) => naipe(espejado(l, true, false), 22 + k * 9, H0 - 25 - [0, 3, 3, 0][k], letra, palo)); // (al derecho: si no, las letras salen del revés)
+          montonDeMonedas(l, azar, W0 - 10, H0, 22, 10);
+          pilaDeFichas(l, W0 - 14, H0 - 9, 7, "#e8383a");
+          pilaDeFichas(l, W0 - 23, H0 - 7, 4, "#2a2228");
+          dado(l, W0 - 40, H0 - 10, 5);
+          dado(l, W0 - 49, H0 - 9, 2);
+        }, ["abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })),
+        ...esquinas(40, 64, (l) => { telonRecogido(l); }, ["arriba-derecha", "arriba-izquierda"]), {
+          nombre: "telon", ancho: 72, alto: 16, repetir: "x", sitio: { y: 0, desde: "arriba" },
+          pintar(l) { telon(l, 36); }
+        }, {
+          nombre: "monedas", ancho: 256, alto: 10, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+          pintar(l, azar) {
+            for (let x = 8; x < l.ancho; x += 32) montonDeMonedas(l, azar, x + Math.floor(azar() * 14), l.alto, 13 + Math.floor(azar() * 8), 4 + Math.floor(azar() * 4));
+            for (let x = 2; x < l.ancho; x += 5) monedaTumbada(l, x, l.alto - 1);
           }
-          // El abanico de naipes, con dos fichas delante
-          [["J", "trebol"], ["Q", "diamante"], ["K", "corazon"], ["A", "pica"]].forEach(([letra, palo], k) => naipe(l, l.ancho - 46 + k * 8, 10 + (3 - k) * 2 + (k === 3 ? 0 : 1), letra, palo));
-          fichaPoker(l, l.ancho - 50, 30, "#e8383a");
-          fichaPoker(l, l.ancho - 42, 33, "#2a6ae0");
-        }, ["arriba-derecha", "abajo-derecha"]),
-        ...esquinas(72, 50, (l, azar, abajo) => {
-          if (abajo) {
-            dado(l, l.ancho - 24, l.alto - 22, 5);
-            dado(l, l.ancho - 15, l.alto - 18, 2);
-            pilaDeFichas(l, l.ancho - 34, l.alto - 11, 4, "#2a2228");
-            fichaPoker(l, l.ancho - 44, l.alto - 14, "#f0c040");
-            return;
-          }
-          pilaDeFichas(l, l.ancho - 16, 30, 6, "#e8383a");
-          pilaDeFichas(l, l.ancho - 25, 30, 4, "#2a6ae0");
-          dado(l, l.ancho - 40, 16, 6);
-        }, ["arriba-izquierda", "abajo-izquierda"]), {
-          nombre: "estampado", ancho: 24, alto: 24, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+        }, {
+          nombre: "estampado", ancho: 48, alto: 48, repetir: "xy", sitio: { y: 8, desde: "arriba" }, sinBordar: true,
           pintar(l) {
-            mapa(l, 3, 3, PALOS.corazon, { a: "#ffffff" }, 0.13);
-            mapa(l, 15, 15, PALOS.pica, { a: "#0a3a20" }, 0.28);
-            mapa(l, 15, 3, PALOS.diamante, { a: "#0a3a20" }, 0.18);
-            mapa(l, 3, 15, PALOS.trebol, { a: "#ffffff" }, 0.1);
+            // Rombos dorados y, dentro, un palo en cada uno
+            for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+              const d = Math.abs(vuelta(x, 24) - 12) + Math.abs(vuelta(y, 24) - 12);
+              if (d === 12) l.poner(x, y, "#ffe28a", 0.4);
+            }
+            for (const [x, y] of [[12, 0], [36, 0], [0, 12], [24, 12], [12, 24], [36, 24], [0, 36], [24, 36]]) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) l.poner(vuelta(x + dx, 48), vuelta(y + dy, 48), "#fff0b0", 0.55);
+            ["corazon", "pica", "diamante", "trebol"].forEach((palo, k) => mapa(l, 10 + (k % 2) * 24, 10 + (k >> 1) * 24, PALOS[palo], { a: k % 2 ? "#0c5236" : "#d8ffe4" }, k % 2 ? 0.45 : 0.4));
           }
         }
       ]
     };
   })(),
 
-  aurora: {
-    comentario: "Aurora: dos cortinas de luz (verde y violeta) que ondean una contra otra sobre montañas nevadas, con su reflejo en un lago helado",
+  aurora: (() => {
+    const AGUA = 21; // la orilla, en las capas de la acampada (30 de alto)
+    const fuego = [0, 1, 2].map((k) => ({
+      nombre: `fuego-${k}`, ancho: 24, alto: 30, repetir: "no", recortar: true, sitio: { x: 72, lado: "derecha", y: 0, desde: "abajo" }, sinBordar: true,
+      pintar(l) { hoguera(l, 12, AGUA, k); }
+    }));
+    const fugaz = [0, 1, 2, 3].map((k) => ({
+      nombre: `fugaz-${k}`, ancho: 64, alto: 30, repetir: "no", recortar: true, sitio: { x: 34, lado: "centro", y: 6, desde: "arriba" }, sinBordar: true,
+      pintar(l) {
+        const [x, y] = [58 - k * 14, 2 + k * 6];
+        for (let j = 0; j < 16; j++) l.poner(x + j, y - Math.round(j * 0.43), j < 4 ? "#ffffff" : "#c8f0ff", Math.max(0, 1 - j / 16));
+        for (const [dx, dy] of [[-1, 0], [0, 1], [0, -1]]) l.poner(x + dx, y + dy, "#ffffff", 0.9);
+      }
+    }));
+    const nada = { nombre: "nada", sitio: {} };
+    return {
+    comentario: "Aurora: dos cortinas de luz (verde y violeta) que ondean una contra otra sobre montañas nevadas, con su reflejo en un lago helado; en la orilla, una tienda de campaña encendida con su hoguera y, de vez en cuando, una estrella fugaz",
     cielo: "linear-gradient(to bottom, #0f1a3c, #12304a 60%, #173e48)",
-    animacion: { duracion: 24, pasos: 256 },
+    animacion: [
+      { nombre: "ondea", eje: "x", duracion: 24, pasos: 256, mueve: { verde: [256, 0], violeta: [-256, 0] } },
+      turnos(15, [
+        { capas: fuego, pasos: ciclo(60, 3) },
+        { capas: [nada, ...fugaz], pasos: [[0, 0], [0.4, 1], [0.406, 2], [0.412, 3], [0.418, 4], [0.424, 0]] }
+      ])
+    ],
     // En tejido, con su dibujo de siempre (2026-12-03: los intentos de rehacerlo no gustaron): la tela,
     // suave, y los montes con el lago, una pieza bordada (casi tan transparente como antes, 0,82, para
     // que la aurora se siga viendo a través), con la costura de hilo verde aurora y el contorno de la
@@ -2822,7 +3537,13 @@ const TIENDA = {
     // perdían)
     tejido: "sarga",
     fuerzaTela: 0.6,
-    capas: [{
+    capas: [...fugaz, ...fuego, {
+      nombre: "campamento", ancho: 46, alto: 30, repetir: "no", recortar: true, sitio: { x: 34, lado: "derecha", y: 0, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        brillo(l, 22, AGUA - 6, 20, "#ffb85a", 0.5, 0.3);
+        tiendaDeCampana(l, 22, AGUA);
+      }
+    }, {
       nombre: "pinos", ancho: 256, alto: 40, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
       pintar(l) {
         const azar = azarFijo("tienda-aurora-paisaje"); // (el de «paisaje»: así caen donde siempre)
@@ -2845,10 +3566,10 @@ const TIENDA = {
         for (let i = 0; i < 10; i++) l.poner(Math.floor(azar() * l.ancho), 34 + Math.floor(azar() * 6), "#c9d4ff", 0.6);
       }
     }, {
-      nombre: "verde", ancho: 256, alto: 56, repetir: "x", sitio: { y: 2, desde: "arriba" }, mueve: [256, 0],
+      nombre: "verde", ancho: 256, alto: 56, repetir: "x", sitio: { y: 2, desde: "arriba" },
       pintar(l, azar) { cortina(l, azar, { base: 50, alto: 36, colores: ["#b0ffd8", "#4fe0a0", "#3a9ac8"], a: 0.55 }); }
     }, {
-      nombre: "violeta", ancho: 256, alto: 50, repetir: "x", sitio: { y: 10, desde: "arriba" }, mueve: [-256, 0],
+      nombre: "violeta", ancho: 256, alto: 50, repetir: "x", sitio: { y: 10, desde: "arriba" },
       pintar(l, azar) { cortina(l, azar, { base: 44, alto: 30, colores: ["#f0c8ff", "#a07aff", "#5a6ad8"], a: 0.4 }); }
     }, {
       nombre: "estrellas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" },
@@ -2856,7 +3577,8 @@ const TIENDA = {
         for (let i = 0; i < 22; i++) l.poner(Math.floor(azar() * 96), Math.floor(azar() * 96), i % 4 ? "#c9d4ff" : "#ffffff", 0.6);
       }
     }]
-  },
+    };
+  })(),
 
   desierto: {
     comentario: "Desierto: arena con un estampado de ondas, un sol que asoma por la esquina de arriba con sus rayos, cactus, piedras y una calavera en las de abajo y una duna por el borde de abajo",
@@ -2917,30 +3639,52 @@ const TIENDA = {
   },
 
   bayas: {
-    comentario: "Huerto de bayas: un mantel de picnic de cuadros, ramas con hojas y bayas de colores en las esquinas de arriba y abajo a la izquierda, una cesta llena de bayas abajo a la derecha y un borde de puntilla arriba",
+    comentario: "Huerto de bayas: un diseño para la tarjeta: un mantel de picnic de cuadros; abajo, el huerto, con la valla blanca, la tierra labrada y un arbusto de cada baya; a la derecha, una cesta llena y la regadera; a la izquierda, el cartel del huerto; ramas con bayas en las esquinas de arriba y un borde de puntilla",
     tejido: "lino",
     cielo: "linear-gradient(160deg, #fffaf2, #fff0de 60%, #ffe4cc)",
     capas: [
-      ...esquinas(92, 64, (l, azar, abajo) => {
-        if (abajo) {
-          cestaDeBayas(l, l.ancho - 26, l.alto - 2, azar);
-          for (let k = 0; k < 3; k++) baya(l, l.ancho - 54 - k * 7, l.alto - 4, 3, COLORES_BAYA[(k + 2) % COLORES_BAYA.length]);
-          hojaOval(l, l.ancho - 50, l.alto - 2, 8, -2.6, ["#2e7424", "#4a9a34", "#a0dc80"]);
-          return;
-        }
+      ...esquinas(92, 52, (l, azar) => {
+        cestaDeBayas(l, l.ancho - 25, l.alto - 4, azar);
+        regadera(l, l.ancho - 78, l.alto - 4);
+        for (const [x, k] of [[l.ancho - 88, 1], [l.ancho - 49, 3]]) baya(l, x + 2, l.alto - 6, 2, COLORES_BAYA[k]);
+      }, ["abajo-derecha"]),
+      ...esquinas(64, 46, (l) => {
+        // El cartel del huerto (dado la vuelta con la esquina: igual por los dos lados), con una baya pintada
+        const [cx, base] = [l.ancho - 24, l.alto - 4];
+        rect(l, cx - 2, base - 22, 5, 22, "#8a5c36");
+        rect(l, cx - 2, base - 22, 2, 22, "#b8834e");
+        for (let y = 0; y < 18; y++) for (let dx = -16; dx <= 16; dx++) if (!((y === 0 || y === 17) && Math.abs(dx) > 14)) l.poner(cx + dx, base - 38 + y, y % 6 === 5 ? "#9a6838" : dx < -13 ? "#e8b878" : "#d09a58");
+        baya(l, cx, base - 28, 5, COLORES_BAYA[0]);
+        hojaOval(l, cx + 1, base - 34, 6, -0.4, ["#2e7424", "#4a9a34", "#a0dc80"]);
+        hojaOval(l, cx - 1, base - 34, 6, Math.PI + 0.4, ["#2e7424", "#4a9a34", "#a0dc80"]);
+      }, ["abajo-izquierda"]),
+      ...esquinas(92, 40, (l, azar) => {
         esquinaFrondosa(l, azar, {
           hojas: [["#2e7424", "#4a9a34", "#a0dc80"], ["#3e8a3a", "#5cb844", "#b4e890"]],
-          tam: [76, 50],
+          tam: [78, 26],
           fruto(l, x, y, azar) { baya(l, x, y + 2, 3, COLORES_BAYA[Math.floor(azar() * COLORES_BAYA.length)]); }
         });
-      }, ["arriba-derecha", "arriba-izquierda", "abajo-derecha"]),
-      ...esquinas(92, 64, (l, azar) => {
-        esquinaFrondosa(espejado(l, false, true), azar, {
-          hojas: [["#2e7424", "#4a9a34", "#a0dc80"], ["#3e8a3a", "#5cb844", "#b4e890"]],
-          tam: [76, 50],
-          fruto(e, x, y, azar) { baya(l, x, l.alto - 1 - y + 2, 3, COLORES_BAYA[Math.floor(azar() * COLORES_BAYA.length)]); }
-        });
-      }, ["abajo-izquierda"]), {
+      }, ["arriba-derecha", "arriba-izquierda"]), {
+        nombre: "surcos", ancho: 128, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" },
+        pintar(l) {
+          // La tierra, en montoncitos, con hierba por el borde
+          for (let x = 0; x < l.ancho; x++) {
+            const top = 3 - Math.round(Math.abs(Math.sin((x * Math.PI) / 32)) * 3);
+            for (let y = top; y < l.alto; y++) l.poner(x, y, y < top + 2 ? "#b87c4c" : (x * 3 + y * 7) % 13 < 2 ? "#6a4022" : y > 6 ? "#7a4c2a" : "#94603a");
+          }
+        }
+      }, {
+        nombre: "arbustos", ancho: 256, alto: 30, repetir: "x", sitio: { y: 5, desde: "abajo" },
+        pintar(l, azar) { [[16, 24, 1], [80, 21, 0], [144, 25, 3], [208, 22, 2]].forEach(([x, alto, k]) => arbusto(l, x, l.alto, alto, k, azar)); }
+      }, {
+        nombre: "valla", ancho: 32, alto: 21, repetir: "x", sitio: { y: 5, desde: "abajo" }, sinCostura: true, contornoClaro: "#d09a90",
+        pintar(l) {
+          for (const y of [6, 14]) { rect(l, 0, y, 32, 3, "#fffdf8"); rect(l, 0, y + 2, 32, 1, "#ecd6cc"); }
+          for (const x of [1, 12, 23]) {
+            for (let y = 0; y < 21; y++) for (let dx = 0; dx < 7; dx++) if (y >= Math.abs(dx - 3)) l.poner(x + dx, y, dx === 6 ? "#ecd6cc" : "#ffffff");
+          }
+        }
+      }, {
         nombre: "puntilla", ancho: 8, alto: 6, repetir: "x", sitio: { y: 0, desde: "arriba" },
         pintar(l) {
           for (let x = 0; x < 8; x++) {
@@ -2951,14 +3695,13 @@ const TIENDA = {
           l.poner(4, 2, "#000000", 0);
         }
       }, {
-        nombre: "mantel", ancho: 16, alto: 16, repetir: "xy", sitio: { y: 0, desde: "arriba" },
+        nombre: "mantel", ancho: 24, alto: 24, repetir: "xy", sitio: { y: 0, desde: "arriba" },
         pintar(l) {
-          for (let y = 0; y < 16; y++) {
-            for (let x = 0; x < 16; x++) {
-              const v = x < 8;
-              const h = y < 8;
-              if (v && h) l.poner(x, y, "#f28e98", 0.42);
-              else if (v || h) l.poner(x, y, (x + y) % 2 ? "#f28e98" : "#f6a8b0", 0.22);
+          for (let y = 0; y < 24; y++) {
+            for (let x = 0; x < 24; x++) {
+              const [v, h] = [x < 12, y < 12];
+              if (v && h) l.poner(x, y, "#f28e98", 0.36);
+              else if (v || h) l.poner(x, y, (x + y) % 2 ? "#f28e98" : "#f6a8b0", 0.19);
             }
           }
         }
@@ -2966,17 +3709,45 @@ const TIENDA = {
     ]
   },
 
-  eevee: {
-    comentario: "Eeveelutions: un paisaje con un tramo para cada una (agua, rayo, fuego, sol, luna, hoja, hielo y hada) que va girando despacio; encima, su piedra u objeto sube y baja con un efecto de su tipo, y unas huellas de Eevee lo cruzan",
+  eevee: (() => {
+    // Eevee trota en su sitio (el suelo va pasando por debajo): tres dibujos que se turnan, subiendo y bajando con el salto
+    const pasoEn = (t) => PASOS_EEVEE.reduce((paso, cada) => (t + 1e-6 >= cada[0] ? cada : paso));
+    // (2026-12-17, pedido: bordado, como lo demás: el contorno se lo pone el bordado)
+    const eevees = EEVEE_TROTE.map((dibujo, k) => ({
+      nombre: `eevee-${k}`, ancho: 29, alto: 25, repetir: "no", sitio: { x: 44, lado: "centro", y: 7, desde: "abajo" }, sinBordar: true, apartada: k > 0,
+      pintar(l) {
+        const [x0, y0] = [[2, 2, 3][k], l.alto - 2 - dibujo.length];
+        bordadoDe(l, sinContorno(dibujo), COLOR_EEVEE, x0, l.alto - 3);
+        // El ojo y lo de alrededor, sin puntadas: si no, no se ve
+        const oy = dibujo.findIndex((fila) => fila.includes("w"));
+        const ox = dibujo[oy].indexOf("w");
+        for (let y = oy - 1; y <= oy + 3; y++) for (let x = ox - 1; x <= ox + 2; x++) {
+          const letra = dibujo[y][x];
+          if (letra !== "." && (letra !== "k" || (x >= ox && y >= oy))) l.poner(x0 + x, y0 + y, letra === "k" ? "#2a1206" : COLOR_EEVEE[letra]);
+        }
+      }
+    }));
+    return {
+    comentario: "Eeveelutions: un paisaje con un tramo para cada una (agua, rayo, fuego, sol, luna, hoja, hielo y hada) que va girando despacio; Eevee lo recorre trotando y, encima, la piedra u objeto de cada una sube y baja con un efecto de su tipo",
     tejido: "jaspeado",
     cielo: "linear-gradient(to bottom, #e9a96a, #f4cf98 60%, #f0d9b0)",
-    // A cada paso (1/8 s) el paisaje avanza un píxel y las piezas, además, pasan al dibujo
+    // A cada paso (casi 12 por segundo) el paisaje avanza un píxel y las piezas, además, pasan al dibujo
     // siguiente: en su capa hay 8 dibujos uno al lado del otro (256 × 8) y cada paso se desplaza
     // 1 − 256 = −255 (un píxel a la derecha y un dibujo hacia delante). Tras 2048 pasos todo vuelve a
     // estar donde empezó, sin saltos.
-    animacion: { duracion: 256, pasos: 2048 },
-    capas: [{
-      nombre: "piezas", ancho: 2048, alto: 40, repetir: "x", sitio: { y: 22, desde: "abajo" }, mueve: [2048 * -255, 0],
+    animacion: [
+      { nombre: "gira", eje: "x", duracion: 176, pasos: 2048, mueve: { piezas: [2048 * -255, 0], tramos: [2048, 0] } },
+      {
+        nombre: "trota", eje: "y", duracion: 0.8, pasos: 1, paradas: [...PASOS_EEVEE.map(([desde]) => desde), 1],
+        mueve: Object.fromEntries(eevees.map((capa, k) => [capa.nombre, (t) => [0, pasoEn(t)[1] === k ? -apartadaDe(capa) - pasoEn(t)[2] : lejos(capa) - apartadaDe(capa)]]))
+      }
+    ],
+    capas: [...eevees, {
+      // Su sombra en el suelo
+      nombre: "sombra", ancho: 18, alto: 4, repetir: "no", sitio: { x: 44, lado: "centro", y: 7, desde: "abajo" }, sinBordar: true,
+      pintar(l) { for (let y = 0; y < 4; y++) for (let x = 0; x < 18; x++) if (((x - 8.5) / 9) ** 2 + ((y - 1.5) / 2) ** 2 <= 1) l.poner(x, y, "#2a1a30", 0.28); }
+    }, {
+      nombre: "piezas", ancho: 2048, alto: 40, repetir: "x", sitio: { y: 22, desde: "abajo" },
       pintar(l) {
         const SIMBOLOS_PIEDRA = {
           agua: ["..#..", ".###.", "#####", "#####", ".###."],
@@ -3096,7 +3867,7 @@ const TIENDA = {
       }
     }, {
       // (sin costura: eran dos rayas rectas, arriba y abajo)
-      nombre: "tramos", ancho: 256, alto: 64, repetir: "x", sitio: { y: 0, desde: "abajo" }, mueve: [2048, 0], sinCostura: true,
+      nombre: "tramos", ancho: 256, alto: 64, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
       pintar(l, azar) {
         const TRAMOS = [
           { cielo: "#4fa3e0", suelo: ["#3a86c8", "#2a6aa8"], pieza: "agua" },
@@ -3149,7 +3920,8 @@ const TIENDA = {
         }
       }
     }]
-  },
+    };
+  })(),
 
   espacio: {
     comentario: "Espacio exterior: nebulosas de colores que pasan despacio, estrellas que titilan, un planeta con anillos y otros tres pequeños (en el centro y a la derecha: a la izquierda va la foto), estrellas fugaces, un cohete que cruza y el suelo de una luna con cráteres",
@@ -3289,40 +4061,36 @@ const TIENDA = {
   rocket: (() => {
     // Estampado, no una habitación: chapa con la R, franjas de peligro arriba y abajo, alarmas que
     // parpadean en las esquinas de arriba, cajas en las de abajo y, a la derecha del centro (a la
-    // izquierda va la foto), la pegatina de Wobbuffet, de pie sobre el suelo (un dibujo por momento,
+    // izquierda va la foto), Wobbuffet, de pie sobre el suelo (un dibujo por momento,
     // como dice WOBBUFFET; de entrada, la recta)
-    const dibujoEn = (t) => WOBBUFFET.reduce((dibujo, [desde, cual]) => (t + 1e-6 >= desde ? cual : dibujo), 0);
-    const wobbuffets = LADEOS_WOBBUFFET.map((lado, dibujo) => {
-      const capa = {
-        // (el borde blanco de abajo, un pelín metido en el suelo: la franja de abajo mide 8)
-        nombre: `wobbuffet-${dibujo}`, ancho: 56, alto: 56, repetir: "no", recortar: true, sitio: { x: 58, lado: "centro", y: -2, desde: "abajo" },
-        apartada: dibujo > 0, sinBordar: true,
-        pintar(l) { pintarPegatinaWobbuffet(l, 28, 44, lado); }
-      };
-      capa.mueve = (t) => [0, dibujoEn(t) === dibujo ? -apartadaDe(capa) : lejos(capa) - apartadaDe(capa)];
-      return capa;
-    });
-    // Las alarmas de las esquinas de arriba: encendida y apagada se turnan (la que no toca, a un lado)
-    const alarmas = ["derecha", "izquierda"].flatMap((lado) => [true, false].map((encendida) => ({
+    const wobbuffets = LADEOS_WOBBUFFET.map((lado, dibujo) => ({
+      // (los pies, en la franja de abajo, que mide 8)
+      nombre: `wobbuffet-${dibujo}`, ancho: 56, alto: 56, repetir: "no", recortar: true, sitio: { x: 58, lado: "centro", y: -2, desde: "abajo" }, sinBordar: true,
+      pintar(l) { pintarWobbuffet(l, 28, 44, lado); }
+    }));
+    // Las alarmas de las esquinas de arriba: encendida y apagada se turnan
+    const alarmas = ["derecha", "izquierda"].map((lado) => [true, false].map((encendida) => ({
       nombre: `alarma-${lado}-${encendida ? "on" : "off"}`, ancho: 32, alto: 34, repetir: "no", sitio: { x: 6, lado, y: 6, desde: "arriba" },
-      mueve: (t) => [turno(t, 8) === (encendida ? 0 : 1) ? 0 : FUERA, 0],
       pintar(l) { alarma(l, 16, encendida); }
     })));
     return {
-      comentario: "Guarida Rocket: un diseño para la tarjeta: chapa con la R, franjas de peligro arriba y abajo, alarmas rojas que parpadean en las esquinas de arriba, cajas y un barril en las de abajo y, a la derecha del centro, Wobbuffet de pegatina, de pie sobre el suelo, que se menea de vez en cuando",
+      comentario: "Guarida Rocket: un diseño para la tarjeta: chapa con la R, franjas de peligro arriba y abajo, alarmas rojas que parpadean en las esquinas de arriba, una cinta transportadora que cruza de lado a lado con las Poké Balls y las cajas robadas, cajas y un barril en las esquinas de abajo y, a la derecha del centro, Wobbuffet, de pie sobre el suelo, que se menea de vez en cuando",
       cielo: "linear-gradient(160deg, #5a2a36, #3a3240 55%, #2c2a34)",
       tejido: "gofre",
-      animacion: { duracion: 4.8, paradas: [0, ...saltos(8), ...WOBBUFFET.slice(1).flatMap(([desde]) => [desde - 0.0001, desde]), 1] },
+      animacion: [
+        { nombre: "cinta", eje: "x", duracion: 32, pasos: 256, mueve: { cinta: [-256, 0], robado: [-256, 0] } },
+        turnos(4.8, [{ capas: wobbuffets, pasos: WOBBUFFET }, ...alarmas.map((capas) => ({ capas, pasos: ciclo(8, 2) }))])
+      ],
       // (las cajas, cada una su pieza: la de arriba, con un píxel de hueco; y su costura, de hilo más
       // oscuro: la clara sobre la madera destacaba demasiado)
-      capas: [...wobbuffets, ...alarmas,
+      capas: [...wobbuffets, ...alarmas.flat(),
         ...esquinas(60, 44, (l) => {
           cajaRocket(l, l.ancho - 22, l.alto - 21);
           cajaRocket(l, l.ancho - 39, l.alto - 21);
           cajaRocket(l, l.ancho - 30, l.alto - 35);
         }, ["abajo-derecha"]).map((capa) => ({ ...capa, hilo: HILO_OSCURO })),
         ...esquinas(60, 44, (l) => {
-          cajaRocket(l, l.ancho - 26, l.alto - 21);
+          cajaRocket(espejado(l, true, false), 10, l.alto - 21); // (al derecho: si no, la R sale del revés)
           barril(l, l.ancho - 36, l.alto - 8);
         }, ["abajo-izquierda"]).map((capa) => ({ ...capa, hilo: HILO_OSCURO })), {
           // Una tubería bajo la franja de arriba, con válvulas y relojes de presión de vez en cuando
@@ -3345,15 +4113,25 @@ const TIENDA = {
             }
           }
         }, {
-          // Sobre la franja de abajo, de vez en cuando: conos, cajas de herramientas y papeles
-          nombre: "cosas", ancho: 512, alto: 12, repetir: "x", sitio: { y: 7, desde: "abajo" },
-          pintar(l, azar) {
-            for (let x = 40 + Math.floor(azar() * 30); x < l.ancho - 12; x += 50 + Math.floor(azar() * 80)) {
-              const que = Math.floor(azar() * 3);
-              if (que === 0) mapa(l, x - 3, l.alto - 8, ["...o...", "...o...", "..www..", "..ooo..", ".ooooo.", ".wwwww.", "ooooooo", "kkkkkkk"], { o: "#ff7a2a", w: "#ffffff", k: "#2a2a30" }, 1);
-              else if (que === 1) mapa(l, x - 4, l.alto - 6, ["..kkkk...", ".k....k..", "rrrrrrrrr", "rrrryrrrr", "rrrrrrrrr", "ddddddddd"], { k: "#3a3e48", r: "#c8283a", y: "#f0c020", d: "#8a1a24" }, 1);
-              else mapa(l, x - 3, l.alto - 2, ["wwwww..", "..wwwww"], { w: "#d8d4c8" }, 1);
-            }
+          // La cinta transportadora (los rodillos, quietos; la goma, con sus muescas, avanza) y lo robado encima
+          nombre: "robado", ancho: 256, alto: 15, repetir: "x", sitio: { y: 17, desde: "abajo" }, sinCostura: true,
+          pintar(l) { [[16, "poke"], [44, "super"], [76, "caja"], [108, "ultra"], [134, "poke"], [166, "pepita"], [194, "master"], [226, "caja"]].forEach(([x, que]) => loRobado(l, x, l.alto, que)); }
+        }, {
+          nombre: "cinta", ancho: 16, alto: 4, repetir: "x", sitio: { y: 13, desde: "abajo" }, sinBordar: true,
+          pintar(l) {
+            rect(l, 0, 0, 16, 1, "#9aa0ae");
+            rect(l, 0, 1, 16, 3, "#3c404c");
+            rect(l, 0, 0, 2, 4, "#5c6270");
+            for (let x = 8; x < 11; x++) l.poner(x, 2, "#f0c020");
+          }
+        }, {
+          nombre: "rodillos", ancho: 16, alto: 6, repetir: "x", sitio: { y: 8, desde: "abajo" }, sinBordar: true,
+          pintar(l) {
+            rect(l, 0, 0, 16, 6, "#262830");
+            disco(l, 8, 2, 2, "#7a808e");
+            l.poner(8, 2, "#262830");
+            l.poner(7, 1, "#c0c4d0");
+            rect(l, 0, 5, 16, 1, "#4a4e5a");
           }
         }, {
           // Por el medio, sueltas y medio transparentes: erres grandes
@@ -3948,65 +4726,83 @@ const TIENDA = {
     };
   })(),
 
+  // El id sigue siendo «lavanda» (es el que guardan las compras), pero ahora es «Islas flotantes»
   lavanda: (() => {
-    // Las mariposas vuelan de lado a lado batiendo las alas: tres dibujos que se turnan
-    const mariposas = (nombre, y, desde, quienes) => [0, 1, 2].map((k) => ({
-      nombre: `${nombre}-${k}`, ancho: 256, alto: 18, repetir: "x", sitio: { x: 0, y, desde }, sinCostura: true,
-      pintar(l) { for (const [x, dy, colores, fase] of quienes) mariposaDeLado(l, x, dy, (k + fase) % 3, colores); }
+    const isla = [0, 1, 2, 3].map((k) => ({
+      nombre: `isla-${k}`, ancho: 124, alto: 62, repetir: "no", recortar: true, sitio: { x: 2, lado: "derecha", y: 5, desde: "abajo" }, sinCostura: true, apartada: k > 0,
+      pintar(l) {
+        const azar = azarFijo("isla-grande");
+        const [cx, y] = [70, 29];
+        islaFlotante(l, cx, y, 48, 30, azar);
+        // La cascada, que cae por el borde, con el agua corriendo
+        for (let yy = y - 1; yy < l.alto; yy++) for (let dx = 0; dx < 7; dx++) {
+          const s = vuelta(yy - k * 2 + dx * 3, 8);
+          l.poner(cx - 43 + dx, yy, dx === 0 || dx === 6 ? "#8ad0f4" : s < 2 ? "#ffffff" : s < 5 ? "#c4ecff" : "#8ad0f4");
+        }
+        for (let dx = 0; dx < 14; dx++) l.poner(cx - 38 + dx, y - 1 - Math.round(dx / 7), dx % 5 ? "#8ad0f4" : "#ffffff");
+        // El árbol, la valla, unas flores y el molino
+        rect(l, cx - 12, y - 10, 3, 8, "#8a5c36");
+        follaje(l, azar, [[cx - 15, y - 12, 5, ["#d8688c", "#f494b0", "#ffd0de"]], [cx - 6, y - 12, 5, ["#d8688c", "#f494b0", "#ffd0de"]], [cx - 11, y - 17, 6, ["#e27c9c", "#ffa8c0", "#ffe0ea"]]]);
+        for (let x = cx + 24; x < cx + 42; x += 5) { rect(l, x, y - 6, 2, 5, "#ffffff"); rect(l, x - 2, y - 5, 5, 1, "#ffffff"); }
+        for (const [dx, c] of [[-22, "#ffd84a"], [3, "#ff8ab0"], [20, "#ffffff"], [-3, "#b89af0"]]) { l.poner(cx + dx, y - 4, c); l.poner(cx + dx, y - 3, "#4c9a44"); }
+        molino(l, cx + 12, y - 2, (k * Math.PI) / 8 + 0.2);
+      }
     }));
-    const altas = mariposas("mariposas-altas", 14, "arriba", [[40, 2, ["#ffb04a", "#c8701a", "#ffe9a8"], 0], [176, 8, ["#7ad0f0", "#2f86b0", "#dff6ff"], 1]]);
-    const bajas = mariposas("mariposas-bajas", 30, "abajo", [[110, 4, ["#ff9cc4", "#c84a84", "#ffe4ee"], 2], [226, 0, ["#ffe066", "#c89a1a", "#fffbe0"], 0]]);
-    const hacia = (lista, dx) => Object.fromEntries(lista.map((capa) => [capa.nombre, [dx, 0]]));
+    const isleta = {
+      nombre: "isleta", ancho: 66, alto: 48, repetir: "no", recortar: true, sitio: { x: 2, lado: "izquierda", y: 8, desde: "abajo" }, sinCostura: true,
+      pintar(l, azar) {
+        islaFlotante(l, 32, 25, 26, 20, azar);
+        rect(l, 30, 14, 4, 10, "#8a5c36");
+        follaje(l, azar, [[25, 13, 7, ["#3c8c4c", "#5cb45c", "#b4e48c"]], [39, 13, 7, ["#3c8c4c", "#5cb45c", "#b4e48c"]], [32, 8, 8, ["#4a9a50", "#70c864", "#c8f09c"]]]);
+        for (const [dx, largo] of [[-18, 9], [17, 11]]) liana(l, 32 + dx, 27, largo, [["#3c8c4c", "#5cb45c", "#b4e48c"]]);
+      }
+    };
+    const lejana = {
+      nombre: "lejana", ancho: 44, alto: 26, repetir: "no", recortar: true, sitio: { x: 138, lado: "derecha", y: 8, desde: "arriba" }, sinBordar: true,
+      pintar(l) {
+        // Muy lejos, en la bruma: una islita con dos pinos
+        const t = lienzo(l.ancho, l.alto, false, false, true);
+        islaFlotante(t, 21, 12, 17, 12, azarFijo("isla-lejana"));
+        for (const [x, alto] of [[16, 9], [23, 7]]) pino(t, x, 10, alto, ["#4a9a6a", "#6cba84", "#ffffff"]);
+        for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+          const i = (y * l.ancho + x) * 4;
+          if (t.datos[i + 3]) l.poner(x, y, `#${[0, 1, 2].map((c) => Math.round(t.datos[i + c] * 0.45 + [214, 214, 248][c] * 0.55).toString(16).padStart(2, "0")).join("")}`);
+        }
+      }
+    };
+    const flota = (alto, fase) => (t) => [0, Math.round(Math.sin((t + fase) * Math.PI * 2) * alto)];
+    // La isla grande flota y, a la vez, cambia de dibujo (las aspas y la cascada): solo uno a la vista
+    const CAMBIOS = 56;
+    const flotaYGira = (capa, k) => (t) => [0, flota(2, 0)(t)[1] - apartadaDe(capa) + (Math.floor(t * CAMBIOS + 1e-6) % 4 === k ? 0 : lejos(capa))];
     return {
-      comentario: "Campo de lavanda: un diseño para la tarjeta: lila clarito con ramitas de lavanda, ramos secándose colgados en las esquinas de arriba, una cesta llena y matas altas abajo, hileras de lavanda por el borde y mariposas que cruzan batiendo las alas",
+      comentario: "Islas flotantes: un diseño para la tarjeta: un cielo de amanecer, del azul al rosa; a la derecha, una isla que flota con su molino, que gira, un cerezo y una cascada que cae al vacío; otra más pequeña a la izquierda y una lejana en la bruma, cada una subiendo y bajando a su aire; abajo, un mar de nubes que pasa",
       tejido: "espiga",
-      cielo: "linear-gradient(160deg, #fbf4ff, #ecdcfc 55%, #d7bff4)",
+      cielo: "linear-gradient(180deg, #b4cdff, #dcd6ff 42%, #ffdfea 76%, #fff0d4)",
       animacion: [
-        { nombre: "vuelan", eje: "x", duracion: 30, pasos: 512, mueve: { ...hacia(altas, 256), ...hacia(bajas, 256) } },
-        turnos(0.64, [{ capas: altas, pasos: [[0, 0], [0.25, 1], [0.5, 2], [0.75, 1]] }, { capas: bajas, pasos: [[0, 0], [0.25, 1], [0.5, 2], [0.75, 1]] }])
+        { nombre: "flotan", eje: "y", duracion: 7, pasos: 1, paradas: repartidos(CAMBIOS), mueve: { ...Object.fromEntries(isla.map((capa, k) => [capa.nombre, flotaYGira(capa, k)])), isleta: flota(2, 0.45), lejana: flota(1, 0.2) } },
+        { nombre: "pasan", eje: "x", duracion: 70, pasos: 1024, mueve: { "nubes-cerca": [-512, 0], "nubes-lejos": [-256, 0], "nubes-altas": [-256, 0] } }
       ],
-      capas: [
-        ...altas, ...bajas,
-        ...esquinas(62, 42, (l) => {
-          ramoColgado(l, l.ancho - 14, 5, 22);
-          ramoColgado(l, l.ancho - 36, 3, 18);
-        }, ["arriba-derecha", "arriba-izquierda"]),
-        ...esquinas(76, 56, (l) => {
-          // La cesta, con su lavanda dentro
-          const x = l.ancho - 26;
-          for (let k = -4; k <= 4; k++) espiga(l, x + k * 4, l.alto - 22, 19 + ((k * k + 8) % 5) * 1.5 - Math.abs(k), k * 2, LAVANDAS[(k + 4) % 3]);
-          for (let y = 0; y < 16; y++) {
-            const w = 20 - Math.round(y / 4);
-            for (let dx = -w; dx <= w; dx++) l.poner(x + dx, l.alto - 24 + y, y < 3 ? (dx % 4 ? "#e0a866" : "#b47a3c") : (Math.floor((dx + 60) / 4) + Math.floor(y / 3)) % 2 ? "#d8985a" : "#b87c42");
-          }
-          mapa(l, x - 5, l.alto - 18, [".pp...pp.", "pqqp.pqqp", "pppprpppp", ".pp.r.pp.", "...p.p..."], { p: "#f07aa8", q: "#ffc2d8", r: "#c84a7c" });
-          for (const [dx, alto, curva, c] of [[-56, 26, -4, 0], [-50, 34, 2, 1], [-64, 18, -5, 2]]) espiga(l, l.ancho + dx, l.alto - 8, alto, curva, LAVANDAS[c]);
-        }, ["abajo-derecha"]),
-        ...esquinas(68, 54, (l) => {
-          for (const [dx, alto, curva, c] of [[-6, 44, 3, 0], [-13, 38, -2, 1], [-20, 42, 1, 2], [-27, 32, -4, 0], [-34, 36, 2, 1], [-42, 26, -3, 2], [-50, 30, -2, 0], [-58, 20, -4, 1]]) espiga(l, l.ancho + dx, l.alto - 6, alto, curva, LAVANDAS[c]);
-        }, ["abajo-izquierda"]),
-        {
-          nombre: "hileras", ancho: 128, alto: 26, repetir: "x", sitio: { y: 0, desde: "abajo" },
+      capas: [{
+        nombre: "nubes-cerca", ancho: 256, alto: 12, repetir: "x", sitio: { y: 0, desde: "abajo" }, contornoClaro: "#d4b4d4",
+        pintar(l, azar) { nubesDeDelante(l, azar, 3, ["#ffffff", "#fff4f8", "#f4d8e6"]); }
+      }, ...isla, isleta, {
+        nombre: "nubes-lejos", ancho: 256, alto: 18, repetir: "x", sitio: { y: 0, desde: "abajo" }, contornoClaro: "#c4b0dc", sinCostura: true,
+        pintar(l, azar) { nubesDeDelante(l, azar, 5, ["#f6ecff", "#ecdffa", "#d8c8ee"]); }
+      }, lejana, {
+          nombre: "nubes-altas", ancho: 256, alto: 34, repetir: "x", sitio: { y: 0, desde: "arriba" }, contornoClaro: "#b8a8dc",
           pintar(l) {
-            for (let x = 0; x < 128; x++) {
-              const h = 8 + Math.round(Math.abs(Math.sin((x * Math.PI) / 16)) * 4);
-              for (let y = 0; y < h; y++) l.poner(x, l.alto - 1 - y, y < 3 ? "#5f9a58" : y === h - 1 ? "#d0b4fa" : (x + y * 3) % 5 === 0 ? "#c4a6f6" : (x * 2 + y) % 7 === 0 ? "#7a52c0" : "#a07ae0");
-            }
-            for (let x = 8, k = 0; x < 128; x += 16, k++) for (const [dx, alto] of [[-4, 13], [0, 18], [4, 14]]) espiga(l, x + dx, l.alto - 5, alto + (k * 2 + dx + 4) % 3, dx / 3, LAVANDAS[(k + dx + 4) % 3]);
+            const COLOR = ["#ffffff", "#fbf4ff", "#dccdf0"];
+            nubeEsponjosa(l, 60, 17, 18, COLOR);
+            nubeEsponjosa(l, 206, 28, 13, COLOR);
+            nubeEsponjosa(l, 146, 9, 14, COLOR);
           }
         }, {
-          nombre: "estampado", ancho: 48, alto: 48, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+          nombre: "estampado", ancho: 128, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
           pintar(l) {
-            const rama = (x, y, s) => {
-              for (let k = 0; k < 16; k++) l.poner(x + Math.round(s * Math.sin(k / 6) * 2), y - k, "#8ab884", 0.6);
-              for (let i = 0; i < 4; i++) {
-                const px = x + Math.round(s * Math.sin((7 + i * 3) / 6) * 2);
-                for (const dx of [-1, 1]) { l.poner(px + dx, y - 7 - i * 3, "#9a6ee0", 0.8); l.poner(px + dx * 2, y - 8 - i * 3, "#b48cf0", 0.8); }
-              }
-            };
-            rama(12, 20, 1);
-            rama(36, 44, -1);
-            for (const [x, y] of [[34, 10], [8, 36], [24, 28]]) rect(l, x, y, 2, 2, "#ffffff", 0.8);
+            // Pajaritos a lo lejos, rizos de viento y chispitas
+            for (const [x, y] of [[40, 30], [49, 34], [34, 36], [102, 74]]) mapa(l, x, y, ["a...a", ".a.a.", "..a.."], { a: "#8a86c4" }, 0.55);
+            for (const [x, y] of [[70, 52], [8, 78], [104, 22]]) for (let k = 0; k < 16; k++) l.poner(x + k, y + Math.round(Math.sin(k / 3.4) * 1.5), "#ffffff", 0.6);
+            for (const [x, y] of [[20, 12], [84, 10], [62, 80], [118, 50]]) mapa(l, x, y, [".a.", "aaa", ".a."], { a: "#ffffff" }, 0.6);
           }
         }
       ]
@@ -4373,108 +5169,163 @@ const TIENDA = {
   // ----- Los tres de 2026-12-10 -----
 
   lluvia: (() => {
-    // Los charcos de en medio (con sus ondas) van en una capa de una vez, centrada, para que las ondas
-    // caigan justo en ellos: [x desde el centro, medio ancho]. Las ondas: tres dibujos que se turnan
-    // (cada charco, en otro momento: así no laten todos a la vez)
-    const CHARCOS = [[-96, 9], [-28, 6], [36, 10], [112, 7]];
+    // Las ondas del estanque: tres dibujos que se turnan (cada una, en otro momento: no laten todas a la vez)
+    const ONDAS = [[-104, 5], [-66, 11], [-30, 6], [6, 12], [30, 5], [98, 10], [118, 5]];
     const ondas = [0, 1, 2].map((k) => ({
-      nombre: `ondas-${k}`, ancho: 256, alto: 8, repetir: "no", sitio: { x: 0, lado: "centro", y: 1, desde: "abajo" }, sinBordar: true,
+      nombre: `ondas-${k}`, ancho: 256, alto: 20, repetir: "no", sitio: { x: 0, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true, apartada: k > 0,
       pintar(l) {
-        CHARCOS.forEach(([x, medio], i) => {
+        ONDAS.forEach(([x, y], i) => {
           const tam = (k + i) % 3;
-          const cx = 128 + x + ((i * 5) % 7) - 3;
-          const [rx, ry] = [1 + tam * 2, Math.max(1, tam)];
-          for (let g = 0; g < 360; g += 8) {
-            const px = Math.round(cx + Math.cos((g * Math.PI) / 180) * rx);
-            const py = Math.round(4 + Math.sin((g * Math.PI) / 180) * ry);
-            if (Math.abs(px - (128 + x)) < medio) l.poner(px, py, "#e8f2ff", 0.85 - tam * 0.2);
+          const [rx, ry] = [2 + tam * 2.5, 0.8 + tam * 0.9];
+          for (let g = 0; g < 360; g += 6) {
+            const a = (g * Math.PI) / 180;
+            l.poner(Math.round(128 + x + Math.cos(a) * rx), Math.round(l.alto - y + Math.sin(a) * ry), "#e6fbff", 0.9 - tam * 0.2);
           }
         });
       }
     }));
+    // Las gotas que rebotan en la hoja de Lotad
+    const gotas = [0, 1].map((k) => ({
+      nombre: `rebota-${k}`, ancho: 40, alto: 8, repetir: "no", sitio: { x: 50, lado: "centro", y: 35, desde: "abajo" }, sinBordar: true, apartada: k > 0,
+      pintar(l) {
+        for (const [x, y] of k ? [[6, 3], [12, 1], [24, 2], [31, 4], [18, 5]] : [[9, 5], [15, 3], [21, 4], [28, 1], [34, 5]]) {
+          l.poner(x, y, "#ffffff");
+          l.poner(x, y + 1, "#bfe6ff", 0.9);
+        }
+      }
+    }));
+    const teru = [0, 1, -1].map((lado, k) => ({
+      nombre: `teru-${k}`, ancho: 256, alto: 40, repetir: "no", sitio: { x: 0, lado: "centro", y: 0, desde: "arriba" }, apartada: k > 0,
+      pintar(l) {
+        for (const [x, largo, lazo, va] of [[30, 13, "#ff6a7a", 1], [92, 11, "#ffc23a", -1], [208, 19, "#4aa8ff", 1]]) teruTeru(l, x, largo, lado * va, lazo);
+      }
+    }));
+    const deTurno = (capas, cual) => Object.fromEntries(capas.map((capa, k) => [capa.nombre, (t) => [0, cual(t) === k ? -apartadaDe(capa) : lejos(capa) - apartadaDe(capa)]]));
     return {
-      comentario: "Día de lluvia: cielo gris con nubarrones, lluvia que cae de lado (la de cerca, más deprisa), árboles en la neblina, un prado con charcos en los que salpican las gotas y un paraguas rojo clavado en la hierba",
+      comentario: "Día de lluvia: un estanque bajo la lluvia de verano; Lotad flota con las gotas rebotando en su hoja, un barquito de papel lo cruza y las ondas se abren en el agua; hortensias de colores detrás y en las esquinas (con un caracol), un paraguas rojo abierto entre ellas y, colgando de las nubes, tres teru teru bōzu que se mecen",
       tejido: "lino",
-      cielo: "linear-gradient(to bottom, #6a7a8e, #8696aa 55%, #a6b4c4)",
+      cielo: "linear-gradient(to bottom, #5c7ec8, #86aee2 55%, #bfe0ee)",
       animacion: [
-        { nombre: "cae", eje: "y", duracion: 1.5, pasos: 32, mueve: { "lluvia-cerca": [0, 128], "lluvia-lejos": [0, 96] } },
+        { nombre: "viento", eje: "x", duracion: 48, pasos: 768, mueve: { "lluvia-cerca": [-3072, 0], "lluvia-lejos": [-1536, 0], barco: [768, 0] } },
         {
-          nombre: "viento", eje: "x", duracion: 1.5, paradas: [...repartidos(32), ...saltos(3)],
+          nombre: "cae", eje: "y", duracion: 3, pasos: 1, paradas: repartidos(48),
           mueve: {
-            "lluvia-cerca": (t) => [-64 * t, 0],
-            "lluvia-lejos": (t) => [-48 * t, 0],
-            ...Object.fromEntries(ondas.map((capa, k) => [capa.nombre, (t) => [Math.floor(t * 3 + 1e-6) % 3 === k ? 0 : FUERA, 0]]))
+            "lluvia-cerca": (t) => [0, Math.round(384 * t)],
+            "lluvia-lejos": (t) => [0, Math.round(192 * t)],
+            lotad: (t) => [0, Math.round(Math.sin(2 * Math.PI * t) * 1.4)],
+            barco: (t) => [0, Math.round(Math.sin(2 * Math.PI * (t + 0.3)))],
+            ...deTurno(ondas, (t) => Math.floor(t * 6 + 1e-6) % 3),
+            ...deTurno(gotas, (t) => Math.floor(t * 12 + 1e-6) % 2),
+            ...deTurno(teru, (t) => [0, 1, 0, 2][Math.floor(t * 4 + 1e-6) % 4])
           }
         }
       ],
-      capas: [{
-        nombre: "lluvia-cerca", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
-        pintar(l, azar) {
-          for (let i = 0; i < 12; i++) {
-            const [x, y] = [Math.floor(azar() * 64), Math.floor(azar() * 64)];
-            for (let k = 0; k < 6; k++) l.poner(x - Math.floor(k / 2), y + k, "#e4eef8", 0.75);
-          }
-        }
-      }, {
-        nombre: "paraguas", ancho: 30, alto: 34, repetir: "no", sitio: { x: 92, lado: "centro", y: 4, desde: "abajo" },
+      capas: [...gotas, {
+        nombre: "lotad", ancho: 44, alto: 40, repetir: "no", sitio: { x: 50, lado: "centro", y: 2, desde: "abajo" }, sinBordar: true,
         pintar(l) {
-          // La tela: media cúpula roja con gajos y el borde en ondas; el puño, curvo, clavado en la hierba
-          const [cx, cy, r] = [15, 13, 12];
-          for (let y = -r; y <= 0; y++) {
-            for (let x = -r; x <= r; x++) {
-              if (x * x + y * y > r * r + r * 0.6) continue;
-              const gajo = Math.floor(((Math.atan2(y, x) + Math.PI) / Math.PI) * 4) % 2;
-              l.poner(cx + x, cy + y, y > -2 && Math.abs(x) % 6 > 3 ? "#9a1a1a" : gajo ? "#e8383a" : "#c82a2c");
-            }
+          bordadoDe(l, SPRITE_LOTAD, COLORES_LOTAD, 5, l.alto - 6);
+          // Las patas, debajo del agua, y la espuma donde la corta
+          const agua = l.alto - 9;
+          for (let y = agua; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) if (l.datos[(y * l.ancho + x) * 4 + 3]) l.poner(x, y, "#3f9cc0", y > l.alto - 7 ? 0.8 : 0.6);
+          for (const [rx, ry, cuanto] of [[14, 2.6, 0.95], [19, 4.6, 0.6]]) for (let g = 0; g < 180; g += 3) {
+            const a = (g * Math.PI) / 180;
+            if (Math.floor((g + rx * 3) / 14) % 4) l.poner(Math.round(22 + Math.cos(a) * rx), Math.round(agua + Math.sin(a) * ry), "#e6fbff", cuanto);
           }
-          for (let x = -r; x <= r; x++) if (Math.abs(x) % 6 <= 3) l.poner(cx + x, cy + 1, "#c82a2c");
-          l.poner(cx, cy - r - 1, "#3a2a2a");
-          for (let y = cy + 1; y < 31; y++) l.poner(cx, y, "#5a5a66");
-          for (const [x, y] of [[-1, 31], [-2, 30], [-2, 29]]) l.poner(cx + x, y, "#3a2a2a");
         }
       },
-        ...ondas, {
-        nombre: "charcos", ancho: 256, alto: 8, repetir: "no", sitio: { x: 0, lado: "centro", y: 1, desde: "abajo" },
+      {
+        // El caracol, en una hoja de la esquina derecha
+        nombre: "caracol", ancho: 12, alto: 10, repetir: "no", sitio: { x: 44, lado: "derecha", y: 11, desde: "abajo" },
         pintar(l) {
-          for (const [x, medio] of CHARCOS) {
-            for (let y = -2; y <= 2; y++) {
-              const ancho = Math.round(medio * Math.sqrt(1 - (y / 2.6) ** 2));
-              for (let dx = -ancho; dx <= ancho; dx++) l.poner(128 + x + dx, 4 + y, y === -2 ? "#6e8098" : "#8ea4bc");
+          mapa(l, 1, 2, [
+            ".......k.k",
+            "..ooo...hh",
+            ".oyyyo.hhh",
+            ".oyoyo.hh.",
+            ".oyyoohhh.",
+            "hhhhhhhh.."
+          ], { o: "#c8622a", y: "#ffb45a", h: "#ffe6b4", k: "#6a4a2a" });
+        }
+      },
+      ...esquinas(66, 46, (l) => {
+        // Las hortensias de las esquinas, las grandes, con sus hojas
+        const [w, h] = [l.ancho, l.alto];
+        for (const [x, y, largo, ang] of [[w - 30, h - 2, 22, -2.5], [w - 44, h + 2, 17, -2.9], [w - 18, h - 22, 18, -2.1], [w - 6, h - 28, 15, -1.75], [w - 24, h - 10, 18, -1.3]]) hojaAncha(l, x, y, largo, ang, VERDE_HOJA);
+        hortensia(l, w - 34, h - 6, 9, ["#ffc4e4", "#f58ac4", "#c8589c"]);
+        hortensia(l, w - 6, h - 22, 10, ["#b4c4ff", "#7a92f0", "#4c5cc4"]);
+        hortensia(l, w - 16, h - 6, 11, ["#dcc0ff", "#ac84ec", "#7a52bc"]);
+      }, ["abajo-derecha", "abajo-izquierda"]), {
+        nombre: "lluvia-cerca", ancho: 64, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 13; i++) {
+            const [x, y] = [Math.floor(azar() * 64), Math.floor(azar() * 64)];
+            for (let k = 0; k < 7; k++) l.poner(x - Math.floor(k / 2), y + k, "#f2faff", 0.8);
+          }
+        }
+      }, {
+        nombre: "barco", ancho: 384, alto: 14, repetir: "x", sitio: { x: 120, y: 9, desde: "abajo" },
+        pintar(l) { barcoDePapel(l, 20, l.alto - 2); }
+      }, ...ondas, {
+        // Los nenúfares, con sus flores
+        nombre: "nenufares", ancho: 256, alto: 18, repetir: "no", sitio: { x: 0, lado: "centro", y: 1, desde: "abajo" },
+        pintar(l) {
+          for (const [x, y, rx, flor] of [[44, 12, 9, 1], [84, 6, 7, 0], [112, 13, 8, 0], [148, 7, 9, 1], [220, 9, 9, 0]]) {
+            for (let dy = -3; dy <= 3; dy++) for (let dx = -rx; dx <= rx; dx++) {
+              if ((dx / rx) ** 2 + (dy / 3) ** 2 > 1 || (dx > 1 && Math.abs(dy) < dx * 0.22)) continue;
+              l.poner(x + dx, y + dy, dy > 1 ? "#2c8a4c" : dx + dy < -2 ? "#7cd47a" : "#4cb45e");
             }
-            for (let dx = -Math.floor(medio / 2); dx < Math.floor(medio / 3); dx++) l.poner(128 + x + dx, 3, "#c4d4e6");
+            if (flor) mapa(l, x - 5, y - 6, [".p..p..p.", ".pp.q.pp.", "pqppqppqp", ".qqpypqq.", "..qqqqq.."], { p: "#ffd0e6", q: "#ff8cbc", y: "#ffe14a" });
           }
         }
       }, {
-        nombre: "prado", ancho: 256, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        nombre: "estanque", ancho: 256, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
         pintar(l, azar) {
-          suelo(l, 4, ["#5e7e4c", "#527244", "#46663c"], 1);
-          for (let x = 0; x < l.ancho; x++) {
-            const alto = 1 + Math.floor(azar() * 4);
-            for (let k = 0; k < alto; k++) l.poner(x, 4 - k, k === alto - 1 ? "#7a9a62" : "#5e7e4c");
-          }
+          suelo(l, 1, ["#4fb4c8", "#3a98b8", "#2c7ca4"], 1);
+          rect(l, 0, 0, l.ancho, 1, "#bff0f0");
+          for (let i = 0; i < 26; i++) rect(l, Math.floor(azar() * l.ancho), 3 + Math.floor(azar() * 16), 3 + Math.floor(azar() * 3), 1, "#8adce0");
+          for (const [base, fase] of [[8, 0], [14, 3]]) coserEje(l, Array.from({ length: l.ancho }, (_, x) => [x, base + Math.round(Math.sin(((x + fase * 8) * 2 * Math.PI) / 32))]));
         }
       }, {
-        nombre: "arboles", ancho: 512, alto: 40, repetir: "x", sitio: { y: 8, desde: "abajo" }, sinBordar: true,
+        // El seto de la orilla, con hortensias pequeñas
+        nombre: "seto", ancho: 256, alto: 20, repetir: "x", sitio: { y: 18, desde: "abajo" },
         pintar(l, azar) {
-          for (let x = 4; x < l.ancho - 4; x += 10 + Math.floor(azar() * 18)) {
-            const r = 5 + Math.floor(azar() * 6);
-            for (let y = l.alto - r * 2 - 4; y < l.alto; y++) l.poner(x, y, "#5a6878", 0.5);
-            disco(l, x, l.alto - r * 2 - 2, r, "#5e6c7e", 0.5);
-            disco(l, x + Math.round(r / 2), l.alto - r * 2 + 2, Math.round(r * 0.7), "#5e6c7e", 0.5);
-          }
+          const bolas = [];
+          for (let x = 0; x < l.ancho; x += 9 + Math.floor(azar() * 5)) bolas.push([x, 13 + Math.floor(azar() * 3), 6 + Math.floor(azar() * 3)]);
+          for (const [x, y, r] of bolas) { disco(l, x, y, r, "#2c7a52"); disco(l, x - 1, y - 1, r - 2, "#3f9a62"); }
+          rect(l, 0, 14, l.ancho, 6, "#2c7a52");
+          const FLORES = [["#ffc4e4", "#f58ac4", "#c8589c"], ["#b4c4ff", "#7a92f0", "#4c5cc4"], ["#dcc0ff", "#ac84ec", "#7a52bc"], ["#ffffff", "#d8e8ff", "#9ab4e0"]];
+          bolas.forEach(([x, y], i) => { if (i % 2) hortensia(l, x + 2, y - 1 + (i % 3), 4, FLORES[((i - 1) / 2) % 4]); });
         }
       }, {
-        nombre: "nubes", ancho: 256, alto: 30, repetir: "x", sitio: { y: 0, desde: "arriba" },
+        // El paraguas rojo, abierto entre el seto
+        nombre: "paraguas", ancho: 44, alto: 34, repetir: "no", sitio: { x: 6, lado: "centro", y: 26, desde: "abajo" },
+        pintar(l) {
+          const [cx, cy, rx, ry] = [22, 22, 18, 16];
+          for (let y = cy; y < l.alto; y++) rect(l, cx, y, 2, 1, "#a86a3a");
+          for (let y = -ry; y <= 0; y++) {
+            for (let x = -rx; x <= rx; x++) {
+              if ((x / rx) ** 2 + (y / ry) ** 2 > 1) continue;
+              // Los gajos se abren desde la punta; el borde, en ondas
+              const u = x / (rx * Math.sqrt(Math.max(0.02, 1 - (y / ry) ** 2)));
+              const gajo = Math.floor((Math.asin(Math.max(-1, Math.min(1, u))) / Math.PI + 0.5) * 5);
+              if (y > -2 && Math.abs(((x + rx) % 7.2) - 3.6) < 1.1 + y) continue;
+              l.poner(cx + x, cy + y, gajo % 2 ? "#fff0e4" : x > rx * 0.45 ? "#d8303e" : "#f2505a");
+            }
+          }
+          rect(l, cx, cy - ry - 3, 2, 3, "#ffc23a");
+        }
+      }, ...teru, {
+        nombre: "nubes", ancho: 256, alto: 26, repetir: "x", sitio: { y: 0, desde: "arriba" },
         pintar(l, azar) {
-          rect(l, 0, 0, l.ancho, 5, "#6e7a8c");
-          for (let x = 8; x < l.ancho - 4; x += 20 + Math.floor(azar() * 20)) nubeEsponjosa(l, x, 10 + Math.floor(azar() * 8), 12 + Math.floor(azar() * 8), ["#b4bfcc", "#96a2b2", "#6e7a8c"]);
+          rect(l, 0, 0, l.ancho, 4, "#a8b8e4");
+          for (let x = 8; x < l.ancho - 4; x += 20 + Math.floor(azar() * 18)) nubeEsponjosa(l, x, 8 + Math.floor(azar() * 7), 12 + Math.floor(azar() * 8), ["#eef4ff", "#ccd8f4", "#93a6dc"]);
         }
       }, {
         nombre: "lluvia-lejos", ancho: 48, alto: 48, repetir: "xy", sitio: { x: 20, y: 11, desde: "arriba" }, sinBordar: true,
         pintar(l, azar) {
           for (let i = 0; i < 16; i++) {
             const [x, y] = [Math.floor(azar() * 48), Math.floor(azar() * 48)];
-            for (let k = 0; k < 3; k++) l.poner(x - Math.floor(k / 2), y + k, "#d4e0ee", 0.4);
+            for (let k = 0; k < 3; k++) l.poner(x - Math.floor(k / 2), y + k, "#eaf4ff", 0.5);
           }
         }
       }]
@@ -4860,24 +5711,39 @@ const TIENDA = {
   },
 
   playa: {
-    comentario: "Playa tropical: el mar turquesa con destellos que titilan, olas que lamen la orilla, el sol en medio, arena blanca con dos sombrillas, un castillo, una pelota y dos palmeras (cada cosa una vez, en su sitio: en la portada, que es ancha, no se repiten), gaviotas que pasan y un cangrejo que va de lado",
+    comentario: "Playa tropical: el mar turquesa con destellos que titilan, un velero que lo cruza, un islote con su volcán a lo lejos y olas que lamen la orilla; el sol, nubes esponjosas y gaviotas que pasan; en la arena, dos sombrillas, tres tablas de surf clavadas, un castillo, una pelota, dos palmeras, matas de hibiscos en las esquinas y un cangrejo que va de lado (cada cosa una vez: en la portada, que es ancha, no se repiten)",
     tejido: "canutillo",
     cielo: "linear-gradient(to bottom, #48b0f0, #86d0fa 55%, #cdeffd)",
     animacion: [
       {
-        nombre: "pasan", eje: "x", duracion: 24, paradas: [...repartidos(48), ...saltos(24)],
+        nombre: "pasan", eje: "x", duracion: 48, paradas: [...repartidos(48), ...saltos(48)],
         mueve: {
-          gaviotas: (t) => [-256 * t, 0],
-          destellos: (t) => [(Math.floor(t * 24 + 1e-6) % 4) * 64, 0],
-          cangrejo: (t) => [Math.round(Math.sin(2 * Math.PI * 3 * t) * 14), 0]
+          gaviotas: (t) => [-512 * t, 0],
+          nubes: (t) => [-256 * t, 0],
+          velero: (t) => [512 * t, 0],
+          destellos: (t) => [(Math.floor(t * 48 + 1e-6) % 4) * 64, 0],
+          cangrejo: (t) => [Math.round(Math.sin(2 * Math.PI * 6 * t) * 14), 0]
         }
       },
       {
         nombre: "olas", eje: "y", duracion: 4, paradas: repartidos(16),
-        mueve: { espuma: (t) => [0, Math.round((0.5 - 0.5 * Math.cos(2 * Math.PI * t)) * 3)], gaviotas: (t) => [0, Math.sin(2 * Math.PI * t) * 1.5] }
+        mueve: { espuma: (t) => [0, Math.round((0.5 - 0.5 * Math.cos(2 * Math.PI * t)) * 3)], gaviotas: (t) => [0, Math.sin(2 * Math.PI * t) * 1.5], velero: (t) => [0, Math.round(Math.sin(2 * Math.PI * t))] }
       }
     ],
-    capas: [{
+    capas: [...esquinas(52, 30, (l) => {
+      // Una mata de hibiscos, con sus hojas
+      const [w, h] = [l.ancho, l.alto];
+      for (const [x, y, largo, ang] of [[w - 22, h - 2, 20, -2.7], [w - 12, h - 6, 18, -2.2], [w - 4, h - 8, 17, -1.7], [w - 30, h + 2, 14, -2.95]]) hojaAncha(l, x, y, largo, ang, ["#1f7a3e", "#2f9a4c", "#62c45a"]);
+      hibisco(l, w - 25, h - 7, 8, ["#ff7a9c", "#f2557e", "#b82a54"]);
+      hibisco(l, w - 8, h - 10, 9, ["#ffc04a", "#ff9a2e", "#c85a14"]);
+    }, ["abajo-derecha", "abajo-izquierda"]), {
+      nombre: "tablas", ancho: 36, alto: 38, repetir: "no", sitio: { x: -2, lado: "centro", y: 8, desde: "abajo" },
+      pintar(l) {
+        tablaDeSurf(l, 7, l.alto - 2, 28, ["#ff8a3a", "#ffffff", "#ffa860"]);
+        tablaDeSurf(l, 28, l.alto - 2, 26, ["#8a62e0", "#ffe14a", "#a884f0"]);
+        tablaDeSurf(l, 17, l.alto - 1, 33, ["#ff5a7a", "#fff0b0", "#ff86a0"]);
+      }
+    }, {
       nombre: "gaviotas", ancho: 256, alto: 22, repetir: "x", sitio: { y: 6, desde: "arriba" },
       pintar(l) { for (const [x, y] of [[30, 4], [44, 10], [150, 2], [212, 13]]) gaviota(l, x, y, 0.95); }
     }, {
@@ -4886,9 +5752,13 @@ const TIENDA = {
       nombre: "sol", ancho: 40, alto: 40, repetir: "no", sitio: { x: 0, lado: "centro", y: 38, desde: "abajo" }, sinCostura: true,
       pintar(l) {
         brillo(l, 20, 20, 19, "#fff8d0", 0.6, 0.55);
-        disco(l, 20, 20, 8, "#ffe680", 1);
-        disco(l, 20, 20, 6, "#fffbe0", 1);
+        disco(l, 20, 20, 11, "#ffc93a", 1);
+        disco(l, 20, 20, 9, "#ffe680", 1);
+        disco(l, 18, 18, 5, "#fffbe0", 1);
       }
+    }, {
+      nombre: "nubes", ancho: 256, alto: 26, repetir: "x", sitio: { y: 3, desde: "arriba" },
+      pintar(l) { for (const [x, base, ancho] of [[34, 20, 15], [108, 13, 10], [190, 22, 17]]) nubeEsponjosa(l, x, base, ancho, ["#ffffff", "#eef8ff", "#c4e4f8"]); }
     }, {
       nombre: "palmera", ancho: 48, alto: 56, repetir: "no", sitio: { x: 2, lado: "derecha", y: 12, desde: "abajo" },
       pintar(l) { palmera(l, 30, 54, 34, ["#2e8a3a", "#4cb050", "#a07a4a"], 1, -1); }
@@ -4932,6 +5802,22 @@ const TIENDA = {
           }
         }
         l.poner(2, 2, "#ffffff");
+      }
+    }, {
+      // (el horizonte, a 46 de abajo)
+      nombre: "velero", ancho: 512, alto: 24, repetir: "x", sitio: { x: 60, y: 37, desde: "abajo" },
+      pintar(l) { velero(l, 40, l.alto - 3, ["#ffffff", "#ff9a6a", "#e8433a", "#ffd84a"]); }
+    }, {
+      nombre: "islote", ancho: 72, alto: 26, repetir: "no", sitio: { x: -72, lado: "centro", y: 44, desde: "abajo" }, sinCostura: true,
+      pintar(l) {
+        const base = l.alto - 1;
+        for (let x = 0; x < 72; x++) {
+          const volcan = Math.max(0, 19 - Math.abs(x - 32) * 0.95);
+          const lomas = Math.max(0, 7 * Math.sin(Math.PI * (x / 71)) ** 0.6 + Math.sin(x * 0.45) * 1.2);
+          const alto = Math.round(Math.min(Math.max(volcan, lomas), 16));
+          for (let k = 0; k < alto; k++) l.poner(x, base - k, k > 13 ? "#e8744a" : k > 9 && volcan >= lomas ? "#7a6a7a" : x < 32 ? "#4fae6e" : "#368a5c");
+        }
+        for (const [x, y, r] of [[34, 5, 2], [38, 3, 2]]) disco(l, x, y, r, "#ffffff", 0.85);
       }
     }, {
       nombre: "espuma", ancho: 256, alto: 11, repetir: "x", sitio: { y: 14, desde: "abajo" },
@@ -5053,36 +5939,81 @@ const TIENDA = {
 
   centro: (() => {
     // Estampado, no una sala: rosa con Poké Balls y cruces, franjas del Centro arriba y abajo,
-    // macetas y pociones en las esquinas y, a la derecha del centro (a la izquierda va la foto), la
-    // enfermera tras un trozo de mostrador con la máquina que cura, y la Poké Ball grande detrás
+    // macetas y pociones en las esquinas y, a la derecha del centro (a la izquierda va la foto), el mostrador:
+    // Chansey, con su cofia, detrás y en el medio, justo debajo de la Poké Ball grande (2026-12-17, pedido: delante y a
+    // un lado no tenía sentido), la máquina que cura a su derecha y un jarrón y el timbre a su izquierda
     const CENTRO = 40;
     const maquinas = Array.from({ length: 8 }, (_, cuadro) => ({
-      nombre: `maquina-${cuadro}`, ancho: 40, alto: 16, repetir: "no", recortar: true, sitio: { x: CENTRO + 22, lado: "centro", y: 19, desde: "abajo" },
+      nombre: `maquina-${cuadro}`, ancho: 40, alto: 16, repetir: "no", recortar: true, sitio: { x: CENTRO + 42, lado: "centro", y: 19, desde: "abajo" },
       pintar(l) { maquinaCuracion(l, 4 - 64, cuadro); }
     }));
+    // Chansey se mece un poco; y los corazones que suben cuando la máquina termina
+    const COFIA = [
+      "....wwwwwww....",
+      "..wwwwwrwwwws..",
+      ".wwwwwrrrwwwss.",
+      ".wwwwwwrwwwwss.",
+      "..wwwwwwwwwss..",
+      "...ppppppppp..."
+    ];
+    const chanseys = [0, 1, -1].map((lado, k) => ({
+      nombre: `chansey-${k}`, ancho: 58, alto: 52, repetir: "no", sitio: { x: CENTRO, lado: "centro", y: 9, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        bordado(l, (t) => {
+          mapa(t, 3, 8, SPRITE_CHANSEY, COLORES_CHANSEY);
+          mapa(t, 19, 5, COFIA, { w: "#ffffff", s: "#e6dce8", r: "#ee3a4c", p: "#ee8a98" });
+        }, (y) => lado * Math.max(0, 1 - y / 46));
+      }
+    }));
+    const CORAZON = [".aa.aa.", "abaaaaa", "aaaaaaa", ".aaaaa.", "..aaa..", "...a..."];
+    const corazones = [0, 1, 2, 3].map((k) => ({
+      nombre: `corazones-${k}`, ancho: 60, alto: 44, repetir: "no", recortar: true, sitio: { x: CENTRO + 42, lado: "centro", y: 34, desde: "abajo" },
+      pintar(l) {
+        if (!k) return;
+        for (const [x, y, color] of [[12, 34, "#ff6a8c"], [30, 30, "#ff9ab4"], [46, 36, "#ff6a8c"]]) mapa(l, x - 3, y - (k - 1) * 10 - (x === 30 ? 4 : 0), CORAZON, { a: color, b: "#ffffff" }, k === 3 ? 0.6 : 1);
+      }
+    }));
     return {
-      comentario: "Centro Pokémon: un diseño para la tarjeta: rosa con Poké Balls y cruces, las franjas del Centro arriba y abajo, macetas y pociones en las esquinas y, a la derecha del centro, la enfermera tras el mostrador con la máquina que va cargando las seis Poké Balls y las hace brillar, y media Poké Ball grande detrás",
+      comentario: "Centro Pokémon: un diseño para la tarjeta: rosa con Poké Balls y cruces, las franjas del Centro arriba y abajo, macetas y pociones en las esquinas, un latido cosido que corre por la pared y, a la derecha del centro, Chansey, con su cofia de enfermera, tras el mostrador, debajo de media Poké Ball grande; a un lado, la máquina que va cargando las seis Poké Balls y las hace brillar, con corazones que suben al curar, y al otro, un jarrón con flores y el timbre",
       tejido: "ochos",
       cielo: "linear-gradient(160deg, #fff3f6, #ffe2ea 55%, #ffd4e0)",
-      animacion: [turnos(8, [{ capas: maquinas, pasos: CURACION }])],
-      capas: [...maquinas, {
-        // Encima de la franja de abajo (no la tapa) y bajo: la enfermera, de cintura para arriba
-        // (de pegatina no quedaba bien: 2026-12-03)
-        nombre: "mostrador", ancho: 120, alto: 40, repetir: "no", sitio: { x: CENTRO, lado: "centro", y: 6, desde: "abajo" },
+      animacion: [
+        { nombre: "late", eje: "x", duracion: 12, pasos: 192, mueve: { latido: [-192, 0] } },
+        turnos(8, [
+          { capas: maquinas, pasos: CURACION },
+          { capas: chanseys, pasos: Array.from({ length: 16 }, (_, i) => [i / 16, [0, 1, 0, 2][i % 4]]) },
+          { capas: corazones, pasos: [[0, 0], [0.5, 1], [0.58, 2], [0.66, 3], [0.74, 1], [0.82, 2], [0.9, 3], [0.97, 0]] }
+        ])
+      ],
+      capas: [...corazones, ...maquinas, {
+        // Encima de la franja de abajo (no la tapa)
+        nombre: "mostrador", ancho: 136, alto: 40, repetir: "no", sitio: { x: CENTRO, lado: "centro", y: 6, desde: "abajo" },
         pintar(l) {
-          enfermera(l, 48, 2);
-          rect(l, 6, 26, 108, 1, "#ff9aac");
-          rect(l, 6, 27, 108, 2, "#ee5a72");
-          rect(l, 6, 29, 108, 1, "#c83c56");
-          rect(l, 7, 30, 106, 10, "#fbf7fa");
-          for (let x = 26; x < 113; x += 20) rect(l, x, 30, 1, 10, "#e6dce4");
-          rect(l, 7, 34, 106, 2, "#ee5a72");
-          rect(l, 7, 30, 1, 10, "#e6dce4");
-          rect(l, 112, 30, 1, 10, "#d8ccd6");
+          rect(l, 4, 26, 128, 1, "#ff9aac");
+          rect(l, 4, 27, 128, 2, "#ee5a72");
+          rect(l, 4, 29, 128, 1, "#c83c56");
+          rect(l, 6, 30, 124, 10, "#fbf7fa");
+          for (const x of [26, 46, 90, 110]) rect(l, x, 30, 1, 10, "#e6dce4");
+          rect(l, 6, 34, 124, 2, "#ee5a72");
+          rect(l, 6, 30, 1, 10, "#e6dce4");
+          rect(l, 129, 30, 1, 10, "#d8ccd6");
+          // El emblema, en el medio
+          disco(l, 68, 35, 6, "#c83c56");
+          disco(l, 68, 35, 5, "#fffafc");
+          rect(l, 67, 31, 3, 9, "#ee5a72");
+          rect(l, 64, 34, 9, 3, "#ee5a72");
+          // El jarrón con flores y el timbre
+          for (const [x0, y0, x1, y1] of [[21, 18, 17, 11], [22, 18, 22, 8], [23, 18, 27, 12]]) for (let k = 0; k <= 10; k++) l.poner(Math.round(x0 + ((x1 - x0) * k) / 10), Math.round(y0 + ((y1 - y0) * k) / 10), "#3f9a52");
+          for (const [x, y, color] of [[16, 10, "#ff8ab4"], [22, 6, "#ffffff"], [28, 11, "#ffc23a"]]) {
+            for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0], [0, -1], [0, 1]]) l.poner(x + dx, y + dy, color);
+            l.poner(x, y, color === "#ffc23a" ? "#c86a1a" : "#ffb43a");
+          }
+          mapa(l, 18, 18, ["aaaaaaaa", ".abbbbc.", "abbbbbbc", "abwbbbbc", "abbbbbbc", "abbbbbbc", ".abbbbc.", ".cccccc."], { a: "#8ad0f4", b: "#5aaee4", c: "#3a86c0", w: "#ffffff" });
+          mapa(l, 33, 21, ["...a...", "..yyy..", ".ywyyo.", "yyyyyoo", "kkkkkkk"], { a: "#8a5a14", y: "#ffd84a", w: "#ffffff", o: "#e0a01e", k: "#7a4a2a" });
         }
-      }, {
+      }, ...chanseys, {
         // (sigue por arriba, por debajo de la franja: su costura no se corta ahí)
-        nombre: "pokeball", ancho: 56, alto: 36, repetir: "no", sitio: { x: CENTRO - 12, lado: "centro", y: 5, desde: "arriba" }, sigue: ["arriba"],
+        nombre: "pokeball", ancho: 56, alto: 36, repetir: "no", sitio: { x: CENTRO, lado: "centro", y: 5, desde: "arriba" }, sigue: ["arriba"],
         pintar(l) {
           const [cx, cy, r] = [28, 10, 24];
           for (let y = -r; y <= r; y++) {
@@ -5134,6 +6065,20 @@ const TIENDA = {
           for (let x = 30 + Math.floor(azar() * 30); x < l.ancho - 10; x += 40 + Math.floor(azar() * 70)) {
             if (azar() < 0.5) mapa(l, x - 2, l.alto - 5, [".rrr.", "rrrrr", "kkwkk", "wwwww", ".www."], { r: "#e83848", k: "#3a3040", w: "#ffffff" }, 1);
             else pocion(l, x, l.alto, ["#a050d0", "#3a9ae8", "#ffb030"][Math.floor(azar() * 3)]);
+          }
+        }
+      }, {
+        // El latido, cosido en la pared
+        nombre: "latido", ancho: 64, alto: 22, repetir: "x", sitio: { y: 32, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          const PUNTOS = [[0, 11], [16, 11], [20, 8], [24, 11], [28, 11], [32, 2], [37, 20], [41, 11], [46, 11], [50, 7], [54, 11], [64, 11]];
+          for (let i = 1; i < PUNTOS.length; i++) {
+            const [[x0, y0], [x1, y1]] = [PUNTOS[i - 1], PUNTOS[i]];
+            const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+            for (let k = 0; k < n; k++) {
+              const [x, y] = [Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n)];
+              for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) l.poner(x + dx, y + dy, (x + y) % 5 < 3 ? "#ff7a96" : "#ffb0c2");
+            }
           }
         }
       }, {

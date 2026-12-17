@@ -1,0 +1,16 @@
+<svg id="quieto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 58">
+  <!-- El globo terráqueo en su pie (Trotamundos): gira sin parar -->
+  <style>.gira { animation: gira 7s linear infinite; } @keyframes gira { to { transform: translateX(-60px); } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } } #quieto:target * { animation: none !important; }</style>
+  <defs><clipPath id="bola"><circle cx="25" cy="23" r="16.6"/></clipPath></defs>
+  <path d="M10 5.6 C2 14, 2 33, 12 40.6 C20 46.6, 33 45.6, 40 39" fill="none" stroke="#4a2a10" stroke-width="6" stroke-linecap="round"/><path d="M10 5.6 C2 14, 2 33, 12 40.6 C20 46.6, 33 45.6, 40 39" fill="none" stroke="#e0a03a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 44 V50" stroke="#4a2a10" stroke-width="6"/><path d="M24 43 V51" stroke="#e0a03a" stroke-width="3"/>
+  <path d="M12 56 C13 51.4, 18 50, 24.6 50 C31 50, 36 51.4, 37 56 Z" fill="#c98a2e" stroke="#4a2a10" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="25" cy="23" r="17.6" fill="#4ab4e8" stroke="#123a5c" stroke-width="2.4"/>
+  <g clip-path="url(#bola)"><g class="gira" fill="#7ccb58" stroke="#2c6a2c" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M10 14 C14 9, 22 10, 24 14 C26 18, 21 20, 22 24 C23 28, 18 30, 15 26 C12 22, 8 19, 10 14 Z M32 22 C36 19, 42 21, 41 26 C40 31, 36 35, 33 31 C31 28, 29 25, 32 22 Z M36 9 C40 7, 45 9, 43 13 C41 16, 35 13, 36 9 Z"/>
+    <path transform="translate(60 0)" d="M10 14 C14 9, 22 10, 24 14 C26 18, 21 20, 22 24 C23 28, 18 30, 15 26 C12 22, 8 19, 10 14 Z M32 22 C36 19, 42 21, 41 26 C40 31, 36 35, 33 31 C31 28, 29 25, 32 22 Z M36 9 C40 7, 45 9, 43 13 C41 16, 35 13, 36 9 Z"/>
+    <path transform="translate(120 0)" d="M10 14 C14 9, 22 10, 24 14 C26 18, 21 20, 22 24 C23 28, 18 30, 15 26 C12 22, 8 19, 10 14 Z"/>
+  </g></g>
+  <path d="M13.6 17.6 C15 12.6, 18.6 10, 22.6 9.2" fill="none" stroke="#e4f7ff" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="11" cy="6" r="3" fill="#ffd76a" stroke="#4a2a10" stroke-width="1.8"/><circle cx="39.4" cy="39" r="3" fill="#ffd76a" stroke="#4a2a10" stroke-width="1.8"/>
+</svg>

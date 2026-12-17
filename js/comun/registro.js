@@ -2,7 +2,7 @@
 //
 // Los Pokémon (por especie) que has tenido alguna vez: en un equipo de «Mis equipos», en la
 // partida vinculada a un locke (equipo y cajas), apuntados como captura en «Rutas» o en tu
-// cementerio. Lo usan los logros de la Pokédex («Hazte con todos», los de Eevee...).
+// cementerio. Lo usan los logros de la Pokédex («Guardián de la Pokédex», los de Eevee...).
 //
 // Se apunta lo que se va viendo y no se borra: un Pokémon sigue registrado aunque luego se
 // borre el equipo en el que estaba.

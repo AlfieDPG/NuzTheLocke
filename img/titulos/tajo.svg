@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 32">
-  <!-- El tajo que pasa de largo (Fallo al 95 %): media luna y sus rayas de velocidad -->
-  <path d="M3 10.6 H17 M0.8 16 H21 M5 21.4 H17" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
-  <path d="M24 2.6 C36 4, 42 9.6, 42 16 C42 22.4, 36 28, 24 29.4 C30.4 25.4, 33 21, 33 16 C33 11, 30.4 6.6, 24 2.6 Z" fill="#7fdcf6" stroke="#14608c" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M31 7 C36 9.6, 38.6 12.6, 38.6 16" fill="none" stroke="#f2fdff" stroke-width="2" stroke-linecap="round"/>
-</svg>

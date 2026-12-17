@@ -107,6 +107,11 @@ export async function guardarOverlay(id, cambios) {
   await fn.updateDoc(fn.doc(bd, COLECCION, id), limpio(documento));
 }
 
+// Al borrar la cuenta
+export async function borrarMisOverlays() {
+  for (const overlay of await misOverlays()) await borrarOverlay(overlay.id);
+}
+
 export async function borrarOverlay(id) {
   const { bd, fn } = acceso();
   await fn.deleteDoc(fn.doc(bd, COLECCION, id));

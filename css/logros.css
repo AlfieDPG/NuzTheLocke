@@ -401,6 +401,45 @@ button.perfil-titulo:hover:not(:disabled) {
   font-size: 0.95rem;
 }
 
+/* El de un título: su plaquita y «Ponérmelo», debajo */
+.aviso-logro.con-titulo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.aviso-logro .aviso-titulo {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.35rem 0.1rem 0.1rem;
+}
+
+.aviso-titulo .perfil-titulo {
+  display: inline-block;
+  margin: 0;
+}
+
+.aviso-poner {
+  flex: none;
+  height: 2rem;
+  padding: 3px 0.8rem 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.aviso-poner:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
 .aviso-logro.saliendo {
   opacity: 0;
   transform: translateX(1rem);
@@ -1101,4 +1140,33 @@ button.perfil-titulo:hover:not(:disabled) {
 #vista-logros .logro.conseguido {
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Los que dan un título: su plaquita en una franja abajo, igual en todas las tarjetas de la fila (2026-12-16: cada una
+   caía a su altura): el nombre arriba, la franja abajo, siempre de alto igual, y lo que sobre, para la descripción */
+.logro.con-titulo {
+  grid-template-areas:
+    "insignia nombre nivel"
+    "insignia descripcion premios"
+    "insignia pie fichas"
+    "titulo titulo titulo";
+  grid-template-rows: auto 1fr auto auto;
+}
+
+.logro-titulo {
+  grid-area: titulo;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3.1rem;
+  margin-top: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 0.7rem;
+  background: rgba(var(--t-oscurecer), 0.16);
+  cursor: help;
+}
+
+/* La plaquita, en el centro justo: sin el margen de arriba que cada una deja para sus dibujos (aquí caben) */
+.logro .logro-titulo .perfil-titulo {
+  margin-block: 0;
 }

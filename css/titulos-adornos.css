@@ -78,6 +78,13 @@
   margin-inline: max(var(--adorno-izquierda, 0em), var(--adorno-derecha, 0em));
 }
 
+/* Donde va en medio de su hueco (la franja de los logros, las tarjetas de «Editar perfil» y de la
+   Tienda, la ranura de lo que llevas), la plaquita en el centro justo y los adornos, por fuera: sin
+   ningún margen (2026-12-16: el de un solo lado, con «auto» al otro, la dejaba pegada a un borde) */
+:is(.logro-titulo, .editar-titulo, .tienda-muestra-titulo, .tp-mini) > .perfil-titulo.placa-adornada {
+  margin: 0;
+}
+
 /* Un destello que cruza la plaquita y luego descansa (la primera capa del fondo de cada una) */
 @keyframes titulo-destello {
   0% { background-position: 150% 0, 0 0, 0 0, 0 0, 0 0; }
@@ -88,112 +95,6 @@
 @keyframes titulo-destellar {
   0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.8; }
   50% { transform: scale(1.12) rotate(45deg); opacity: 1; }
-}
-
-/* ---------- Explorador espacial ----------
-   Gris perla y rosa: rayas rosadas y un destello rosa. A la derecha, la perla del hombro justo en
-   el borde, con tres placas que salen hacia fuera y se abren y se cierran despacio; de la perla
-   sale una onda rosa, como si doblara el espacio. */
-.perfil-titulo.titulo-espacial {
-  --placa-borde: #a77aa8;
-  --placa-aro: #8a5a8c;
-  --placa-hilo: #c27aa6;
-  background:
-    linear-gradient(110deg, transparent 32%, rgba(255, 170, 210, 0.65) 46%, transparent 60%) 0 0 / 250% 100% no-repeat,
-    var(--hilo-satin-placa),
-    repeating-linear-gradient(118deg, transparent 0 0.85em, rgba(210, 120, 170, 0.2) 0.85em 1.1em),
-    linear-gradient(180deg, #f4f0f7, #c9bfd5);
-  color: #5a2d63;
-  padding-inline: 0.9em;
-  --adorno-derecha: 1.85em;
-  margin-right: var(--adorno-derecha);
-  animation: titulo-destello 4.5s ease-in-out infinite;
-}
-
-.perfil-titulo.titulo-espacial::before {
-  top: 50%;
-  right: -0.42em;
-  width: 0.84em;
-  height: 0.84em;
-  margin-top: -0.42em;
-  border: 0.12em solid rgba(242, 148, 187, 0.9);
-  border-radius: 50%;
-  background: none;
-  animation: titulo-espacial-onda 2.6s ease-out infinite;
-}
-
-/* (la perla, en el 13/64 del dibujo: su centro cae justo en el borde de la plaquita) */
-.perfil-titulo.titulo-espacial::after {
-  top: 50%;
-  right: -1.91em;
-  width: 2.4em;
-  height: 1.5em;
-  margin-top: -0.75em;
-  background-image: url("../img/titulos/espacial.svg");
-  transform-origin: 20.3% 50%;   /* el centro de la perla: las placas giran a su alrededor */
-  animation: titulo-espacial-alas 3.2s ease-in-out infinite;
-}
-
-@keyframes titulo-espacial-alas {
-  0%, 100% { transform: rotate(-4deg); filter: drop-shadow(0 0 0.1em rgba(242, 148, 187, 0.4)); }
-  50% { transform: rotate(4deg); filter: drop-shadow(0 0 0.35em rgba(242, 148, 187, 0.95)); }
-}
-
-@keyframes titulo-espacial-onda {
-  0% { transform: scale(0.6); opacity: 0.9; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
-
-/* ---------- Viajero temporal ----------
-   El hermano del espacial, al otro lado: azul marino y acero con rayas azul claro y un destello
-   frío. A la derecha, la gema de diamante del pecho justo en el borde, con tres aletas de acero
-   que salen hacia fuera y se mueven despacio; detrás de la gema gira la esfera de un reloj. */
-.perfil-titulo.titulo-temporal {
-  --placa-borde: #8fd0f0;
-  --placa-aro: #0b1530;
-  --placa-hilo: #9fe0ff;
-  background:
-    linear-gradient(110deg, transparent 32%, rgba(170, 230, 255, 0.5) 46%, transparent 60%) 0 0 / 250% 100% no-repeat,
-    var(--hilo-satin-placa),
-    repeating-linear-gradient(62deg, transparent 0 0.9em, rgba(140, 210, 240, 0.2) 0.9em 1.05em),
-    linear-gradient(180deg, #2f4f8f, #142247);
-  color: #e6f6ff;
-  text-shadow: 0 0 0.35em rgba(120, 210, 255, 0.7);
-  padding-inline: 0.9em;
-  --adorno-derecha: 1.85em;
-  margin-right: var(--adorno-derecha);
-  animation: titulo-destello 4.5s ease-in-out infinite;
-}
-
-.perfil-titulo.titulo-temporal::before {
-  top: 50%;
-  right: -0.66em;
-  width: 1.32em;
-  height: 1.32em;
-  margin-top: -0.66em;
-  background-image: url("../img/titulos/reloj.svg");
-  animation: titulo-temporal-reloj 16s linear infinite;
-}
-
-/* (la gema, en el 13/64 del dibujo: su centro cae justo en el borde de la plaquita) */
-.perfil-titulo.titulo-temporal::after {
-  top: 50%;
-  right: -1.91em;
-  width: 2.4em;
-  height: 1.5em;
-  margin-top: -0.75em;
-  background-image: url("../img/titulos/temporal.svg?v=2");
-  transform-origin: 20.3% 50%;   /* el centro de la gema: las aletas giran a su alrededor */
-  animation: titulo-temporal-aletas 3.2s ease-in-out infinite;
-}
-
-@keyframes titulo-temporal-reloj {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes titulo-temporal-aletas {
-  0%, 100% { transform: rotate(-4deg); filter: drop-shadow(0 0 0.1em rgba(159, 230, 255, 0.4)); }
-  50% { transform: rotate(4deg); filter: drop-shadow(0 0 0.35em rgba(159, 230, 255, 0.95)); }
 }
 
 /* ---------- Rey del Inframundo ----------
@@ -568,98 +469,6 @@
   0%, 76% { transform: scale(0.4); opacity: 0; }
   84% { transform: scale(1.1); opacity: 1; }
   100% { transform: scale(1.25); opacity: 0; }
-}
-
-/* ---------- Maestro Nuzlocke (su granate y su latido, de css/juegos.css) ----------
-   Detrás de las letras, la línea de un monitor de latidos que corre al ritmo del brillo; en la
-   esquina de abajo, una lápida y, de ella, un alma que sube y se desvanece */
-.perfil-titulo.titulo-nuzlocke {
-  background:
-    url("../img/titulos/latido.svg") 0 0 / 3.6em 100% repeat-x,
-    var(--hilo-satin-placa),
-    linear-gradient(#5a1414, #2e0a0a);
-  padding-inline: 1.05em;
-  --adorno-izquierda: 0.55em;
-  margin-left: var(--adorno-izquierda);
-  --adorno-arriba: 0.3em;
-  --adorno-abajo: 0.15em;
-  margin-block: var(--adorno-arriba) var(--adorno-abajo);
-  animation: placa-latido 2s ease-in-out infinite, titulo-nuzlocke-monitor 2s linear infinite;
-}
-
-.perfil-titulo.titulo-nuzlocke::before {
-  bottom: -0.22em;
-  left: -0.58em;
-  width: 1.15em;
-  height: 1.38em;
-  background-image: url("../img/titulos/lapida.svg");
-  transform: rotate(-8deg);
-}
-
-.perfil-titulo.titulo-nuzlocke::after {
-  bottom: 0.9em;
-  left: -0.25em;
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 220, 220, 0) 70%);
-  animation: titulo-nuzlocke-alma 3s ease-out infinite;
-}
-
-@keyframes titulo-nuzlocke-monitor {
-  from { background-position: 0 0, 0 0, 0 0; }
-  to { background-position: -3.6em 0, 0 0, 0 0; }
-}
-
-@keyframes titulo-nuzlocke-alma {
-  0% { transform: translateY(0.35em) scale(0.6); opacity: 0; }
-  30% { opacity: 0.9; }
-  100% { transform: translateY(-0.9em) scale(1.1); opacity: 0; }
-}
-
-/* ---------- Guardián de la Pokédex (su rojo y su escáner, de css/juegos.css) ----------
-   Una Pokédex roja apoyada en la esquina de la izquierda, mitad dentro y mitad fuera: su lente
-   azul parpadea y una raya le recorre la pantalla (la animación va dentro del propio SVG) */
-.perfil-titulo.titulo-guardian {
-  padding-inline: 1em;
-  --adorno-izquierda: 0.55em;
-  margin-left: var(--adorno-izquierda);
-}
-
-.perfil-titulo.titulo-guardian::before {
-  top: 50%;
-  left: -0.6em;
-  width: 1.15em;
-  height: 1.53em;
-  margin-top: -0.8em;
-  background-image: url("../img/titulos/pokedex.svg");
-  transform: rotate(-10deg);
-}
-
-/* ---------- Gran coleccionista (sus colores y su brillo, de css/juegos.css) ----------
-   Una bandolera de cuero colgada de una anilla en la esquina de arriba a la derecha, que se mece
-   despacio; la bolsa cuelga mitad sobre la plaquita y mitad fuera */
-.perfil-titulo.titulo-coleccionista {
-  padding-inline: 0.95em;
-  --adorno-derecha: 0.8em;
-  margin-right: var(--adorno-derecha);
-  --adorno-abajo: 0.4em;
-  margin-bottom: var(--adorno-abajo);
-}
-
-.perfil-titulo.titulo-coleccionista::after {
-  top: 0;
-  left: calc(100% - 0.52em);
-  width: 1.36em;
-  height: 2em;
-  background-image: url("../img/titulos/bolsa.svg");
-  transform-origin: 20% 5%;   /* la anilla */
-  animation: titulo-coleccionista-bolsa 2.8s ease-in-out infinite;
-}
-
-@keyframes titulo-coleccionista-bolsa {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(5deg); }
 }
 
 /* ========== Regiones y personajes (2026-12-10) ==========
@@ -1153,52 +962,48 @@
 }
 
 /* ---------- Maestro Pokémon ----------
-   El azul de la chaqueta de Ash con su franja blanca y letras que brillan en amarillo; asomando
-   por detrás del borde de arriba, a la derecha (sin pisar la cola), las orejas de su compañero (una se mueve de vez
-   en cuando: dentro del SVG) y, saliendo por la derecha, su cola, grande y gorda, que se menea
-   (2026-12-10: antes, un rayo) */
+   El azul de la chaqueta de Ash con su franja blanca; su compañero, detrás de la tarjeta: por arriba asoman las dos orejas (de
+   vez en cuando se mueven) y, por la derecha, la cola, que se menea. Calcadas de la ilustración de Pikachu (2026-12-17). Como
+   en Giratina: la tarjeta es el ::before (-1) y los dos dibujos van en el ::after (-2) */
 .perfil-titulo.titulo-ash {
   --placa-borde: #ffd23a;
   --placa-aro: #0d2a5c;
   --placa-hilo: #ffe066;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  text-shadow: 0 0 0.35em rgba(255, 220, 60, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);
+  padding-inline: 0.95em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 1.45em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 1em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-ash::before {
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
   background:
     linear-gradient(110deg, transparent 35%, rgba(255, 240, 150, 0.45) 48%, transparent 60%) 0 0 / 250% 100% no-repeat,
     linear-gradient(180deg, transparent 64%, rgba(255, 255, 255, 0.16) 64% 74%, transparent 74%),
     var(--hilo-satin-placa),
     linear-gradient(180deg, #2a6fd0, #123f80);
-  color: #ffffff;
-  text-shadow: 0 0 0.35em rgba(255, 220, 60, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);
-  padding-inline: 1.05em 1.15em;
-  --adorno-derecha: 1.35em;
-  margin-right: var(--adorno-derecha);
-  --adorno-arriba: 1em;
-  margin-top: var(--adorno-arriba);
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
   animation: titulo-destello 4s ease-in-out infinite;
 }
 
 .perfil-titulo.titulo-ash::after {
-  top: -1em;
-  right: 0.6em;
-  width: 1.45em;
-  height: 1.09em;
-  background-image: url("../img/titulos/orejas-pikachu.svg");
-}
-
-/* La cola (1,83 × 2,2 em): su arranque, abajo a la izquierda del dibujo (el 28 % del ancho), cae
-   justo dentro del borde de la derecha, y la pala sube por encima de la plaquita */
-.perfil-titulo.titulo-ash::before {
-  bottom: 0.12em;
-  right: -1.3em;
-  width: 1.83em;
-  height: 2.2em;
-  background-image: url("../img/titulos/cola-pikachu.svg");
-  transform-origin: 28% 97%;
-  animation: titulo-ash-cola 2.4s ease-in-out infinite;
-}
-
-@keyframes titulo-ash-cola {
-  0%, 100% { transform: rotate(4deg); }
-  50% { transform: rotate(-7deg); }
+  z-index: -2;
+  inset: -1em -1.45em auto 0em;
+  height: 2.85em;
+  background:
+    url("../img/titulos/orejas-pikachu.svg") 0 0em / 2.6em 1.62em no-repeat,
+    url("../img/titulos/cola-pikachu.svg") 100% 0.29em / 1.7em 2.55em no-repeat;
 }
 
 /* ---------- Criador Pokémon ----------
@@ -1376,7 +1181,7 @@
     linear-gradient(180deg, #23958d, #0c464c);
   color: #f2fffb;
   text-shadow: 0 1px 2px rgba(2, 24, 28, 0.9);
-  padding-inline: 0.95em 1.3em;
+  padding-inline: 0.95em 1.18em;
   --adorno-derecha: 1.85em;
   margin-right: var(--adorno-derecha);
   --adorno-arriba: 0.5em;
@@ -1716,6 +1521,1930 @@
 
 /* (fin de Último en pie) */
 
+/* ---------- Los cinco de logros rehechos (2026-12-16) ---------- */
+
+/* ---------- Maestro Nuzlocke ----------
+   Un cementerio con la luna roja, que pasa despacio por detrás de las letras; a la izquierda, la calavera con la
+   corona de campeón (se le encienden los ojos) y, a la derecha, el corazón entero en su laurel, que late (dentro de
+   cada SVG): no has perdido ni una vida */
+.perfil-titulo.titulo-nuzlocke {
+  --placa-borde: #ffc93a;
+  --placa-aro: #2a0610;
+  --placa-hilo: #ffd27a;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/cementerio-noche.svg") 0 100% / 5.55em 1.85em repeat-x,
+    radial-gradient(circle at 68% 34%, #ffb27a 0 0.5em, rgba(255, 130, 90, 0.4) 0.56em, rgba(255, 110, 80, 0) 1.5em),
+    linear-gradient(180deg, #c22238, #5a0c20);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #2a0610, 0 0 0.2em #2a0610, 0 0 0.2em #2a0610;
+  padding-inline: 1.55em 1.45em;
+  --adorno-izquierda: 0.8em;
+  --adorno-derecha: 0.9em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.5em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-nuzlocke-paseo 18s linear infinite;
+}
+
+@keyframes titulo-nuzlocke-paseo {
+  from { background-position: 0 0, 0 100%, 0 0, 0 0; }
+  to { background-position: 0 0, -5.55em 100%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-nuzlocke::before {
+  top: -0.5em;
+  left: -0.8em;
+  width: 2.1em;
+  height: 2.36em;
+  background-image: url("../img/titulos/calavera-corona.svg");
+}
+
+.perfil-titulo.titulo-nuzlocke::after {
+  top: -0.14em;
+  right: -0.9em;
+  width: 2.15em;
+  height: 2.06em;
+  background-image: url("../img/titulos/corazon-intocable.svg");
+}
+
+/* ---------- Guardián de la Pokédex ----------
+   La plaquita es la propia Pokédex: la carcasa roja y, dentro, la pantalla, con una raya de luz que la recorre; a la
+   izquierda, la lente y las luces, que se encienden (dentro del SVG) y, a la derecha, el escudo del guardián */
+.perfil-titulo.titulo-guardian {
+  --placa-borde: #ff8a7a;
+  --placa-aro: #7a0e1a;
+  --placa-hilo: #ffc0b8;
+  background:
+    linear-gradient(180deg, rgba(140, 255, 226, 0), rgba(140, 255, 226, 0.5), rgba(140, 255, 226, 0)) 50% -0.7em / calc(100% - 0.6em) 0.7em no-repeat,
+    repeating-linear-gradient(0deg, rgba(140, 255, 226, 0.1) 0 1px, transparent 1px 3px) 50% 50% / calc(100% - 0.6em) calc(100% - 0.6em) no-repeat,
+    linear-gradient(180deg, #1f5064, #12303e) 50% 50% / calc(100% - 0.6em) calc(100% - 0.6em) no-repeat,
+    var(--hilo-satin-placa),
+    linear-gradient(180deg, #e0343c, #a81826);
+  color: #d4fff2;
+  text-shadow: 0 1px 2px #06161e, 0 0 0.2em #06161e, 0 0 0.2em #06161e;
+  padding-inline: 1.55em 1.22em;
+  --adorno-izquierda: 0.75em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  animation: titulo-guardian-escaner 3.2s linear infinite;
+}
+
+@keyframes titulo-guardian-escaner {
+  from { background-position: 50% -0.7em, 50% 50%, 50% 50%, 0 0, 0 0; }
+  70%, to { background-position: 50% calc(100% + 0.7em), 50% 50%, 50% 50%, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-guardian::before {
+  top: -0.13em;
+  left: -0.75em;
+  width: 3.05em;
+  height: 2.1em;
+  background-image: url("../img/titulos/pokedex-lente.svg");
+}
+
+.perfil-titulo.titulo-guardian::after {
+  top: -0.18em;
+  right: -0.95em;
+  width: 1.95em;
+  height: 2.2em;
+  background-image: url("../img/titulos/escudo-pokedex.svg");
+}
+
+/* ---------- Racha imparable ----------
+   Dos filas de llamas que corren, cada una hacia un lado; a la izquierda, la llama de la racha y, a la derecha, el
+   calendario con los días tachados (el último se tacha una y otra vez, dentro del SVG) */
+.perfil-titulo.titulo-racha {
+  --placa-borde: #ffc93a;
+  --placa-aro: #7a1608;
+  --placa-hilo: #fff0b0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/llamas-delante.svg") 0 100% / 4em 1.3em repeat-x,
+    url("../img/titulos/llamas-atras.svg") 0 100% / 4.93em 1.85em repeat-x,
+    linear-gradient(180deg, #ffb52e, #ff5a1a);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #6a1206, 0 0 0.2em #6a1206, 0 0 0.2em #6a1206;
+  padding-inline: 1.4em 1.45em;
+  --adorno-izquierda: 0.75em;
+  --adorno-derecha: 0.9em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.6em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-racha-llamas 3.4s linear infinite;
+}
+
+@keyframes titulo-racha-llamas {
+  from { background-position: 0 0, 0 100%, 0 100%, 0 0; }
+  to { background-position: 0 0, -4em 100%, 4.93em 100%, 0 0; }
+}
+
+.perfil-titulo.titulo-racha::before {
+  top: -0.6em;
+  left: -0.75em;
+  width: 1.95em;
+  height: 2.48em;
+  background-image: url("../img/titulos/llama-racha.svg");
+}
+
+.perfil-titulo.titulo-racha::after {
+  top: -0.13em;
+  right: -0.9em;
+  width: 2em;
+  height: 2.08em;
+  background-image: url("../img/titulos/calendario-racha.svg");
+}
+
+/* ---------- Trotamundos ----------
+   El mapa, con su ruta, que va pasando; a la izquierda, el globo terráqueo, que gira (dentro del SVG), y a la
+   derecha, la maleta con sus pegatinas, que da saltitos como si la llevaran */
+.perfil-titulo.titulo-trotamundos {
+  --placa-borde: #c9995a;
+  --placa-aro: #6a431a;
+  --placa-hilo: #a8763a;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/mapa-viaje.svg") 0 0 / 5.09em 1.85em repeat-x,
+    linear-gradient(180deg, #f7e6bc, #e8cd92);
+  color: #4a2a0c;
+  text-shadow: 0 0 0.16em #fff6dc, 0 0 0.16em #fff6dc, 0 0 0.16em #fff6dc, 0 0 0.16em #fff6dc;
+  padding-inline: 1.5em 1.5em;
+  --adorno-izquierda: 0.8em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.35em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-trotamundos-viaje 12s linear infinite;
+}
+
+@keyframes titulo-trotamundos-viaje {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -5.09em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-trotamundos::before {
+  top: -0.35em;
+  left: -0.8em;
+  width: 2em;
+  height: 2.32em;
+  background-image: url("../img/titulos/globo-terraqueo.svg");
+}
+
+.perfil-titulo.titulo-trotamundos::after {
+  top: -0.02em;
+  right: -0.95em;
+  width: 2.1em;
+  height: 1.94em;
+  background-image: url("../img/titulos/maleta-viaje.svg");
+  transform-origin: 50% 100%;
+  animation: titulo-trotamundos-maleta 1.5s ease-in-out infinite;
+}
+
+@keyframes titulo-trotamundos-maleta {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg) translateY(-0.06em); }
+}
+
+/* ---------- Cazabichos ----------
+   La pradera; a la izquierda, el cazamariposas, que da el golpe y vuelve, y a la derecha, la mariposa, que revolotea y
+   se escapa siempre (las alas, dentro del SVG) */
+.perfil-titulo.titulo-bichos {
+  --placa-borde: #7cb23a;
+  --placa-aro: #33590f;
+  --placa-hilo: #5f9424;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/pradera-bichos.svg") 0 100% / 4.16em 1.85em repeat-x,
+    linear-gradient(180deg, #c8ecf8, #d8f0a0);
+  color: #254508;
+  text-shadow: 0 0 0.16em #f4ffe0, 0 0 0.16em #f4ffe0, 0 0 0.16em #f4ffe0, 0 0 0.16em #f4ffe0;
+  padding-inline: 1.85em 1.2em;
+  --adorno-izquierda: 0.75em;
+  --adorno-derecha: 0.85em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.55em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-bichos::before {
+  top: -0.55em;
+  left: -0.75em;
+  width: 2.5em;
+  height: 2.5em;
+  background-image: url("../img/titulos/cazamariposas.svg");
+  transform-origin: 8% 92%;
+  animation: titulo-bichos-red 3.6s ease-in-out infinite;
+}
+
+.perfil-titulo.titulo-bichos::after {
+  top: -0.35em;
+  right: -0.75em;
+  width: 1.6em;
+  height: 1.45em;
+  background-image: url("../img/titulos/mariposa-huida.svg");
+  animation: titulo-bichos-huida 3.6s ease-in-out infinite;
+}
+
+@keyframes titulo-bichos-red {
+  0%, 46%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-9deg); }
+  38% { transform: rotate(13deg); }
+}
+
+@keyframes titulo-bichos-huida {
+  0%, 100% { transform: translate(0, 0) rotate(10deg); }
+  20% { transform: translate(-0.18em, 0.2em) rotate(2deg); }
+  34% { transform: translate(-0.1em, 0.28em) rotate(6deg); }
+  44% { transform: translate(0.1em, -0.22em) rotate(20deg); }
+  72% { transform: translate(-0.08em, 0.1em) rotate(4deg); }
+}
+
+/* (fin de los cinco de logros) */
+
+/* ---------- Los de legendarios y otros Pokémon (2026-12-17) ----------
+   Dialga y Palkia (rehechos) y seis nuevos; sus dibujos, calcados de las ilustraciones, en img/titulos. */
+
+/* ---------- Explorador espacial ----------
+   Palkia: el espacio, que se pliega, y, solo a la derecha, la perla del hombro con el
+   ala, calcada de su ilustración (2026-12-17; antes, tres placas sueltas) */
+.perfil-titulo.titulo-espacial {
+  --placa-borde: #a77aa8;
+  --placa-aro: #6a3f78;
+  --placa-hilo: #c27aa6;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/pliegues-espacio.svg") 0 0 / 4.87em 1.87em repeat-x,
+    linear-gradient(180deg, #faf4fb, #dcc6e2);
+  color: #5a2468;
+  text-shadow: 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff;
+  padding-inline: 0.95em 0.95em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 2.15em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.41em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-espacial 10s linear infinite;
+}
+
+@keyframes titulo-espacial {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.87em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-espacial::after {
+  top: -0.41em;
+  right: -2.15em;
+  width: 2.86em;
+  height: 2.18em;
+  background-image: url("../img/titulos/ala-palkia.svg");
+}
+
+/* Los que asoman por detrás: como en Giratina, la tarjeta no es el fondo de la plaquita sino su ::before (-1), y los dos
+   dibujos van juntos en el ::after (-2), que mide la tarjeta más lo que sobresale por cada lado */
+.perfil-titulo.titulo-temporal::before,
+.perfil-titulo.titulo-rayquaza::before,
+.perfil-titulo.titulo-hooh::before,
+.perfil-titulo.titulo-lugia::before,
+.perfil-titulo.titulo-charizard::before,
+.perfil-titulo.titulo-mewtwo::before,
+.perfil-titulo.titulo-gengar::before,
+.perfil-titulo.titulo-mimikyu::before {
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
+}
+
+.perfil-titulo.titulo-temporal::after,
+.perfil-titulo.titulo-rayquaza::after,
+.perfil-titulo.titulo-hooh::after,
+.perfil-titulo.titulo-lugia::after,
+.perfil-titulo.titulo-charizard::after,
+.perfil-titulo.titulo-mewtwo::after,
+.perfil-titulo.titulo-gengar::after,
+.perfil-titulo.titulo-mimikyu::after {
+  z-index: -2;
+}
+
+/* ---------- Viajero temporal ----------
+   Dialga: el tiempo, que pasa, y, solo a la derecha (como Giratina), la aleta de su lomo, calcada de la ilustración, que sale de
+   detrás de la tarjeta, con el collar y la raya de luz (2026-12-17; antes, tres placas sueltas) */
+.perfil-titulo.titulo-temporal {
+  --placa-borde: #8fd0f0;
+  --placa-aro: #0b1530;
+  --placa-hilo: #9fe0ff;
+  background: none;
+  box-shadow: none;
+  color: #e6f6ff;
+  text-shadow: 0 1px 2px #0b1530, 0 0 0.2em #0b1530, 0 0 0.2em #0b1530;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 2.36em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.32em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-temporal::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/lineas-tiempo.svg") 0 0 / 4.87em 1.87em repeat-x,
+    linear-gradient(180deg, #35589c, #15244c);
+  animation: titulo-temporal 10s linear infinite;
+}
+
+@keyframes titulo-temporal {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -4.87em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-temporal::after {
+  inset: -0.32em -2.36em auto 0em;
+  height: 2.52em;
+  background:
+    url("../img/titulos/aleta-dialga.svg") 100% 0em / 2.61em 2.52em no-repeat;
+}
+
+/* ---------- Señor del cielo ----------
+   Rayquaza, que serpentea por detrás de la tarjeta: solo se le ve el cuerpo, que asoma por debajo y luego por arriba, y la
+   cola, a la derecha. Calcado de su ilustración; en el fondo, los anillos de su cuerpo */
+.perfil-titulo.titulo-rayquaza {
+  --placa-borde: #ffe04a;
+  --placa-aro: #07301c;
+  --placa-hilo: #ffe04a;
+  background: none;
+  box-shadow: none;
+  color: #fff6c0;
+  text-shadow: 0 1px 2px #07301c, 0 0 0.2em #07301c, 0 0 0.2em #07301c;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 1.66em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.36em;
+  margin-top: var(--adorno-arriba);
+  --adorno-abajo: 0.53em;
+  margin-bottom: var(--adorno-abajo);
+}
+
+.perfil-titulo.titulo-rayquaza::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/anillos-rayquaza.svg") 0 0 / 4.17em 1.87em repeat-x,
+    linear-gradient(180deg, #1f9c58, #0c5c36);
+  animation: titulo-rayquaza 5s linear infinite;
+}
+
+@keyframes titulo-rayquaza {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -4.17em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-rayquaza::after {
+  inset: -0.36em -1.66em auto 0em;
+  height: 2.74em;
+  background:
+    url("../img/titulos/cuerpo-rayquaza-abajo.svg") 30% 1.97em / 2.55em 0.77em no-repeat,
+    url("../img/titulos/cuerpo-rayquaza-arriba.svg") 60% 0em / 2.55em 0.72em no-repeat,
+    url("../img/titulos/cola-rayquaza.svg") 100% 0.46em / 2.31em 2.15em no-repeat;
+}
+
+/* ---------- Plumas del arcoíris ----------
+   Ho-Oh, por detrás de la tarjeta: a la izquierda, la cola dorada y, a la derecha, el ala, calcadas de sus ilustraciones; en el
+   fondo, el arcoíris que deja al volar */
+.perfil-titulo.titulo-hooh {
+  --placa-borde: #ffd23a;
+  --placa-aro: #5a1206;
+  --placa-hilo: #fff0a0;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #5a1206, 0 0 0.2em #5a1206, 0 0 0.2em #5a1206;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 1.15em;
+  --adorno-derecha: 2em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.79em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-hooh::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/ondas-arcoiris.svg") 0 0 / 4.87em 1.87em repeat-x,
+    linear-gradient(180deg, #ff6a34, #c82a14);
+  animation: titulo-hooh 7s linear infinite;
+}
+
+@keyframes titulo-hooh {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -4.87em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-hooh::after {
+  inset: -0.79em -2em auto -1.15em;
+  height: 2.7em;
+  background:
+    url("../img/titulos/cola-hooh.svg") 0 0.74em / 1.7em 1.96em no-repeat,
+    url("../img/titulos/ala-hooh.svg") 100% 0em / 2.26em 2.64em no-repeat;
+}
+
+/* ---------- Guardián de los mares ----------
+   Lugia, detrás de la tarjeta, con las dos alas abiertas, una a cada lado, calcadas de su ilustración, que baten despacio; en
+   el fondo, las corrientes y los remolinos del mar */
+.perfil-titulo.titulo-lugia {
+  --placa-borde: #dfe8ff;
+  --placa-aro: #101e46;
+  --placa-hilo: #c8d8ff;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #0c1638, 0 0 0.2em #0c1638, 0 0 0.2em #0c1638;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 1.5em;
+  --adorno-derecha: 1.68em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.64em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-lugia::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/corriente-lugia.svg") 0 0 / 4.87em 1.87em repeat-x,
+    linear-gradient(180deg, #3f6cc4, #1a2f72);
+  animation: titulo-lugia 9s linear infinite;
+}
+
+@keyframes titulo-lugia {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -4.87em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-lugia::after {
+  inset: -0.64em -1.68em auto -1.5em;
+  height: 2.49em;
+  background:
+    url("../img/titulos/ala-lugia-izquierda.svg") 0 0.65em / 2.04em 1.7em no-repeat,
+    url("../img/titulos/ala-lugia.svg") 100% 0em / 2.26em 2.13em no-repeat;
+}
+
+/* ---------- Casi dragón ----------
+   Charizard: solo a la derecha (como Giratina), el ala, calcada de su ilustración, que sale de detrás de la tarjeta; en el
+   fondo, escamas y llamas */
+.perfil-titulo.titulo-charizard {
+  --placa-borde: #ff9a3a;
+  --placa-aro: #4a1a06;
+  --placa-hilo: #ffc07a;
+  background: none;
+  box-shadow: none;
+  color: #fff3d0;
+  text-shadow: 0 1px 2px #06303c, 0 0 0.2em #06303c, 0 0 0.2em #06303c;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 2em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.27em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-charizard::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/escamas-charizard.svg") 0 0 / 3.48em 1.87em repeat-x,
+    linear-gradient(180deg, #1f93a8, #0e5568);
+  animation: titulo-charizard 5s linear infinite;
+}
+
+@keyframes titulo-charizard {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 3.48em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-charizard::after {
+  inset: -0.27em -2em auto 0em;
+  height: 2.39em;
+  background:
+    url("../img/titulos/ala-charizard.svg") 100% 0em / 2.27em 2.39em no-repeat;
+}
+
+/* ---------- Experimento genético ----------
+   Mewtwo: en el fondo, la hélice del ADN, que corre; a la izquierda, el tubo del laboratorio y, a la derecha, su cola,
+   calcada de su ilustración, que sale de detrás de la tarjeta */
+.perfil-titulo.titulo-mewtwo {
+  --placa-borde: #d8a8ff;
+  --placa-aro: #2c1450;
+  --placa-hilo: #e6c8ff;
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #2c1450, 0 0 0.2em #2c1450, 0 0 0.2em #2c1450;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 1.15em;
+  --adorno-derecha: 1.7em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.24em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-mewtwo::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/helice-adn.svg") 0 0 / 3.48em 1.87em repeat-x,
+    linear-gradient(180deg, #7a4cb8, #3a1f6e);
+  animation: titulo-mewtwo 6s linear infinite;
+}
+
+@keyframes titulo-mewtwo {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -3.48em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-mewtwo::after {
+  inset: -0.24em -1.7em auto -1.15em;
+  height: 2.23em;
+  background:
+    url("../img/titulos/tubo-clon.svg") 0 0.1em / 1.53em 2.13em no-repeat,
+    url("../img/titulos/cola-mewtwo.svg") 100% 0em / 1.87em 2.13em no-repeat;
+}
+
+/* ---------- Sombra risueña ----------
+   Gengar, escondido detrás de la tarjeta, a la derecha: se asoma, saca la lengua y se vuelve a esconder (animado dentro del
+   SVG; calcado de su ilustración). En el fondo, volutas de sombra */
+.perfil-titulo.titulo-gengar {
+  --placa-borde: #a58ce8;
+  --placa-aro: #1c1038;
+  --placa-hilo: #c8a8ff;
+  background: none;
+  box-shadow: none;
+  color: #f0e4ff;
+  text-shadow: 0 1px 2px #120828, 0 0 0.2em #120828, 0 0 0.2em #120828;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 1.62em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.37em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-gengar::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/humo-gengar.svg") 0 0 / 4.17em 1.87em repeat-x,
+    linear-gradient(180deg, #4a3284, #22144a);
+  animation: titulo-gengar 9s linear infinite;
+}
+
+@keyframes titulo-gengar {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.17em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-gengar::after {
+  inset: -0.37em -1.62em auto 0em;
+  height: 2.47em;
+  background:
+    url("../img/titulos/gengar-asoma.svg") 100% 0em / 2.21em 2.47em no-repeat;
+}
+
+/* ---------- Detrás del disfraz ----------
+   Mimikyu, que se asoma por detrás de la tarjeta, y, a la derecha, su cola de madera, calcados de sus ilustraciones; en el
+   fondo, remiendos y garabatos */
+.perfil-titulo.titulo-mimikyu {
+  --placa-borde: #d8b85a;
+  --placa-aro: #4a3a1a;
+  --placa-hilo: #b08a3a;
+  background: none;
+  box-shadow: none;
+  color: #3a2c14;
+  text-shadow: 0 0 0.16em #fff8dc, 0 0 0.16em #fff8dc, 0 0 0.16em #fff8dc, 0 0 0.16em #fff8dc;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 1.15em;
+  --adorno-derecha: 1.4em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.46em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-mimikyu::before {
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/remiendos.svg") 0 0 / 4.87em 1.87em repeat-x,
+    linear-gradient(180deg, #fff0b8, #ecd080);
+  animation: titulo-mimikyu 14s linear infinite;
+}
+
+@keyframes titulo-mimikyu {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.87em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-mimikyu::after {
+  inset: -0.46em -1.4em auto -1.15em;
+  height: 2.34em;
+  background:
+    url("../img/titulos/mimikyu-asoma.svg") 0 0em / 1.96em 2.21em no-repeat,
+    url("../img/titulos/cola-mimikyu.svg") 100% 0.3em / 1.62em 2.04em no-repeat;
+}
+
+/* (fin de los de legendarios y otros Pokémon) */
+
+/* ---------- Los de tipo y los de Eevee (2026-12-16) ---------- */
+
+/* ---------- Campista ----------
+   Huellas de botas que van pasando; a la izquierda, la mochila de entrenador y, a la derecha, la bota de monte, que
+   marca el paso */
+.perfil-titulo.titulo-normal {
+  --placa-borde: #8a6a44;
+  --placa-aro: #4a3018;
+  --placa-hilo: #fff0cc;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/huellas-bota.svg") 0 0 / 3.7em 1.85em repeat-x,
+    linear-gradient(180deg, #dcc49a, #b4946a);
+  color: #3a220c;
+  text-shadow: 0 0 0.16em #fff2d4, 0 0 0.16em #fff2d4, 0 0 0.16em #fff2d4, 0 0 0.16em #fff2d4;
+  padding-inline: 1.43em 1.37em;
+  --adorno-izquierda: 0.8em;
+  --adorno-derecha: 0.9em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.21em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-normal 9s linear infinite;
+}
+
+@keyframes titulo-normal {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 3.7em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-normal::before {
+  top: -0.21em;
+  left: -0.8em;
+  width: 2.09em;
+  height: 2.27em;
+  background-image: url("../img/titulos/mochila.svg");
+}
+
+.perfil-titulo.titulo-normal::after {
+  top: -0.03em;
+  right: -0.9em;
+  width: 2.13em;
+  height: 1.96em;
+  background-image: url("../img/titulos/bota-monte.svg");
+}
+
+/* ---------- Comefuego ----------
+   La noche con las pavesas subiendo; a la izquierda, la antorcha y, a la derecha, el pebetero, los dos con el fuego vivo */
+.perfil-titulo.titulo-fuego {
+  --placa-borde: #ffb02e;
+  --placa-aro: #2e0806;
+  --placa-hilo: #ffcf6a;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/brasas.svg") 0 0 / 2.64em 1.85em,
+    linear-gradient(180deg, #4a0e14, #b8301a);
+  color: #fff0c0;
+  text-shadow: 0 1px 2px #2e0806, 0 0 0.2em #2e0806, 0 0 0.2em #2e0806;
+  padding-inline: 1.27em 1.41em;
+  --adorno-izquierda: 0.65em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.63em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-fuego 5s linear infinite;
+}
+
+@keyframes titulo-fuego {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 0 -1.85em, 0 0; }
+}
+
+.perfil-titulo.titulo-fuego::before {
+  top: -0.63em;
+  left: -0.65em;
+  width: 1.78em;
+  height: 2.67em;
+  background-image: url("../img/titulos/antorcha.svg");
+}
+
+.perfil-titulo.titulo-fuego::after {
+  top: -0.47em;
+  right: -0.95em;
+  width: 2.22em;
+  height: 2.4em;
+  background-image: url("../img/titulos/pebetero.svg");
+}
+
+/* ---------- Jardinero ----------
+   El huerto con su hilera de brotes; a la izquierda, uno que crece en su maceta y, a la derecha, la regadera, regando */
+.perfil-titulo.titulo-planta {
+  --placa-borde: #4c9a34;
+  --placa-aro: #1e4a14;
+  --placa-hilo: #eaffd0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/huerto.svg") 0 0 / 5.09em 1.85em repeat-x,
+    linear-gradient(180deg, #c4f09a, #6cc04c);
+  color: #12380a;
+  text-shadow: 0 0 0.16em #eaffd4, 0 0 0.16em #eaffd4, 0 0 0.16em #eaffd4, 0 0 0.16em #eaffd4;
+  padding-inline: 1.39em 1.44em;
+  --adorno-izquierda: 0.75em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.41em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-planta::before {
+  top: -0.41em;
+  left: -0.75em;
+  width: 2em;
+  height: 2.43em;
+  background-image: url("../img/titulos/maceta-brote.svg");
+}
+
+.perfil-titulo.titulo-planta::after {
+  top: -0.01em;
+  right: -1.05em;
+  width: 2.35em;
+  height: 2em;
+  background-image: url("../img/titulos/regadera.svg");
+}
+
+/* ---------- Guitarrista ----------
+   Un calambre que corre por detrás de las letras; a la izquierda, la guitarra eléctrica y, a la derecha, el amplificador,
+   que retumba */
+.perfil-titulo.titulo-electrico {
+  --placa-borde: #ffd60a;
+  --placa-aro: #0e1122;
+  --placa-hilo: #ffe14d;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/calambre.svg") 0 0 / 5.09em 1.85em repeat-x,
+    linear-gradient(180deg, #34406e, #191e3a);
+  color: #ffe95a;
+  text-shadow: 0 1px 2px #0e1122, 0 0 0.2em #0e1122, 0 0 0.2em #0e1122;
+  padding-inline: 1.45em 1.39em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.5em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-electrico 2.4s steps(12, end) infinite;
+}
+
+@keyframes titulo-electrico {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 5.09em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-electrico::before {
+  top: -0.5em;
+  left: -0.95em;
+  width: 2.26em;
+  height: 2.61em;
+  background-image: url("../img/titulos/guitarra-electrica.svg");
+}
+
+.perfil-titulo.titulo-electrico::after {
+  top: -0.16em;
+  right: -1em;
+  width: 2.25em;
+  height: 2.08em;
+  background-image: url("../img/titulos/amplificador.svg");
+}
+
+/* ---------- Mentalista ----------
+   Las ondas de la mente, que se mueven, y dos cucharas que se doblan solas, una a cada lado */
+.perfil-titulo.titulo-psiquico {
+  --placa-borde: #ff9ad8;
+  --placa-aro: #3a1050;
+  --placa-hilo: #ffd0f0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/ondas-mente.svg") 0 0 / 4.07em 1.85em repeat-x,
+    linear-gradient(180deg, #e0609e, #7c3aa4);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #3a1050, 0 0 0.2em #3a1050, 0 0 0.2em #3a1050;
+  padding-inline: 1.27em 1.22em;
+  --adorno-izquierda: 0.7em;
+  --adorno-derecha: 0.75em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.46em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-psiquico 8s linear infinite;
+}
+
+@keyframes titulo-psiquico {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.07em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-psiquico::before {
+  top: -0.46em;
+  left: -0.7em;
+  width: 1.83em;
+  height: 2.5em;
+  background-image: url("../img/titulos/cuchara-izq.svg");
+}
+
+.perfil-titulo.titulo-psiquico::after {
+  top: -0.46em;
+  right: -0.75em;
+  width: 1.83em;
+  height: 2.5em;
+  background-image: url("../img/titulos/cuchara-der.svg");
+}
+
+/* ---------- Esquiador ----------
+   Los carámbanos que cuelgan del borde; a la izquierda, los esquís cruzados y, a la derecha, el gorro de lana con las gafas */
+.perfil-titulo.titulo-hielo {
+  --placa-borde: #5aa8d8;
+  --placa-aro: #12466e;
+  --placa-hilo: #ffffff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/carambanos.svg") 0 0 / 4.36em 1.82em repeat-x,
+    linear-gradient(180deg, #d8f4ff, #86c8f0);
+  color: #0c3860;
+  text-shadow: 0 0 0.16em #f2fcff, 0 0 0.16em #f2fcff, 0 0 0.16em #f2fcff, 0 0 0.16em #f2fcff;
+  padding-inline: 1.48em 1.37em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 0.85em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.42em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-hielo::before {
+  top: -0.42em;
+  left: -0.95em;
+  width: 2.29em;
+  height: 2.45em;
+  background-image: url("../img/titulos/esquis.svg");
+}
+
+.perfil-titulo.titulo-hielo::after {
+  top: -0.3em;
+  right: -0.85em;
+  width: 2.08em;
+  height: 2.25em;
+  background-image: url("../img/titulos/gorro-nieve.svg");
+}
+
+/* ---------- Ladrón ----------
+   Ojos que miran en la oscuridad; a la izquierda, el cuervo posado en la luna y, a la derecha, el saco del botín */
+.perfil-titulo.titulo-siniestro {
+  --placa-borde: #8a6ae0;
+  --placa-aro: #0a0612;
+  --placa-hilo: #a88af0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/ojos-noche.svg") 0 0 / 5.45em 1.82em repeat-x,
+    linear-gradient(180deg, #3c3058, #181024);
+  color: #eadfff;
+  text-shadow: 0 1px 2px #0a0612, 0 0 0.2em #0a0612, 0 0 0.2em #0a0612;
+  padding-inline: 1.67em 1.41em;
+  --adorno-izquierda: 0.9em;
+  --adorno-derecha: 0.9em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.39em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-siniestro 16s linear infinite;
+}
+
+@keyframes titulo-siniestro {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -5.45em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-siniestro::before {
+  top: -0.39em;
+  left: -0.9em;
+  width: 2.43em;
+  height: 2.43em;
+  background-image: url("../img/titulos/cuervo-luna.svg");
+}
+
+.perfil-titulo.titulo-siniestro::after {
+  top: -0.36em;
+  right: -0.9em;
+  width: 2.17em;
+  height: 2.33em;
+  background-image: url("../img/titulos/saco-botin.svg");
+}
+
+/* ---------- Polvo de hadas ----------
+   El polvo brillante, que flota; a la izquierda, la varita y, a la derecha, el frasco con alas */
+.perfil-titulo.titulo-hada {
+  --placa-borde: #ff8ac4;
+  --placa-aro: #8a2a66;
+  --placa-hilo: #ffffff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/polvo-hadas.svg") 0 0 / 4.07em 1.85em,
+    linear-gradient(180deg, #ffd0ea, #f58ac6);
+  color: #7a1452;
+  text-shadow: 0 0 0.16em #fff0fa, 0 0 0.16em #fff0fa, 0 0 0.16em #fff0fa, 0 0 0.16em #fff0fa;
+  padding-inline: 1.46em 1.17em;
+  --adorno-izquierda: 0.85em;
+  --adorno-derecha: 0.8em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.45em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-hada 12s linear infinite;
+}
+
+@keyframes titulo-hada {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.07em -1.85em, 0 0; }
+}
+
+.perfil-titulo.titulo-hada::before {
+  top: -0.45em;
+  left: -0.85em;
+  width: 2.17em;
+  height: 2.43em;
+  background-image: url("../img/titulos/varita.svg");
+}
+
+.perfil-titulo.titulo-hada::after {
+  top: -0.27em;
+  right: -0.8em;
+  width: 1.83em;
+  height: 2.26em;
+  background-image: url("../img/titulos/frasco-hadas.svg");
+}
+
+/* ---------- Motorista ----------
+   La baba tóxica que corre por abajo; a la izquierda, el casco con su calavera y, a la derecha, el tubo de escape, que echa
+   humo tóxico */
+.perfil-titulo.titulo-veneno {
+  --placa-borde: #b07af0;
+  --placa-aro: #24103e;
+  --placa-hilo: #c8ff7a;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/baba-toxica.svg") 0 0 / 4.36em 1.82em repeat-x,
+    linear-gradient(180deg, #9a5ad8, #4a2278);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #24103e, 0 0 0.2em #24103e, 0 0 0.2em #24103e;
+  padding-inline: 1.44em 1.37em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 1.1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.24em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-veneno 7s linear infinite;
+}
+
+@keyframes titulo-veneno {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.36em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-veneno::before {
+  top: -0.22em;
+  left: -0.95em;
+  width: 2.25em;
+  height: 2.17em;
+  background-image: url("../img/titulos/casco-motero.svg");
+}
+
+.perfil-titulo.titulo-veneno::after {
+  top: -0.24em;
+  right: -1.1em;
+  width: 2.33em;
+  height: 2.08em;
+  background-image: url("../img/titulos/tubo-escape.svg");
+}
+
+/* ---------- Ruinamaníaco ----------
+   Las dunas, que se mueven con el viento; a la izquierda, las pirámides con el sol y, a la derecha, la vasija a medio sacar,
+   con la pala */
+.perfil-titulo.titulo-tierra {
+  --placa-borde: #e0963a;
+  --placa-aro: #5a2c08;
+  --placa-hilo: #fff0c8;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/dunas.svg") 0 0 / 5.45em 1.82em repeat-x,
+    linear-gradient(180deg, #ffe0a0, #f5b45a);
+  color: #4a2004;
+  text-shadow: 0 0 0.16em #fff2d0, 0 0 0.16em #fff2d0, 0 0 0.16em #fff2d0, 0 0 0.16em #fff2d0;
+  padding-inline: 1.76em 1.36em;
+  --adorno-izquierda: 1.05em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.42em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-tierra 14s linear infinite;
+}
+
+@keyframes titulo-tierra {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -5.45em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-tierra::before {
+  top: -0.18em;
+  left: -1.05em;
+  width: 2.67em;
+  height: 2.13em;
+  background-image: url("../img/titulos/piramides.svg");
+}
+
+.perfil-titulo.titulo-tierra::after {
+  top: -0.42em;
+  right: -0.95em;
+  width: 2.17em;
+  height: 2.42em;
+  background-image: url("../img/titulos/vasija-pala.svg");
+}
+
+/* ---------- Montañero ----------
+   Un muro de piedra; a la izquierda, la geoda abierta, con sus cristales, y a la derecha, el piolet con la cuerda */
+.perfil-titulo.titulo-roca {
+  --placa-borde: #8a7c6a;
+  --placa-aro: #2c2622;
+  --placa-hilo: #fff2dc;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/muro-piedra.svg") 0 0 / 4.07em 1.85em repeat-x,
+    linear-gradient(180deg, #a89c88, #8a7e6c);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #2c2622, 0 0 0.2em #2c2622, 0 0 0.2em #2c2622;
+  padding-inline: 1.59em 1.36em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.46em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-roca::before {
+  top: -0.19em;
+  left: -0.95em;
+  width: 2.4em;
+  height: 2.22em;
+  background-image: url("../img/titulos/geoda.svg");
+}
+
+.perfil-titulo.titulo-roca::after {
+  top: -0.46em;
+  right: -0.95em;
+  width: 2.17em;
+  height: 2.5em;
+  background-image: url("../img/titulos/piolet-cuerda.svg");
+}
+
+/* ---------- Obrero ----------
+   La plancha de acero, con un destello que la cruza; a la izquierda, el martillo golpea el yunque y, a la derecha, el casco
+   con la llave inglesa */
+.perfil-titulo.titulo-acero {
+  --placa-borde: #8494ac;
+  --placa-aro: #1c2634;
+  --placa-hilo: #ffffff;
+  background:
+    linear-gradient(100deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 65%) -4em 0 / 3.4em 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/plancha.svg") 0 0 / 2.04em 1.85em repeat-x,
+    linear-gradient(180deg, #e2e9f2, #9aa8be);
+  color: #16202e;
+  text-shadow: 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff;
+  padding-inline: 1.66em 1.47em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.35em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-acero 4.6s ease-in-out infinite;
+}
+
+@keyframes titulo-acero {
+  from { background-position: -4em 0, 0 0, 0 0, 0 0; }
+  45%, to { background-position: calc(100% + 4em) 0, 0 0, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-acero::before {
+  top: -0.35em;
+  left: -1em;
+  width: 2.52em;
+  height: 2.43em;
+  background-image: url("../img/titulos/yunque.svg");
+}
+
+.perfil-titulo.titulo-acero::after {
+  top: -0.12em;
+  right: -1em;
+  width: 2.33em;
+  height: 2.08em;
+  background-image: url("../img/titulos/casco-obra.svg");
+}
+
+/* ---------- Ornitólogo ----------
+   El cielo con sus nubes, que pasan; a la izquierda, el pollito que se asoma en su nido y, a la derecha, el ala, que bate */
+.perfil-titulo.titulo-volador {
+  --placa-borde: #ffc93a;
+  --placa-aro: #1c3a72;
+  --placa-hilo: #ffffff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/nubes-cielo.svg") 0 0 / 5.09em 1.85em repeat-x,
+    linear-gradient(180deg, #7cc4ff, #3f86e0);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #16305e, 0 0 0.2em #16305e, 0 0 0.2em #16305e;
+  padding-inline: 1.44em 1.29em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1.15em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.24em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-volador 13s linear infinite;
+}
+
+@keyframes titulo-volador {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -5.09em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-volador::before {
+  top: -0.1em;
+  left: -1em;
+  width: 2.3em;
+  height: 2.04em;
+  background-image: url("../img/titulos/nido.svg");
+}
+
+.perfil-titulo.titulo-volador::after {
+  top: -0.24em;
+  right: -1.15em;
+  width: 2.3em;
+  height: 2.13em;
+  background-image: url("../img/titulos/ala-real.svg");
+}
+
+/* ---------- Ocho caminos ----------
+   Los ocho caminos que se cruzan; a la izquierda, la huella con las ocho piedras, que dan la vuelta, y a la derecha, la
+   cola de Eevee, que se menea */
+.perfil-titulo.titulo-caminos {
+  --placa-borde: #f0c88a;
+  --placa-aro: #4e2a0e;
+  --placa-hilo: #ffe9c4;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/sendas.svg") 0 0 / 4.36em 1.82em repeat-x,
+    linear-gradient(180deg, #d89a58, #9a5e2a);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #4e2a0e, 0 0 0.2em #4e2a0e, 0 0 0.2em #4e2a0e;
+  padding-inline: 1.62em 1.18em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.45em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-caminos 10s linear infinite;
+}
+
+@keyframes titulo-caminos {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.36em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-caminos::before {
+  top: -0.29em;
+  left: -0.95em;
+  width: 2.43em;
+  height: 2.43em;
+  background-image: url("../img/titulos/huella-gemas.svg");
+}
+
+.perfil-titulo.titulo-caminos::after {
+  top: -0.45em;
+  right: -1em;
+  width: 2.04em;
+  height: 2.43em;
+  background-image: url("../img/titulos/cola-eevee.svg");
+}
+
+/* ---------- Canto de sirena ----------
+   Burbujas que suben por el mar; a la izquierda, la concha, que canta, y a la derecha, la cola de Vaporeon, que chapotea */
+.perfil-titulo.titulo-sirena {
+  --placa-borde: #8ef0f0;
+  --placa-aro: #0c3a66;
+  --placa-hilo: #c8ffff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/burbujas-mar.svg") 0 0 / 4em 2.73em,
+    linear-gradient(180deg, #3a9ed8, #1a4a9a);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #0c3a66, 0 0 0.2em #0c3a66, 0 0 0.2em #0c3a66;
+  padding-inline: 1.45em 1.42em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 1.1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.47em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-sirena 6s linear infinite;
+}
+
+@keyframes titulo-sirena {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 0 -2.73em, 0 0; }
+}
+
+.perfil-titulo.titulo-sirena::before {
+  top: -0.22em;
+  left: -0.95em;
+  width: 2.26em;
+  height: 2.17em;
+  background-image: url("../img/titulos/concha-canta.svg");
+}
+
+.perfil-titulo.titulo-sirena::after {
+  top: -0.47em;
+  right: -1.1em;
+  width: 2.38em;
+  height: 2.47em;
+  background-image: url("../img/titulos/cola-vaporeon.svg");
+}
+
+/* ---------- Pelos de punta ----------
+   Rayitos que tiemblan; a la izquierda, la melena erizada y, a la derecha, la cola de Jolteon, que se eriza */
+.perfil-titulo.titulo-pelos {
+  --placa-borde: #ffffff;
+  --placa-aro: #6a4204;
+  --placa-hilo: #fffbd0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/rayitos.svg") 0 0 / 4em 1.82em,
+    linear-gradient(180deg, #ffe65a, #f5b01e);
+  color: #4a2c00;
+  text-shadow: 0 0 0.16em #fff8c8, 0 0 0.16em #fff8c8, 0 0 0.16em #fff8c8, 0 0 0.16em #fff8c8;
+  padding-inline: 1.52em 1.26em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.44em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-pelos 1.6s steps(4, end) infinite;
+}
+
+@keyframes titulo-pelos {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-pelos::before {
+  top: -0.22em;
+  left: -1em;
+  width: 2.38em;
+  height: 2.3em;
+  background-image: url("../img/titulos/melena-punta.svg");
+}
+
+.perfil-titulo.titulo-pelos::after {
+  top: -0.44em;
+  right: -1.05em;
+  width: 2.17em;
+  height: 2.46em;
+  background-image: url("../img/titulos/cola-jolteon.svg");
+}
+
+/* ---------- Bola de fuego ----------
+   Las estelas de fuego; a la izquierda, la bola que sale disparada y, a la derecha, la cola de Flareon, que se menea */
+.perfil-titulo.titulo-bolafuego {
+  --placa-borde: #ffd06a;
+  --placa-aro: #5e1406;
+  --placa-hilo: #ffe9a8;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/estelas-fuego.svg") 0 0 / 4.36em 1.82em repeat-x,
+    linear-gradient(180deg, #ff9a3c, #d8361c);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #5e1406, 0 0 0.2em #5e1406, 0 0 0.2em #5e1406;
+  padding-inline: 1.66em 1.3em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.45em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-bolafuego 2.4s linear infinite;
+}
+
+@keyframes titulo-bolafuego {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -4.36em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-bolafuego::before {
+  top: -0.16em;
+  left: -1em;
+  width: 2.52em;
+  height: 2.17em;
+  background-image: url("../img/titulos/bola-fuego.svg");
+}
+
+.perfil-titulo.titulo-bolafuego::after {
+  top: -0.45em;
+  right: -1.05em;
+  width: 2.21em;
+  height: 2.43em;
+  background-image: url("../img/titulos/cola-flareon.svg");
+}
+
+/* ---------- Luz del alba ----------
+   El cielo al amanecer, con sus rayos; a la izquierda, el sol que sale y, a la derecha, la cola de Espeon, partida en dos, que se mece */
+.perfil-titulo.titulo-alba {
+  --placa-borde: #ffb0d8;
+  --placa-aro: #5e2a7a;
+  --placa-hilo: #ffffff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/rayos-alba.svg") 0 0 / 4.73em 1.82em repeat-x,
+    linear-gradient(180deg, #c094f4, #ffb8b0);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #5e2a7a, 0 0 0.2em #5e2a7a, 0 0 0.2em #5e2a7a;
+  padding-inline: 1.68em 1.22em;
+  --adorno-izquierda: 0.95em;
+  --adorno-derecha: 1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.49em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-alba::before {
+  top: -0.11em;
+  left: -0.95em;
+  width: 2.49em;
+  height: 2.11em;
+  background-image: url("../img/titulos/sol-alba.svg");
+}
+
+.perfil-titulo.titulo-alba::after {
+  top: -0.49em;
+  right: -1em;
+  width: 2.08em;
+  height: 2.48em;
+  background-image: url("../img/titulos/cola-espeon.svg");
+}
+
+/* ---------- Luz de luna ----------
+   Anillos que se encienden en la noche; a la izquierda, la luna y, a la derecha, la cola de Umbreon, con su anillo, que se enciende */
+.perfil-titulo.titulo-luna {
+  --placa-borde: #ffe14d;
+  --placa-aro: #06060e;
+  --placa-hilo: #ffe14d;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/anillos-luna.svg") 0 0 / 4.73em 1.82em repeat-x,
+    linear-gradient(180deg, #2a2a44, #0e0e1c);
+  color: #fff3a8;
+  text-shadow: 0 1px 2px #06060e, 0 0 0.2em #06060e, 0 0 0.2em #06060e;
+  padding-inline: 1.55em 1.34em;
+  --adorno-izquierda: 0.85em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.51em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-luna::before {
+  top: -0.25em;
+  left: -0.85em;
+  width: 2.26em;
+  height: 2.26em;
+  background-image: url("../img/titulos/luna-estrellas.svg");
+}
+
+.perfil-titulo.titulo-luna::after {
+  top: -0.51em;
+  right: -1.05em;
+  width: 2.25em;
+  height: 2.54em;
+  background-image: url("../img/titulos/cola-umbreon.svg");
+}
+
+/* ---------- Hoja nueva ----------
+   Hojitas que se lleva el aire; a la izquierda, la ramita que brota y, a la derecha, la hoja de la cola de Leafeon, que se mece */
+.perfil-titulo.titulo-hojanueva {
+  --placa-borde: #7ab84a;
+  --placa-aro: #2c4a14;
+  --placa-hilo: #6a9a3a;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/hojitas-aire.svg") 0 0 / 4.36em 1.82em,
+    linear-gradient(180deg, #fbf2d0, #cfe4a0);
+  color: #23480e;
+  text-shadow: 0 0 0.16em #fffbe6, 0 0 0.16em #fffbe6, 0 0 0.16em #fffbe6, 0 0 0.16em #fffbe6;
+  padding-inline: 1.51em 0.96em;
+  --adorno-izquierda: 0.8em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.64em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-hojanueva 13s linear infinite;
+}
+
+@keyframes titulo-hojanueva {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.36em 1.82em, 0 0; }
+}
+
+.perfil-titulo.titulo-hojanueva::before {
+  top: -0.41em;
+  left: -0.8em;
+  width: 2.17em;
+  height: 2.43em;
+  background-image: url("../img/titulos/ramita-brota.svg");
+}
+
+.perfil-titulo.titulo-hojanueva::after {
+  top: -0.64em;
+  right: -1.05em;
+  width: 1.87em;
+  height: 2.72em;
+  background-image: url("../img/titulos/cola-leafeon.svg");
+}
+
+/* ---------- Polvo de diamante ----------
+   Diamantitos que caen; a la izquierda, los cristales de hielo y, a la derecha, la cola de Glaceon, con su rombo de hielo */
+.perfil-titulo.titulo-diamante {
+  --placa-borde: #e0f8ff;
+  --placa-aro: #0e3a66;
+  --placa-hilo: #ffffff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/diamantitos.svg") 0 0 / 4em 1.82em,
+    linear-gradient(180deg, #a8e0f8, #4a98d4);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #0e3a66, 0 0 0.2em #0e3a66, 0 0 0.2em #0e3a66;
+  padding-inline: 1.55em 1.3em;
+  --adorno-izquierda: 0.85em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.43em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-diamante 8s linear infinite;
+}
+
+@keyframes titulo-diamante {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 0 1.82em, 0 0; }
+}
+
+.perfil-titulo.titulo-diamante::before {
+  top: -0.39em;
+  left: -0.85em;
+  width: 2.26em;
+  height: 2.43em;
+  background-image: url("../img/titulos/cristales-hielo.svg");
+}
+
+.perfil-titulo.titulo-diamante::after {
+  top: -0.43em;
+  right: -1.05em;
+  width: 2.21em;
+  height: 2.43em;
+  background-image: url("../img/titulos/cola-glaceon.svg");
+}
+
+/* ---------- Lazo eterno ----------
+   Una cinta que ondea por detrás de las letras; a la izquierda, el lazo y, a la derecha, la cola de Sylveon */
+.perfil-titulo.titulo-lazo {
+  --placa-borde: #ff9ac8;
+  --placa-aro: #8a2a5e;
+  --placa-hilo: #ff8ac0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/cinta-ondea.svg") 0 0 / 4.36em 1.82em repeat-x,
+    linear-gradient(180deg, #fff4fa, #ffd4e8);
+  color: #9a1e5c;
+  text-shadow: 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff;
+  padding-inline: 1.75em 1.18em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.48em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-lazo 6s linear infinite;
+}
+
+@keyframes titulo-lazo {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.36em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-lazo::before {
+  top: -0.16em;
+  left: -1em;
+  width: 2.61em;
+  height: 2.17em;
+  background-image: url("../img/titulos/lazo-grande.svg");
+}
+
+.perfil-titulo.titulo-lazo::after {
+  top: -0.48em;
+  right: -1em;
+  width: 2.04em;
+  height: 2.5em;
+  background-image: url("../img/titulos/cola-sylveon.svg");
+}
+
+/* (fin de los de tipo y los de Eevee) */
+
+/* ---------- Los de los logros de platino (2026-12-17) ---------- */
+
+/* ---------- Valle de lágrimas ----------
+   Cubone, que se asoma por detrás de la tarjeta, a la derecha, y llora (calcado de su ilustración); en el fondo, el valle de
+   noche, con su lluvia */
+.perfil-titulo.titulo-lagrimas {
+  --placa-borde: #a8c4ea;
+  --placa-aro: #14203e;
+  --placa-hilo: #a8c8f4;
+  background: none;
+  box-shadow: none;
+  color: #eef6ff;
+  text-shadow: 0 1px 2px #14203e, 0 0 0.2em #14203e, 0 0 0.2em #14203e;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 1.62em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.41em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-lagrimas::before {
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/lluvia-lagrimas.svg") 0 0 / 2.55em 2.55em,
+    url("../img/titulos/valle-lagrimas.svg") 0 0 / 4.94em 1.85em repeat-x,
+    linear-gradient(180deg, #4c689e, #243a6a);
+  animation: titulo-lagrimas 3.4s linear infinite;
+}
+
+@keyframes titulo-lagrimas {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 0 2.55em, 0 0, 0 0; }
+}
+
+.perfil-titulo.titulo-lagrimas::after {
+  z-index: -2;
+  inset: -0.41em -1.62em auto 0em;
+  height: 2.38em;
+  background:
+    url("../img/titulos/cubone-llora.svg") 100% 0em / 2.38em 2.38em no-repeat;
+}
+
+/* ---------- Leyenda de los retos ----------
+   La corona de laurel, de oro, que abraza la tarjeta; en el fondo, las casillas de los retos, todas marcadas, que van pasando */
+.perfil-titulo.titulo-retos {
+  --placa-borde: #e0a42c;
+  --placa-aro: #7a4a06;
+  --placa-hilo: #d99a20;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/retos-cumplidos.svg") 0 0 / 4.77em 1.85em repeat-x,
+    linear-gradient(180deg, #fffaea, #f6dfa4);
+  color: #5a3404;
+  text-shadow: 0 0 0.16em #fffbe8, 0 0 0.16em #fffbe8, 0 0 0.16em #fffbe8, 0 0 0.16em #fffbe8;
+  padding-inline: 0.97em 0.97em;
+  --adorno-izquierda: 0.62em;
+  --adorno-derecha: 0.62em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.29em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-retos 16s linear infinite;
+}
+
+@keyframes titulo-retos {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -4.77em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-retos::before {
+  top: -0.29em;
+  left: -0.62em;
+  width: 1.45em;
+  height: 2.43em;
+  background-image: url("../img/titulos/laurel-izq.svg");
+}
+
+.perfil-titulo.titulo-retos::after {
+  top: -0.29em;
+  right: -0.62em;
+  width: 1.45em;
+  height: 2.43em;
+  background-image: url("../img/titulos/laurel-der.svg");
+}
+
+/* ---------- Lo tengo todo ----------
+   A la izquierda, el carrito a rebosar y, a la derecha, el tique, larguísimo, que se mece; en el fondo, etiquetas de la Tienda */
+.perfil-titulo.titulo-todo {
+  --placa-borde: #8ae0bc;
+  --placa-aro: #0c3428;
+  --placa-hilo: #b8f0d8;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/etiquetas.svg") 0 0 / 4.6em 1.85em repeat-x,
+    linear-gradient(180deg, #28a07a, #12604a);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #0c3428, 0 0 0.2em #0c3428, 0 0 0.2em #0c3428;
+  padding-inline: 1.25em 0.95em;
+  --adorno-izquierda: 1.1em;
+  --adorno-derecha: 0.75em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.22em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-todo 14s linear infinite;
+}
+
+@keyframes titulo-todo {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 4.6em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-todo::before {
+  top: -0.22em;
+  left: -1.1em;
+  width: 2.21em;
+  height: 2.13em;
+  background-image: url("../img/titulos/carrito-lleno.svg");
+}
+
+.perfil-titulo.titulo-todo::after {
+  top: -0.12em;
+  right: -0.75em;
+  width: 1.47em;
+  height: 2.29em;
+  background-image: url("../img/titulos/tique-largo.svg");
+}
+
+/* ---------- Lluvia de estrellas ----------
+   La lluvia de estrellas, que cae; a la izquierda, unas que titilan y, a la derecha, la estrella fugaz, con su cola de tres hilos */
+.perfil-titulo.titulo-estrellas {
+  --placa-borde: #ffb8dc;
+  --placa-aro: #1c1040;
+  --placa-hilo: #ffc8e8;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/lluvia-estrellas.svg") 0 0 / 3.06em 3.06em,
+    linear-gradient(180deg, #2c2a78, #8a3f9c);
+  color: #fff8dc;
+  text-shadow: 0 1px 2px #1c1040, 0 0 0.2em #1c1040, 0 0 0.2em #1c1040;
+  padding-inline: 1.04em 1.26em;
+  --adorno-izquierda: 0.8em;
+  --adorno-derecha: 1.35em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.34em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-estrellas 4.5s linear infinite;
+}
+
+@keyframes titulo-estrellas {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -3.06em 3.06em, 0 0; }
+}
+
+.perfil-titulo.titulo-estrellas::before {
+  top: -0.07em;
+  left: -0.8em;
+  width: 1.7em;
+  height: 1.96em;
+  background-image: url("../img/titulos/estrellas-titilan.svg");
+}
+
+.perfil-titulo.titulo-estrellas::after {
+  top: -0.34em;
+  right: -1.35em;
+  width: 2.47em;
+  height: 2.21em;
+  background-image: url("../img/titulos/estrella-fugaz.svg");
+}
+
+/* ---------- Completista ----------
+   La tarjeta es un puzle: a la izquierda, la copa de platino y, a la derecha, la última pieza, que encaja */
+.perfil-titulo.titulo-completista {
+  --placa-borde: #c8d8f0;
+  --placa-aro: #4a5878;
+  --placa-hilo: #6a7aa0;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/puzle.svg") 0 0 / 4.94em 1.85em repeat-x,
+    linear-gradient(180deg, #eef4fc, #c4d2ea);
+  color: #2c3858;
+  text-shadow: 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff;
+  padding-inline: 1.16em 1.1em;
+  --adorno-izquierda: 0.85em;
+  --adorno-derecha: 1em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.26em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-completista::before {
+  top: -0.26em;
+  left: -0.85em;
+  width: 1.87em;
+  height: 2.13em;
+  background-image: url("../img/titulos/copa-platino.svg");
+}
+
+.perfil-titulo.titulo-completista::after {
+  top: -0.16em;
+  right: -1em;
+  width: 1.96em;
+  height: 2.04em;
+  background-image: url("../img/titulos/ultima-pieza.svg");
+}
+
+/* (fin de los de los logros de platino) */
+
+/* ---------- Los de 2026-12-17 (10): Mew, Gran coleccionista, Toque de oro y Brillo de plata ---------- */
+
+/* ---------- Travieso como Mew ----------
+   Mew, escondido detrás de la tarjeta: las orejas, que asoman por arriba, se esconden y vuelven a salir, y la cola, larguísima,
+   a la derecha (calcadas de su ilustración); en el fondo, sus burbujas, que suben */
+.perfil-titulo.titulo-mew {
+  --placa-borde: #ffb0cc;
+  --placa-aro: #8a3a5c;
+  --placa-hilo: #e27aa6;
+  background: none;
+  box-shadow: none;
+  color: #7a2450;
+  text-shadow: 0 0 0.16em #fff4f8, 0 0 0.16em #fff4f8, 0 0 0.16em #fff4f8, 0 0 0.16em #fff4f8;
+  padding-inline: 0.85em;
+  --adorno-izquierda: 0em;
+  --adorno-derecha: 1.62em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.75em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-mew::before {
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/burbujas-mew.svg") 0 0 / 3.57em 3.57em,
+    linear-gradient(180deg, #ffdce8, #f4a6c4);
+  animation: titulo-mew 12s linear infinite;
+}
+
+@keyframes titulo-mew {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 0 -3.57em, 0 0; }
+}
+
+.perfil-titulo.titulo-mew::after {
+  z-index: -2;
+  inset: -0.75em -1.62em auto 0em;
+  height: 2.6em;
+  background:
+    url("../img/titulos/orejas-mew.svg") 0 0em / 2.64em 1.87em no-repeat,
+    url("../img/titulos/cola-mew.svg") 100% 0.19em / 2.38em 2.3em no-repeat;
+}
+
+/* ---------- Gran coleccionista ----------
+   A la izquierda, la bandolera de cuero, ahora a rebosar de tesoros, y, a la derecha, la lupa, que mira un sello; en el fondo,
+   el álbum, con sus sellos (2026-12-17; antes, solo la bolsa colgada de una esquina) */
+.perfil-titulo.titulo-coleccionista {
+  --placa-borde: #8fe4ee;
+  --placa-aro: #12404c;
+  --placa-hilo: #c8f6fa;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/album-sellos.svg") 0 0 / 5.02em 1.85em repeat-x,
+    linear-gradient(180deg, #2c8c9c, #155462);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #0c333e, 0 0 0.2em #0c333e, 0 0 0.2em #0c333e;
+  padding-inline: 1.29em 1.22em;
+  --adorno-izquierda: 1.15em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.5em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-coleccionista 16s linear infinite;
+}
+
+@keyframes titulo-coleccionista {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -5.02em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-coleccionista::before {
+  top: -0.5em;
+  left: -1.15em;
+  width: 2.3em;
+  height: 2.3em;
+  background-image: url("../img/titulos/bandolera-llena.svg");
+}
+
+.perfil-titulo.titulo-coleccionista::after {
+  top: -0.34em;
+  right: -1.05em;
+  width: 2.13em;
+  height: 2.21em;
+  background-image: url("../img/titulos/lupa-sello.svg");
+}
+
+/* ---------- Toque de oro ----------
+   A la izquierda, la mano de oro, que toca la tarjeta; el oro escurre por el fondo y, a la derecha, va cubriendo una Poké Ball */
+.perfil-titulo.titulo-oro {
+  --placa-borde: #ffd23a;
+  --placa-aro: #6e3c04;
+  --placa-hilo: #fff0a6;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/oro-escurre.svg") 0 0 / 4.94em 1.85em repeat-x,
+    linear-gradient(180deg, #b8700c, #6e3604);
+  color: #fffbe4;
+  text-shadow: 0 1px 2px #5a2c02, 0 0 0.2em #5a2c02, 0 0 0.2em #5a2c02;
+  padding-inline: 1.09em 1.15em;
+  --adorno-izquierda: 1.35em;
+  --adorno-derecha: 0.95em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.26em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-oro::before {
+  top: -0.09em;
+  left: -1.35em;
+  width: 2.3em;
+  height: 1.96em;
+  background-image: url("../img/titulos/mano-oro.svg");
+}
+
+.perfil-titulo.titulo-oro::after {
+  top: -0.26em;
+  right: -0.95em;
+  width: 1.96em;
+  height: 2.13em;
+  background-image: url("../img/titulos/bola-dorada.svg");
+}
+
+/* ---------- Brillo de plata ----------
+   Plata labrada, con un reflejo que la cruza; a la izquierda, la Poké Ball de plata, recién pulida, y, a la derecha, sus
+   destellos */
+.perfil-titulo.titulo-plata {
+  --placa-borde: #dfe8f6;
+  --placa-aro: #3c465c;
+  --placa-hilo: #7f90ae;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/plata-labrada.svg") 0 0 / 4.13em 1.85em repeat-x,
+    url("../img/titulos/reflejo-plata.svg") 0 0 / 5.96em 1.85em repeat-x,
+    linear-gradient(180deg, #e6ecf5, #b4c0d4);
+  color: #2a3248;
+  text-shadow: 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff, 0 0 0.16em #ffffff;
+  padding-inline: 1.18em 0.95em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1.25em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.2em;
+  margin-top: var(--adorno-arriba);
+  animation: titulo-plata 7s linear infinite;
+}
+
+@keyframes titulo-plata {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 0 0, 5.96em 0, 0 0; }
+}
+
+.perfil-titulo.titulo-plata::before {
+  top: -0.2em;
+  left: -1em;
+  width: 2.04em;
+  height: 2.04em;
+  background-image: url("../img/titulos/bola-plata.svg");
+}
+
+.perfil-titulo.titulo-plata::after {
+  top: -0.2em;
+  right: -1.25em;
+  width: 2.04em;
+  height: 2.04em;
+  background-image: url("../img/titulos/destellos-plata.svg");
+}
+
+/* (fin de los de 2026-12-17 (10)) */
+
 /* Sin movimiento: los dibujos quietos, y fuera lo que solo es movimiento (la onda, el alma, los
    destellos de la captura) */
 @media (prefers-reduced-motion: reduce) {
@@ -1725,8 +3454,6 @@
     animation: none;
   }
 
-  .perfil-titulo.titulo-espacial::before,
-  .perfil-titulo.titulo-nuzlocke::after,
   .perfil-titulo.titulo-leyendas::before,
   .perfil-titulo.titulo-sinnoh::before,
   .perfil-titulo.titulo-galar::before,

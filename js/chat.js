@@ -1,12 +1,17 @@
 // Ventana del chat con tus amigos y de cada locke. Dos vistas dentro de la misma ventana:
 //
 //   · Lista: tus amigos, los que te han escrito sin que lo hayas leído arriba. Abajo, las personas
-//     que has bloqueado (para desbloquearlas).
+//     que has bloqueado (para desbloquearlas). La cabecera se desplaza con ella y «Cerrar» está en el pie.
 //   · Conversación: los últimos mensajes con un amigo, en vivo, y la casilla para escribir. Arriba,
-//     vaciar la conversación, denunciar a esa persona y bloquearla.
+//     fija, la cabecera: su foto y su nombre abren su perfil, y al lado vaciar la conversación, denunciar a
+//     esa persona y bloquearla. La cabecera y sus mensajes van del color que esa persona lleva en su perfil,
+//     y los tuyos, del tuyo (js/comun/fichas.js, colorEnChat); sin color elegido, del de la sección.
 //
 //   · Chat de un locke (abrirChatLocke): una sola conversación entre los que juegan, con el nombre de
 //     cada uno encima de sus mensajes. Quien creó el locke puede borrar los mensajes de los demás.
+//
+//   · Chats de moderación: el administrador puede escribir a cualquiera (ver js/comun/chat.js). Salen en la
+//     lista como los demás, con «Moderación» al lado del nombre para quien lo recibe.
 //
 // Los mensajes caducan a los 90 días y se borran del servidor desde la web (ver js/comun/chat.js). Se abre con abrirChat(): sin
 // nada va a la lista y con el uid de un amigo, directo a su conversación. Se descarga la primera
@@ -14,21 +19,26 @@
 
 import { icono } from "./comun/iconos.js";
 import { escaparHTML } from "./comun/utilidades.js";
-import { claseMarcoDe } from "./comun/fichas.js";
+import { marcoDe, claseMarco, fondoVisual, plantillaTituloDe, colorEnChat } from "./comun/fichas.js";
 import { t, LOCALE } from "./comun/idioma.js";
 import { usuarioActual } from "./comun/nube.js";
-import { amigosAceptados, perfilesDeAmigos, perfilesDe } from "./comun/perfiles.js";
+import { amigosAceptados, perfilesDeAmigos, perfilesDe, miPerfil } from "./comun/perfiles.js";
 import { estaConectado, alCambiarPresencia } from "./comun/presencia.js";
 import {
   alCambiarChats, haySinLeer, ultimoMensajeEn, escucharMensajes, enviarMensaje, marcarLeido,
   vaciarConversacion, borrarMensaje, bloquear, desbloquear, misBloqueados, MAX_MENSAJE, DIAS_CADUCA,
-  escucharMensajesLocke, enviarMensajeLocke, borrarMensajeLocke
+  escucharMensajesLocke, enviarMensajeLocke, borrarMensajeLocke, hayChatCon, chatsDeModeracion, moderacionCon
 } from "./comun/chat.js";
+import { miRol, soyAdministrador } from "./comun/foro.js";
 import { lockePorId, soyCreador } from "./comun/lockes.js";
 import { confirmar, avisar } from "./comun/ventanas.js";
 
 const dialogo = document.querySelector("#dialogo-chat");
+const cuerpo = dialogo.querySelector(".chat-cuerpo");
+const cabeza = dialogo.querySelector(".chat-cabeza");
 const titulo = dialogo.querySelector(".chat-titulo");
+const pie = dialogo.querySelector(".chat-abajo");
+const botonCerrar = dialogo.querySelector(".chat-cerrar");
 const botonVolver = dialogo.querySelector(".chat-volver");
 const acciones = dialogo.querySelector(".chat-acciones");
 const lista = dialogo.querySelector(".chat-lista");
@@ -45,7 +55,29 @@ let mensajes = [];
 let hayMas = false;
 let pararMensajes = null;
 let verBloqueados = false;
-const nombresAjenos = new Map(); // uid -> perfil de alguien bloqueado (no es amigo: se pide aparte)
+const nombresAjenos = new Map(); // uid -> perfil de quien no es amigo (bloqueados y chats de moderación): se pide aparte
+const pidiendoNombres = new Set();
+
+const esAmigo = (uid) => amigosAceptados().some((amistad) => amistad.otro === uid);
+const puedoHablarCon = (uid) => hayChatCon(uid) || soyAdministrador();
+
+// Los perfiles de quien no es amigo, la primera vez que hacen falta
+function pedirNombres(uids) {
+  const faltan = uids.filter((uid) => !nombresAjenos.has(uid) && !perfilesDeAmigos().has(uid) && !pidiendoNombres.has(uid));
+  if (!faltan.length) return;
+  faltan.forEach((uid) => pidiendoNombres.add(uid));
+  perfilesDe(faltan)
+    .then((mapa) => {
+      for (const [uid, perfil] of mapa) nombresAjenos.set(uid, perfil);
+      if (!dialogo.open) return;
+      if (!abierto) return pintarLista();
+      // Ya se sabe su color: la cabecera y sus mensajes
+      pintarCabeza();
+      pintarMensajes();
+    })
+    .catch((fallo) => console.error(fallo))
+    .finally(() => faltan.forEach((uid) => pidiendoNombres.delete(uid)));
+}
 
 // ---------- Piezas ----------
 
@@ -53,13 +85,17 @@ function perfilDe(uid) {
   return perfilesDeAmigos().get(uid) || nombresAjenos.get(uid) || { uid, nombre: t("Jugador"), foto: "" };
 }
 
-function foto(perfil, clase) {
-  clase = `${clase} ${claseMarcoDe(perfil.uid)}`; // su marco (js/comun/fichas.js)
+// Su foto con su marco, dibujo incluido. Debajo, la inicial: se ve si no tiene foto o no carga
+function foto(perfil) {
   const nombre = perfil.nombre || "?";
-  return perfil.foto
-    ? `<img class="${clase}" src="${escaparHTML(perfil.foto)}" alt="" referrerpolicy="no-referrer">`
-    : `<span class="${clase} sin-foto">${escaparHTML(nombre[0].toUpperCase())}</span>`;
+  const imagen = perfil.foto
+    ? `<img src="${escaparHTML(perfil.foto)}" alt="" draggable="false" referrerpolicy="no-referrer" data-quitar-si-falla>`
+    : "";
+  return `<span class="chat-foto ${claseMarco(marcoDe(perfil))}"><span>${escaparHTML(nombre[0].toUpperCase())}</span>${imagen}</span>`;
 }
+
+// El perfil de quien escribe, para su color: el mío o el suyo
+const colorDe = (uid) => colorEnChat(uid === (usuarioActual() || {}).uid ? miPerfil() : perfilDe(uid));
 
 function hora(ms) {
   return new Date(ms).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
@@ -78,8 +114,10 @@ function dia(ms) {
 // ---------- Lista ----------
 
 function filasDeAmigos() {
-  return amigosAceptados()
-    .map((amistad) => perfilDe(amistad.otro))
+  const deModeracion = chatsDeModeracion();
+  pedirNombres(deModeracion);
+  return [...amigosAceptados().map((amistad) => amistad.otro), ...deModeracion]
+    .map(perfilDe)
     .sort(
       (uno, otro) =>
         Number(haySinLeer(otro.uid)) - Number(haySinLeer(uno.uid)) ||
@@ -89,14 +127,29 @@ function filasDeAmigos() {
     );
 }
 
+// Debajo del nombre: «Moderación» (te escribe el administrador sin ser amigos) y «Conectado»
+function plantillaEstado(uid, conectado = estaConectado(uid)) {
+  const piezas = [];
+  if (moderacionCon(uid) === uid) piezas.push(`${icono("escudo")}${t("Moderación")}`);
+  if (conectado) piezas.push(`<span class="punto-conectado"></span>${t("Conectado")}`);
+  return piezas.length ? `<small class="chat-estado">${piezas.join(" ")}</small>` : "";
+}
+
+// Cada persona, con su marco, su título a la derecha del nombre y, detrás, el fondo de su tarjeta
 function plantillaFila(perfil) {
   const sinLeer = haySinLeer(perfil.uid);
   const conectado = estaConectado(perfil.uid);
+  const fondo = fondoVisual(perfil);
   return `
-    <button class="chat-fila ${sinLeer ? "sin-leer" : ""}" data-uid="${escaparHTML(perfil.uid)}">
-      ${foto(perfil, "chat-foto")}
-      <span class="chat-fila-nombre">${escaparHTML(perfil.nombre)}</span>
-      ${conectado ? `<span class="chat-fila-estado"><span class="punto-conectado"></span>${t("Conectado")}</span>` : ""}
+    <button class="chat-fila ${fondo.clase ? `con-fondo ${fondo.clase}` : ""} ${sinLeer ? "sin-leer" : ""}" data-uid="${escaparHTML(perfil.uid)}" style="${fondo.estilo}">
+      ${foto(perfil)}
+      <span class="chat-fila-datos">
+        <span class="chat-fila-linea">
+          <span class="chat-fila-nombre">${escaparHTML(perfil.nombre)}</span>
+          ${plantillaTituloDe(perfil, "pequeno")}
+        </span>
+        ${plantillaEstado(perfil.uid, conectado)}
+      </span>
       ${sinLeer ? `<span class="chat-fila-nuevo">${t("Nuevo")}</span>` : ""}
     </button>`;
 }
@@ -104,26 +157,18 @@ function plantillaFila(perfil) {
 function plantillaBloqueados() {
   const uids = misBloqueados();
   if (!uids.length) return "";
-  const faltan = uids.filter((uid) => !nombresAjenos.has(uid) && !perfilesDeAmigos().has(uid));
-  if (faltan.length) {
-    perfilesDe(faltan)
-      .then((mapa) => {
-        for (const [uid, perfil] of mapa) nombresAjenos.set(uid, perfil);
-        if (dialogo.open && !abierto) pintarLista();
-      })
-      .catch((fallo) => console.error(fallo));
-  }
+  pedirNombres(uids);
 
   return `
     <div class="chat-bloqueados">
-      <button class="chat-ver-bloqueados">${t("Personas bloqueadas ({n})", { n: uids.length })} ${icono(verBloqueados ? "arriba" : "abajo")}</button>
+      <button class="chat-ver-bloqueados" aria-expanded="${verBloqueados}">${icono("candado")}<span>${t("Personas bloqueadas ({n})", { n: uids.length })}</span>${icono(verBloqueados ? "arriba" : "abajo")}</button>
       ${verBloqueados
         ? uids
             .map((uid) => {
               const perfil = perfilDe(uid);
               return `
                 <div class="chat-bloqueado">
-                  ${foto(perfil, "chat-foto")}
+                  ${foto(perfil)}
                   <span class="chat-fila-nombre">${escaparHTML(perfil.nombre)}</span>
                   <button class="chat-desbloquear" data-uid="${escaparHTML(uid)}">${t("Desbloquear")}</button>
                 </div>`;
@@ -138,7 +183,7 @@ function pintarLista() {
   lista.innerHTML =
     (filas.length
       ? `<div class="chat-filas">${filas.map(plantillaFila).join("")}</div>`
-      : `<p class="chat-vacio">${t("Todavía no tienes amigos con los que chatear. Pídele amistad a alguien desde el foro o desde Amigos.")}</p>`) +
+      : `<div class="chat-nada">${icono("mensaje")}<h3>${t("Aún no tienes amigos.")}</h3><button class="chat-ir-amigos">${icono("agregarAmigos")}${t("Amigos")}</button></div>`) +
     plantillaBloqueados();
 }
 
@@ -153,9 +198,10 @@ function nombreEnLocke(uid) {
 function plantillaMensaje(mensaje, yo) {
   const mio = mensaje.uid === yo;
   // Cada uno borra los suyos; en un locke, quien lo creó también los de los demás
+  const color = colorDe(mensaje.uid);
   const puedeBorrar = mio || (modo === "locke" && soyCreador(lockePorId(abierto)));
   return `
-    <div class="chat-mensaje ${mio ? "mio" : ""} ${mensaje.enviando ? "enviando" : ""}" data-id="${escaparHTML(mensaje.id)}">
+    <div class="chat-mensaje ${mio ? "mio" : ""} ${color.clase} ${mensaje.enviando ? "enviando" : ""}" style="${color.estilo}" data-id="${escaparHTML(mensaje.id)}">
       ${modo === "locke" && !mio ? `<span class="chat-autor">${escaparHTML(nombreEnLocke(mensaje.uid))}</span>` : ""}
       <p class="chat-texto">${escaparHTML(mensaje.texto)}</p>
       <span class="chat-hora">${hora(mensaje.creado)}</span>
@@ -248,8 +294,14 @@ function empezarConversacion(uid) {
 }
 
 function pintarCabeza() {
+  cuerpo.classList.toggle("conversando", Boolean(abierto));
+  pie.hidden = Boolean(abierto);
+  botonCerrar.hidden = !abierto;
+  // La cabecera, del color de con quien hablas; el botón de enviar, del tuyo
+  cabeza.style.cssText = abierto && modo === "amigo" ? colorDe(abierto).estilo : "";
+  formulario.style.cssText = colorEnChat(miPerfil()).estilo;
   if (!abierto) {
-    titulo.innerHTML = t("Chats");
+    titulo.innerHTML = `${icono("mensaje")}<span>${t("Chats")}</span>`;
     botonVolver.hidden = true;
     acciones.hidden = true;
     lista.hidden = false;
@@ -260,6 +312,8 @@ function pintarCabeza() {
   // El chat de un locke: su nombre, sin atrás ni acciones de persona (no es de nadie en concreto)
   if (modo === "locke") {
     const locke = lockePorId(abierto);
+    // (para el color de cada uno en sus mensajes)
+    pedirNombres(((locke && locke.jugadores) || []).filter((uid) => uid !== (usuarioActual() || {}).uid));
     titulo.innerHTML = `${icono("espadas")}<span>${escaparHTML((locke && locke.nombre) || t("Locke"))}</span>`;
     botonVolver.hidden = true;
     acciones.hidden = true;
@@ -268,10 +322,18 @@ function pintarCabeza() {
     return;
   }
 
+  pedirNombres([abierto]);
   const perfil = perfilDe(abierto);
-  titulo.innerHTML = `${foto(perfil, "chat-foto")}<span>${escaparHTML(perfil.nombre)}${
-    estaConectado(abierto) ? ` <small class="chat-conectado"><span class="punto-conectado"></span>${t("Conectado")}</small>` : ""
-  }</span>`;
+  // Bloquear y denunciar, solo a un amigo: en un chat de moderación, solo vaciar
+  for (const clase of [".chat-denunciar", ".chat-bloquear"]) dialogo.querySelector(clase).hidden = !esAmigo(abierto);
+  titulo.innerHTML = `
+    <button class="chat-persona" title="${t("Ver perfil")}">
+      ${foto(perfil)}
+      <span class="chat-fila-datos">
+        <span class="chat-fila-nombre">${escaparHTML(perfil.nombre)}</span>
+        ${plantillaEstado(abierto)}
+      </span>
+    </button>`;
   botonVolver.hidden = false;
   acciones.hidden = false;
   lista.hidden = true;
@@ -374,7 +436,21 @@ formulario.addEventListener("submit", (e) => {
 
 // ---------- Eventos ----------
 
+// Su perfil, en lugar del chat (allí está el botón para volver a él)
+titulo.addEventListener("click", (e) => {
+  const uid = abierto;
+  if (!uid || !e.target.closest(".chat-persona")) return;
+  dialogo.close();
+  import("./perfil.js").then((modulo) => modulo.abrirPerfilDe(uid)).catch((fallo) => console.error(fallo));
+});
+
 lista.addEventListener("click", async (e) => {
+  if (e.target.closest(".chat-ir-amigos")) {
+    dialogo.close();
+    const { irA } = await import("./navegacion.js");
+    return irA("amigos");
+  }
+
   const fila = e.target.closest(".chat-fila");
   if (fila) return empezarConversacion(fila.dataset.uid);
 
@@ -412,7 +488,7 @@ botonVolver.addEventListener("click", cerrarConversacion);
 dialogo.querySelector(".chat-vaciar").addEventListener("click", vaciar);
 dialogo.querySelector(".chat-denunciar").addEventListener("click", () => denunciarAmigo().catch((fallo) => console.error(fallo)));
 dialogo.querySelector(".chat-bloquear").addEventListener("click", bloquearAmigo);
-dialogo.querySelector(".chat-cerrar").addEventListener("click", () => dialogo.close());
+for (const boton of [botonCerrar, dialogo.querySelector(".chat-cerrar-lista")]) boton.addEventListener("click", () => dialogo.close());
 dialogo.addEventListener("close", () => {
   if (pararMensajes) pararMensajes();
   pararMensajes = null;
@@ -434,11 +510,11 @@ dialogo.addEventListener("click", (e) => {
 });
 
 // Botones con su icono
-botonVolver.innerHTML = icono("arriba");
+botonVolver.innerHTML = icono("izquierda");
 dialogo.querySelector(".chat-vaciar").innerHTML = icono("papelera");
 dialogo.querySelector(".chat-denunciar").innerHTML = icono("bandera");
 dialogo.querySelector(".chat-bloquear").innerHTML = icono("candado");
-dialogo.querySelector(".chat-cerrar").innerHTML = icono("aspa");
+botonCerrar.innerHTML = icono("aspa");
 botonEnviar.innerHTML = icono("enviar");
 campo.maxLength = MAX_MENSAJE;
 dialogo.querySelector(".chat-pie").textContent = t("Los mensajes caducan a los {n} días.", { n: DIAS_CADUCA });
@@ -446,7 +522,7 @@ dialogo.querySelector(".chat-pie").textContent = t("Los mensajes caducan a los {
 // Al día mientras está abierta: quién te ha escrito, quién está conectado, si dejáis de ser amigos
 const repintar = () => {
   if (!dialogo.open || modo === "locke") return;
-  if (abierto && !amigosAceptados().some((amistad) => amistad.otro === abierto)) {
+  if (abierto && !puedoHablarCon(abierto)) {
     cerrarConversacion();
     return;
   }
@@ -458,12 +534,13 @@ alCambiarPresencia(repintar);
 
 // ---------- Abrir ----------
 
-// Sin uid, la lista de chats; con el de un amigo, su conversación
-export function abrirChat(uid = null) {
+// Sin uid, la lista de chats; con el de un amigo (o, para el administrador, el de cualquiera), su conversación
+export async function abrirChat(uid = null) {
   if (!usuarioActual()) return;
+  if (uid && !hayChatCon(uid)) await miRol();
   verBloqueados = false;
   modo = "amigo";
-  if (uid && amigosAceptados().some((amistad) => amistad.otro === uid)) {
+  if (uid && puedoHablarCon(uid)) {
     pintarCabeza();
     if (!dialogo.open) dialogo.showModal();
     empezarConversacion(uid);

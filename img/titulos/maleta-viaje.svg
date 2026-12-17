@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 50">
+  <!-- La maleta con sus pegatinas (Trotamundos) -->
+  <path d="M19 13 V7 C19 4.6, 20.4 3.4, 22.6 3.4 H31.4 C33.6 3.4, 35 4.6, 35 7 V13" fill="none" stroke="#3a1e0a" stroke-width="5.6" stroke-linejoin="round"/><path d="M19 13 V7 C19 4.6, 20.4 3.4, 22.6 3.4 H31.4 C33.6 3.4, 35 4.6, 35 7 V13" fill="none" stroke="#c98a4a" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="3" y="12" width="48" height="35" rx="6" fill="#b4602c" stroke="#3a1e0a" stroke-width="2.6"/>
+  <path d="M4.4 20 C4.4 15.6, 6 13.6, 9.6 13.6 H44.4 C48 13.6, 49.6 15.6, 49.6 20" fill="none" stroke="#dc9256" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M12.6 12 V47 M41.4 12 V47" stroke="#3a1e0a" stroke-width="6.4"/><path d="M12.6 13.2 V45.8 M41.4 13.2 V45.8" stroke="#f0c070" stroke-width="3.6"/>
+  <path d="M10 27 H15.2 V31.4 H10 Z M38.8 27 H44 V31.4 H38.8 Z" fill="#e8e2d8" stroke="#3a1e0a" stroke-width="1.6" stroke-linejoin="round"/>
+  <g stroke="#14161f" stroke-width="1.5"><path d="M19.6 24 A5.6 5.6 0 0 1 30.8 24 Z" fill="#f0413e"/><path d="M19.6 24 A5.6 5.6 0 0 0 30.8 24 Z" fill="#ffffff"/><circle cx="25.2" cy="24" r="1.8" fill="#ffffff"/></g>
+  <path d="M25.4 33.4 L36 31.4 L37 40.6 L26.6 42.6 Z" fill="#5fc2f0" stroke="#14161f" stroke-width="1.5" stroke-linejoin="round"/><path d="M27 41 L30 36.4 L32 39 L33.6 37 L35.6 39.6 Z" fill="#ffffff"/>
+  <path d="M20.6 35 L21.8 37.6 L24.4 38 L22.4 39.8 L23 42.6 L20.6 41.2 L18.2 42.6 L18.8 39.8 L16.8 38 L19.4 37.6 Z" fill="#ffe14d" stroke="#14161f" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>
