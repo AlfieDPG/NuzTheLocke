@@ -993,7 +993,7 @@ const equiposSubidos = new Map(); // id del locke -> el último equipo mandado (
 // Cada uno solo toca su lista (lo comprueban las reglas).
 //
 //   muerto: { id, especie (número de la Pokédex), nombre (de la especie, con su forma), mote,
-//             idForma?, formaPMD?, imagenForma? (si es una forma: para su retrato), fecha }
+//             idForma?, formaPMD?, imagenForma? (si es una forma: para su retrato), shiny? (true), fecha }
 //   Los de antes pueden llevar «causa» (contra quién): ya no se pregunta, pero se sigue enseñando.
 
 function nuevoIdMuerto() {
@@ -1040,13 +1040,14 @@ export async function apuntarMuerto(id, muerto, quitarVida) {
   });
 }
 
-// Si es una forma (Alola, Mega...), lo que hace falta para su retrato. Solo lo que haya:
+// Si es una forma (Alola, Mega...) o shiny, lo que hace falta para su retrato. Solo lo que haya:
 // Firestore no acepta «undefined».
 function formaDelMuerto(muerto) {
   const forma = {};
   for (const campo of ["idForma", "formaPMD", "imagenForma"]) {
     if (muerto[campo] !== undefined && muerto[campo] !== null) forma[campo] = muerto[campo];
   }
+  if (muerto.shiny) forma.shiny = true;
   return forma;
 }
 

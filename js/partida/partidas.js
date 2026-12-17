@@ -7,7 +7,8 @@
 //   localStorage «poketeams-partidas-v1»:
 //     { idLocke: { juego, version, entrenador, actualizada, archivo, equipo, cajas, medallas: [sí/no],
 //                  cajasMuertos: [posiciones], mirados: [llaves], muertosVistos: [llaves],
-//                  medallasVistas: [índices], arbitroVistas: [ids], arbitroSinMote: [llaves] } }
+//                  medallasVistas: [índices], arbitroVistas: [ids], arbitroSinMote: [llaves],
+//                  metidos: [llaves] (los de marcarMetidos, hasta la lectura siguiente), vistosLimpios } }
 
 import { leer, escribir } from "../comun/almacen.js";
 import { pokemonParaCopia } from "../comun/pokemon.js";
@@ -198,6 +199,13 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
     ? cajasMuertosDe(anterior)
     : nueva.cajas.flatMap((caja, i) => (NOMBRE_CEMENTERIO.test(caja.nombre) ? [i] : []));
 
+  // Los metidos desde la web solo se dan por vistos si se han metido ya en una caja de muertos: los demás pueden
+  // morir luego. Antes se daban todos (también al hacer shiny a uno, que cambia su llave) y no salían al morir:
+  // a las partidas de entonces se les quitan, una vez, los que no están en esas cajas (vistosLimpios).
+  const enMuertos = new Set(cajasMuertos.flatMap((i) => (nueva.cajas[i] ? nueva.cajas[i].pokemon.map((p) => p.llave) : [])));
+  const muertosVistos = new Set((anterior.muertosVistos || []).filter((llave) => anterior.vistosLimpios || enMuertos.has(llave)));
+  for (const llave of anterior.metidos || []) if (enMuertos.has(llave)) muertosVistos.add(llave);
+
   const mirados = new Set(anterior.mirados || []);
   // Con la hierba en los pueblos del randomizer, esos pueblos también son lugares de captura (y
   // Rutas los enseña, como al llegar desde el locke)
@@ -238,7 +246,8 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
     cajasMuertos,
     mirados: [...mirados],
     medallasVistas: [...medallasVistas],
-    muertosVistos: anterior.muertosVistos || [],
+    muertosVistos: [...muertosVistos],
+    vistosLimpios: true,
     creados: anterior.creados || []
   };
   if (revision) {
@@ -272,13 +281,27 @@ export function marcarMuertosVistos(idLocke, llaves) {
 }
 
 // Los Pokémon metidos desde la web (nuevos, clonados, de un equipo): no son capturas de
-// ninguna ruta ni muertos que apuntar. Se apuntan antes de escribirlos, para que la lectura de
+// ninguna ruta ni, si van a una caja de muertos, muertos que apuntar (procesarArchivo). Se apuntan antes de escribirlos, para que la lectura de
 // después ya los encuentre.
 export function marcarMetidos(idLocke, llaves) {
   const partida = partidaDe(idLocke);
   if (!partida) return;
   partida.mirados = [...new Set([...(partida.mirados || []), ...llaves])];
-  partida.muertosVistos = [...new Set([...(partida.muertosVistos || []), ...llaves])];
+  partida.metidos = [...new Set([...(partida.metidos || []), ...llaves])];
+  guardarPartida(idLocke, partida);
+}
+
+// Los editados que cambian de llave (en DS y GBA, al hacerlos shiny, cambiarles la naturaleza...): siguen siendo los
+// mismos. No son capturas nuevas, y en la caja de los muertos salen si no se habían apuntado ya. pares: [[vieja, nueva]]
+export function marcarCambiados(idLocke, pares) {
+  const partida = partidaDe(idLocke);
+  if (!partida) return;
+  partida.mirados = [...new Set([...(partida.mirados || []), ...pares.map(([, nueva]) => nueva)])];
+  for (const campo of ["muertosVistos", "metidos", "arbitroSinMote"]) {
+    const lista = new Set(partida[campo] || []);
+    for (const [vieja, nueva] of pares) if (lista.has(vieja)) lista.add(nueva);
+    if (lista.size) partida[campo] = [...lista];
+  }
   guardarPartida(idLocke, partida);
 }
 

@@ -1362,7 +1362,7 @@ async function apuntarDebilitado(i) {
   try {
     await apuntarMuerto(
       partida.idLocke,
-      { especie: p.id, nombre: p.nombre, en: p.nombreEn || p.en || "", mote: p.mote, idForma: p.idForma, formaPMD: p.formaPMD, imagenForma: p.imagenForma },
+      { especie: p.id, nombre: p.nombre, en: p.nombreEn || p.en || "", mote: p.mote, idForma: p.idForma, formaPMD: p.formaPMD, imagenForma: p.imagenForma, shiny: p.shiny },
       !locke.vidasIlimitadas
     );
     aviso.texto = t("{nombre}, en el cementerio.", { nombre: p.mote || p.nombre });

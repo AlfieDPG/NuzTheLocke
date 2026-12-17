@@ -17,7 +17,7 @@ import { sumarContador } from "../comun/contadores.js";
 import { leerArchivo, escribirPartida, lockeDeLaPartida } from "../partida/vinculo.js";
 import { abrirHuecos, escribirHuecos, mirar, llaveDe } from "../partida/huecos.js";
 import { formatoDeSeguro } from "../partida/formato.js";
-import { marcarMetidos, marcarCreados, esCreado, partidaDe } from "../partida/partidas.js";
+import { marcarMetidos, marcarCambiados, marcarCreados, esCreado, partidaDe } from "../partida/partidas.js";
 import { FORMAS, convertirPartida, lugarEnIngles } from "../partida/convertir.js";
 import { t, enIngles, nombre as nombreDe } from "../comun/idioma.js";
 import { OBJETOS_EN, LUGARES_GEN6, LUGARES_GEN7 } from "../partida/datos-3ds.js";
@@ -670,7 +670,7 @@ export function partidaGuardada(id) {
 // del disco cambia (se ha guardado en el juego), no se escribe.
 //
 //   borrador: { idLocke, base (la del disco al empezar), bytes (con los cambios), vista (para
-//               pintarla, como las de js/partida/partidas.js), metidos: [llaves], detalles: [] }
+//               pintarla, como las de js/partida/partidas.js), metidos: [llaves], cambiados: [[vieja, nueva]], detalles: [] }
 
 // Marcas de los detalles (no se enseñan tal cual: los de la bolsa se resumen al guardar)
 const CAMBIOS_DE_SITIO = "cambios de sitio";
@@ -710,7 +710,7 @@ export async function partidaDeTrabajo(idLocke) {
   const bytes = await leerArchivo(idLocke);
   const formato = formatoDeSeguro(bytes);
   if (formato.preparar) await formato.preparar();
-  borrador = { idLocke, base: bytes, bytes, vista: null, metidos: [], creados: [], noCreados: [], detalles: [] };
+  borrador = { idLocke, base: bytes, bytes, vista: null, metidos: [], cambiados: [], creados: [], noCreados: [], detalles: [] };
   return bytes;
 }
 
@@ -727,7 +727,7 @@ export function comprobarSitio(h, sitio, llave) {
 // Mover, borrar, meter...: hacer(h) cambia los huecos (js/partida/huecos.js) y devuelve las
 // llaves de los Pokémon que mete (no cuentan como capturas ni como muertos). detalle: lo que
 // se apunta en la actividad al guardar (mover no apunta nada).
-// hacer(h) puede devolver también { metidos, creados, noCreados }: los creados de cero en la
+// hacer(h) puede devolver también { metidos, cambiados, creados, noCreados }: los que cambian de llave al editarlos, los creados de cero en la
 // web (su juego de origen sale como «NuzTheLocke») y los que dejan de serlo
 export function cambiarHuecos(idLocke, hacer, detalle = "") {
   return cambiarPartida(idLocke, (original) => {
@@ -737,15 +737,16 @@ export function cambiarHuecos(idLocke, hacer, detalle = "") {
   }, detalle);
 }
 
-// Cualquier otro cambio: transformar(partida) devuelve { nuevo, metidos?, creados?, noCreados? }
+// Cualquier otro cambio: transformar(partida) devuelve { nuevo, metidos?, cambiados?, creados?, noCreados? }
 export async function cambiarPartida(idLocke, transformar, detalle = "") {
   await prepararDatos();
   const original = await partidaDeTrabajo(idLocke);
-  const { nuevo, metidos = [], creados = [], noCreados = [] } = transformar(original);
+  const { nuevo, metidos = [], cambiados = [], creados = [], noCreados = [] } = transformar(original);
   const vista = await convertirPartida(formatoDeSeguro(nuevo).leer(nuevo));
   borrador.bytes = nuevo;
   borrador.vista = vista;
   borrador.metidos.push(...metidos);
+  borrador.cambiados.push(...cambiados);
   borrador.creados.push(...creados);
   borrador.noCreados.push(...noCreados);
   borrador.detalles.push(detalle || CAMBIOS_DE_SITIO);
@@ -763,6 +764,7 @@ export async function guardarCambios(idPartida) {
       throw new Error(t("La partida del disco ha cambiado desde que empezaste (¿has guardado en el juego?). Descarta los cambios y vuelve a hacerlos con el juego cerrado."));
     }
     if (idLocke && b.metidos.length) marcarMetidos(idLocke, b.metidos);
+    if (idLocke && b.cambiados.length) marcarCambiados(idLocke, b.cambiados);
     if (idLocke && b.creados.length) marcarCreados(idLocke, b.creados);
     if (idLocke && b.noCreados.length) marcarCreados(idLocke, b.noCreados, false);
     return b.bytes;

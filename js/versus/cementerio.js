@@ -3,7 +3,7 @@
 //   · Cementerio: una columna por jugador (la tuya primero), con sus muertos como lápidas con
 //     el retrato de Mundo Misterioso. En la tuya, una lápida «+» para apuntar uno, una X en
 //     cada uno para quitarlo si te equivocaste, y se cambian de sitio arrastrándolos.
-//   · Apuntar un muerto: Pokémon (con su forma, si tiene varias: Alola, Mega...) y mote. Sale
+//   · Apuntar un muerto: Pokémon (con su forma, si tiene varias: Alola, Mega...), mote y si es shiny. Sale
 //     también al darle a «−» en tus vidas: ahí el Pokémon es opcional (se puede perder una
 //     vida sin decir quién).
 //
@@ -40,7 +40,7 @@ let autocompletado = null;
 // Retrato de Mundo Misterioso del muerto (de su forma, si es una); si no lo hay, el sprite
 // pequeño. Una forma sin retrato propio NO cae al de la especie: saldría la forma normal.
 export function retratoMuerto(muerto, clase = "") {
-  const p = { id: muerto.especie, idForma: muerto.idForma, formaPMD: muerto.formaPMD || 0 };
+  const p = { id: muerto.especie, idForma: muerto.idForma, formaPMD: muerto.formaPMD || 0, shiny: Boolean(muerto.shiny) };
   return imagenConRespaldo(
     urlsRetrato(p),
     `class="${clase}" alt="" loading="lazy" data-quitar-si-falla`
@@ -212,6 +212,7 @@ export function abrirMuerte(id, desdeLasVidas) {
   for (const selector of [".muerte-pokemon", ".muerte-mote"]) {
     dialogoMuerte.querySelector(selector).value = "";
   }
+  dialogoMuerte.querySelector(".muerte-shiny").checked = false;
   dialogoMuerte.querySelector(".muerte-error").textContent = "";
 
   // La casilla de la vida solo desde el cementerio, y solo si el locke tiene vidas
@@ -291,7 +292,8 @@ async function guardarMuerte() {
       mote: dialogoMuerte.querySelector(".muerte-mote").value.trim(),
       idForma,
       formaPMD,
-      imagenForma
+      imagenForma,
+      shiny: dialogoMuerte.querySelector(".muerte-shiny").checked
     },
     desdeVidas || dialogoMuerte.querySelector(".muerte-vida").checked
   );

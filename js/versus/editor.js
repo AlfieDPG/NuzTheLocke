@@ -588,11 +588,11 @@ async function guardar() {
       const cambiado = pk.aplicarEditable(mirar(h, sitio), despues, opciones);
       poner(h, sitio, cambiado);
       // En DS, cambiar el género, la naturaleza, la habilidad o el shiny cambia el PID, que es
-      // su llave: para la web es otro, y no es una captura ni un muerto nuevo
+      // su llave: hay que decir que sigue siendo el mismo
       const nueva = llaveDe(cambiado);
       if (nueva !== llave) {
         const sigueCreado = poke.creado && poke.version === "lockedex";
-        return { metidos: [nueva], creados: sigueCreado ? [nueva] : [], noCreados: poke.creado ? [llave] : [] };
+        return { cambiados: [[llave, nueva]], creados: sigueCreado ? [nueva] : [], noCreados: poke.creado ? [llave] : [] };
       }
       // Creado aquí, pero con otro juego de origen: ya no sale como «NuzTheLocke»
       return poke.creado && poke.version !== "lockedex" ? { noCreados: [llave] } : [];

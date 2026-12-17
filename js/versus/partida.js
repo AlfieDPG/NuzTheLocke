@@ -744,7 +744,7 @@ async function apuntarPropuestos() {
   for (const p of marcados) {
     await apuntarMuerto(
       id,
-      { especie: p.id, nombre: p.nombre, en: p.nombreEn || p.en || "", mote: p.mote, idForma: p.idForma, formaPMD: p.formaPMD, imagenForma: p.imagenForma },
+      { especie: p.id, nombre: p.nombre, en: p.nombreEn || p.en || "", mote: p.mote, idForma: p.idForma, formaPMD: p.formaPMD, imagenForma: p.imagenForma, shiny: p.shiny },
       quitarVida
     );
   }
