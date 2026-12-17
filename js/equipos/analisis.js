@@ -28,7 +28,7 @@ import { statsFinales, entrenoDe, NATURALEZAS } from "./entreno.js";
 import { TIPOS } from "../comun/efectividad.js";
 import { tiposEs } from "../comun/tipos.js";
 import { t, nombre } from "../comun/idioma.js";
-import { filaDeEvolucion } from "./evoluciones-juego.js";
+import { filaDeEvolucion, requisitoDeEvolucion } from "./evoluciones-juego.js";
 
 // Lo que pesa cada cosa. Está todo aquí para ir afinándolo con equipos de verdad.
 export const PESOS = {
@@ -908,8 +908,8 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
 // ---------- Potencial: lo que ganaría al evolucionar ----------
 
 // La mejor de sus evoluciones (con los mismos ataques, habilidad, objeto y nivel), si con ella su nota sube
-// MINIMA_EVOLUCION o más: { poke (ya evolucionado), analisis, sube } | null. contexto.filas: la Pokédex
-// (Map clave -> { id, numero, es, en, tipos, bases }); sin ella, null. Con contexto.juego, solo lo que
+// MINIMA_EVOLUCION o más: { poke (ya evolucionado), analisis, sube, nivel, objetos (lo que pide: requisitoDeEvolucion) }
+// | null. contexto.filas: la Pokédex (Map clave -> { id, numero, es, en, tipos, bases }); sin ella, null. Con contexto.juego, solo lo que
 // se puede conseguir en ese juego (./evoluciones-juego.js).
 export function mejorEvolucion(m, contexto) {
   const { familias, filas } = contexto;
@@ -923,7 +923,7 @@ export function mejorEvolucion(m, contexto) {
     const poke = { ...m.poke, id: fila.id, idForma: fila.id, formaPMD: 0, imagenForma: undefined, es: fila.es, en: fila.en, tipos: fila.tipos, stats: fila.bases };
     const analisis = analizarPokemon(poke, contexto);
     const sube = analisis.nota - m.nota;
-    if (sube >= MINIMA_EVOLUCION && (!mejor || sube > mejor.sube)) mejor = { poke, analisis, sube };
+    if (sube >= MINIMA_EVOLUCION && (!mejor || sube > mejor.sube)) mejor = { poke, analisis, sube, ...requisitoDeEvolucion(contexto, m.poke, Number(hijo)) };
   }
   return mejor;
 }
@@ -1163,6 +1163,7 @@ export function buscarEquipos(fijos, candidatos, { tamano = 6, cuantos = 3, repe
   };
   // Cada repetido resta 100: así, cambiando de uno en uno, se van quitando
   const nota = (elegidos) => cuentasEquipo(equipo([...fijos, ...elegidos])).nota - 100 * repetidos(elegidos);
+  const sinRestar = (elegidos) => cuentasEquipo(equipo([...fijos, ...elegidos])).nota;
   if (!libres) return fijos.length ? [{ miembros: equipo([...fijos]), nota: cuentasEquipo(equipo(fijos)).nota }] : [];
 
   // De más a menos nota, pero primero el mejor de cada especie (si no, entre los que se prueban
@@ -1256,6 +1257,25 @@ export function buscarEquipos(fijos, candidatos, { tamano = 6, cuantos = 3, repe
     }
   }
 
+  // Si aún faltan (casi todos fijos, caja pequeña): lo mismo con todos los sustitutos de los que ya hay, aunque se
+  // cambien dos o, si no queda otra, se repita especie (nota ya resta los repetidos: salen los últimos)
+  while (distintos.length < cuantos) {
+    let otro = null;
+    for (const base of distintos) {
+      for (let hueco = 0; hueco < libres; hueco++) {
+        for (const candidato of candidatos) {
+          if (base.elegidos.includes(candidato)) continue;
+          const prueba = base.elegidos.map((e, i) => (i === hueco ? candidato : e));
+          const suya = nota(prueba);
+          if ((!otro || suya > otro.puntos) && !vistos.has(firma(prueba))) otro = { elegidos: prueba, puntos: suya };
+        }
+      }
+    }
+    if (!otro) break; // no hay más equipos posibles
+    vistos.add(firma(otro.elegidos));
+    distintos.push({ elegidos: otro.elegidos, puntos: otro.puntos, nota: sinRestar(otro.elegidos) });
+  }
+
   return distintos
     .slice(0, cuantos)
     .map(({ elegidos, nota: suya }) => ({ miembros: equipo([...fijos, ...[...elegidos].sort((a, b) => b.nota - a.nota)]), nota: suya }));
@@ -1301,6 +1321,25 @@ const MINIMO_MT_SUYO = 1.5;
 // Lo que tiene que subir su nota al evolucionar para decir que tiene potencial
 export const MINIMA_EVOLUCION = 5;
 
+// Los de estado de apoyo que no están en ESTADO (no suman en la nota) pero que uno que aguanta agradece
+const APOYO = [
+  "protect", "detect", "kingsshield", "spikyshield", "banefulbunker", "silktrap", "burningbulwark", "obstruct", "substitute",
+  "leechseed", "encore", "taunt", "haze", "roar", "whirlwind", "painsplit", "aquaring", "ingrain", "healbell", "aromatherapy", "partingshot"
+];
+
+// Si es más de aguantar que de pegar, por sus estadísticas base (con el Mineral Evolutivo puesto, las defensas ×1,5)
+function esDefensivo(poke, familias) {
+  const [ps, atq, def, esp, defEsp] = poke.stats || [];
+  const mineral = clave(poke.objeto && poke.objeto.en) === "eviolite" && puedeEvolucionar(poke.id, familias) ? 1.5 : 1;
+  return (ps + def * mineral + defEsp * mineral) / 3 >= Math.max(atq, esp);
+}
+
+// Un ataque que no se le recomienda quitar: los de estado que valen y, si es de aguantar, también los de apoyo
+function esDeLosSuyos(ataque, defensivo) {
+  const k = clave(ataque.en);
+  return Boolean(ESTADO[k]) || (defensivo && APOYO.includes(k));
+}
+
 // Los ataques de estado que no podría usar con el objeto de clave k (con uno Elección, todos menos
 // Truco; con Chaleco Asalto, todos)
 function ataquesQueSobran(poke, k, contexto) {
@@ -1309,32 +1348,30 @@ function ataquesQueSobran(poke, k, contexto) {
   return (poke.ataques || []).filter((a) => a && !hacenDanio(a) && !(ELECCION.includes(k) && TRUCO.includes(clave(a.en))));
 }
 
-// m con el objeto y, en lugar de cada uno de «quitar» (sus ataques de estado), el ataque que más
-// sube su nota y la del equipo: de las MT que tienes y puede aprender o, sin saberlo, uno de
-// potencia 80 del tipo que más sube (físico o especial, según su mejor estadística); si no hay
-// ninguno, el hueco se queda libre. -> { cuanto, cambia: [{ quita, tipo?, clase?, maquina? }] }
-function conAtaquesEnVez(m, i, objeto, quitar, { contexto, maquinas, sube }) {
+const conAtaqueEn = (poke, hueco, ataque) => ({ ...poke, ataques: [0, 1, 2, 3].map((j) => (j === hueco ? ataque : (poke.ataques || [])[j] || null)) });
+
+// Lo que se puede poner y no sabe ya (puede: ./aprende.js), de ahora o de más adelante
+function nuevosDe(poke, puede, luego, contexto) {
+  const sabe = new Set((poke.ataques || []).filter(Boolean).map((a) => a.id));
+  return ((puede && puede(poke, contexto.topeNivel)) || []).filter((o) => Boolean(o.luego) === luego && !sabe.has(o.ataque.id));
+}
+
+// m con el objeto y, en lugar de cada uno de «quitar» (sus ataques de estado), el ataque que se puede poner ya
+// que más sube su nota y la del equipo; si no hay ninguno, el hueco se queda libre.
+//   -> { cuanto, cambia: [{ quita, ...lo de «puede» }] }
+function conAtaquesEnVez(m, i, objeto, quitar, { contexto, puede, sube }) {
   let poke = { ...m.poke, objeto, ataques: [...(m.poke.ataques || [null, null, null, null])] };
   while (poke.ataques.length < 4) poke.ataques.push(null);
-  const yo = combatienteDe(poke, contexto.familias);
-  const clase = statEnCombate(yo, 1).valor >= statEnCombate(yo, 3).valor ? "fisico" : "especial";
   const cambia = [];
   for (const quita of quitar) {
     const hueco = poke.ataques.indexOf(quita);
-    const sabe = new Set(poke.ataques.filter(Boolean).map((a) => a.id));
-    const opciones = maquinas
-      ? maquinas.filter((mt) => mt.ataque && !sabe.has(mt.ataque.id) && mt.aprende(poke.id)).map((mt) => ({ ataque: mt.ataque, cambio: { quita, maquina: mt } }))
-      : TIPOS.map((tipo) => ({
-          ataque: { id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 },
-          cambio: { quita, tipo, clase }
-        }));
-    let mejor = { poke: { ...poke, ataques: poke.ataques.map((a, j) => (j === hueco ? null : a)) }, cambio: { quita } };
+    let mejor = { poke: conAtaqueEn(poke, hueco, null), cambio: { quita } };
     let mejorCuanto = sube(i, mejor.poke);
-    for (const { ataque, cambio } of opciones) {
-      const prueba = { ...poke, ataques: poke.ataques.map((a, j) => (j === hueco ? ataque : a)) };
+    for (const opcion of nuevosDe(poke, puede, false, contexto)) {
+      const prueba = conAtaqueEn(poke, hueco, opcion.ataque);
       const cuanto = sube(i, prueba);
       if (cuanto.equipo + cuanto.el / 100 > mejorCuanto.equipo + mejorCuanto.el / 100) {
-        mejor = { poke: prueba, cambio };
+        mejor = { poke: prueba, cambio: { quita, ...opcion } };
         mejorCuanto = cuanto;
       }
     }
@@ -1344,54 +1381,141 @@ function conAtaquesEnVez(m, i, objeto, quitar, { contexto, maquinas, sube }) {
   return { cuanto: sube(i, poke), cambia };
 }
 
-// Lo que más subiría la nota del equipo cambiando una sola cosa a uno de sus Pokémon:
-//   · un objeto, de los que hay. objetos: [{ objeto: { id, es, en }, cantidad, mochila }]
-//     (de la mochila de la partida o, si no se sabe, OBJETOS_HABITUALES con mochila: false).
-//     Cada uno se sugiere a uno solo (o a tantos como haya en la mochila).
-//   · un ataque: uno de potencia 80 de cada tipo (físico o especial, según su mejor estadística)
-//     en cada hueco, en lugar del que haya (los de estado que valen no se tocan). En un
-//     randomlocke no se sabe qué puede aprender: se dice el tipo que le falta.
-//     Con «maquinas» (las MT de la mochila, sabiendo qué enseñan en su ROM y quién las aprende:
-//     js/comun/randomizados.js), en vez del tipo: la MT que tienes y puede aprender.
-//   miembros: lo que da analizarPokemon de cada uno; contexto: el mismo; clausulaObjetos: no
-//   sugerir uno que ya lleva otro del equipo, ni el mismo a dos; maquinas: [{ objeto (su nº),
-//   ataque: { id, es, en, tipo, categoria }, aprende(especie) }] o null
-//   -> [{ poke, que: "objeto" | "ataque" | "mt", objeto?, mochila?, cambia? (con un objeto Elección o el
-//        Chaleco: [{ quita, tipo?, clase?, maquina? }], los de estado que cambia por ataques), tipo?,
-//        clase?, maquina?, quita? (el ataque que sale; null: va a un hueco libre), sube (la nota del
-//        equipo), subeEl (la suya) }],
-//        de lo que más sube a lo que menos
-export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = false, maquinas = null } = {}) {
+// Lo que sube cada objeto en uno: [{ o, cuanto, cambia }]. sirve(k, o): si se puede sugerir ese. Un objeto Elección
+// (o el Chaleco) deja sin usar sus ataques de estado: a uno de aguantar con ataques de estado buenos no se le sugiere
+// (perdería lo que hace); a los demás, cambiándoselos por otros que se pueda poner ya
+function objetosPara(m, i, objetos, { contexto, puede, sube, sirve = () => true }) {
+  const { poke } = m;
+  const defensivo = esDefensivo(poke, contexto.familias);
+  const lista = [];
+  for (const o of objetos) {
+    const k = clave(o.objeto.en);
+    if (k === clave(poke.objeto && poke.objeto.en) || !sirve(k, o)) continue;
+    if (!efectoObjeto(o.objeto, poke.id) && !UTILES[k]) continue;
+    const deEstado = ataquesQueSobran(poke, k, contexto);
+    if (defensivo && deEstado.some((a) => esDeLosSuyos(a, true))) continue;
+    if (deEstado.length) {
+      const conjunto = conAtaquesEnVez(m, i, o.objeto, deEstado, { contexto, puede, sube });
+      // Ni a nadie quitándole uno bueno sin tener otro que ponerle
+      if (!conjunto.cambia.some((c) => !c.ataque && esDeLosSuyos(c.quita, true))) lista.push({ o, ...conjunto });
+    } else lista.push({ o, cuanto: sube(i, { ...poke, objeto: o.objeto }), cambia: null });
+  }
+  return lista;
+}
+
+// Los huecos en los que se le puede cambiar el ataque: los de estado que valen no se tocan, salvo los que no puede
+// usar con su objeto (Elección, Chaleco)
+function huecosLibres(poke, contexto) {
+  const sobran = ataquesQueSobran(poke, clave(poke.objeto && poke.objeto.en), contexto);
+  const defensivo = esDefensivo(poke, contexto.familias);
+  const suyos = poke.ataques || [];
+  return [0, 1, 2, 3].filter((h) => !suyos[h] || sobran.includes(suyos[h]) || !esDeLosSuyos(suyos[h], defensivo));
+}
+
+// Cada ataque que se puede poner, en el hueco donde más sube: [{ poke, que: "mt" | "nivel", ..., quita, cuanto }].
+// A los que no tienen ninguno puesto no se les dice nada: el análisis ya les supone los de su tipo
+function ataquesPara(m, i, luego, { contexto, puede, sube }) {
+  const { poke } = m;
+  if (!(poke.ataques || []).some(Boolean)) return [];
+  const huecos = huecosLibres(poke, contexto);
+  const enSuMejorHueco = (ataque, datos) => {
+    let mejor = null;
+    for (const hueco of huecos) {
+      const cuanto = sube(i, conAtaqueEn(poke, hueco, ataque));
+      if (!mejor || cuanto.equipo + cuanto.el / 100 > mejor.cuanto.equipo + mejor.cuanto.el / 100) {
+        mejor = { poke, ...datos, quita: poke.ataques[hueco] || null, cuanto };
+      }
+    }
+    return mejor ? [mejor] : [];
+  };
+  if (puede && puede(poke, contexto.topeNivel)) {
+    return nuevosDe(poke, puede, luego, contexto).flatMap((o) => enSuMejorHueco(o.ataque, { que: o.maquina ? "mt" : "nivel", ...o }));
+  }
+  // Sin saber qué aprende: solo el tipo que le vendría bien, para cuando encuentre uno
+  if (!luego) return [];
+  const yo = combatienteDe(poke, contexto.familias);
+  const clase = statEnCombate(yo, 1).valor >= statEnCombate(yo, 3).valor ? "fisico" : "especial";
+  return TIPOS.flatMap((tipo) =>
+    enSuMejorHueco({ id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 }, { que: "ataque", tipo, clase }));
+}
+
+// Su evolución: la que puede ya o, si no, la que podrá al pasar del level cap o al conseguir su objeto (luego)
+//   -> null o { evolucion, nivel (solo si es de más adelante), objeto (la clave del que hace falta), loTengo }, y luego
+function evolucionPara(m, contexto) {
+  const ya = mejorEvolucion(m, contexto);
+  const { topeNivel, tengo } = contexto;
+  const evolucion = ya || (topeNivel || tengo ? mejorEvolucion(m, { ...contexto, topeNivel: null, tengo: null }) : null);
+  if (!evolucion) return { sugerencia: null, luego: false };
+  const { nivel, objetos } = evolucion;
+  const suyo = (objetos || []).find((o) => tengo && tengo.has(o));
+  // Por nivel mejor que con el objeto, si ya se puede y no se tiene (o no se podrá de otra forma)
+  const porNivel = nivel > 0 && !suyo && (!ya || !objetos || !topeNivel || nivel <= topeNivel);
+  const sugerencia = {
+    poke: m.poke, que: "evolucion", evolucion: evolucion.poke, nivel: !ya && porNivel ? nivel : 0,
+    objeto: objetos && !porNivel ? suyo || objetos[0] : null, loTengo: Boolean(suyo)
+  };
+  return { sugerencia, evolucion, luego: !ya };
+}
+
+// Las sugerencias, de una lista para la ventana: [{ poke, que: "objeto" | "mt" | "nivel" | "ataque" | "evolucion", ... }]
+//   objeto: { objeto, mochila, cambia }    mt: { maquina, ataque, quita }    evolucion: { evolucion, nivel?, objeto?, loTengo }
+//   nivel: { ataque, nivel, sabe (ya pasó de ese nivel: que lo recuerde), quita }    ataque: { tipo, clase, quita }
+//   quita: el ataque que sale (null: va a un hueco libre)
+//   sube: la nota del equipo (sin él, en la ficha de uno solo); subeEl: la suya
+
+// Lo que más subiría la nota de uno por su cuenta, sin mirar el equipo (la ficha de «Buscar equipo»)
+//   -> { ahora: lo que se puede hacer ya, luego: lo de más adelante }, de lo que más sube a lo que menos
+const MINIMA_SUYA = 1;
+const MAX_DE_CADA = 3;
+const MAX_LUEGO_SUYAS = 3;
+
+export function mejorasDe(m, contexto, objetos, { puede = null } = {}) {
+  const sube = (i, otro) => {
+    const el = analizarPokemon(otro, contexto).nota - m.nota;
+    return { equipo: el, el };
+  };
+  const datos = { contexto, puede, sube };
+  const plano = ({ cuanto, ...s }) => ({ ...s, subeEl: cuanto.el });
+  const ordenar = (lista) => lista.filter((s) => s.subeEl >= MINIMA_SUYA).sort((a, b) => b.subeEl - a.subeEl);
+  const deObjeto = ordenar(objetosPara(m, 0, objetos, datos)
+    .map(({ o, cuanto, cambia }) => ({ poke: m.poke, que: "objeto", objeto: o.objeto, mochila: Boolean(o.mochila), cambia, subeEl: cuanto.el })));
+  const deAtaque = (luego) => ordenar(ataquesPara(m, 0, luego, datos).map(plano));
+  const { sugerencia, evolucion, luego } = evolucionPara(m, contexto);
+  const evo = sugerencia ? [{ ...sugerencia, subeEl: evolucion.sube }] : [];
+  return {
+    ahora: ordenar([...(luego ? [] : evo), ...deObjeto.slice(0, MAX_DE_CADA), ...deAtaque(false).slice(0, MAX_DE_CADA)]),
+    // (la evolución, siempre)
+    luego: ordenar([...(luego ? evo : []), ...deAtaque(true).slice(0, MAX_LUEGO_SUYAS - (luego ? evo.length : 0))])
+  };
+}
+
+// Lo que más subiría la nota del equipo cambiando una sola cosa a uno de sus Pokémon: un objeto de los que hay (cada
+// uno a uno solo, o a tantos como haya en la mochila), un ataque de los que se puede poner o su evolución.
+//   miembros: lo que da analizarPokemon de cada uno; contexto: el mismo
+//   objetos: [{ objeto: { id, es, en }, cantidad, mochila }], de la mochila de la partida o, si no se sabe,
+//     OBJETOS_HABITUALES con mochila: false
+//   clausulaObjetos: no sugerir uno que ya lleva otro del equipo, ni el mismo a dos
+//   puede(poke, tope): los ataques que se puede poner cada uno (./aprende.js), o null si no se sabe
+//   -> { ahora, luego }, de lo que más sube a lo que menos (como mejorasDe, con «sube»)
+export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = false, puede = null } = {}) {
   const base = cuentasEquipo(miembros).nota;
+  const con = (i, otro) => cuentasEquipo(miembros.map((m, j) => (j === i ? otro : m))).nota - base;
   const sube = (i, poke) => {
     const otro = analizarPokemon(poke, contexto);
-    return { equipo: cuentasEquipo(miembros.map((m, j) => (j === i ? otro : m))).nota - base, el: otro.nota - miembros[i].nota };
+    return { equipo: con(i, otro), el: otro.nota - miembros[i].nota };
   };
-  const sugerencias = [];
+  const datos = { contexto, puede, sube };
+  const ahora = [];
+  const luego = [];
 
-  // Objetos: lo que sube cada uno en cada Pokémon y, de más a menos, uno por Pokémon. Un objeto
-  // Elección (o el Chaleco Asalto) a uno con ataques de estado no se sugiere tal cual (o se sube las
-  // estadísticas, o lleva el objeto y solo ataques): va con ataques en lugar de los de estado
+  // Objetos: lo que sube cada uno en cada Pokémon y, de más a menos, uno por Pokémon. Sin mochila (o con la
+  // cláusula), el que ya lleva otro no está libre
   const llevan = new Set(miembros.map((m) => clave(m.poke.objeto && m.poke.objeto.en)));
-  const posibles = [];
-  miembros.forEach((m, i) => {
-    for (const o of objetos) {
-      const k = clave(o.objeto.en);
-      // Sin mochila (o con la cláusula), el que ya lleva otro no está libre
-      if (llevan.has(k) && (!o.mochila || clausulaObjetos)) continue;
-      if (k === clave(m.poke.objeto && m.poke.objeto.en)) continue;
-      if (!efectoObjeto(o.objeto, m.poke.id) && !UTILES[k]) continue;
-      const deEstado = ataquesQueSobran(m.poke, k, contexto);
-      if (deEstado.length) {
-        const conjunto = conAtaquesEnVez(m, i, o.objeto, deEstado, { contexto, maquinas, sube });
-        if (conjunto && conjunto.cuanto.equipo >= MINIMO_MEJORA) posibles.push({ i, o, cuanto: conjunto.cuanto, cambia: conjunto.cambia });
-        continue;
-      }
-      const cuanto = sube(i, { ...m.poke, objeto: o.objeto });
-      if (cuanto.equipo >= MINIMO_MEJORA) posibles.push({ i, o, cuanto });
-    }
-  });
-  posibles.sort((a, b) => b.cuanto.equipo - a.cuanto.equipo);
+  const sirve = (k, o) => !llevan.has(k) || (o.mochila && !clausulaObjetos);
+  const posibles = miembros
+    .flatMap((m, i) => objetosPara(m, i, objetos, { ...datos, sirve }).map((s) => ({ ...s, i })))
+    .filter((s) => s.cuanto.equipo >= MINIMO_MEJORA)
+    .sort((a, b) => b.cuanto.equipo - a.cuanto.equipo);
   const usados = new Map();
   const conObjeto = new Set();
   for (const { i, o, cuanto, cambia } of posibles) {
@@ -1399,63 +1523,30 @@ export function sugerirMejoras(miembros, contexto, objetos, { clausulaObjetos = 
     if (conObjeto.has(i) || (usados.get(k) || 0) >= (clausulaObjetos ? 1 : o.cantidad || 1)) continue;
     conObjeto.add(i);
     usados.set(k, (usados.get(k) || 0) + 1);
-    sugerencias.push({ poke: miembros[i].poke, que: "objeto", objeto: o.objeto, mochila: Boolean(o.mochila), cambia: cambia || null, sube: cuanto.equipo, subeEl: cuanto.el });
+    ahora.push({ poke: miembros[i].poke, que: "objeto", objeto: o.objeto, mochila: Boolean(o.mochila), cambia, sube: cuanto.equipo, subeEl: cuanto.el });
   }
 
-  // Ataques: el mejor cambio de cada Pokémon (a los que no tienen ninguno puesto no se les dice
-  // nada: el análisis ya les supone los de su tipo)
+  // Ataques: el mejor cambio de cada Pokémon. Vale si sube el equipo o, sin bajarlo, si sube él (un moveset mejor
+  // aunque el suyo ya sea bueno)
   miembros.forEach((m, i) => {
-    const poke = m.poke;
-    const suyos = poke.ataques || [];
-    if (!suyos.some(Boolean)) return;
-    // Los de estado que valen no se tocan, salvo los que no puede usar con su objeto (Elección, Chaleco)
-    const sobran = ataquesQueSobran(poke, clave(poke.objeto && poke.objeto.en), contexto);
-    if (maquinas) {
-      // Las MT de la mochila que puede aprender y no sabe ya
-      const sabe = new Set(suyos.filter(Boolean).map((a) => a.id));
-      const suyas = maquinas.filter((m) => m.ataque && !sabe.has(m.ataque.id) && m.aprende(poke.id));
-      let mejor = null;
-      for (let hueco = 0; hueco < 4; hueco++) {
-        const actual = suyos[hueco] || null;
-        if (actual && ESTADO[clave(actual.en)] && !sobran.includes(actual)) continue;
-        for (const m of suyas) {
-          const cuanto = sube(i, { ...poke, ataques: [0, 1, 2, 3].map((j) => (j === hueco ? m.ataque : suyos[j] || null)) });
-          // Vale si sube el equipo o, sin bajarlo, si sube él (un moveset mejor aunque el suyo ya sea bueno)
-          const vale = cuanto.equipo >= MINIMO_MEJORA || (cuanto.equipo >= 0 && cuanto.el >= MINIMO_MT_SUYO);
-          const puntos = cuanto.equipo + cuanto.el / 100;
-          if (vale && (!mejor || puntos > mejor.sube + mejor.subeEl / 100)) {
-            mejor = { poke, que: "mt", maquina: m, quita: actual, sube: cuanto.equipo, subeEl: cuanto.el };
-          }
-        }
-      }
-      if (mejor) sugerencias.push(mejor);
-      return;
+    for (const [lista, despues] of [[ahora, false], [luego, true]]) {
+      const [mejor] = ataquesPara(m, i, despues, datos)
+        .filter(({ cuanto }) => cuanto.equipo >= MINIMO_MEJORA || (cuanto.equipo >= 0 && cuanto.el >= MINIMO_MT_SUYO))
+        .sort((a, b) => b.cuanto.equipo + b.cuanto.el / 100 - a.cuanto.equipo - a.cuanto.el / 100);
+      if (!mejor) continue;
+      const { cuanto, ...s } = mejor;
+      lista.push({ ...s, sube: cuanto.equipo, subeEl: cuanto.el });
     }
-    const yo = combatienteDe(poke, contexto.familias);
-    const clase = statEnCombate(yo, 1).valor >= statEnCombate(yo, 3).valor ? "fisico" : "especial";
-    let mejor = null;
-    for (let hueco = 0; hueco < 4; hueco++) {
-      const actual = suyos[hueco] || null;
-      if (actual && ESTADO[clave(actual.en)] && !sobran.includes(actual)) continue;
-      for (const tipo of TIPOS) {
-        if (actual && actual.tipo === tipo) continue;
-        const nuevo = { id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 };
-        const cuanto = sube(i, { ...poke, ataques: [0, 1, 2, 3].map((j) => (j === hueco ? nuevo : suyos[j] || null)) });
-        if (cuanto.equipo >= MINIMO_MEJORA && (!mejor || cuanto.equipo > mejor.sube)) {
-          mejor = { poke, que: "ataque", tipo, clase, quita: actual, sube: cuanto.equipo, subeEl: cuanto.el };
-        }
-      }
-    }
-    if (mejor) sugerencias.push(mejor);
   });
 
   // Evolucionar: si con su evolución su nota sube bastante (y la del equipo no baja)
   miembros.forEach((m, i) => {
-    const evolucion = mejorEvolucion(m, contexto);
-    if (!evolucion) return;
-    const equipo = cuentasEquipo(miembros.map((otro, j) => (j === i ? evolucion.analisis : otro))).nota - base;
-    if (equipo >= 0) sugerencias.push({ poke: m.poke, que: "evolucion", evolucion: evolucion.poke, sube: equipo, subeEl: evolucion.sube });
+    const { sugerencia, evolucion, luego: despues } = evolucionPara(m, contexto);
+    if (!sugerencia) return;
+    const equipo = con(i, evolucion.analisis);
+    if (equipo >= 0) (despues ? luego : ahora).push({ ...sugerencia, sube: equipo, subeEl: evolucion.sube });
   });
 
-  return sugerencias.sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
+  const ordenar = (lista) => lista.sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
+  return { ahora: ordenar(ahora), luego: ordenar(luego) };
 }

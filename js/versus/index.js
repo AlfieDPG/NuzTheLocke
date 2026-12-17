@@ -59,6 +59,7 @@ import { completarReglas, hayAlgo, misReglas, normasGuardadas, resumenNormas, hi
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { campoNumero } from "../comun/numero.js";
 import { caraDePokemon } from "../comun/elegir-equipo.js";
+import { casillasDeEquipo } from "./casilla-poke.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { crearPestanas } from "../movil.js";
 import { recordar, recordado, aTiempo } from "../comun/recordar.js";
@@ -186,9 +187,7 @@ function plantillaCaidos(locke, uid) {
   if (equipo) {
     return `
     <div class="locke-partida locke-fila">
-      <div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${Array.from({ length: 6 }, (_, i) =>
-        equipo[i] ? `<span class="locke-tarjeta-poke">${caraDePokemon(equipo[i])}</span>` : `<span class="locke-tarjeta-poke hueco"></span>`
-      ).join("")}</div>
+      <div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${casillasDeEquipo(equipo)}</div>
       ${actividad}
     </div>`;
   }
@@ -656,9 +655,7 @@ function plantillaTarjeta(locke, cadena = null) {
 
   const partida = !cerrado ? partidaDe(locke.id) : null;
   const equipo = (partida && partida.equipo) || [];
-  const huecos = Array.from({ length: 6 }, (_, i) =>
-    equipo[i] ? `<span class="locke-tarjeta-poke">${caraDePokemon(equipo[i])}</span>` : `<span class="locke-tarjeta-poke hueco"></span>`
-  ).join("");
+  const huecos = casillasDeEquipo(equipo);
 
   let pie = "";
   if (cerrado) {

@@ -926,7 +926,7 @@ function semillaPara() {
 function apuntarParaLuchas(resultado) {
   if (!idLocke || !resultado || (!resultado.especies && !resultado.mt)) return;
   import("../comun/randomizados.js")
-    .then(({ guardarRandomizados }) => guardarRandomizados(idLocke, rom && rom.juego, resultado.especies, resultado.mt))
+    .then(({ guardarRandomizados }) => guardarRandomizados(idLocke, rom && rom.juego, resultado.especies, resultado.mt, resultado.niveles))
     .catch((error) => {
       console.error("No se han podido apuntar los datos del randomizer para los combates", error);
       // Que se sepa: sin esto, la bolsa y el analizador del locke no conocen las MT de tu ROM

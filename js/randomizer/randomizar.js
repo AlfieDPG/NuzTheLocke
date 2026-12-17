@@ -1214,7 +1214,7 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   // Cómo han quedado los tipos y las estadísticas (para los combates del locke: js/comun/randomizados.js)
   const cambianLuchas = r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion);
   const especies = cambianLuchas ? especiesParaLuchas(datos) : {};
-  return { juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos) };
+  return { juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos), niveles: tablaNiveles(datos.aprende) };
 }
 
 // { id: "tipo1/tipo2|PS,Ata,Def,AtE,DfE,Vel" } de todas las especies (lo que guarda js/comun/randomizados.js)
@@ -1235,7 +1235,7 @@ export async function datosDeRom(entrada) {
   const rom = entrada.es3DS || entrada.esSwitch ? entrada : esRomGBA(entrada) ? new RomGBA(entrada) : new RomNDS(entrada);
   const M = await cargarMotor(rom);
   const datos = M.leerBW2(rom);
-  return { juego: rom.titulo, mt: tablaMT(datos, M, rom, null), especies: especiesParaLuchas(datos) };
+  return { juego: rom.titulo, mt: tablaMT(datos, M, rom, null), niveles: tablaNiveles(datos.aprende), especies: especiesParaLuchas(datos) };
 }
 
 // Qué enseña cada MT en esta ROM y quién puede aprenderla (para la bolsa de la web y el
@@ -1269,6 +1269,22 @@ export function tablaMT(datos, M, rom, movimientos) {
     console.warn("No se ha podido apuntar la tabla de las MT", error);
     return null;
   }
+}
+
+// Los ataques que aprende cada especie subiendo de nivel en esta ROM, en base64 (lo lee js/comun/randomizados.js): por
+// especie (1, 2, 3...), cuántos son (1 byte) y, de cada uno, el ataque (u16) y el nivel (1 byte).
+// aprende: [especie] -> [[ataque, nivel]]. -> null si no hay
+export function tablaNiveles(aprende) {
+  if (!aprende || !aprende.length) return null;
+  const bytes = [];
+  for (let id = 1; id < aprende.length; id++) {
+    const lista = (aprende[id] || []).slice(0, 255);
+    bytes.push(lista.length);
+    for (const [ataque, nivel] of lista) bytes.push(ataque & 0xff, (ataque >> 8) & 0xff, Math.max(0, Math.min(255, nivel)));
+  }
+  let texto = "";
+  for (let i = 0; i < bytes.length; i += 0x2000) texto += String.fromCharCode(...bytes.slice(i, i + 0x2000));
+  return btoa(texto);
 }
 
 export { ULTIMA_ESPECIE, ULTIMO_ATAQUE };

@@ -12,20 +12,90 @@
 //   y, si se pudo leer, mt: { objetos: [nº de objeto de cada MT], ataques: [lo que enseña cada una],
 //     compat: base64, por especie (1..n) ceil(MT/8) bytes con un bit por MT } (randomizar.js, tablaMT):
 //     la bolsa de la web enseña la MT de verdad y el analizador sugiere las que tienes y puede aprender.
+//   y niveles: los ataques que aprende cada especie subiendo de nivel (randomizar.js, tablaNiveles), o "juego" si son
+//     los de siempre: para que el analizador solo recomiende ataques que se puede poner.
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 
-export async function guardarRandomizados(idLocke, juego, especies, mt = null) {
+export async function guardarRandomizados(idLocke, juego, especies, mt = null, niveles = null) {
   const usuario = usuarioActual();
   const acceso = baseDeDatos();
   const hayEspecies = especies && Object.keys(especies).length;
-  if (!usuario || !acceso || !idLocke || (!hayEspecies && !mt)) return;
+  if (!usuario || !acceso || !idLocke || (!hayEspecies && !mt && !niveles)) return;
   const { bd, fn } = acceso;
   // Las MT, también en este navegador: así valen aunque falle lo de la nube (reglas sin publicar...)
   if (mt) recordarMTEnEsteNavegador(idLocke, mt);
+  recordarNivelesEnEsteNavegador(idLocke, niveles);
   const documento = { especies: especies || {}, juego: juego || "", creado: Date.now() };
   if (mt) documento.mt = mt;
-  await fn.setDoc(fn.doc(bd, "lockes", idLocke, "randomizados", usuario.uid), documento);
+  const ref = fn.doc(bd, "lockes", idLocke, "randomizados", usuario.uid);
+  await fn.setDoc(ref, documento);
+  // Aparte: si las reglas publicadas aún no lo admiten, lo demás ya está guardado (y esto, en este navegador)
+  if (niveles) await fn.updateDoc(ref, { niveles }).catch((error) => console.warn("Los ataques por nivel, solo en este navegador", error));
+}
+
+// ---------- Los ataques por nivel de tu ROM ----------
+
+export const NIVELES_DEL_JUEGO = "juego";
+const deNiveles = {}; // idLocke -> promesa de la tabla
+
+const claveNiveles = (uid, idLocke) => `nuzthelocke-niveles-${uid}-${idLocke}`;
+
+export function recordarNivelesEnEsteNavegador(idLocke, niveles) {
+  const usuario = usuarioActual();
+  const tabla = leerNiveles(niveles);
+  if (!usuario || !idLocke || !tabla) return;
+  try {
+    localStorage.setItem(claveNiveles(usuario.uid, idLocke), niveles);
+  } catch (error) {
+    // sin sitio o sin permiso: vale para esta visita
+  }
+  deNiveles[idLocke] = Promise.resolve(tabla);
+}
+
+function nivelesDeEsteNavegador(uid, idLocke) {
+  try {
+    return leerNiveles(localStorage.getItem(claveNiveles(uid, idLocke)));
+  } catch (error) {
+    return null;
+  }
+}
+
+// Los de la ROM del usuario para un locke, o null si no se apuntaron:
+//   { original: si son los del juego, de(especie) -> [[ataque, nivel]] }
+export function nivelesDelLocke(idLocke) {
+  const usuario = usuarioActual();
+  const acceso = baseDeDatos();
+  if (!usuario || !idLocke) return Promise.resolve(null);
+  if (!acceso) return Promise.resolve(nivelesDeEsteNavegador(usuario.uid, idLocke));
+  if (!deNiveles[idLocke]) {
+    const { bd, fn } = acceso;
+    deNiveles[idLocke] = fn.getDoc(fn.doc(bd, "lockes", idLocke, "randomizados", usuario.uid))
+      .then((documento) => (documento.exists() && leerNiveles(documento.data().niveles)) || nivelesDeEsteNavegador(usuario.uid, idLocke))
+      .catch(() => {
+        delete deNiveles[idLocke];
+        return nivelesDeEsteNavegador(usuario.uid, idLocke);
+      });
+  }
+  return deNiveles[idLocke];
+}
+
+export function leerNiveles(texto) {
+  if (!texto || typeof texto !== "string") return null;
+  if (texto === NIVELES_DEL_JUEGO) return { original: true, de: () => [] };
+  let b;
+  try {
+    b = Uint8Array.from(atob(texto), (c) => c.charCodeAt(0));
+  } catch (error) {
+    return null;
+  }
+  const listas = [null];
+  for (let i = 0; i < b.length; ) {
+    const lista = [];
+    for (let cuantos = b[i++]; cuantos > 0 && i + 2 < b.length; cuantos--, i += 3) lista.push([b[i] | (b[i + 1] << 8), b[i + 2]]);
+    listas.push(lista);
+  }
+  return { original: false, de: (especie) => listas[especie] || [] };
 }
 
 // ---------- Las MT de tu ROM ----------

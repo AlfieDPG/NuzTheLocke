@@ -49,6 +49,7 @@ export const CLAVES_SINCRONIZADAS = [
   "poketeams-juegos-v1",                  // el reto del día a medias (juegos/comun.js)
   "poketeams-amigos-vista-v1",            // el orden de tus amigos en Amigos (antes, cómo se veía la lista)
   "poketeams-buscar-ajustes-v1",          // ajustes de «Buscar equipo»
+  "poketeams-buscar-topes-v1",            // level cap puesto a mano en «Buscar equipo», por locke
   "poketeams-buscar-locke-v1",            // último locke elegido en «Buscar equipo»
   "poketeams-lockes-plegados-v1",         // lockes plegados
   "poketeams-normas-ultimo-v1",           // último conjunto de normas mirado

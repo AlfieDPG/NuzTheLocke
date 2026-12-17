@@ -2139,6 +2139,27 @@
   font-size: 0.82rem;
 }
 
+/* Lo de más adelante, debajo de lo de ahora y más apagado */
+.mejoras-luego {
+  margin: 0.9rem 0 0.4rem;
+  font-family: var(--letra-titulos);
+  font-size: 0.95rem;
+  color: var(--t-gris);
+}
+
+.mejoras-luego + .analisis-mejoras-lista {
+  opacity: 0.8;
+}
+
+/* En la ficha de «Buscar equipo»: sin retrato ni nombre */
+.mejora.sola {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.buscar-lado .mejora-texto b {
+  white-space: normal;
+}
+
 .mejora-retrato {
   width: 2rem;
   height: 2rem;
@@ -2654,6 +2675,23 @@
 #dialogo-buscar-equipo .buscar-ajustes label.casilla-sesion {
   margin-top: 0;
   font-size: 0.85rem;
+}
+
+#dialogo-buscar-equipo .buscar-tope {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+#dialogo-buscar-equipo .buscar-tope input {
+  width: 4rem;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.9rem;
 }
 
 /* La caja: cada Pokémon, con lo que se pulsa para ver su ficha y, en las esquinas de arriba,

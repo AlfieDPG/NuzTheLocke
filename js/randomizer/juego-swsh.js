@@ -256,7 +256,7 @@ function leerEspecies(sesion, personal) {
   return especies;
 }
 
-function leerAprende(aprendeTotal, especies) {
+export function leerAprende(aprendeTotal, especies) {
   const aprende = [];
   for (const e of especies) {
     if (!e) continue;

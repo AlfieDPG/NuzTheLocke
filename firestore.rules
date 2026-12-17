@@ -101,7 +101,7 @@ service cloud.firestore {
           'poketeams-randomizer-v1', 'poketeams-randomizer-guardadas-v1', 'poketeams-randomizer-semillas-v1',
           'poketeams-randomizer-aviso-carpeta-v1', 'poketeams-luchas-pendientes-v1', 'poketeams-lucha-sonido-v1',
           'poketeams-jugar-v1', 'poketeams-jugar-ajustes-v1', 'poketeams-juegos-v1',
-          'poketeams-amigos-vista-v1', 'poketeams-buscar-ajustes-v1', 'poketeams-buscar-locke-v1',
+          'poketeams-amigos-vista-v1', 'poketeams-buscar-ajustes-v1', 'poketeams-buscar-locke-v1', 'poketeams-buscar-topes-v1',
           'poketeams-lockes-plegados-v1', 'poketeams-normas-ultimo-v1', 'poketeams-pokedex-juego-v1',
           'poketeams-progreso-locke-v1', 'poketeams-avisos-leidos-v1', 'poketeams-avisos-foro-v1',
           'poketeams-avisos-foro-otros-v1', 'poketeams-normas-ajenas-quitadas-v1', 'poketeams-rutas-limpias-v1',
@@ -1003,7 +1003,7 @@ service cloud.firestore {
       allow read: if identificado() && request.auth.uid in delLocke().jugadores;
       allow create, update: if identificado() && request.auth.uid == uid
         && request.auth.uid in delLocke().jugadores
-        && request.resource.data.keys().hasOnly(['especies', 'juego', 'creado', 'mt'])
+        && request.resource.data.keys().hasOnly(['especies', 'juego', 'creado', 'mt', 'niveles'])
         && request.resource.data.especies is map
         && request.resource.data.especies.size() <= 1100
         // Qué enseña cada MT y quién la aprende (para la bolsa y el analizador)
@@ -1012,6 +1012,9 @@ service cloud.firestore {
           && request.resource.data.mt.objetos is list && request.resource.data.mt.objetos.size() <= 128
           && request.resource.data.mt.ataques is list && request.resource.data.mt.ataques.size() <= 128
           && request.resource.data.mt.compat is string && request.resource.data.mt.compat.size() <= 40000))
+        // Los ataques que aprende cada uno por nivel (para el analizador)
+        && (!('niveles' in request.resource.data) || (request.resource.data.niveles is string
+          && request.resource.data.niveles.size() <= 120000))
         && request.resource.data.juego is string && request.resource.data.juego.size() <= 20
         && request.resource.data.creado is number;
       allow delete: if identificado() && (request.auth.uid == uid || request.auth.uid == delLocke().creador);

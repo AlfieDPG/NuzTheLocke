@@ -7670,6 +7670,44 @@ dialog.ventana-parche .cronica-cuerpo {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 
+/* El objeto que lleva: un circulito en la esquina, con el mismo aro blanco (js/versus/casilla-poke.js) */
+#vista-lockes .locke-tarjeta-poke.con-objeto {
+  overflow: visible;
+}
+
+#vista-lockes .poke-objeto {
+  position: absolute;
+  right: -10%;
+  bottom: -10%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--t-control);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 1px 3px 1px rgba(0, 0, 0, 0.45);
+}
+
+#vista-lockes .locke-tarjeta-poke .poke-objeto img {
+  width: 84%;
+  height: 84%;
+  border-radius: 0;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+#vista-lockes .poke-objeto .icono {
+  width: 62%;
+  height: 62%;
+  color: var(--t-texto);
+}
+
+#vista-lockes .poke-objeto img + .icono {
+  display: none;
+}
+
 #vista-lockes .locke-tarjeta-poke.hueco {
   border: none;
   background: var(--t-hundido);

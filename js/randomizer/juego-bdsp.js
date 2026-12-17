@@ -137,11 +137,13 @@ export function nombresPokemon() {
 // De un personal_masterdatas (el del mod que ya tienes puesto, sin volver a randomizar: js/versus/leer-mod.js), lo
 // mismo que apunta el randomizer en el locke (js/comun/randomizados.js): qué enseña cada MT y quién la aprende, y
 // los tipos y estadísticas de cada especie
-//   -> { mt: { objetos, ataques, compat }, especies: { id: "tipo/tipo|ps,...,vel" } }
+//   -> { mt: { objetos, ataques, compat }, aprende: [id] -> [[ataque, nivel]], especies: { id: "tipo/tipo|ps,...,vel" } }
 export function datosDeMod(bytes) {
   const b = abrirBundle(bytes);
   const personal = leerPorNombre(b, "PersonalTable").Personal;
   const items = leerPorNombre(b, "ItemTable");
+  const oboe = leerPorNombre(b, "WazaOboeTable");
+  const aprende = [];
   const maquinas = items.WazaMachine.filter((m) => m.machineNo >= 1 && m.machineNo <= 100).sort((a, c) => a.machineNo - c.machineNo);
   const ancho = Math.ceil(maquinas.length / 8);
   const bits = new Uint8Array(ULTIMA_ESPECIE * ancho);
@@ -149,6 +151,8 @@ export function datosDeMod(bytes) {
   for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
     const p = personal[id];
     if (!p || !p.valid_flag) continue;
+    const ar = (oboe.WazaOboe[id] || {}).ar || [];
+    aprende[id] = Array.from({ length: ar.length >> 1 }, (_, k) => [ar[k * 2 + 1], ar[k * 2]]);
     [p.machine1, p.machine2, p.machine3, p.machine4].forEach((m, k) => {
       for (let b2 = 0; b2 < 32 && k * 32 + b2 < maquinas.length; b2++) {
         const i = k * 32 + b2;
@@ -160,7 +164,7 @@ export function datosDeMod(bytes) {
   }
   let texto = "";
   for (let i = 0; i < bits.length; i += 0x8000) texto += String.fromCharCode(...bits.subarray(i, i + 0x8000));
-  return { mt: { objetos: maquinas.map((m) => m.itemNo), ataques: maquinas.map((m) => m.wazaNo), compat: btoa(texto) }, especies };
+  return { mt: { objetos: maquinas.map((m) => m.itemNo), ataques: maquinas.map((m) => m.wazaNo), compat: btoa(texto) }, aprende, especies };
 }
 
 // ---------- Leer ----------

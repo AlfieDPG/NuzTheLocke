@@ -9,11 +9,13 @@
 // Lo de la partida (y lo de leerla) se carga solo al abrir la ventana: pesa bastante.
 
 import { reemplazarEquipo, hayCambiosSinGuardar } from "./estado.js";
-import { analizarPokemon, buscarEquipos, palabraNota, mejorEvolucion, alternativasEn } from "./analisis.js";
-import { cargarContexto, mostrarAnalisis, colorNota, recordarMochila, iconoPotencial } from "./analizar.js";
+import { analizarPokemon, buscarEquipos, palabraNota, mejorEvolucion, mejorasDe, alternativasEn } from "./analisis.js";
+import { cargarContexto, mostrarAnalisis, colorNota, recordarMochila, iconoPotencial, listasDeMejoras, objetosHabituales } from "./analizar.js";
 import { STATS, NATURALEZAS, entrenoDe, statsFinales } from "./entreno.js";
 import { misLockes } from "../comun/lockes.js";
 import { generacionDeJuego } from "../comun/juegos.js";
+import { completarReglas } from "../randomizer/reglas.js";
+import { clave } from "../calculadora/danio.js";
 import { evolucionesAlAzar } from "./evoluciones-juego.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { pedirJSON, URL_API } from "../comun/api.js";
@@ -23,6 +25,9 @@ import { imagenConRespaldo, urlsRetrato, urlsIconoObjeto } from "../comun/imagen
 import { escaparHTML } from "../comun/tooltip.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, nombre } from "../comun/idioma.js";
+import { campoNumero } from "../comun/numero.js";
+import { queElegir, leerMTDelMod } from "../versus/leer-mod.js";
+import { nivelTope } from "../partida/arbitro.js";
 import { apuntarHecho } from "../comun/contadores.js";
 
 // El último locke elegido, para la próxima vez
@@ -39,6 +44,32 @@ const AJUSTES = [
   ["mismoNivel", "Sin contar el nivel", "Como si todos tuvieran el nivel del más alto: para ver quién vale más aunque aún haya que entrenarlo"],
   ["clausulaObjetos", "Cláusula de objetos", "Sin repetir objeto en el equipo: si dos llevan el mismo, lo lleva al que más le sirve y el otro va sin objeto"]
 ];
+
+// El level cap puesto a mano en cada locke: { idLocke: nivel }. Las evoluciones a más nivel no se recomiendan. Sin
+// ponerlo, el de «Level caps» (o el nivel del más alto de la caja, si no se sabe o ya lo pasa)
+const CLAVE_TOPES = "poketeams-buscar-topes-v1";
+
+const topePuesto = () => (leer(CLAVE_TOPES, {}) || {})[actual.locke.id] || null;
+
+function topeSolo() {
+  let tope = null;
+  try {
+    tope = nivelTope(actual.locke);
+  } catch (error) {
+    console.error(error);
+  }
+  return Math.max(1, tope || 0, ...actual.caja.map((p) => p.entreno.nivel || 1));
+}
+
+function cambiarTope(texto) {
+  const nivel = Math.round(Number(texto));
+  const topes = { ...(leer(CLAVE_TOPES, {}) || {}) };
+  if (nivel >= 1) topes[actual.locke.id] = Math.min(100, nivel);
+  else delete topes[actual.locke.id];
+  escribir(CLAVE_TOPES, topes);
+  analizarCaja();
+  pintar();
+}
 
 const dialogo = document.getElementById("dialogo-buscar-equipo");
 const cuerpo = dialogo.querySelector(".buscar-cuerpo");
@@ -97,10 +128,10 @@ async function cargarLocke(locke, lockes, pedir = false) {
   const bytes = await leerVinculado(locke.id, pedir).catch(() => null);
   let caja;
   try {
-    caja = await cajaDeLaPartida(locke.id, bytes);
+    caja = await cajaDeLaPartida(locke, bytes);
   } catch (error) {
     console.error(error); // el emulador a mitad de guardar, por ejemplo: con lo guardado
-    caja = await cajaDeLaPartida(locke.id, null);
+    caja = await cajaDeLaPartida(locke, null);
   }
   const contexto = await cargarContexto();
   actual = {
@@ -112,8 +143,10 @@ async function cargarLocke(locke, lockes, pedir = false) {
     conDetalle: caja.conDetalle,
     hayArchivo: !caja.conDetalle && (await hayVinculo(locke.id)),
     mochila: caja.mochila,
-    maquinas: caja.maquinas,
-    contexto: { ...contexto, gen: generacionDeJuego(locke.juego), juego: locke.juego || null, evolucionesAzar: evolucionesAlAzar(locke) },
+    aprende: caja.aprende,
+    contexto: { ...contexto, gen: generacionDeJuego(locke.juego), juego: locke.juego || null, evolucionesAzar: evolucionesAlAzar(locke),
+      tengo: caja.mochila && new Set([...caja.mochila, ...caja.pokemon].filter((o) => o.objeto).map((o) => clave(o.objeto.en))),
+      facil: locke.randomizer ? completarReglas(locke.randomizer.reglas).evoluciones : null },
     estados: new Map(),
     elegido: null,
     resultados: null,
@@ -121,6 +154,12 @@ async function cargarLocke(locke, lockes, pedir = false) {
   };
   analizarCaja();
   pintar();
+}
+
+// Para la ventana del análisis, lo del locke que decide qué evoluciones se pueden hacer (./evoluciones-juego.js)
+function evolucionesDelLocke() {
+  const { juego, evolucionesAzar, topeNivel, tengo, facil } = actual.contexto;
+  return { juego, evolucionesAzar, topeNivel, tengo, facil };
 }
 
 // El Pokémon como se analiza: con los ajustes, una copia con otro entreno (para «Usar este
@@ -139,6 +178,7 @@ function conAjustes(p) {
 // Analiza (otra vez) a todos con los ajustes. Los fijos, los de fuera y el de la ficha siguen
 // siéndolo; los equipos buscados ya no valen.
 function analizarCaja() {
+  actual.contexto.topeNivel = topePuesto() || topeSolo();
   const antes = new Map(actual.candidatos.map((m) => [m.original, m]));
   const candidatos = actual.caja.map((p) => {
     const m = { ...analizarPokemon(conAjustes(p), actual.contexto), original: p };
@@ -162,6 +202,7 @@ function analizarCaja() {
   const sexto = (actual.candidatos[Math.min(5, actual.candidatos.length - 1)] || { nota: 0 }).nota;
   for (const m of actual.candidatos) {
     m.evolucion = mejorEvolucion(m, actual.contexto);
+    if (m.sinObjeto) m.sinObjeto.evolucion = mejorEvolucion(m.sinObjeto, actual.contexto);
     m.potencialNivel = !actual.ajustes.mismoNivel && (m.original.entreno.nivel || 1) <= masAlto - 5 && m.nota >= sexto;
   }
   actual.resultados = null;
@@ -184,6 +225,28 @@ function textoFuente() {
       <button type="button" class="boton-gris buscar-leer">${icono("refrescar")} ${t("Leer el archivo")}</button>`;
   }
   return t("Sin el archivo de la partida en este navegador: del equipo se sabe todo, pero de las cajas solo la especie y el nivel. Para más, vincula la partida en tu bloque del locke (Chrome o Edge).");
+}
+
+// Si la ROM es randomizada y no se sabe qué ataques aprende cada uno: para leerla aquí mismo (como «Leer las MT de mi
+// mod» de la bolsa: js/versus/leer-mod.js)
+function textoRom() {
+  if (!actual.aprende || !actual.aprende.falta) return "";
+  const elegir = queElegir(actual.locke.juego);
+  return ` ${t("No sé qué ataques puede aprender cada uno en tu ROM.")}
+    <button type="button" class="boton-gris buscar-rom" title="${escaparHTML(elegir.texto)}">${icono("disco")} ${t("Leer mi ROM")}</button>
+    <input type="file" class="buscar-rom-archivo" ${elegir.acepta ? `accept="${elegir.acepta}"` : ""} ${elegir.varios ? "multiple" : ""} hidden>`;
+}
+
+async function leerRom(archivos) {
+  const { locke, lockes } = actual;
+  mensaje(t("Leyendo..."));
+  try {
+    await leerMTDelMod(locke.id, locke.juego, archivos);
+  } catch (error) {
+    console.error(error);
+    avisar(t(error.message || "No he podido leer las MT de ese archivo."));
+  }
+  await cargarLocke(locke, lockes);
 }
 
 // Un Pokémon de la caja: lo que se pulsa para ver su ficha y, en las esquinas de arriba,
@@ -306,7 +369,7 @@ function pintarPrincipal() {
           ${actual.lockes.map((l) => `<option value="${escaparHTML(l.id)}" ${l.id === actual.locke.id ? "selected" : ""}>${escaparHTML(l.nombre)}</option>`).join("")}
         </select>
       </label>
-      <p class="buscar-fuente">${textoFuente()}</p>
+      <p class="buscar-fuente">${textoFuente()}${textoRom()}</p>
     </div>
     <fieldset class="buscar-ajustes">
       <legend>${t("Para todos")}</legend>
@@ -314,6 +377,9 @@ function pintarPrincipal() {
         <label class="casilla-sesion" title="${t(explica)}">
           <input type="checkbox" data-ajuste="${id}" ${actual.ajustes[id] ? "checked" : ""}><span>${t(texto)}</span>
         </label>`).join("")}
+      <label class="buscar-tope" title="${t("No se recomiendan las evoluciones a más nivel")}"><span>${t("Level cap")}</span>
+        ${campoNumero(`<input type="number" data-tope min="1" max="100" value="${topePuesto() || ""}" placeholder="${topeSolo()}">`)}
+      </label>
     </fieldset>
     <p class="analisis-explica">${t("Pulsa un Pokémon para ver su ficha. En sus esquinas, la ✕ lo deja fuera de la búsqueda y el candado lo fija (irá seguro en el equipo). La nota compara a cada uno con rivales de su nivel; con «Sin contar el nivel», todos como si tuvieran el del más alto.")}</p>
     ${actual.candidatos.length
@@ -394,6 +460,29 @@ function filaStat(i, base, final, entreno, conDetalle, nat) {
     </div>`;
 }
 
+// Sus mejoras, calculadas la primera vez que se abre su ficha
+function pintarMejorasDe(m) {
+  if (!m.poke.conDetalle) return "";
+  return `<h4>${t("Para mejorarlo")}</h4><div class="buscar-lado-mejoras">${m.mejoras
+    ? listasDeMejoras(m.mejoras.ahora, m.mejoras.luego)
+    : `<p class="analisis-mensaje">${t("Buscando mejoras...")}</p>`}</div>`;
+}
+
+// (puede que haya que descargar qué MT aprende: se pinta cuando llega, si sigue enseñándose el mismo)
+async function completarMejoras(m) {
+  if (!m.poke.conDetalle || m.mejoras) return;
+  const { contexto, mochila, aprende } = actual;
+  try {
+    if (aprende) await aprende.preparar([m.poke]);
+    m.mejoras = mejorasDe(m, contexto, mochila || objetosHabituales(), { puede: aprende && aprende.puede });
+  } catch (error) {
+    console.error(error);
+  }
+  const caja = actual && actual.elegido === m && cuerpo.querySelector(".buscar-lado-mejoras");
+  if (!caja) return;
+  caja.innerHTML = m.mejoras ? listasDeMejoras(m.mejoras.ahora, m.mejoras.luego) : `<p class="analisis-mensaje">${t("No he podido buscar mejoras.")}</p>`;
+}
+
 function pintarFicha() {
   const m = actual.elegido;
   if (!m) {
@@ -440,6 +529,7 @@ function pintarFicha() {
          </div>
          <div class="buscar-lado-ataques">${[0, 1, 2, 3].map((j) => filaAtaque((p.ataques || [])[j])).join("")}</div>`
       : `<p class="analisis-explica">${t("De este solo se sabe la especie y el nivel: lee el archivo de la partida para ver sus ataques, habilidad, objeto, IVs y EVs.")}</p>`}
+    ${pintarMejorasDe(m)}
     <h4>${t("Estadísticas")}</h4>
     <div class="buscar-lado-stats">${p.stats.map((base, i) => filaStat(i, base, finales[i], entreno, p.conDetalle, nat)).join("")}</div>
     ${notas ? `<h4>${t("El porqué de su nota")}</h4><ul class="analisis-notas">${notas}</ul>` : ""}`;
@@ -467,7 +557,10 @@ function pintar() {
       <aside class="buscar-lado">${pintarFicha()}</aside>
     </div>`;
   cuerpo.querySelector(".buscar-principal").scrollTop = scroll;
-  if (actual.elegido) completarAtaques(actual.elegido);
+  if (actual.elegido) {
+    completarAtaques(actual.elegido);
+    completarMejoras(actual.elegido);
+  }
 }
 
 // Solo la ficha y la marca del elegido (la caja no se vuelve a pintar: no se mueve)
@@ -480,7 +573,10 @@ function verFicha(m) {
   const lado = cuerpo.querySelector(".buscar-lado");
   lado.innerHTML = pintarFicha();
   lado.scrollTop = 0;
-  if (m) completarAtaques(m);
+  if (m) {
+    completarAtaques(m);
+    completarMejoras(m);
+  }
 }
 
 // Fijo o fuera: el mismo botón otra vez lo quita
@@ -555,11 +651,7 @@ async function usar(r, boton) {
     await prepararConversion();
     const { pokemon, problemas } = await pokemonDePaste(pasteDeEquipo(r.miembros.map((m) => m.poke.partida)));
     reemplazarEquipo(pokemon, actual.locke.nombre, null);
-    if (actual.mochila) {
-      recordarMochila(actual.mochila, actual.locke.nombre, actual.maquinas, !actual.maquinas && Boolean(actual.locke.randomizer), {
-        juego: actual.contexto.juego, evolucionesAzar: actual.contexto.evolucionesAzar
-      });
-    }
+    recordarMochila(actual.mochila, actual.locke.nombre, actual.aprende, evolucionesDelLocke());
     dialogo.close();
     apuntarHecho("buscar-equipo");
     alUsar(problemas);
@@ -603,6 +695,7 @@ export function iniciarBuscar(alAlUsar) {
       verAlternativas(propuesta, hueco);
     } else if (boton.dataset.cambiar !== undefined) cambiarPorAlternativa(Number(boton.dataset.cambiar));
     else if (boton.matches(".buscar-buscar")) buscar(boton);
+    else if (boton.matches(".buscar-rom")) cuerpo.querySelector(".buscar-rom-archivo").click();
     else if (boton.matches(".buscar-leer")) {
       cargarLocke(actual.locke, actual.lockes, true).catch((error) => {
         console.error(error);
@@ -611,10 +704,9 @@ export function iniciarBuscar(alAlUsar) {
     } else if (boton.dataset.ver !== undefined) {
       const r = actual.resultados[Number(boton.dataset.ver)];
       mostrarAnalisis(r.miembros, actual.mochila ? {
-        objetos: actual.mochila, nombre: actual.locke.nombre, maquinas: actual.maquinas,
-        sinTablaMT: !actual.maquinas && Boolean(actual.locke.randomizer),
-        juego: actual.contexto.juego, evolucionesAzar: actual.contexto.evolucionesAzar
-      } : { objetos: null, juego: actual.contexto.juego, evolucionesAzar: actual.contexto.evolucionesAzar }, {
+        objetos: actual.mochila, nombre: actual.locke.nombre, aprende: actual.aprende,
+        evoluciones: evolucionesDelLocke()
+      } : { objetos: null, aprende: actual.aprende, evoluciones: evolucionesDelLocke() }, {
         clausulaObjetos: Boolean(actual.ajustes.clausulaObjetos)
       });
     } else if (boton.dataset.usar !== undefined) usar(actual.resultados[Number(boton.dataset.usar)], boton);
@@ -622,6 +714,14 @@ export function iniciarBuscar(alAlUsar) {
 
   cuerpo.addEventListener("change", (e) => {
     if (actual && e.target.dataset.ajuste) cambiarAjuste(e.target.dataset.ajuste, e.target.checked);
+    if (actual && e.target.matches(".buscar-rom-archivo") && e.target.files.length) {
+      leerRom([...e.target.files]).catch((error) => {
+        console.error(error);
+        mensaje(t("No he podido leer la caja. Vuelve a probar en un momento."));
+      });
+      return;
+    }
+    if (actual && e.target.dataset.tope !== undefined) cambiarTope(e.target.value);
     if (!actual || !e.target.matches(".buscar-locke")) return;
     const locke = actual.lockes.find((l) => l.id === e.target.value);
     if (locke) {

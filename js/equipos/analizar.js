@@ -25,6 +25,19 @@ const cuerpo = dialogo.querySelector(".analisis-cuerpo");
 // Las sugerencias que se enseñan, como mucho
 const MAX_MEJORAS = 6;
 const MAX_MT = 3;
+const MAX_LUEGO = 3; // de las de más adelante
+
+// Para que no se queden sin consejo unos mientras otros tienen dos: primero el mejor de cada Pokémon (los ataques, hasta
+// MAX_MT, por delante: siempre salen) y, si sobra sitio, los demás
+function repartir(todas) {
+  const mts = todas.filter((s) => s.que === "mt" || s.que === "nivel").slice(0, MAX_MT);
+  const orden = [...mts, ...todas.filter((s) => !mts.includes(s))];
+  const con = new Set();
+  const primeros = orden.filter((s) => !con.has(s.poke) && con.add(s.poke));
+  return [...primeros, ...orden.filter((s) => !primeros.includes(s))]
+    .slice(0, MAX_MEJORAS)
+    .sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
+}
 
 // Lo que se está enseñando: { miembros (analizados), mochila } (para las mejoras)
 let mostrado = null;
@@ -33,22 +46,23 @@ let mostrado = null;
 // { objetos, nombre (del locke) }. Sin ella, se sugieren los objetos habituales.
 let mochilaRecordada = null;
 
-// maquinas: las MT de la mochila con lo que enseñan en su ROM randomizada (js/equipos/caja.js) o null
-// juego: el del locke (para no recomendar evoluciones que allí no hay); evolucionesAzar: su
-// randomizer les cambia las evoluciones
-export function recordarMochila(objetos, nombreLocke, maquinas = null, sinTablaMT = false, { juego = null, evolucionesAzar = false } = {}) {
-  mochilaRecordada = { objetos, nombre: nombreLocke, maquinas, sinTablaMT, juego, evolucionesAzar };
+// aprende: qué ataques puede ponerse cada uno (./aprende.js) o null
+// evoluciones: lo que hace falta para saber cuáles puede hacer: { juego (el del locke), evolucionesAzar, topeNivel,
+// tengo, facil } (ver ./evoluciones-juego.js)
+export function recordarMochila(objetos, nombreLocke, aprende = null, evoluciones = {}) {
+  mochilaRecordada = { objetos, nombre: nombreLocke, aprende, evoluciones };
 }
 
 // El contexto del análisis con el juego de la partida de la que sale el equipo (si se sabe)
 async function contextoCon(mochila) {
   const base = await cargarContexto();
-  const juego = (mochila && mochila.juego) || null;
-  return { ...base, juego, gen: generacionDeJuego(juego), evolucionesAzar: Boolean(mochila && mochila.evolucionesAzar) };
+  const suyo = (mochila && mochila.evoluciones) || {};
+  return { ...base, ...suyo, juego: suyo.juego || null, gen: generacionDeJuego(suyo.juego || null) };
 }
 
 const URL_NOTAS = new URL("../../datos/habilidades.json", import.meta.url);
 const URL_FAMILIAS = new URL("../../datos/familias.json", import.meta.url);
+const URL_NIVELES = new URL("../../datos/niveles-evolucion.json", import.meta.url);
 
 // Lo que necesita el análisis además del equipo: se descarga la primera vez que se abre
 let contexto = null;
@@ -74,10 +88,10 @@ export function cargarContexto() {
   if (!contexto) {
     const json = (url) => fetch(url).then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(new Error(url))));
     // filas: la Pokédex, para ver lo que ganaría cada uno al evolucionar (mejorEvolucion)
-    contexto = Promise.all([cargarAtaques(), json(URL_NOTAS), json(URL_FAMILIAS), cargarPokedex().catch(() => [])])
-      .then(([ataques, notas, familias, pokedex]) => {
+    contexto = Promise.all([cargarAtaques(), json(URL_NOTAS), json(URL_FAMILIAS), cargarPokedex().catch(() => []), json(URL_NIVELES).catch(() => ({}))])
+      .then(([ataques, notas, familias, pokedex, requisitos]) => {
         const filas = new Map(pokedex.map((fila) => [fila.clave, { id: fila.clave, numero: fila.numero, es: fila.nombre, en: nombreDeFila(fila, "en"), tipos: fila.tipos || [], bases: fila.bases }]));
-        contextoListo = { ataques, notas, familias, filas, formas: formasRegionales(filas), juego: null, gen: null };
+        contextoListo = { ataques, notas, familias, filas, formas: formasRegionales(filas), requisitos, juego: null, gen: null };
         return contextoListo;
       });
     contexto.catch(() => (contexto = null));
@@ -132,36 +146,39 @@ export function mostrarAnalisis(miembros, mochila = null, opciones = {}) {
 // ---------- Para mejorarlo ----------
 
 // Los objetos habituales, como los de la web ({ id, es, en }), por si no se sabe la mochila
-function objetosHabituales() {
+export function objetosHabituales() {
   const porClave = new Map(datos.objetos.map((o) => [clave(o.en), o]));
   return OBJETOS_HABITUALES.map((en) => ({ objeto: porClave.get(clave(en)) || { id: 0, es: en, en }, cantidad: 1, mochila: false }));
 }
 
 const decimal = (n) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 
-// «Paz Mental por un ataque especial de tipo Fuego» (o por la MT que tienes, o quitarlo)
+const nombreDeAtaque = (ataque) => `<b class="mejora-tipo" style="--color-tipo:${coloresTipo[ataque.tipo] || "#888"}">${ataque.tipo ? iconoTipo(ataque.tipo) : ""}${escaparHTML(nombre(ataque))}</b>`;
+
+// «Paz Mental por MT35 (Lanzallamas)» (o por uno que aprende por nivel, o quitarlo)
 function cambioDeAtaque(c) {
   const quita = `<b>${escaparHTML(nombre(c.quita))}</b>`;
   if (c.maquina) {
-    const { ataque, nombre: mt } = c.maquina;
+    const { nombre: mt } = c.maquina;
     return t("{quita} por {mt} ({ataque})", {
       quita, mt: `<b>${escaparHTML(mt ? nombre(mt) : t("la MT"))}</b>`,
-      ataque: `<b class="mejora-tipo" style="--color-tipo:${coloresTipo[ataque.tipo] || "#888"}">${escaparHTML(nombre(ataque))}</b>`
+      ataque: nombreDeAtaque(c.ataque)
     });
   }
-  if (c.tipo) {
-    return t("{quita} por un ataque {clase} de tipo {tipo}", {
-      quita,
-      clase: c.clase === "fisico" ? t("ataque|físico") : t("ataque|especial"),
-      tipo: `<b class="mejora-tipo" style="--color-tipo:${coloresTipo[c.tipo]}">${iconoTipo(c.tipo)}${tiposEs[c.tipo]}</b>`
-    });
-  }
+  if (c.nivel) return t("{quita} por {ataque} (nivel {n})", { quita, ataque: nombreDeAtaque(c.ataque), n: c.nivel });
   return t("{quita} por otro ataque", { quita });
 }
 
+// Un objeto por su clave, con su icono
+function conObjeto(k) {
+  const o = datos.objetos.find((otro) => clave(otro.en) === k) || { es: k, en: k };
+  return `${imagenConRespaldo(urlsIconoObjeto(o.en), `class="mejora-icono" alt="" data-quitar-si-falla`)}${escaparHTML(nombre(o))}`;
+}
+
 // Una fila: el retrato de quién, qué cambiar (con el icono del objeto o del tipo) y lo que sube
-// su nota (grande) y la del equipo (pequeño)
+// su nota (grande) y la del equipo (pequeño). En la ficha de «Buscar equipo» (sin «sube»), solo el cambio y su nota
 function filaMejora(s) {
+  const solo = s.sube === undefined;
   let texto;
   if (s.que === "objeto") {
     const icono = imagenConRespaldo(urlsIconoObjeto(s.objeto.en), `class="mejora-icono" alt="" data-quitar-si-falla`);
@@ -170,13 +187,22 @@ function filaMejora(s) {
     // Con un objeto Elección o el Chaleco, sus ataques de estado no sirven: en su lugar, ataques
     if (s.cambia && s.cambia.length) texto += ` ${t("y cambia {cambios}", { cambios: s.cambia.map(cambioDeAtaque).join(", ") })}`;
   } else if (s.que === "evolucion") {
-    texto = t("Evoluciónalo a {especie}", { especie: `<b>${escaparHTML(nombre(s.evolucion))}</b>` });
+    const especie = `<b>${escaparHTML(nombre(s.evolucion))}</b>`;
+    const objeto = s.objeto && `<b>${conObjeto(s.objeto)}</b>`;
+    if (s.nivel) texto = t("Al nivel {n} evoluciona a {especie}", { especie, n: s.nivel });
+    else if (!objeto) texto = t("Evoluciónalo a {especie}", { especie });
+    else if (s.loTengo) texto = t("Evoluciónalo a {especie} con {objeto}", { especie, objeto });
+    else texto = t("Si consigues {objeto}, evoluciona a {especie}", { especie, objeto });
+  } else if (s.que === "nivel") {
+    const datosNivel = { n: s.nivel, ataque: nombreDeAtaque(s.ataque), quita: s.quita ? `<b>${escaparHTML(nombre(s.quita))}</b>` : "" };
+    if (s.sabe) texto = s.quita ? t("Que recuerde {ataque} (nivel {n}) en lugar de {quita}", datosNivel) : t("Que recuerde {ataque} (nivel {n}) en un hueco libre", datosNivel);
+    else texto = s.quita ? t("Al nivel {n} aprende {ataque}: en lugar de {quita}", datosNivel) : t("Al nivel {n} aprende {ataque}: en un hueco libre", datosNivel);
   } else if (s.que === "mt") {
     const { ataque, nombre: mt } = s.maquina;
     const disco = ataque.tipo ? `<img class="mejora-icono" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/tm-${ataque.tipo}.png" data-quitar-si-falla>` : "";
     const datosMT = {
       mt: `<b>${disco}${escaparHTML(mt ? nombre(mt) : t("la MT"))}</b>`,
-      ataque: `<b class="mejora-tipo" style="--color-tipo:${coloresTipo[ataque.tipo] || "#888"}">${escaparHTML(nombre(ataque))}</b>`,
+      ataque: nombreDeAtaque(ataque),
       quita: s.quita ? `<b>${escaparHTML(nombre(s.quita))}</b>` : ""
     };
     texto = s.quita
@@ -193,41 +219,40 @@ function filaMejora(s) {
       : t("Un ataque {clase} de tipo {tipo} en un hueco libre", datosAtaque);
   }
   return `
-    <li class="mejora">
-      ${imagenConRespaldo(urlsRetrato(s.poke), `class="mejora-retrato" alt="" draggable="false"`)}
+    <li class="mejora ${solo ? "sola" : ""}">
+      ${solo ? "" : imagenConRespaldo(urlsRetrato(s.poke), `class="mejora-retrato" alt="" draggable="false"`)}
       <span class="mejora-texto">
-        <span class="mejora-quien">${escaparHTML(nombreDe(s.poke))}</span>
+        ${solo ? "" : `<span class="mejora-quien">${escaparHTML(nombreDe(s.poke))}</span>`}
         <span>${texto}</span>
       </span>
-      <span class="mejora-sube" title="${t("Lo que sube su nota y la del equipo")}">
+      <span class="mejora-sube" title="${solo ? t("Lo que sube su nota") : t("Lo que sube su nota y la del equipo")}">
         <b>+${Math.max(0, Math.round(s.subeEl))}</b>
-        <small>${t("equipo +{n}", { n: decimal(s.sube) })}</small>
+        ${solo ? "" : `<small>${t("equipo +{n}", { n: decimal(s.sube) })}</small>`}
       </span>
     </li>`;
+}
+
+// Lo que se puede hacer ya y, debajo, lo de más adelante (también en la ficha de «Buscar equipo»)
+export function listasDeMejoras(ahora, luego) {
+  const lista = (sugerencias) => `<ul class="analisis-mejoras-lista">${sugerencias.map((s) => filaMejora(s)).join("")}</ul>`;
+  return `${ahora.length ? lista(ahora) : `<p class="analisis-bien">${t("No veo ningún cambio sencillo que lo mejore.")}</p>`}
+    ${luego.length ? `<h4 class="mejoras-luego">${t("Más adelante")}</h4>${lista(luego)}` : ""}`;
 }
 
 async function pintarMejoras(miembros, mochila, opciones = {}) {
   const caja = cuerpo.querySelector(".analisis-mejoras");
   if (!caja || !mostrado || mostrado.miembros !== miembros) return;
   try {
-    const maquinas = (mochila && mochila.maquinas) || null;
-    // Las MT que mejoran sus ataques salen siempre (hasta MAX_MT), aunque suban menos que un objeto
-    const todas = sugerirMejoras(miembros, await contextoCon(mochila), (mochila && mochila.objetos) || objetosHabituales(), { ...opciones, maquinas });
-    const mts = todas.filter((s) => s.que === "mt").slice(0, MAX_MT);
-    const lista = [...mts, ...todas.filter((s) => !mts.includes(s))].slice(0, MAX_MEJORAS).sort((a, b) => b.sube - a.sube || b.subeEl - a.subeEl);
+    const aprende = (mochila && mochila.aprende) || null;
+    if (aprende) await aprende.preparar(miembros.map((m) => m.poke));
+    const { ahora, luego } = sugerirMejoras(miembros, await contextoCon(mochila), (mochila && mochila.objetos) || objetosHabituales(), { ...opciones, puede: aprende && aprende.puede });
     if (!mostrado || mostrado.miembros !== miembros) return; // mientras, se ha abierto otro
     const deDonde = mochila && mochila.objetos
       ? t("Los objetos, de la mochila de «{locke}».", { locke: escaparHTML(mochila.nombre) })
       : t("Sin la mochila de la partida, los objetos habituales.");
-    const deAtaques = maquinas
-      ? t("Los ataques, de las MT que tienes y puede aprender en tu ROM.")
-      : mochila && mochila.sinTablaMT
-        ? t("De los ataques solo se dice el tipo: para que te diga qué MT de tu mochila usar, vuelve a randomizar tu ROM desde el locke (con la misma semilla sale la misma).")
-        : t("De los ataques solo se dice el tipo: en un randomlocke, mira cuál de ese tipo puede aprender.");
-    caja.innerHTML = lista.length
-      ? `<ul class="analisis-mejoras-lista">${lista.map(filaMejora).join("")}</ul>
-         <p class="analisis-explica">${deDonde} ${deAtaques}</p>`
-      : `<p class="analisis-bien">${t("No veo ningún cambio sencillo que lo mejore.")}</p>`;
+    const deAtaques = aprende && aprende.falta ? ` ${t("Para saber qué ataques puede ponerse cada uno, pulsa «Leer mi ROM» en «Buscar equipo».")}` : "";
+    caja.innerHTML = `${listasDeMejoras(repartir(ahora), luego.slice(0, MAX_LUEGO))}
+      <p class="analisis-explica">${deDonde}${deAtaques}</p>`;
   } catch (error) {
     console.error(error);
     caja.innerHTML = `<p class="analisis-mensaje">${t("No he podido buscar mejoras.")}</p>`;

@@ -19,6 +19,7 @@ import { escaparHTML } from "../comun/utilidades.js";
 import { confirmar, avisar as avisarVentana } from "../comun/ventanas.js";
 import { usuarioActual } from "../comun/nube.js";
 import { caraDePokemon } from "../comun/elegir-equipo.js";
+import { casillasDeEquipo } from "./casilla-poke.js";
 import { cargarDatos } from "../comun/datos.js";
 import { sumarContador } from "../comun/contadores.js";
 import { lockePorId, muertosDe, apuntarMuerto, estaEliminado, apuntarSuceso, medallasDe, cambiarMedallas, subirEquipoVisto } from "../comun/lockes.js";
@@ -105,9 +106,7 @@ export function plantillaPartida(locke) {
     // Con «Partidas a la vista», que los demás lo vean (si el locke se ha puesto así después de leerla,
     // o no se pudo subir, aquí se sube; solo si ha cambiado: js/comun/lockes.js)
     if (locke.visible) subirEquipoVisto(locke.id, equipo).catch((error) => console.error(error));
-    ancho = `<div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${Array.from({ length: 6 }, (_, i) =>
-      equipo[i] ? `<span class="locke-tarjeta-poke">${caraDePokemon(equipo[i])}</span>` : `<span class="locke-tarjeta-poke hueco"></span>`
-    ).join("")}</div>`;
+    ancho = `<div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${casillasDeEquipo(equipo)}</div>`;
   }
   const lado = partida && estado !== "leyendo"
     ? `<button class="locke-fila-lado locke-partida-abrir" title="${t("Editar la partida")}" aria-label="${t("Editar la partida")}">${icono("lapiz")}</button>`

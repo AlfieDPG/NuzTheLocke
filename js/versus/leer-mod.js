@@ -7,7 +7,7 @@
 //   · Espada / Escudo: el .zip del mod (o su personal_total.bin): las MT no cambian, solo quién las aprende.
 //   · Diamante Brillante / Perla Reluciente: el .zip del mod o su archivo personal_masterdatas.
 
-import { guardarRandomizados, recordarMTEnEsteNavegador } from "../comun/randomizados.js";
+import { guardarRandomizados, recordarMTEnEsteNavegador, recordarNivelesEnEsteNavegador, NIVELES_DEL_JUEGO } from "../comun/randomizados.js";
 import { t } from "../comun/idioma.js";
 
 const DE_ROM = new Set(["frlg", "dp", "platino", "hgss", "bw", "b2w2"]);
@@ -189,14 +189,20 @@ async function de3DS(archivos) {
 // Espada / Escudo: personal_total.bin, suelto o dentro del .zip del mod
 async function deEspada(archivo) {
   let bytes = await leerBytes(archivo);
+  let niveles = null;
+  let oboe = null;
   if (esZip(bytes)) {
+    // Sin ese archivo en el mod, los que aprenden por nivel son los del juego
+    oboe = await archivoDelZip(bytes, "bin/pml/waza_oboe/wazaoboe_total.bin");
+    if (!oboe) niveles = NIVELES_DEL_JUEGO;
     bytes = await archivoDelZip(bytes, "bin/pml/personal/personal_total.bin");
     if (!bytes) throw new Error(t("En ese .zip no está personal_total.bin: o no es el del randomizer, o quién aprende cada MT no ha cambiado (entonces ya son las del juego)."));
   }
   const motor = await import("../randomizer/juego-swsh.js");
-  const { tablaMT, especiesParaLuchas } = await import("../randomizer/randomizar.js");
+  const { tablaMT, tablaNiveles, especiesParaLuchas } = await import("../randomizer/randomizar.js");
   const datos = motor.datosDePersonal(bytes);
-  return { mt: tablaMT(datos, motor, null, null), especies: especiesParaLuchas(datos) };
+  if (oboe) niveles = tablaNiveles(motor.leerAprende(oboe, datos.especies));
+  return { mt: tablaMT(datos, motor, null, null), niveles, especies: especiesParaLuchas(datos) };
 }
 
 async function deDiamanteBrillante(archivo) {
@@ -207,7 +213,9 @@ async function deDiamanteBrillante(archivo) {
     if (!bytes) throw new Error("En ese .zip no está personal_masterdatas: ¿es el del randomizer?");
   }
   try {
-    return motor.datosDeMod(bytes);
+    const { tablaNiveles } = await import("../randomizer/randomizar.js");
+    const datos = motor.datosDeMod(bytes);
+    return { ...datos, niveles: tablaNiveles(datos.aprende) };
   } catch (error) {
     console.error(error);
     throw new Error("No he podido leer las MT de ese archivo. Elige el .zip del randomizer o el archivo personal_masterdatas (en romfs/Data/StreamingAssets/AssetAssistant/Pml).");
@@ -234,9 +242,10 @@ export async function leerMTDelMod(idLocke, juego, archivos) {
   }
   if (!datos || !datos.mt) throw new Error(t("No he podido leer las MT de ese archivo."));
   const tabla = recordarMTEnEsteNavegador(idLocke, datos.mt);
+  recordarNivelesEnEsteNavegador(idLocke, datos.niveles);
   let guardado = true;
   try {
-    await guardarRandomizados(idLocke, juego, datos.especies, datos.mt);
+    await guardarRandomizados(idLocke, juego, datos.especies, datos.mt, datos.niveles);
   } catch (error) {
     console.error("No se han podido apuntar en el locke las MT del mod", error);
     guardado = false;

@@ -333,7 +333,7 @@ async function nuevaPartida(idLocke = "") {
           // Con las normas del locke, sus tipos, estadísticas y MT (combates, bolsa y analizador)
           if (como === "locke" && idElegido && resultado) {
             import("../comun/randomizados.js")
-              .then(({ guardarRandomizados }) => guardarRandomizados(idElegido, tipo.juego, resultado.especies, resultado.mt))
+              .then(({ guardarRandomizados }) => guardarRandomizados(idElegido, tipo.juego, resultado.especies, resultado.mt, resultado.niveles))
               .catch((fallo) => console.error("No se han podido apuntar los datos del randomizer", fallo));
           }
           randomizada = true;

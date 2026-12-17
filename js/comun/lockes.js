@@ -965,11 +965,15 @@ export function equipoVisto(locke, uid) {
 }
 
 // Tu equipo, al locke (solo si es «a la vista» y ha cambiado)
+// El circulito con el objeto de cada Pokémon del equipo (js/versus/casilla-poke.js): hecho y guardado, pero quitado
+// (2026-12-17, pedido). Con «true» vuelve a salir, y el objeto se sube para que lo vean los demás.
+export const VER_OBJETOS = false;
+
 export async function subirEquipoVisto(id, equipo) {
   const locke = lockePorId(id);
   const usuario = usuarioActual();
   if (!locke || !usuario || !locke.visible || locke.estado === "cerrado") return;
-  const nuevo = (equipo || []).slice(0, 6).map(pokemonVisto);
+  const nuevo = (equipo || []).slice(0, 6).map((p) => ({ ...pokemonVisto(p), ...(VER_OBJETOS && p.objeto ? { objeto: p.objeto } : {}) }));
   const texto = JSON.stringify(nuevo);
   const antes = (locke.vistos || {})[usuario.uid];
   // (lo ya mandado no se vuelve a mandar mientras llega el locke cambiado)
