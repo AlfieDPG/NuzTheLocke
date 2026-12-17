@@ -6697,6 +6697,28 @@ function puntitos(l, color, a, paso) {
   }
 }
 
+// Una chapa batida a martillo: golpecitos redondos, unos junto a otros sin ir en fila, cada uno con su luz arriba a la
+// izquierda y su sombra abajo a la derecha
+function martillado(l, azar, luz, sombra, aLuz, aSombra) {
+  const paso = 16;
+  for (let fila = 0; fila * paso < l.alto; fila++) {
+    for (let col = 0; col * paso < l.ancho; col++) {
+      const cx = col * paso + (fila % 2 ? paso / 2 : 0) + Math.round(azar() * 4 - 2);
+      const cy = fila * paso + 8 + Math.round(azar() * 4 - 2);
+      const r = 5 + Math.floor(azar() * 3);
+      for (let y = -r; y <= r; y++) {
+        for (let x = -r; x <= r; x++) {
+          const d = Math.hypot(x, y);
+          if (d > r + 0.3 || d < r - 1) continue;
+          const lado = (x + y) / (d * Math.SQRT2); // -1, arriba a la izquierda; 1, abajo a la derecha
+          if (lado < -0.45) l.poner(cx + x, cy + y, luz, aLuz);
+          else if (lado > 0.45) l.poner(cx + x, cy + y, sombra, aSombra);
+        }
+      }
+    }
+  }
+}
+
 // Facetas grandes, como las de una gema tallada: triángulos de tonos un poco distintos, con las
 // aristas claras. Tesela de 128 × 64 (casa al repetirse)
 function facetas(l, azar) {
@@ -6761,6 +6783,16 @@ const pasaElBrillo = (nombre, duracion) => ({ nombre: "brillo", eje: "x", duraci
 const REFLEJO = (color) => `linear-gradient(115deg, transparent 18%, ${color} 34%, transparent 50%, transparent 62%, ${color} 68%, transparent 74%)`;
 
 const METAL = {
+  bronce: {
+    comentario: "Bronce: una chapa de bronce batida a martillo, con un reflejo en diagonal y un brillo que la cruza de vez en cuando",
+    cielo: "linear-gradient(160deg, #e2a873, #bd7640 48%, #8e4e26)",
+    tinte: [REFLEJO("rgba(255, 226, 190, 0.28)")],
+    capas: [
+      brilloQuePasa("brillo", "#ffe6c8", 0.5),
+      tesela("martillado", 128, 64, (l, azar) => martillado(l, azar, "#ffdcb0", "#5c2c10", 0.34, 0.24))
+    ],
+    animacion: pasaElBrillo("brillo", 10)
+  },
   plata: {
     comentario: "Plata: una chapa de plata cepillada, con un reflejo en diagonal y un brillo que la cruza de vez en cuando",
     cielo: "linear-gradient(160deg, #e6ebf2, #c3cad7 48%, #a2abbd)",

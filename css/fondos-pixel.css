@@ -29,6 +29,24 @@
   image-rendering: auto;
 }
 
+/* Bronce: una chapa de bronce batida a martillo, con un reflejo en diagonal y un brillo que la cruza de vez en cuando */
+:is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-bronce {
+  background-image:
+    url("../img/fondos/metal-bronce-brillo.png?v=4b2f1969"),
+    url("../img/fondos/metal-bronce-martillado.png?v=ad8c0e6f"),
+    linear-gradient(115deg, transparent 18%, rgba(255, 226, 190, 0.28) 34%, transparent 50%, transparent 62%, rgba(255, 226, 190, 0.28) 68%, transparent 74%),
+    linear-gradient(160deg, #e2a873, #bd7640 48%, #8e4e26);
+  background-size: calc(512 * var(--px)) calc(320 * var(--px)), calc(128 * var(--px)) calc(64 * var(--px)), auto, auto;
+  background-position: left 0 top 0, left 0 top 0, 0 0, 0 0;
+  background-repeat: repeat-x, repeat, no-repeat, no-repeat;
+  animation: fondo-bronce-brillo 10s linear infinite;
+}
+
+@keyframes fondo-bronce-brillo {
+  0% { background-position-x: left 0, left 0, 0, 0; }
+  100% { background-position-x: left calc(512 * var(--px)), left 0, 0, 0; }
+}
+
 /* Plata: una chapa de plata cepillada, con un reflejo en diagonal y un brillo que la cruza de vez en cuando */
 :is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo).fondo-plata {
   background-image:
@@ -2224,7 +2242,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo):is(.fondo-plata, .fondo-oro, .fondo-platino, .fondo-eevee-eevee, .fondo-eevee-vaporeon, .fondo-eevee-jolteon, .fondo-eevee-flareon, .fondo-eevee-espeon, .fondo-eevee-umbreon, .fondo-eevee-leafeon, .fondo-eevee-glaceon, .fondo-eevee-sylveon, .fondo-tienda-atardecer, .fondo-tienda-magma, .fondo-tienda-olas, .fondo-tienda-nieve, .fondo-tienda-casino, .fondo-tienda-aurora, .fondo-tienda-eevee, .fondo-tienda-espacio, .fondo-tienda-rocket, .fondo-tienda-cementerio, .fondo-tienda-marino, .fondo-tienda-tormenta, .fondo-tienda-laboratorio, .fondo-tienda-plataformas, .fondo-tienda-lavanda, .fondo-tienda-vapor, .fondo-tienda-sushi, .fondo-tienda-koi, .fondo-tienda-pasteleria, .fondo-tienda-lluvia, .fondo-tienda-luciernagas, .fondo-tienda-neon, .fondo-tienda-pompas, .fondo-tienda-cerezos, .fondo-tienda-girasoles, .fondo-tienda-playa, .fondo-tienda-globos, .fondo-tienda-centro) {
+  :is(.ficha-jugador, .perfil-fondo, .perfil-cabeza, .logro-premio, .tienda-muestra, .lleva-fondo):is(.fondo-bronce, .fondo-plata, .fondo-oro, .fondo-platino, .fondo-eevee-eevee, .fondo-eevee-vaporeon, .fondo-eevee-jolteon, .fondo-eevee-flareon, .fondo-eevee-espeon, .fondo-eevee-umbreon, .fondo-eevee-leafeon, .fondo-eevee-glaceon, .fondo-eevee-sylveon, .fondo-tienda-atardecer, .fondo-tienda-magma, .fondo-tienda-olas, .fondo-tienda-nieve, .fondo-tienda-casino, .fondo-tienda-aurora, .fondo-tienda-eevee, .fondo-tienda-espacio, .fondo-tienda-rocket, .fondo-tienda-cementerio, .fondo-tienda-marino, .fondo-tienda-tormenta, .fondo-tienda-laboratorio, .fondo-tienda-plataformas, .fondo-tienda-lavanda, .fondo-tienda-vapor, .fondo-tienda-sushi, .fondo-tienda-koi, .fondo-tienda-pasteleria, .fondo-tienda-lluvia, .fondo-tienda-luciernagas, .fondo-tienda-neon, .fondo-tienda-pompas, .fondo-tienda-cerezos, .fondo-tienda-girasoles, .fondo-tienda-playa, .fondo-tienda-globos, .fondo-tienda-centro) {
     animation: none;
   }
 }

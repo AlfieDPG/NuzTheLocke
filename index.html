@@ -349,9 +349,12 @@
           <div class="ruleta-cuerpo">
             <div class="ruleta-zona">
               <div class="ruleta-marco">
-                <!-- La flecha: un pasador que se pivota en su bola y golpea con cada clavija -->
+                <!-- La flecha, de tela (puntadas, costura y un botón cosido): pivota en el botón y golpea con cada clavija -->
                 <span class="ruleta-puntero"><svg viewBox="0 0 40 52" aria-hidden="true">
-                  <path d="M20 50 L6.5 21 A15 15 0 1 1 33.5 21 Z"/><circle cx="20" cy="15" r="5.2"/>
+                  <path class="puntero-tela" d="M20 50 L6.5 21 A15 15 0 1 1 33.5 21 Z"/>
+                  <path class="puntero-hilo" d="M7.7 9.2L14.8 2.1M6.8 12.2L17.7 1.3M6.6 14.5L20 1.1M6.8 16.4L22 1.2M7.1 18.2L23.7 1.6M7.7 19.7L25.3 2.1M8.3 21.2L26.7 2.8M9 22.6L27.9 3.7M9.7 24L29.1 4.6M10.3 25.5L30.1 5.7M11 26.9L31 6.9M11.7 28.3L31.8 8.2M12.3 29.8L32.5 9.6M13 31.2L33 11.2M13.7 32.6L33.3 13M14.3 34.1L33.4 15M15 35.5L33.1 17.4M15.7 36.9L31.9 20.7M16.3 38.4L30 24.7M17 39.8L28.2 28.6M17.7 41.2L26.4 32.5M18.3 42.7L24.5 36.5M19 44.1L22.7 40.4M19.7 45.5L20.9 44.3"/>
+                  <path class="puntero-costura" d="M20 40L10.3 19.2A10.8 10.8 0 1 1 29.7 19.2Z"/>
+                  <circle class="puntero-boton" cx="20" cy="14.5" r="5.3"/><path class="puntero-cruz" d="M18.1 12.6l3.8 3.8m0-3.8l-3.8 3.8"/>
                 </svg></span>
                 <!-- El aro y sus luces no giran (js/ruleta/index.js pone las luces); gira .ruleta-giro.
                      #ruleta-volumen: luz y sombra de cada casilla, centrada en su punta (va con ella si sale) -->
@@ -414,6 +417,7 @@
               <div class="ruleta-acciones">
                 <button class="ruleta-mezclar"></button>
                 <button class="ruleta-vaciar"></button>
+                <button class="ruleta-resetear"></button>
               </div>
             </div>
             <div class="ruleta-historial-caja" hidden>

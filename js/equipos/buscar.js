@@ -23,6 +23,7 @@ import { imagenConRespaldo, urlsRetrato, urlsIconoObjeto } from "../comun/imagen
 import { escaparHTML } from "../comun/tooltip.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, nombre } from "../comun/idioma.js";
+import { apuntarHecho } from "../comun/contadores.js";
 
 // El último locke elegido, para la próxima vez
 const CLAVE_LOCKE = "poketeams-buscar-locke-v1";
@@ -560,6 +561,7 @@ async function usar(r, boton) {
       });
     }
     dialogo.close();
+    apuntarHecho("buscar-equipo");
     alUsar(problemas);
     alUsarFuera();
     alUsarFuera = () => {};

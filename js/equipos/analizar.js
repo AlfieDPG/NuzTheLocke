@@ -17,6 +17,7 @@ import { escaparHTML } from "../comun/tooltip.js";
 import { t, nombre, LOCALE } from "../comun/idioma.js";
 import { generacionDeJuego } from "../comun/juegos.js";
 import { formasRegionales } from "./evoluciones-juego.js";
+import { apuntarHecho } from "../comun/contadores.js";
 
 const dialogo = document.getElementById("dialogo-analisis");
 const cuerpo = dialogo.querySelector(".analisis-cuerpo");
@@ -123,6 +124,7 @@ export function mostrarAnalisis(miembros, mochila = null, opciones = {}) {
   mostrado = { miembros, mochila, opciones };
   cuerpo.innerHTML = pintar(analizarEquipo(miembros));
   cuerpo.scrollTop = 0;
+  apuntarHecho("analizar");
   // Las mejoras tardan un poco más: se buscan con la ventana ya pintada
   setTimeout(() => pintarMejoras(miembros, mochila, opciones), 30);
 }

@@ -255,20 +255,48 @@
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible; /* el borde de arriba asoma un pelín del dibujo: entero */
   transform-origin: 50% 29%;
 }
 
+/* De tela, como todo lo demás (2026-12-17, pedido): su color con las puntadas en diagonal, el borde del mismo color más
+   oscuro, la costura por dentro y, donde pivota, un botón cosido. El color, el de cada diseño */
+.ruleta-puntero {
+  --tela: var(--ruleta-puntero, rgb(var(--color-vista)));
+}
+
 .ruleta-puntero path {
-  fill: rgb(var(--color-vista));
-  stroke: #2b2321;
-  stroke-width: 2.4;
+  fill: none;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.ruleta-puntero circle {
+.ruleta-puntero .puntero-tela {
+  fill: var(--tela);
+  stroke: color-mix(in srgb, var(--tela) 50%, black);
+  stroke-width: 2.4;
+}
+
+.ruleta-puntero .puntero-hilo {
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 0.9;
+}
+
+.ruleta-puntero .puntero-costura {
+  stroke: color-mix(in srgb, var(--tela) 30%, white);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2.4;
+}
+
+.ruleta-puntero .puntero-boton {
   fill: #f3e6d2;
-  stroke: #2b2321;
-  stroke-width: 1.6;
+  stroke: #8d7a5e;
+  stroke-width: 1.3;
+}
+
+.ruleta-puntero .puntero-cruz {
+  stroke: color-mix(in srgb, var(--tela) 60%, black);
+  stroke-width: 1.3;
 }
 
 .ruleta-puntero.golpe svg {
@@ -1080,10 +1108,6 @@
 .ruleta-marco.con-diseno .ruleta-girar {
   border-color: var(--ruleta-centro-borde, #1a1514);
   background: var(--ruleta-centro-fondo, radial-gradient(circle at 38% 30%, #4a3d38, #2b2321 60%, #1a1514));
-}
-
-.ruleta-marco.con-diseno .ruleta-puntero path {
-  fill: var(--ruleta-puntero, rgb(var(--color-vista)));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2084,6 +2108,11 @@
   cursor: pointer;
 }
 
+#vista-ruleta .ruleta-acciones button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 #vista-ruleta :is(.ruleta-acciones button, .ruleta-resultado-botones button):hover:not(:disabled) {
   background: var(--t-control-2);
 }
@@ -2127,6 +2156,7 @@
 }
 
 #vista-ruleta .ruleta-acciones {
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.1rem;
 }
@@ -2215,6 +2245,92 @@
 
 #vista-ruleta .ruleta-resultado-texto .ruleta-ico-grande:not(.ruleta-ico-objeto) {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* ---- Con la rueda y las opciones al lado: la sección, del alto justo de la pantalla (2026-12-17, pedido: sin barra de
+   scroll, salga lo que salga) ----
+   La rueda sube hasta la altura del nombre de la sección (que queda a su izquierda) y debajo tiene siempre reservado el
+   sitio entero del resultado. A la derecha, si hay muchas opciones, baja su lista por dentro; las últimas tiradas, lo
+   que quede. */
+@media (min-width: 900px) {
+  #vista-ruleta:not([hidden]) {
+    --alto-libre: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
+    --alto-resultado: 10.2rem;
+    display: flex;
+    flex-direction: column;
+    height: var(--alto-libre);
+  }
+
+  #vista-ruleta .ruleta-cuerpo {
+    flex: 1;
+    flex-wrap: nowrap;
+    min-height: 0;
+  }
+
+  #vista-ruleta .ruleta-zona {
+    justify-content: center;
+    min-width: 0;
+    margin-top: calc(-0.85rem - max(var(--marca-2), 2.1rem));
+  }
+
+  #vista-ruleta .ruleta-marco {
+    --sitio: min(48rem, max(14rem, calc(var(--alto-libre) - var(--alto-resultado) - 2.4rem)), 100%);
+    flex: none;
+  }
+
+  /* (la flecha sale un 3 % por arriba del aro) */
+  #vista-ruleta .ruleta-marco:not(.con-diseno) {
+    margin-top: calc(var(--sitio) * 0.03);
+  }
+
+  #vista-ruleta .ruleta-resultado {
+    flex: none;
+    height: var(--alto-resultado);
+    padding-block: var(--relleno-parche);
+  }
+
+  /* En una línea: lo largo, con la letra más pequeña */
+  #vista-ruleta .ruleta-resultado-texto {
+    font-size: clamp(1.1rem, 46rem / var(--letras, 1), 2.2rem);
+  }
+
+  #vista-ruleta .ruleta-lado {
+    align-self: stretch;
+    min-height: 0;
+  }
+
+  #vista-ruleta .ruleta-panel {
+    max-height: 100%;
+  }
+
+  #vista-ruleta .ruleta-lado:has(> .ruleta-historial-caja:not([hidden])) .ruleta-panel {
+    max-height: calc(100% - 10rem);
+  }
+
+  #vista-ruleta .ruleta-panel > :not(.ruleta-opciones) {
+    flex: none;
+  }
+
+  #vista-ruleta .ruleta-opciones {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  #vista-ruleta .ruleta-historial-caja {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+
+  #vista-ruleta .ruleta-historial-caja h3 {
+    flex: none;
+  }
+
+  #vista-ruleta .ruleta-historial {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden auto;
+  }
 }
 
 /* ---- Pantallas estrechas ---- */

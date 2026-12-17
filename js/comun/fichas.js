@@ -42,7 +42,9 @@ import { hoy, azarDelDia, AL_AZAR, elDeHoy } from "./azar.js";
 
 export { hoy, azarDelDia };
 
-export const FICHAS_POR_NIVEL = { bronce: 10, plata: 25, oro: 50, platino: 100 };
+// Cada logro se consigue una sola vez: dan bastante (2026-12-17, pedido; antes 10, 25, 50 y 100). Como el saldo se
+// calcula, también suben los de quien ya los tenía.
+export const FICHAS_POR_NIVEL = { bronce: 50, plata: 150, oro: 400, platino: 1000 };
 
 // Lo más que puede dar un reto (el mejor resultado y la racha más larga). Las reglas lo miran
 // (firestore.rules, «puntos <= 160»): si se sube, hay que cambiarlo allí y publicarlas.
@@ -119,8 +121,8 @@ export function fichasDeJuegos(perfil) {
 }
 
 // Solo lo que sigue a la venta: si algo deja de venderse, lo pagado vuelve al saldo. También lo de los títulos que
-// pasaron a ser de logros (2026-12-16, pedido): quien compró alguno se lo queda y recupera su dinero. Salvo los marcos
-// de tipo lisos: quien los compró se los queda, sin devolución.
+// pasaron a ser de logros: quien compró alguno lo pierde hasta que consiga su logro (2026-12-17, pedido; ver tieneTitulo)
+// y recupera su dinero. Salvo los marcos de tipo lisos: quien los compró se los queda, sin devolución.
 export function gastadas(perfil) {
   const aLaVenta = new Set([...ARTICULOS, ...MARCOS.filter((marco) => marco.liso)].map((articulo) => articulo.id));
   return Object.entries((perfil && perfil.compras) || {})
@@ -227,8 +229,9 @@ export async function borrarMisJugadas() {
 //   · No se compran (ni salen en la Tienda: solo en «Personalización»): los de tipo lisos (borde y aro del color del tipo con un
 //     brillo suave: css/juegos.css, .marco-de-tipo), que vienen con el logro de ese tipo (como su
 //     fondo), y los de metal. Los lisos se vendían antes: quien compró alguno lo conserva.
-const PRECIO_MARCO_DIBUJO = 300;
-const PRECIO_MARCO_ANIMADO = 800;
+// (2026-12-17, pedido: toda la Tienda, un poco más cara, que los logros dan ahora bastante más; antes 300 y 800)
+const PRECIO_MARCO_DIBUJO = 400;
+const PRECIO_MARCO_ANIMADO = 1100;
 
 const MARCO_DE_TIPO = {
   normal: "marco-normal", fire: "marco-brasa", water: "marco-burbuja", electric: "marco-rayo",
@@ -306,7 +309,8 @@ export const MARCOS = [
   { id: "marco-navidad", nombre: t("Corona navideña"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-boladenieve", nombre: t("Bola de nieve"), precio: PRECIO_MARCO_ANIMADO },
   // Los de metal no se compran: vienen con los mismos logros que los fondos de metal
-  // (25 logros, 50 y todos: ver LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
+  // (25 logros, 75, 150 y todos: ver LOGROS_PARA_BRONCE, LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
+  { id: "marco-bronce", nombre: t("Bronce"), logro: "m-25" },
   { id: "marco-plata", nombre: t("Plata"), logro: "m-30" },
   { id: "marco-dorado", nombre: t("Oro"), logro: "m-60" },
   { id: "marco-platino", nombre: t("Platino"), logro: "m-todos" }
@@ -317,8 +321,8 @@ export const MARCOS = [
 // animados (con movimiento) y con adornos (animados y, además, con dibujos que asoman por fuera
 // de la plaquita o con un fondo que se mueve: css/titulos-adornos.css). «nivel» solo da el color de respaldo (el de los
 // títulos de logros).
-// (2026-12-10: más baratos, sobre todo los adornados, que eran 1200: antes 150, 350, 800 y 1200)
-const PRECIO_TITULO = { sencillo: 100, detallado: 250, animado: 550, adornado: 700 };
+// (2026-12-17, pedido: un poco más caros; antes 100, 250, 550 y 700)
+const PRECIO_TITULO = { sencillo: 150, detallado: 350, animado: 750, adornado: 950 };
 
 export const TITULOS = [
   // Por familias, como todo el catálogo: ver porPrecio
@@ -368,8 +372,8 @@ export const TITULOS = [
   // Los demás
   { id: "titulo-concurso", nombre: t("Estrella de Concurso"), nivel: "platino", acabado: "adornado" },
   { id: "titulo-almas", nombre: t("Alma gemela"), nivel: "platino", acabado: "adornado" },
-  // Los de logros (2026-12-16): no se venden, vienen con su logro. Quien compró alguno cuando se vendían lo conserva y se le
-  // devuelve lo que pagó (ver gastadas). El logro se llama como su título (2026-12-17, pedido)
+  // Los de logros (2026-12-16): no se venden, vienen con su logro. Quien compró alguno cuando se vendían ya no lo tiene por
+  // eso y se le devuelve lo que pagó (ver gastadas). El logro se llama como su título (2026-12-17, pedido)
   // Los de platino: cada uno lleva el suyo
   { id: "titulo-ash", nombre: t("Maestro Pokémon"), nivel: "platino", acabado: "adornado", logro: "v-ganar-25" },
   { id: "titulo-coleccionista", nombre: t("Gran coleccionista"), nivel: "platino", acabado: "adornado", logro: "c-todas" },
@@ -379,9 +383,20 @@ export const TITULOS = [
   { id: "titulo-retos", nombre: t("Leyenda de los retos"), nivel: "platino", acabado: "adornado", logro: "j-retos-500" },
   { id: "titulo-todo", nombre: t("Lo tengo todo"), nivel: "platino", acabado: "adornado", logro: "t-todo" },
   { id: "titulo-completista", nombre: t("Completista"), nivel: "platino", acabado: "adornado", logro: "m-todos" },
+  // Los de tener la colección entera de una generación: los legendarios del fondo que da el mismo logro
+  { id: "titulo-aves", nombre: t("Fuego, hielo y rayo"), nivel: "platino", acabado: "adornado", logro: "c-gen-1" },
+  { id: "titulo-alas", nombre: t("Alas de oro y plata"), nivel: "platino", acabado: "adornado", logro: "c-gen-2" },
+  { id: "titulo-primigenio", nombre: t("Duelo primigenio"), nivel: "platino", acabado: "adornado", logro: "c-gen-3" },
+  { id: "titulo-espaciotiempo", nombre: t("Amo del espacio-tiempo"), nivel: "platino", acabado: "adornado", logro: "c-gen-4" },
+  { id: "titulo-ideales", nombre: t("Verdad e ideales"), nivel: "platino", acabado: "adornado", logro: "c-gen-5" },
+  { id: "titulo-vida", nombre: t("Vida y destrucción"), nivel: "platino", acabado: "adornado", logro: "c-gen-6" },
+  { id: "titulo-eclipse", nombre: t("Eclipse total"), nivel: "platino", acabado: "adornado", logro: "c-gen-7" },
+  { id: "titulo-espada", nombre: t("La espada y el escudo"), nivel: "platino", acabado: "adornado", logro: "c-gen-8" },
+  { id: "titulo-paradoja", nombre: t("Paradoja viviente"), nivel: "platino", acabado: "adornado", logro: "c-gen-9" },
   // Los otros dos de conseguir logros
   { id: "titulo-oro", nombre: t("Toque de oro"), nivel: "oro", acabado: "adornado", logro: "m-60" },
   { id: "titulo-plata", nombre: t("Brillo de plata"), nivel: "plata", acabado: "adornado", logro: "m-30" },
+  { id: "titulo-bronce", nombre: t("Temple de bronce"), nivel: "bronce", acabado: "adornado", logro: "m-25" },
   // Los demás de lockes, partidas y colección
   { id: "titulo-nuzlocke", nombre: t("Maestro Nuzlocke"), nivel: "platino", acabado: "adornado", logro: "v-intocable" },
   { id: "titulo-unps", nombre: t("Vivo con 1 PS"), nivel: "oro", acabado: "adornado", logro: "v-limite" },
@@ -441,9 +456,9 @@ export function claseTitulo(titulo) {
   return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${bordada ? "placa-bordada" : ""} ${titulo.acabado === "adornado" ? "placa-adornada" : ""}`;
 }
 
-// Un título: comprado o, los de logro, con su logro (o comprado cuando se vendían)
+// Un título: comprado o, los de logro, SOLO con su logro (2026-12-17, pedido: aunque lo compraras cuando se vendían)
 export function tieneTitulo(perfil, titulo) {
-  return loTiene(perfil, titulo.id) || Boolean(titulo.logro && ((perfil && perfil.logros) || {})[titulo.logro]);
+  return titulo.logro ? Boolean(((perfil && perfil.logros) || {})[titulo.logro]) : loTiene(perfil, titulo.id);
 }
 
 // El título que lleva alguien (perfil.titulo), solo si de verdad lo tiene. null si ninguno. (Antes los logros también daban título: quien llevaba uno se queda sin

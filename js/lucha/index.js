@@ -18,6 +18,7 @@ import { esEspeciePropia, imagenPropia } from "../comun/propios.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { t, enIngles, conDecimal } from "../comun/idioma.js";
+import { contarUnaVez } from "../comun/contadores.js";
 import { usuarioActual, hayNube } from "../comun/nube.js";
 import { claseMarcoDe, plantillaTituloDeUid, fondoVisual, fondoVisualDe, rgbDePerfil, saldo } from "../comun/fichas.js";
 import { amigosAceptados, perfilesDeAmigos, alCambiarPerfilesAmigos, miPerfil } from "../comun/perfiles.js";
@@ -2173,6 +2174,12 @@ function pintarAcciones() {
       : abierto.perdioPorTiempo ? rivalDe(lucha, uidDe(abierto.perdioPorTiempo))
         : combate.ganador ? uidDe(combate.ganador) : "empate";
     const gano = ganador === yo();
+    // Para los logros (js/comun/logros.js): ganado en el campo (no por abandono) con todos en pie o con solo uno
+    if (combate.terminado && gano && !abierto.espectador && combate.cuantos(lado) >= 3) {
+      const enPie = combate.vivos(lado);
+      if (enPie === combate.cuantos(lado)) contarUnaVez("intacto", [{ id: abierto.id }], () => ["luchas-intacto"]);
+      if (enPie === 1) contarUnaVez("remontada", [{ id: abierto.id }], () => ["luchas-remontada"]);
+    }
     const texto = ganador === "empate"
       ? t("¡Empate!")
       : abierto.espectador

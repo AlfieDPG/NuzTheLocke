@@ -105,7 +105,7 @@ service cloud.firestore {
           'poketeams-lockes-plegados-v1', 'poketeams-normas-ultimo-v1', 'poketeams-pokedex-juego-v1',
           'poketeams-progreso-locke-v1', 'poketeams-avisos-leidos-v1', 'poketeams-avisos-foro-v1',
           'poketeams-avisos-foro-otros-v1', 'poketeams-normas-ajenas-quitadas-v1', 'poketeams-rutas-limpias-v1',
-          'poketeams-tutoriales-v1'
+          'poketeams-tutoriales-v1', 'poketeams-titulos-avisados-v1'
         ];
       }
 

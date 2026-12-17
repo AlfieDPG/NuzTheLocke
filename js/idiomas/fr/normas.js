@@ -104,6 +104,8 @@ export default {
   "{n} opciones": "{n} options",
   "1 opción": "1 option",
   "Mezclar": "Mélanger",
+  "Resetear": "Réinitialiser",
+  "Volver a poner las que has quitado": "Remettre celles que tu as retirées",
   "Ruleta {n}": "Roue {n}",
   "¿Borrar la ruleta «{nombre}»?": "Supprimer la roue « {nombre} » ?",
   "¿Quitar todas las opciones de esta ruleta?": "Retirer toutes les options de cette roue ?",

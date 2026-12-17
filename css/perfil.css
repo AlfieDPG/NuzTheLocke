@@ -1374,7 +1374,7 @@
   padding: 0.8rem;
   border-radius: 0.8rem;
   background: var(--t-fondo-2);
-  overflow-y: auto;
+  overflow: hidden auto; /* de lado, nunca */
   scrollbar-width: thin;
 }
 
@@ -1685,6 +1685,7 @@
   padding: 1.1rem 0.5rem;
   border-radius: 0.8rem;
   background: var(--t-panel);
+  contain: layout; /* lo que da vueltas alrededor (planetas, humo...) no cuenta para el tamaño: si no, salía una barra de scroll que iba y venía */
 }
 
 /* (con hueco alrededor: lo que sale por fuera del aro, y lo que da vueltas, no se corta) */

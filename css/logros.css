@@ -297,6 +297,7 @@
   cursor: help;
 }
 
+.logro-premio.fondo-bronce { box-shadow: inset 0 0 0 1px rgba(205, 127, 50, 0.6); }
 .logro-premio.fondo-plata { box-shadow: inset 0 0 0 1px rgba(195, 202, 214, 0.6); }
 .logro-premio.fondo-oro { box-shadow: inset 0 0 0 1px rgba(241, 196, 15, 0.6); }
 .logro-premio.fondo-platino { box-shadow: inset 0 0 0 1px rgba(214, 206, 246, 0.7); }

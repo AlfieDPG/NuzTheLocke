@@ -95,8 +95,8 @@ function plantillaLogro({ logro, valor, meta, conseguido }) {
     </article>`;
 }
 
-// El trofeo del total, del metal que llevas: bronce, plata desde 25, oro desde 50 y platino
-// con todos (lo mismo que los fondos)
+// El trofeo del total, del metal que llevas: plata desde 75, oro desde 150 y platino con todos (lo mismo que los
+// fondos); hasta entonces, bronce
 function nivelDelTotal(conseguidos) {
   if (conseguidos >= LOGROS.length) return "platino";
   if (conseguidos >= LOGROS_PARA_ORO) return "oro";

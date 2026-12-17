@@ -23,6 +23,7 @@ import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { t } from "../comun/idioma.js";
 import { cargarHoja } from "../comun/hojas.js";
+import { apuntarHecho } from "../comun/contadores.js";
 
 // La ventana del directo usa los estilos de «Jugar», que solo se cargan al abrir esa sección: quien
 // lo ve desde «Amigos» puede no haberla abierto
@@ -111,6 +112,7 @@ export async function empezarDirecto({ medios, juego, alCambiar }) {
     (error) => console.error("No se puede escuchar a los espectadores del directo", error)
   );
   ponerMiDirecto(juego);
+  apuntarHecho("directo");
 }
 
 export async function acabarDirecto() {
@@ -321,6 +323,7 @@ export async function verDirecto(uid, nombre, juego = "") {
   });
 
   pc.addEventListener("track", (e) => {
+    apuntarHecho("ver-directo");
     if (video.srcObject !== e.streams[0]) video.srcObject = e.streams[0];
     // Si el navegador no deja que suene solo, se pone sin sonido y un botón para activarlo
     video.play().catch(() => {

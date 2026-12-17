@@ -22,6 +22,7 @@ import { nombreJuegoJugado } from "../comun/campo-juego.js";
 import { partidaDe, cajasMuertosDe, alGuardarPartida } from "../partida/partidas.js";
 import { cargarPokedex } from "../pokedex/datos.js";
 import { enIngles, idioma, t, delJuego } from "../comun/idioma.js";
+import { apuntarHecho } from "../comun/contadores.js";
 
 const COLECCION = "overlays";
 const CADA = 6000;           // ms mínimos entre dos escrituras de los datos de un overlay
@@ -92,6 +93,7 @@ export async function crearOverlay(overlay) {
   };
   const ref = await fn.addDoc(fn.collection(bd, COLECCION), limpio(documento));
   recordar([...recordados(), { id: ref.id, idLocke: documento.idLocke }]);
+  apuntarHecho("overlay");
   return { id: ref.id, ...documento };
 }
 

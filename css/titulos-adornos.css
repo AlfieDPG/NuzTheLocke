@@ -3445,6 +3445,342 @@
 
 /* (fin de los de 2026-12-17 (10)) */
 
+/* ---------- Los de tener la colección entera de una generación (2026-12-17) ----------
+   Los nueve de platino, uno por región, con los legendarios del fondo que da el mismo logro. Todos igual: la tarjeta, partida
+   entre los dos (su dibujo, un solo SVG estirado a lo ancho; un destello la cruza de vez en cuando), es el ::before, y algo de
+   cada uno, calcado de su ilustración, sale por detrás en el ::after: a la izquierda el primero y a la derecha el segundo. Las
+   alas dan dos golpes y descansan (dentro de cada SVG). */
+:is(.titulo-aves, .titulo-alas, .titulo-primigenio, .titulo-espaciotiempo, .titulo-ideales, .titulo-vida, .titulo-eclipse, .titulo-espada, .titulo-paradoja).perfil-titulo {
+  background: none;
+  box-shadow: none;
+  color: #ffffff;
+  text-shadow: 0 1px 2px var(--placa-sombra), 0 0 0.18em var(--placa-sombra), 0 0 0.18em var(--placa-sombra), 0 0 0.18em var(--placa-sombra);
+  padding-inline: 0.85em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  margin-block: var(--adorno-arriba) var(--adorno-abajo);
+}
+
+:is(.titulo-aves, .titulo-alas, .titulo-primigenio, .titulo-espaciotiempo, .titulo-ideales, .titulo-vida, .titulo-eclipse, .titulo-espada, .titulo-paradoja).perfil-titulo::before {
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 max(1.5px, 0.13em) var(--placa-aro),
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.3);
+  animation: titulo-destello 7s ease-in-out infinite;
+}
+
+:is(.titulo-aves, .titulo-alas, .titulo-primigenio, .titulo-espaciotiempo, .titulo-ideales, .titulo-vida, .titulo-eclipse, .titulo-espada, .titulo-paradoja).perfil-titulo::after {
+  z-index: -2;
+}
+
+/* ---------- Fuego, hielo y rayo ----------
+   El fuego de Moltres, el hielo de Articuno y el rayo de Zapdos, de lado a lado; por detrás asoman el ala en llamas, la
+   cresta azul (en medio) y el ala de puntas */
+.perfil-titulo.titulo-aves {
+  --placa-borde: #ffe9b0;
+  --placa-aro: #2a1a2a;
+  --placa-hilo: #ffe9b0;
+  --placa-sombra: #2a1420;
+  --adorno-izquierda: 1.33em;
+  --adorno-derecha: 1.43em;
+  --adorno-arriba: 0.45em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-aves::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/cielo-aves.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #b4280e 0%, #c8501a 30%, #2f8fd0 42%, #2f8fd0 62%, #c88a0c 74%, #a8700a 100%);
+}
+
+.perfil-titulo.titulo-aves::after {
+  inset: -0.62em -1.55em auto -1.45em;
+  height: 2.4em;
+  background:
+    url("../img/titulos/ala-moltres.svg") 0 0.22em / 2.35em 2.18em no-repeat,
+    url("../img/titulos/ala-zapdos.svg") 100% 0.2em / 2.19em 1.95em no-repeat,
+    url("../img/titulos/cresta-articuno.svg") 50% 0em / 1.68em 1.17em no-repeat;
+}
+
+/* ---------- Alas de oro y plata ----------
+   El sol tras la Torre Campana y los remolinos del mar; a la izquierda, el ala de Ho-Oh, de oro, y a la derecha, la de Lugia,
+   de plata */
+.perfil-titulo.titulo-alas {
+  --placa-borde: #fff3cf;
+  --placa-aro: #3a2c14;
+  --placa-hilo: #fff3cf;
+  --placa-sombra: #33260e;
+  --adorno-izquierda: 1.23em;
+  --adorno-derecha: 1.28em;
+  --adorno-arriba: 0.38em;
+  --adorno-abajo: 0.02em;
+}
+
+.perfil-titulo.titulo-alas::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/torre-islas.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #c8860c 0%, #b4822a 42%, #8090ac 60%, #5f7296 100%);
+}
+
+.perfil-titulo.titulo-alas::after {
+  inset: -0.55em -1.4em auto -1.35em;
+  height: 2.59em;
+  background:
+    url("../img/titulos/ala-oro.svg") 0 0em / 1.82em 2.59em no-repeat,
+    url("../img/titulos/ala-plata.svg") 100% 0.13em / 1.87em 2.17em no-repeat;
+}
+
+/* ---------- Duelo primigenio ----------
+   Media tarjeta de lava y media de mar; a la izquierda, la cola de Groudon primigenio y, a la derecha, la de Kyogre */
+.perfil-titulo.titulo-primigenio {
+  --placa-borde: #ffd98a;
+  --placa-aro: #160a20;
+  --placa-hilo: #ffd98a;
+  --placa-sombra: #160a20;
+  --adorno-izquierda: 1.33em;
+  --adorno-derecha: 1.53em;
+  --adorno-arriba: 0.25em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-primigenio::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/lava-mar.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #8a0e1a 0%, #8a1430 44%, #2c2a84 56%, #14307e 100%);
+}
+
+.perfil-titulo.titulo-primigenio::after {
+  inset: -0.42em -1.65em auto -1.45em;
+  height: 2.11em;
+  background:
+    url("../img/titulos/cola-groudon.svg") 0 0em / 2.21em 2.11em no-repeat,
+    url("../img/titulos/cola-kyogre.svg") 100% 0.12em / 2.6em 1.95em no-repeat;
+}
+
+/* ---------- Amo del espacio-tiempo ----------
+   Los relojes del tiempo y los pliegues del espacio; a la izquierda, el abanico de Dialga y, a la derecha, el ala de Palkia */
+.perfil-titulo.titulo-espaciotiempo {
+  --placa-borde: #d9ecff;
+  --placa-aro: #14163e;
+  --placa-hilo: #d9ecff;
+  --placa-sombra: #14163e;
+  --adorno-izquierda: 1.33em;
+  --adorno-derecha: 1.73em;
+  --adorno-arriba: 0.25em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-espaciotiempo::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/tiempo-espacio.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #174f9c 0%, #2c56ae 42%, #8a44a4 60%, #b04698 100%);
+}
+
+.perfil-titulo.titulo-espaciotiempo::after {
+  inset: -0.42em -1.85em auto -1.45em;
+  height: 1.89em;
+  background:
+    url("../img/titulos/abanico-dialga.svg") 0 0em / 2.32em 1.85em no-repeat,
+    url("../img/titulos/ala-palkia-perla.svg") 100% 0.32em / 2.44em 1.57em no-repeat;
+}
+
+/* ---------- Verdad e ideales ----------
+   Partida en dos por un rayo: la verdad, blanca y con fuego, con el ala de Reshiram, y los ideales, negros y eléctricos, con la
+   de Zekrom */
+.perfil-titulo.titulo-ideales {
+  --placa-borde: #ffffff;
+  --placa-aro: #2a3248;
+  --placa-hilo: #7fe6ff;
+  --placa-sombra: #0c1020;
+  --adorno-izquierda: 1.33em;
+  --adorno-derecha: 1.48em;
+  --adorno-arriba: 0.25em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-ideales::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/blanco-negro.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #aebfe6 0%, #9fb2de 46%, #232834 54%, #14171f 100%);
+}
+
+.perfil-titulo.titulo-ideales::after {
+  inset: -0.42em -1.6em auto -1.45em;
+  height: 2.1em;
+  background:
+    url("../img/titulos/ala-reshiram.svg") 0 0em / 2.47em 2.1em no-repeat,
+    url("../img/titulos/ala-zekrom.svg") 100% 0em / 2.23em 1.99em no-repeat;
+}
+
+/* ---------- Vida y destrucción ----------
+   Flores que brotan y grietas rojas; a la izquierda, las astas encendidas de Xerneas y, a la derecha, el ala de Yveltal */
+.perfil-titulo.titulo-vida {
+  --placa-borde: #ffe6a0;
+  --placa-aro: #140c14;
+  --placa-hilo: #ffe6a0;
+  --placa-sombra: #140c14;
+  --adorno-izquierda: 1.33em;
+  --adorno-derecha: 1.63em;
+  --adorno-arriba: 0.28em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-vida::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/vida-destruccion.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #12806e 0%, #1e7470 42%, #6a1428 58%, #4c0812 100%);
+}
+
+.perfil-titulo.titulo-vida::after {
+  inset: -0.45em -1.75em auto -1.45em;
+  height: 2.08em;
+  background:
+    url("../img/titulos/astas-xerneas.svg") 0 0em / 2.65em 1.93em no-repeat,
+    url("../img/titulos/ala-yveltal.svg") 100% 0.23em / 2.62em 1.85em no-repeat;
+}
+
+/* ---------- Eclipse total ----------
+   El sol a un lado, la noche al otro y el eclipse en medio; a la izquierda, la melena de Solgaleo y, a la derecha, el ala de
+   Lunala */
+.perfil-titulo.titulo-eclipse {
+  --placa-borde: #fff0b0;
+  --placa-aro: #20104a;
+  --placa-hilo: #fff0b0;
+  --placa-sombra: #20104a;
+  --adorno-izquierda: 1.18em;
+  --adorno-derecha: 0.68em;
+  --adorno-arriba: 0.28em;
+  --adorno-abajo: 0.03em;
+}
+
+.perfil-titulo.titulo-eclipse::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/sol-luna.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #f0941a 0%, #d86a24 36%, #42248c 64%, #251260 100%);
+}
+
+.perfil-titulo.titulo-eclipse::after {
+  inset: -0.45em -0.8em auto -1.3em;
+  height: 2.5em;
+  background:
+    url("../img/titulos/melena-solgaleo.svg") 0 0.09em / 1.91em 2.41em no-repeat,
+    url("../img/titulos/ala-lunala.svg") 100% 0em / 1.3em 2.38em no-repeat;
+}
+
+/* ---------- La espada y el escudo ----------
+   Media tarjeta de espadas y media de escudos; a la izquierda, los filos de Zacian y, a la derecha, las placas de Zamazenta */
+.perfil-titulo.titulo-espada {
+  --placa-borde: #ffe27a;
+  --placa-aro: #141430;
+  --placa-hilo: #ffe27a;
+  --placa-sombra: #141430;
+  --adorno-izquierda: 1.33em;
+  --adorno-derecha: 1.28em;
+  --adorno-arriba: 0.28em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-espada::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/espadas-escudos.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #1a5cae 0%, #1c4c98 46%, #8c1a34 54%, #a81c30 100%);
+}
+
+.perfil-titulo.titulo-espada::after {
+  inset: -0.45em -1.4em auto -1.45em;
+  height: 2.4em;
+  background:
+    url("../img/titulos/filos-zacian.svg") 0 0em / 2.48em 2.25em no-repeat,
+    url("../img/titulos/placas-zamazenta.svg") 100% 0em / 1.99em 2.4em no-repeat;
+}
+
+/* ---------- Paradoja viviente ----------
+   Los helechos del pasado y las celdas de neón del futuro; a la izquierda, la cresta de Koraidon y, a la derecha, la antena de
+   rayos de Miraidon */
+.perfil-titulo.titulo-paradoja {
+  --placa-borde: #ffe0f4;
+  --placa-aro: #220c34;
+  --placa-hilo: #ffe0f4;
+  --placa-sombra: #220c34;
+  --adorno-izquierda: 1.28em;
+  --adorno-derecha: 1.33em;
+  --adorno-arriba: 0.28em;
+  --adorno-abajo: 0em;
+}
+
+.perfil-titulo.titulo-paradoja::before {
+  background:
+    linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, 0.4) 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    var(--hilo-satin-placa),
+    url("../img/titulos/ayer-manana.svg") 0 0 / 100% 100% no-repeat,
+    linear-gradient(90deg, #c83a16 0%, #b03048 42%, #6a2cb4 58%, #4426b0 100%);
+}
+
+.perfil-titulo.titulo-paradoja::after {
+  inset: -0.45em -1.45em auto -1.4em;
+  height: 2.19em;
+  background:
+    url("../img/titulos/cresta-koraidon.svg") 0 0em / 2.02em 1.93em no-repeat,
+    url("../img/titulos/antena-miraidon.svg") 100% 0.03em / 1.85em 2.16em no-repeat;
+}
+
+/* ---------- Temple de bronce ----------
+   Bronce batido a martillo; a la izquierda, la Poké Ball de bronce, recién salida de la forja, y, a la derecha, el martillo, que
+   suelta chispas (de la familia de Brillo de plata y Toque de oro) */
+.perfil-titulo.titulo-bronce {
+  --placa-borde: #f0bb86;
+  --placa-aro: #4a240e;
+  --placa-hilo: #ffd9a8;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/bronce-batido.svg") 0 0 / 4.13em 1.85em repeat-x,
+    linear-gradient(180deg, #c98048, #8a4a20);
+  color: #fff6e6;
+  text-shadow: 0 1px 2px #4a240e, 0 0 0.2em #4a240e, 0 0 0.2em #4a240e, 0 0 0.2em #4a240e;
+  padding-inline: 1.18em 1.12em;
+  --adorno-izquierda: 1em;
+  --adorno-derecha: 1.05em;
+  margin-inline: var(--adorno-izquierda) var(--adorno-derecha);
+  --adorno-arriba: 0.24em;
+  margin-top: var(--adorno-arriba);
+}
+
+.perfil-titulo.titulo-bronce::before {
+  top: -0.2em;
+  left: -1em;
+  width: 2.04em;
+  height: 2.04em;
+  background-image: url("../img/titulos/bola-bronce.svg");
+}
+
+.perfil-titulo.titulo-bronce::after {
+  top: -0.24em;
+  right: -1.05em;
+  width: 2.13em;
+  height: 2.04em;
+  background-image: url("../img/titulos/martillo-forja.svg");
+}
+
+/* (fin de los de la colección y el de bronce) */
+
 /* Sin movimiento: los dibujos quietos, y fuera lo que solo es movimiento (la onda, el alma, los
    destellos de la captura) */
 @media (prefers-reduced-motion: reduce) {

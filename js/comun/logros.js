@@ -25,7 +25,7 @@ import {
 import { misLockes, estadoDe, alCambiarLockes, victoriasDe, combatesDe, estaEliminado } from "./lockes.js";
 import { conjuntos } from "./normas.js";
 import { REGIONES as REGIONES_DE_JUEGOS, regionDe } from "./juegos.js";
-import { contadores } from "./contadores.js";
+import { contadores, contarUnaVez, apuntarHecho } from "./contadores.js";
 import { CLAVE_AJUSTES } from "./claves-ajustes.js";
 import { icono } from "./iconos.js";
 import { escaparHTML } from "./utilidades.js";
@@ -43,12 +43,14 @@ export const NIVELES = {
 
 export const CATEGORIAS = [
   { id: "versus", nombre: "Lockes" },
+  { id: "lucha", nombre: "Combates" },
   { id: "cementerio", nombre: "Cementerio" },
   { id: "equipos", nombre: "Equipos" },
   { id: "rutas", nombre: "Rutas y level caps" },
   { id: "personalizados", nombre: "A tu manera" },
   { id: "partida", nombre: "Partida y randomizer" },
   { id: "social", nombre: "Amigos y perfil" },
+  { id: "comunidad", nombre: "Comunidad" },
   { id: "otros", nombre: "Otros" },
   { id: "pokedex", nombre: "Pokédex" },
   { id: "tipos", nombre: "Tipos" },
@@ -75,9 +77,14 @@ const NOMBRES_DE_TIPO = {
   dark: "Ladrón", steel: "Obrero", fairy: "Polvo de hadas"
 };
 
-// Los de logros que dan los fondos de plata y oro (el de platino, todos)
-export const LOGROS_PARA_PLATA = 25;
-export const LOGROS_PARA_ORO = 50;
+// Los de logros que dan los fondos de bronce, plata y oro (el de platino, todos).
+// (2026-12-17: antes, plata 25 y oro 50, sin bronce)
+export const LOGROS_PARA_BRONCE = 25;
+export const LOGROS_PARA_PLATA = 75;
+export const LOGROS_PARA_ORO = 150;
+
+// Los juegos con amigos (js/comun/juntos.js, que aquí no se puede importar: él importa fichas.js)
+const JUEGOS_JUNTOS = ["quien", "cromos", "siluetas", "dibujo", "eficaz", "grito"];
 
 const LOGROS_DE_TIPO = Object.keys(tiposEs).map((tipo) => ({
   id: `t-${tipo}`, categoria: "tipos", nivel: "plata", icono: "pokeball", tipo, fondo: `tipo-${tipo}`,
@@ -183,9 +190,16 @@ const LOGROS_DE_REGION = REGIONES_DE_JUEGOS.filter((region) => region.id !== "fa
 
 const REGIONES = ["Kanto", "Johto", "Hoenn", "Sinnoh", "Teselia", "Kalos", "Alola", "Galar", "Paldea"];
 
+// La colección entera de cada generación: de platino, con el fondo de los legendarios de esa región (fondos.js) y un
+// título suyo (fichas.js). El logro se llama como su título
+const NOMBRES_DE_COLECCION = [
+  "Fuego, hielo y rayo", "Alas de oro y plata", "Duelo primigenio", "Amo del espacio-tiempo", "Verdad e ideales",
+  "Vida y destrucción", "Eclipse total", "La espada y el escudo", "Paradoja viviente"
+];
+
 const LOGROS_DE_COLECCION_POR_GEN = REGIONES.map((region, i) => ({
-  id: `c-gen-${i + 1}`, categoria: "coleccion", nivel: "plata", icono: "pokedex", fondo: `region-${region.toLowerCase()}`,
-  nombre: t("Colección de {region}", { region }), traducido: true,
+  id: `c-gen-${i + 1}`, categoria: "coleccion", nivel: "platino", icono: "corona", fondo: `region-${region.toLowerCase()}`,
+  nombre: NOMBRES_DE_COLECCION[i], traducido: true,
   descripcion: t("Ten en tu colección todos los Pokémon de la generación {n}.", { n: i + 1 }),
   valor: (c) => c.coleccion.genesCompletas.includes(i + 1)
 }));
@@ -219,6 +233,9 @@ const LOGROS_DE_JUEGOS = [
   { id: "j-racha-30", categoria: "retos", nivel: "oro", icono: "rayo",
     nombre: "Racha imparable", descripcion: "Juega los retos 30 días seguidos.",
     valor: (c) => c.juegos.racha, meta: 30 },
+  { id: "j-racha-100", categoria: "retos", nivel: "oro", icono: "rayo",
+    nombre: "Cien días seguidos", descripcion: "Juega los retos 100 días seguidos.",
+    valor: (c) => c.juegos.racha, meta: 100 },
   { id: "j-silueta", categoria: "retos", nivel: "plata", icono: "lupa",
     nombre: "Vista de lince", descripcion: "Acierta las cuatro siluetas del día a la primera.",
     valor: (c) => c.contadores["perfecto-silueta"] || 0 },
@@ -323,6 +340,9 @@ const LOGROS_DE_JUEGOS = [
   { id: "c-shiny-10", categoria: "coleccion", nivel: "oro", icono: "estrella",
     nombre: "Shiny Hunter", descripcion: "Ten 10 Pokémon shiny distintos en tu colección.",
     valor: (c) => c.coleccion.shiny, meta: 10 },
+  { id: "c-shiny-25", categoria: "coleccion", nivel: "oro", icono: "estrella",
+    nombre: "Cielo estrellado", descripcion: "Ten 25 Pokémon shiny distintos en tu colección.",
+    valor: (c) => c.coleccion.shiny, meta: 25 },
   { id: "c-shiny-50", categoria: "coleccion", nivel: "platino", icono: "estrella",
     nombre: "Lluvia de estrellas", descripcion: "Ten 50 Pokémon shiny distintos en tu colección.",
     valor: (c) => c.coleccion.shiny, meta: 50 },
@@ -416,6 +436,9 @@ export const LOGROS = [
   { id: "v-jugar-15", categoria: "versus", nivel: "oro", icono: "espadas",
     nombre: "Incansable", descripcion: "Juega 15 lockes.",
     valor: (c) => c.jugados, meta: 15 },
+  { id: "v-jugar-30", categoria: "versus", nivel: "oro", icono: "espadas",
+    nombre: "Una vida de lockes", descripcion: "Juega 30 lockes.",
+    valor: (c) => c.jugados, meta: 30 },
   { id: "v-ganar-1", categoria: "versus", nivel: "bronce", icono: "corona",
     nombre: "¡Campeón!", descripcion: "Gana un locke.",
     valor: (c) => c.ganados },
@@ -445,6 +468,9 @@ export const LOGROS = [
   { id: "v-victorias-100", categoria: "versus", nivel: "oro", icono: "espadas",
     nombre: "Imparable", descripcion: "Suma 100 victorias en tus lockes.",
     valor: (c) => c.victorias, meta: 100 },
+  { id: "v-victorias-250", categoria: "versus", nivel: "oro", icono: "espadas",
+    nombre: "Máquina de ganar", descripcion: "Suma 250 victorias en tus lockes.",
+    valor: (c) => c.victorias, meta: 250 },
   { id: "v-combates-crear", categoria: "versus", nivel: "bronce", icono: "espadas",
     nombre: "Al mejor de tres", descripcion: "Crea un locke con combates.",
     valor: (c) => cuantos(c.lockes, (l) => l.creador === c.yo && combatesDe(l).length > 0) },
@@ -479,8 +505,48 @@ export const LOGROS = [
   { id: "v-alineacion-10", categoria: "versus", nivel: "plata", icono: "pokeball",
     nombre: "Director técnico", descripcion: "Apunta tu equipo en 10 combates.",
     valor: (c) => c.combatesConEquipo, meta: 10 },
+  { id: "v-cronica", categoria: "versus", nivel: "bronce", icono: "libro",
+    nombre: "Para la posteridad", descripcion: "Mira la crónica de un locke.",
+    valor: (c) => c.contadores.cronica || 0 },
 
   ...LOGROS_DE_REGION,
+  { id: "v-regiones-5", categoria: "versus", nivel: "oro", icono: "mapa",
+    nombre: "La vuelta al mundo", descripcion: "Pásate un locke en 5 regiones distintas.",
+    valor: (c) => cuantos(LOGROS_DE_REGION, (logro) => logro.valor(c)), meta: 5 },
+
+  // ---------- Combates (js/lucha) ----------
+  // Se cuentan al terminar cada uno, una sola vez (contarTerminados, más abajo): así no se pierden al borrarlos.
+  // «intacto» y «remontada», al ver el final (js/lucha/index.js), que es donde se sabe quién queda en pie.
+  { id: "f-primero", categoria: "lucha", nivel: "bronce", icono: "lucha",
+    nombre: "¡Al ataque!", descripcion: "Termina un combate contra un amigo en «Combates».",
+    valor: (c) => c.contadores.luchas || 0 },
+  { id: "f-ganar", categoria: "lucha", nivel: "bronce", icono: "lucha",
+    nombre: "Sabor a victoria", descripcion: "Gana un combate contra un amigo.",
+    valor: (c) => c.contadores["luchas-ganadas"] || 0 },
+  { id: "f-ganar-10", categoria: "lucha", nivel: "plata", icono: "lucha",
+    nombre: "Duelista", descripcion: "Gana 10 combates contra tus amigos.",
+    valor: (c) => c.contadores["luchas-ganadas"] || 0, meta: 10 },
+  { id: "f-ganar-50", categoria: "lucha", nivel: "oro", icono: "lucha",
+    nombre: "Rey de la arena", descripcion: "Gana 50 combates contra tus amigos.",
+    valor: (c) => c.contadores["luchas-ganadas"] || 0, meta: 50 },
+  { id: "f-dobles", categoria: "lucha", nivel: "bronce", icono: "pokeball",
+    nombre: "Dos mejor que uno", descripcion: "Termina un combate doble.",
+    valor: (c) => c.contadores["luchas-dobles"] || 0 },
+  { id: "f-intacto", categoria: "lucha", nivel: "plata", icono: "escudo",
+    nombre: "Paliza", descripcion: "Gana un combate con 3 Pokémon o más sin que se debilite ninguno de los tuyos.",
+    valor: (c) => c.contadores["luchas-intacto"] || 0 },
+  { id: "f-remontada", categoria: "lucha", nivel: "oro", icono: "corazon",
+    nombre: "Contra todo pronóstico", descripcion: "Gana un combate con 3 Pokémon o más cuando ya solo te queda uno en pie.",
+    valor: (c) => c.contadores["luchas-remontada"] || 0 },
+  { id: "f-apuesta", categoria: "lucha", nivel: "plata", icono: "dados",
+    nombre: "Doble o nada", descripcion: "Gana un combate con apuesta.",
+    valor: (c) => c.contadores["luchas-apuesta"] || 0 },
+  { id: "f-torneo", categoria: "lucha", nivel: "bronce", icono: "bandera",
+    nombre: "Cuadro de honor", descripcion: "Juega un torneo hasta el final.",
+    valor: (c) => c.contadores.torneos || 0 },
+  { id: "f-torneo-ganar", categoria: "lucha", nivel: "oro", icono: "trofeo",
+    nombre: "Campeón del torneo", descripcion: "Gana un torneo.",
+    valor: (c) => c.contadores["torneos-ganados"] || 0 },
 
   // ---------- Cementerio ----------
   { id: "c-primer-muerto", categoria: "cementerio", nivel: "bronce", icono: "calavera",
@@ -574,6 +640,12 @@ export const LOGROS = [
   { id: "e-exportar", categoria: "equipos", nivel: "bronce", icono: "copiar",
     nombre: "Rumbo a Showdown", descripcion: "Exporta un equipo.",
     valor: (c) => c.contadores.exportar || 0 },
+  { id: "e-analizar", categoria: "equipos", nivel: "bronce", icono: "potencial",
+    nombre: "Ojo clínico", descripcion: "Analiza un equipo.",
+    valor: (c) => c.contadores.analizar || 0 },
+  { id: "e-buscar", categoria: "equipos", nivel: "plata", icono: "lupa",
+    nombre: "El equipo ideal", descripcion: "Usa un equipo de los que te propone «Buscar equipo».",
+    valor: (c) => c.contadores["buscar-equipo"] || 0 },
   { id: "e-mudanza", categoria: "equipos", nivel: "bronce", icono: "importar",
     nombre: "Mudanza", descripcion: "Importa varios equipos a la vez (la copia de seguridad de Showdown).",
     valor: (c) => c.contadores["importar-varios"] || 0 },
@@ -600,6 +672,9 @@ export const LOGROS = [
   { id: "r-150", categoria: "rutas", nivel: "oro", icono: "mapa",
     nombre: "Trotamundos", descripcion: "Marca 150 lugares en «Rutas».",
     valor: (c) => c.lugaresMarcados, meta: 150 },
+  { id: "r-300", categoria: "rutas", nivel: "oro", icono: "mapa",
+    nombre: "Hasta el último rincón", descripcion: "Marca 300 lugares en «Rutas».",
+    valor: (c) => c.lugaresMarcados, meta: 300 },
   { id: "r-completo", categoria: "rutas", nivel: "oro", icono: "mapa",
     nombre: "Cartógrafo", descripcion: "Marca todos los lugares de un juego.",
     valor: (c) => c.juegosConTodasLasRutas },
@@ -713,9 +788,15 @@ export const LOGROS = [
   { id: "z-randomizar-10", categoria: "partida", nivel: "plata", icono: "mezclar",
     nombre: "Caos organizado", descripcion: "Randomiza 10 ROMs.",
     valor: (c) => c.contadores.randomizar || 0, meta: 10 },
+  { id: "z-randomizar-50", categoria: "partida", nivel: "oro", icono: "mezclar",
+    nombre: "Señor del caos", descripcion: "Randomiza 50 ROMs.",
+    valor: (c) => c.contadores.randomizar || 0, meta: 50 },
   { id: "z-consolas", categoria: "partida", nivel: "oro", icono: "mando",
     nombre: "Multiconsola", descripcion: "Randomiza juegos de DS, 3DS y Switch.",
     valor: (c) => cuantos(["nds", "3ds", "switch"], (consola) => c.contadores[`randomizar-${consola}`]), meta: 3 },
+  { id: "z-jugar", categoria: "partida", nivel: "bronce", icono: "consola",
+    nombre: "Cartucho nuevo", descripcion: "Añade una partida en «Jugar».",
+    valor: (c) => c.contadores["jugar-partida"] || 0 },
 
   // ---------- Amigos y perfil ----------
   { id: "s-amigo", categoria: "social", nivel: "bronce", icono: "amigos",
@@ -727,6 +808,9 @@ export const LOGROS = [
   { id: "s-amigos-10", categoria: "social", nivel: "oro", icono: "amigos",
     nombre: "Líder de grupo", descripcion: "Ten 10 amigos.",
     valor: (c) => c.amigos, meta: 10 },
+  { id: "s-amigos-20", categoria: "social", nivel: "oro", icono: "amigos",
+    nombre: "Alma de la fiesta", descripcion: "Ten 20 amigos.",
+    valor: (c) => c.amigos, meta: 20 },
   { id: "s-avatar", categoria: "social", nivel: "bronce", icono: "persona",
     nombre: "Nueva imagen", descripcion: "Ponte un Pokémon o una foto tuya como foto de perfil.",
     valor: (c) => Boolean(c.perfil.avatar) },
@@ -742,6 +826,47 @@ export const LOGROS = [
   { id: "s-cronica", categoria: "social", nivel: "plata", icono: "libro",
     nombre: "Cronista", descripcion: "Apunta a mano los combates de un locke de tu palmarés, con quién ganó cada uno.",
     valor: (c) => cuantos(c.apuntados, (g) => (g.combates || []).some((combate) => combate.ganador)) },
+
+  // ---------- Comunidad: foro, chat, juegos con amigos, directos y overlays ----------
+  { id: "k-hilo", categoria: "comunidad", nivel: "bronce", icono: "mensaje",
+    nombre: "Romper el hielo", descripcion: "Abre un hilo en el foro.",
+    valor: (c) => c.contadores["foro-hilos"] || 0 },
+  { id: "k-respuesta", categoria: "comunidad", nivel: "bronce", icono: "mensaje",
+    nombre: "Yo opino que...", descripcion: "Responde en un hilo del foro.",
+    valor: (c) => c.contadores["foro-respuestas"] || 0 },
+  { id: "k-respuestas-25", categoria: "comunidad", nivel: "plata", icono: "mensaje",
+    nombre: "Alma del foro", descripcion: "Escribe 25 respuestas en el foro.",
+    valor: (c) => c.contadores["foro-respuestas"] || 0, meta: 25 },
+  { id: "k-likes", categoria: "comunidad", nivel: "bronce", icono: "corazon",
+    nombre: "Con cariño", descripcion: "Dale «Me gusta» a 10 mensajes del foro.",
+    valor: (c) => c.contadores["foro-likes"] || 0, meta: 10 },
+  { id: "k-voto", categoria: "comunidad", nivel: "bronce", icono: "estadisticas",
+    nombre: "Tu voto cuenta", descripcion: "Vota en una encuesta del foro.",
+    valor: (c) => c.contadores["foro-votos"] || 0 },
+  { id: "k-chat", categoria: "comunidad", nivel: "bronce", icono: "enviar",
+    nombre: "¿Estás por ahí?", descripcion: "Escribe a un amigo por el chat.",
+    valor: (c) => c.contadores.chat || 0 },
+  { id: "k-juntos", categoria: "comunidad", nivel: "bronce", icono: "dados",
+    nombre: "¿Echamos una?", descripcion: "Termina una partida de los juegos con amigos.",
+    valor: (c) => c.contadores.juntos || 0 },
+  { id: "k-juntos-10", categoria: "comunidad", nivel: "plata", icono: "dados",
+    nombre: "Pique sano", descripcion: "Gana 10 partidas de los juegos con amigos.",
+    valor: (c) => c.contadores["juntos-ganadas"] || 0, meta: 10 },
+  { id: "k-juntos-50", categoria: "comunidad", nivel: "oro", icono: "dados",
+    nombre: "Nadie quiere jugar contigo", descripcion: "Gana 50 partidas de los juegos con amigos.",
+    valor: (c) => c.contadores["juntos-ganadas"] || 0, meta: 50 },
+  { id: "k-juntos-todos", categoria: "comunidad", nivel: "plata", icono: "cuadricula",
+    nombre: "Noche de juegos", descripcion: "Termina una partida de cada uno de los juegos con amigos.",
+    valor: (c) => cuantos(JUEGOS_JUNTOS, (juego) => c.contadores[`juntos-${juego}`]), meta: JUEGOS_JUNTOS.length },
+  { id: "k-directo", categoria: "comunidad", nivel: "plata", icono: "directo",
+    nombre: "En el aire", descripcion: "Emite en directo una partida de «Jugar».",
+    valor: (c) => c.contadores.directo || 0 },
+  { id: "k-mirar", categoria: "comunidad", nivel: "bronce", icono: "ojo",
+    nombre: "En primera fila", descripcion: "Mira el directo de un amigo.",
+    valor: (c) => c.contadores["ver-directo"] || 0 },
+  { id: "k-overlay", categoria: "comunidad", nivel: "bronce", icono: "capas",
+    nombre: "Todo listo para emitir", descripcion: "Crea un overlay.",
+    valor: (c) => c.contadores.overlay || 0 },
 
   // ---------- Otros ----------
   { id: "o-ruleta", categoria: "otros", nivel: "bronce", icono: "ruleta",
@@ -799,8 +924,11 @@ export const LOGROS = [
   ...LOGROS_DE_JUEGOS,
 
   // ---------- Logros de logros (se miran los últimos, con los demás ya contados) ----------
-  // Cada uno da un fondo de metal para la tarjeta (fondos.js). Los id son los de antes (pedían
-  // 30 y 60): así quien ya los tenía los conserva.
+  // Cada uno da un fondo y un marco de metal (fondos.js, fichas.js) y su título. Los id de plata y oro son los de antes
+  // (pedían 30 y 60; luego, 25 y 50): así quien ya los tenía los conserva.
+  { id: "m-25", categoria: "logros", nivel: "bronce", icono: "trofeo", fondo: "bronce",
+    nombre: "Temple de bronce", descripcion: t("Consigue {n} logros.", { n: LOGROS_PARA_BRONCE }), traducido: true,
+    valor: (c) => c.conseguidos, meta: LOGROS_PARA_BRONCE },
   { id: "m-30", categoria: "logros", nivel: "plata", icono: "trofeo", fondo: "plata",
     nombre: "Brillo de plata", descripcion: t("Consigue {n} logros.", { n: LOGROS_PARA_PLATA }), traducido: true,
     valor: (c) => c.conseguidos, meta: LOGROS_PARA_PLATA },
@@ -1082,6 +1210,48 @@ let temporizador = null;
 let revisando = false;
 let otraVez = false;
 
+// Los combates, los juegos con amigos y los torneos que han terminado, cada uno una sola vez (y así siguen contando
+// aunque luego se borren). Con import dinámico: no se cargan hasta que hacen falta y no se forma un ciclo.
+async function contarTerminados(yo) {
+  await apuntarDeAntes(yo);
+  const [{ misLuchas }, { partidasJuntos }, { misTorneos }] =
+    await Promise.all([import("./luchas.js"), import("./juntos.js"), import("./torneos.js")]);
+  const acabados = (lista) => lista.filter((cada) => cada.estado === "fin" && (cada.jugadores || []).includes(yo));
+
+  contarUnaVez("luchas", acabados(misLuchas()), (lucha) => [
+    "luchas",
+    lucha.ganador === yo && "luchas-ganadas",
+    lucha.ganador === yo && lucha.apuesta > 0 && "luchas-apuesta",
+    /^gen\d+doubles/.test(lucha.formato || "") && "luchas-dobles"
+  ]);
+  contarUnaVez("juntos", acabados(partidasJuntos()), (partida) => [
+    "juntos", `juntos-${partida.juego}`, partida.ganador === yo && "juntos-ganadas"
+  ]);
+  contarUnaVez("torneos", acabados(misTorneos()).filter((torneo) => (torneo.orden || []).includes(yo)), (torneo) => [
+    "torneos", torneo.ganador === yo && "torneos-ganados"
+  ]);
+}
+
+// Las partidas de «Jugar» y los overlays que ya tenías antes de que hubiera logros de eso
+async function apuntarDeAntes(yo) {
+  if (!contadores()["jugar-partida"]) {
+    const { listaDePartidas } = await import("../jugar/partidas.js");
+    if ((await listaDePartidas()).length) apuntarHecho("jugar-partida");
+  }
+  // (los overlays que recuerda este navegador: js/overlays/datos.js)
+  if ((localStorage.getItem(`nuzthelocke-overlays-${yo}`) || "[]") !== "[]") apuntarHecho("overlay");
+}
+
+function escucharTerminados() {
+  Promise.all([import("./luchas.js"), import("./juntos.js"), import("./torneos.js")])
+    .then(([{ alCambiarLuchas }, { alCambiarJuntos }, { alCambiarTorneos }]) => {
+      alCambiarLuchas(programar);
+      alCambiarJuntos(programar);
+      alCambiarTorneos(programar);
+    })
+    .catch((error) => console.error(error));
+}
+
 function programar() {
   clearTimeout(temporizador);
   temporizador = setTimeout(() => revisar().catch((error) => console.error("No se han podido mirar los logros", error)), ESPERA);
@@ -1098,13 +1268,14 @@ async function revisar() {
     const perfil = miPerfil();
     if (!usuarioActual() || !perfil) return;
 
+    await contarTerminados(usuarioActual().uid);
     const tengo = perfil.logros || {};
     const nuevos = (await progreso(tengo)).filter((cada) => !cada.conseguido && hecho(cada)).map((cada) => cada.logro);
     if (nuevos.length) {
       const ahora = Date.now();
       await guardarMiPerfil(Object.fromEntries(nuevos.map((logro) => [`logros.${logro.id}`, ahora])));
     }
-    const titulos = await titulosSinAvisar(perfil, [...Object.keys(tengo), ...nuevos.map((logro) => logro.id)]);
+    const titulos = await titulosSinAvisar([...Object.keys(tengo), ...nuevos.map((logro) => logro.id)]);
     if (nuevos.length || titulos.length) anunciar(nuevos, titulos);
   } finally {
     revisando = false;
@@ -1116,20 +1287,21 @@ async function revisar() {
 }
 
 // Los títulos que dan los logros que tienes y que aún no te hemos enseñado: cada uno se avisa una sola vez (también si
-// tenías el logro de antes de que diera título). Los que ya te habías comprado, no.
+// tenías el logro de antes de que diera título).
 const CLAVE_TITULOS = "poketeams-titulos-avisados-v1";
 
-async function titulosSinAvisar(perfil, conseguidos) {
-  const { TITULOS, loTiene } = await import("./fichas.js");
+async function titulosSinAvisar(conseguidos) {
+  const { TITULOS } = await import("./fichas.js");
   const avisados = leer(CLAVE_TITULOS, []) || [];
   const nuevos = TITULOS.filter((titulo) => titulo.logro && conseguidos.includes(titulo.logro) && !avisados.includes(titulo.id));
   if (nuevos.length) escribir(CLAVE_TITULOS, [...avisados, ...nuevos.map((titulo) => titulo.id)]);
-  return nuevos.filter((titulo) => !loTiene(perfil, titulo.id));
+  return nuevos;
 }
 
 export function iniciarLogros() {
   alCambiarSesion(programar);
   escucharColeccionParaLogros();
+  escucharTerminados();
   alCambiarMiPerfil(programar);
   alCambiarLockes(programar);
   alCambiarAmistades(programar);

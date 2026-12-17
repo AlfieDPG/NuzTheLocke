@@ -31,6 +31,7 @@
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
 import { amigosAceptados, amistades, borrarAmistad, borrarChat, idAmistad, alCambiarAmistades } from "./perfiles.js";
 import { limpiarTexto, soyAdministrador } from "./foro.js";
+import { apuntarHecho } from "./contadores.js";
 
 export const MAX_MENSAJE = 1000;
 export const DIAS_CADUCA = 90;       // las reglas aceptan entre 60 y 120
@@ -286,6 +287,7 @@ export async function enviarMensaje(otro, texto) {
     expira: fn.Timestamp.fromMillis(Date.now() + DIAS_CADUCA * 86400000)
   });
   await lote.commit();
+  apuntarHecho("chat");
 }
 
 // ---------- Chat de un locke ----------

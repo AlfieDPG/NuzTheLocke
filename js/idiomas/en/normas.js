@@ -118,6 +118,8 @@ export default {
   "{n} opciones": "{n} options",
   "1 opción": "1 option",
   "Mezclar": "Shuffle",
+  "Resetear": "Reset",
+  "Volver a poner las que has quitado": "Put back the ones you removed",
   "Ruleta {n}": "Wheel {n}",
   "¿Borrar la ruleta «{nombre}»?": "Delete the wheel “{nombre}”?",
   "¿Quitar todas las opciones de esta ruleta?": "Remove every option from this wheel?",

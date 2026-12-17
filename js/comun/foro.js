@@ -33,6 +33,7 @@
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 import { t } from "./idioma.js";
+import { sumarContador, contarUnaVez, apuntarHecho } from "./contadores.js";
 
 // El «tipo» de hilo (en el código, categoría). No hay pestañas: se elige al crear el hilo.
 export const CATEGORIAS = ["busco", "general", "ayuda"];
@@ -247,6 +248,7 @@ export async function crearHilo(datos) {
   await lote.commit();
 
   ultimaEscritura = Date.now();
+  apuntarHecho("foro-hilos");
   return referencia.id;
 }
 
@@ -288,12 +290,14 @@ export async function darLike(idHilo, idComentario, si) {
   const { bd, fn, usuario } = acceso();
   const ruta = idComentario ? fn.doc(bd, "foro", idHilo, "comentarios", idComentario) : fn.doc(bd, "foro", idHilo);
   await fn.updateDoc(ruta, { [`likes.${usuario.uid}`]: si ? true : fn.deleteField() });
+  if (si) contarUnaVez("likes", [{ id: idComentario ? `${idHilo}/${idComentario}` : idHilo }], () => ["foro-likes"]);
 }
 
 // Mi voto en la encuesta de un hilo (opcion: su número; null lo quita)
 export async function votar(idHilo, opcion) {
   const { bd, fn, usuario } = acceso();
   await fn.updateDoc(fn.doc(bd, "foro", idHilo), { [`encuesta.votos.${usuario.uid}`]: opcion === null ? fn.deleteField() : opcion });
+  if (opcion !== null) apuntarHecho("foro-votos");
 }
 
 export async function cerrarHilo(hilo, cerrado) {
@@ -350,6 +354,7 @@ export async function comentar(idHilo, texto, respuesta = null, imagen = "") {
   });
 
   ultimaEscritura = Date.now();
+  sumarContador("foro-respuestas");
 }
 
 export async function borrarComentario(idHilo, idComentario) {

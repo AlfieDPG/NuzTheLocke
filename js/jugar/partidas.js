@@ -13,6 +13,7 @@
 // forzarSav: al jugar, la partida de la web pisa la del emulador (la que se ha cargado de un .sav sin estar jugando).
 
 import { usuarioActual } from "../comun/nube.js";
+import { apuntarHecho } from "../comun/contadores.js";
 
 const BD = "poketeams-jugar";
 
@@ -78,6 +79,7 @@ export async function crearPartida({ nombre, consola = "gba", juego = "frlg", id
       creada: Date.now(), jugada: 0, dueno: usuario ? usuario.uid : ""
     }, id);
   });
+  apuntarHecho("jugar-partida");
   aLaNube(id);
   return id;
 }

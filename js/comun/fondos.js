@@ -23,8 +23,9 @@ import { AL_AZAR, elDeHoy } from "./azar.js";
 
 const URL_PATRONES = new URL("../../img/fondos/", import.meta.url).href;
 
-// Los de metal, con los logros de logros (25, 50 y todos: ver logros.js)
+// Los de metal, con los logros de logros (25, 75, 150 y todos: ver logros.js)
 export const FONDOS_METAL = [
+  { id: "bronce", nombre: t("Bronce"), logro: "m-25" },
   { id: "plata", nombre: t("Plata"), logro: "m-30" },
   { id: "oro", nombre: t("Oro"), logro: "m-60" },
   { id: "platino", nombre: t("Platino"), logro: "m-todos" }
@@ -43,7 +44,8 @@ export const FONDOS_EEVEE = [
 // Los de la Tienda de «Juegos» (js/comun/fichas.js): se compran con Pokédólares en vez de con un
 // logro. El dibujo, en pixel art (ver FONDOS_REGION, abajo). El precio va por lo elaborado que es:
 // sencillos (un diseño quieto para la tarjeta: estampado y esquinas), detallados (varias capas) y animados.
-const PRECIO_FONDO = { sencillo: 300, detallado: 450, animado: 700 };
+// (2026-12-17, pedido: un poco más caros; antes 300, 450 y 700)
+const PRECIO_FONDO = { sencillo: 400, detallado: 600, animado: 950 };
 
 // Por familias: con el mismo precio, lo que tiene que ver sale junto en la Tienda (porPrecio, fichas.js)
 export const FONDOS_TIENDA = [

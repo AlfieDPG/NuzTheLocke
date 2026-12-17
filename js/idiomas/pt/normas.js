@@ -104,6 +104,8 @@ export default {
   "{n} opciones": "{n} opções",
   "1 opción": "1 opção",
   "Mezclar": "Embaralhar",
+  "Resetear": "Restaurar",
+  "Volver a poner las que has quitado": "Recolocar as que você tirou",
   "Ruleta {n}": "Roleta {n}",
   "¿Borrar la ruleta «{nombre}»?": "Excluir a roleta “{nombre}”?",
   "¿Quitar todas las opciones de esta ruleta?": "Remover todas as opções desta roleta?",

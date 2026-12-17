@@ -11,8 +11,9 @@
 // Se guardan como los equipos (en el navegador y, con sesión, en tu cuenta).
 //
 //   localStorage «poketeams-ruletas-v1»:
-//     { ruletas: [{ id, nombre, opciones: [{ texto, color? }] }], activa: id }
-//   (color solo si se ha elegido uno; si no, va el de la paleta según su sitio)
+//     { ruletas: [{ id, nombre, opciones: [{ texto, color? }], quitadas?: [{ opcion, sitio }] }], activa: id }
+//   (color solo si se ha elegido uno; si no, va el de la paleta según su sitio. quitadas: las que se han quitado
+//   al salir, en orden y con el sitio que tenían: «Resetear» las devuelve)
 
 import { leer, escribir } from "../comun/almacen.js";
 import { icono } from "../comun/iconos.js";
@@ -93,6 +94,7 @@ const campoNueva = vista.querySelector(".ruleta-nueva");
 const cajaNueva = vista.querySelector(".ruleta-anadir");
 const anadirTodo = vista.querySelector(".ruleta-anadir-todo");
 let modoAnadir = "texto"; // "texto", "poke" u "objeto": lo que se añade
+const botonResetear = vista.querySelector(".ruleta-resetear");
 const cajaHistorial = vista.querySelector(".ruleta-historial-caja");
 const historialLista = vista.querySelector(".ruleta-historial");
 
@@ -702,6 +704,7 @@ function terminar(casilla, elegida) {
   setTimeout(() => marco.classList.remove("acabada"), 1800);
   botonGirar.disabled = false;
   for (const campo of vista.querySelectorAll(".ruleta-panel input, .ruleta-panel button")) campo.disabled = false;
+  pintarOpciones(); // los que ya estaban apagados (menos de una casilla, «Resetear» sin nada que devolver) siguen así
 
   historial.unshift({ texto, ruleta: actual().nombre, color: colorDe(actual().opciones, casilla) });
   historial.splice(MAX_HISTORIAL);
@@ -713,7 +716,7 @@ function terminar(casilla, elegida) {
   resultado.innerHTML = `
     <button class="ruleta-cerrar-resultado" title="${t("Cerrar")}" aria-label="${t("Cerrar")}">${icono("aspa")}</button>
     <span class="ruleta-resultado-etiqueta">${t("Ha salido")}</span>
-    <strong class="ruleta-resultado-texto">${iconoDeOpcion(elegida, "ruleta-ico-grande")}${escaparHTML(texto)}</strong>
+    <strong class="ruleta-resultado-texto" style="--letras: ${texto.length + (elegida.icono ? 5 : 0)}">${iconoDeOpcion(elegida, "ruleta-ico-grande")}${escaparHTML(texto)}</strong>
     <div class="ruleta-resultado-botones">
       <button class="ruleta-otra">${icono("ruleta")} ${t("Otra vez")}</button>
       <button class="ruleta-quitar-ganadora" data-casilla="${casilla}">${icono("papelera")} ${t("Quitarla de la ruleta")}</button>
@@ -813,6 +816,7 @@ function pintarOpciones() {
       )
       .join("");
   anadirTodo.hidden = opciones.length >= MAX_OPCIONES;
+  botonResetear.disabled = !(actual().quitadas || []).length;
 }
 
 // La lista de la flecha: tus ruletas (la de ahora, marcada) y, debajo, «Nueva ruleta»
@@ -874,6 +878,28 @@ function anadirOpcion(nueva = null) {
 
 function quitarOpcion(indice) {
   actual().opciones.splice(indice, 1);
+  guardar();
+  olvidarResultado();
+  pintarOpciones();
+  pintarRueda();
+}
+
+// Quitar la que ha salido (para eliminatorias): se guarda aparte, con su sitio, para poder volver a ponerla
+// (2026-12-17, pedido). Quitarla de la lista con la ✕ es borrarla del todo.
+function apartarOpcion(indice) {
+  const ruleta = actual();
+  const opcion = ruleta.opciones[indice];
+  if (!opcion) return;
+  ruleta.quitadas = [...(ruleta.quitadas || []), { opcion, sitio: indice }];
+  quitarOpcion(indice);
+}
+
+// «Resetear»: las que se han ido quitando, cada una a su sitio (de la última a la primera: así quedan como estaban)
+function resetear() {
+  const ruleta = actual();
+  if (girando || !(ruleta.quitadas || []).length) return;
+  for (const { opcion, sitio } of ruleta.quitadas.slice().reverse()) ruleta.opciones.splice(Math.min(sitio, ruleta.opciones.length), 0, opcion);
+  delete ruleta.quitadas;
   guardar();
   olvidarResultado();
   pintarOpciones();
@@ -1026,6 +1052,8 @@ export function iniciar() {
   pintarEstilos();
   vista.querySelector(".ruleta-mezclar").innerHTML = `${icono("mezclar")} ${t("Mezclar")}`;
   vista.querySelector(".ruleta-vaciar").innerHTML = `${icono("papelera")} ${t("Vaciar")}`;
+  botonResetear.innerHTML = `${icono("refrescar")} ${t("Resetear")}`;
+  botonResetear.title = t("Volver a poner las que has quitado");
   vista.querySelector(".ruleta-anadir-boton").insertAdjacentHTML("afterbegin", `${icono("mas")} `);
   activarMenuMas(vista.querySelector(".ruleta-elegir"), "abajo");
 
@@ -1160,6 +1188,8 @@ export function iniciar() {
   campoNueva.addEventListener("blur", anadirOpcion);
   vista.querySelector(".ruleta-anadir-boton").addEventListener("click", anadirOpcion);
 
+  botonResetear.addEventListener("click", resetear);
+
   vista.querySelector(".ruleta-mezclar").addEventListener("click", () => {
     const opciones = actual().opciones;
     barajar(opciones);
@@ -1173,6 +1203,7 @@ export function iniciar() {
   vista.querySelector(".ruleta-vaciar").addEventListener("click", async () => {
     if (!actual().opciones.length || !(await confirmar(t("¿Quitar todas las opciones de esta ruleta?")))) return;
     actual().opciones = [];
+    delete actual().quitadas;
     guardar();
     olvidarResultado();
     pintarOpciones();
@@ -1187,7 +1218,7 @@ export function iniciar() {
       pintarRueda();
     }
     const quitar = e.target.closest(".ruleta-quitar-ganadora");
-    if (quitar) quitarOpcion(Number(quitar.dataset.casilla));
+    if (quitar) apartarOpcion(Number(quitar.dataset.casilla));
   });
 
   pintarTodo();

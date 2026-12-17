@@ -1830,6 +1830,11 @@ button.lockedia-poke:hover {
 
 /* ---------- Más marcos y fondos de la Tienda ---------- */
 
+.con-marco.marco-bronce {
+  border-color: #d08a52 !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #6b3a1a, 0 0 0 calc(var(--g) * 4) #b06c38;
+}
+
 .con-marco.marco-plata {
   border-color: #dfe4ec !important;
   box-shadow: 0 0 0 calc(var(--g) * 2) #7d8597, 0 0 0 calc(var(--g) * 4) #c3cad6;
@@ -2732,15 +2737,6 @@ button.lockedia-poke:hover {
 .coleccion-casilla.falta .coleccion-numero {
   color: var(--t-gris);
   font-weight: normal;
-}
-
-.coleccion-veces {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.35rem;
-  color: var(--t-gris-2);
-  font-size: 0.7rem;
-  font-weight: bold;
 }
 
 .coleccion-casilla.shiny {
@@ -4122,7 +4118,7 @@ img.con-marco.con-marco {
    Con outline (sigue el redondeo y no se mete con los ::before/::after de cada uno). Estelar y Aura,
    sin costura: como eran (2026-11-29). */
 .con-marco:is(.marco-de-tipo,
-  .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha,
+  .marco-bronce, .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha,
   .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares) {
   outline: max(1px, var(--g)) dashed var(--costura-aro, rgba(255, 255, 255, 0.85));
   outline-offset: calc(var(--g) * 0.5);
@@ -4132,6 +4128,7 @@ img.con-marco.con-marco {
 .con-marco.marco-arcoiris { --costura-aro: #ffffff; }
 .con-marco.marco-chispazo { --costura-aro: #ffd21f; }
 .con-marco.marco-latido { --costura-aro: #ffb3d1; }
+.con-marco.marco-bronce { --costura-aro: #f3c79a; }
 .con-marco.marco-dorado { --costura-aro: #f6e08a; }
 .con-marco.marco-plata { --costura-aro: #eef1f6; }
 .con-marco.marco-platino { --costura-aro: #c8f5fc; }

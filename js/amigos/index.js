@@ -837,8 +837,8 @@ function plantillaRejilla(ficha, perfil, piezas, esMio, donde = esMio ? "mio" : 
 
 // El icono de cada categoría de logros (en la tarjeta de logros: icono, barra y cuántos; el nombre, al pasar el ratón)
 const ICONOS_LOGROS = {
-  versus: "espadas", cementerio: "calavera", equipos: "pokeball", rutas: "mapa", personalizados: "lapiz",
-  partida: "consola", social: "amigos", otros: "estrella", pokedex: "pokedex", tipos: "etiqueta",
+  versus: "espadas", lucha: "lucha", cementerio: "calavera", equipos: "pokeball", rutas: "mapa", personalizados: "lapiz",
+  partida: "consola", social: "amigos", comunidad: "mensaje", otros: "estrella", pokedex: "pokedex", tipos: "etiqueta",
   retos: "calendario", tienda: "tienda", coleccion: "huevo", logros: "trofeo"
 };
 

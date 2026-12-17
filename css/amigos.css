@@ -5503,9 +5503,9 @@ button.cara-equipo.mvp:hover img {
   background: var(--t-control-2);
 }
 
-/* Logros: las siete filas de categorías caben enteras (se reparten el alto) */
+/* Logros: las ocho filas de categorías caben enteras (se reparten el alto) */
 .amigo-p:not(#_) .a-logros .amigo-logros-cats {
-  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   align-content: stretch;
   gap: 0.3rem 0.5rem;
   overflow: hidden;

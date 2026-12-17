@@ -245,4 +245,9 @@ export class Combate {
   vivos(lado) {
     return this.motor[lado].pokemon.filter((pokemon) => !pokemon.fainted).length;
   }
+
+  // Cuántos llevaba cada lado
+  cuantos(lado) {
+    return this.motor[lado].pokemon.length;
+  }
 }

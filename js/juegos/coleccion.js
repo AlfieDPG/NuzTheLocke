@@ -154,7 +154,6 @@ function plantillaRejilla(coleccion) {
       ${deLaGen
         .map((especie) => {
           const tengo = laTengo(coleccion, especie.id);
-          const veces = (coleccion.especies[especie.id] || 0) + (coleccion.shiny[especie.id] || 0);
           const nombre = escaparHTML(nombreDe(especie));
           if (!tengo) {
             return `
@@ -168,7 +167,6 @@ function plantillaRejilla(coleccion) {
               ${retratoElegido(especie, coleccion, "coleccion-foto")}
               <span class="coleccion-numero">${nombre}</span>
               ${coleccion.shiny[especie.id] ? `<span class="coleccion-estrella" title="${t("La tienes shiny")}">${icono("estrella")}</span>` : ""}
-              ${veces > 1 ? `<span class="coleccion-veces">×${veces}</span>` : ""}
             </button>`;
         })
         .join("")}
