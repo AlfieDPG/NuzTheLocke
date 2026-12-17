@@ -1,7 +1,7 @@
 // Foro → pestaña «Moderación» (solo el administrador): los mensajes de inicio.
 //
 // La ventana que le sale a todo el mundo al entrar, con o sin Pokédólares de regalo. Aquí están los
-// activos: verlos como los ve la gente, quitarlos y crear nuevos. Los datos y la ventana están en
+// activos: verlos como los ve la gente, editarlos, quitarlos y crear nuevos. Los datos y la ventana están en
 // js/comun/regalos.js.
 //
 // El bloque lo coloca js/foro/index.js (pintarModeracion); los moderadores siguen allí.
@@ -10,7 +10,7 @@ import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { campoNumero } from "../comun/numero.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
-import { mensajesActivos, publicarMensaje, quitarMensaje, enseñarMensaje, tituloDeMensaje, MAX_TITULO_MENSAJE, MAX_TEXTO_MENSAJE, MAX_REGALO } from "../comun/regalos.js";
+import { mensajesActivos, publicarMensaje, editarMensaje, textosParaEditar, quitarMensaje, enseñarMensaje, tituloDeMensaje, MAX_TITULO_MENSAJE, MAX_TEXTO_MENSAJE, MAX_REGALO } from "../comun/regalos.js";
 import { t, LOCALE } from "../comun/idioma.js";
 
 const cabecera = (simbolo, titulo, extra = "") =>
@@ -29,6 +29,7 @@ function plantillaMensaje(mensaje) {
         ${datos.length ? `<small>${datos.join(" · ")}</small>` : ""}
       </div>
       <button class="moderacion-boton" data-accion-mensaje="ver">${icono("ojo")}${t("Ver")}</button>
+      <button class="moderacion-boton" data-accion-mensaje="editar">${icono("lapiz")}${t("Editar")}</button>
       <button class="moderador-quitar" data-accion-mensaje="quitar">${icono("aspa")}${t("Quitar")}</button>
     </article>`;
 }
@@ -60,6 +61,13 @@ export async function pintarMensajesDeInicio(bloque) {
       enseñarMensaje(mensaje, { prueba: true });
       return;
     }
+    if (boton.dataset.accionMensaje === "editar") {
+      abrirEditarMensaje(mensaje, () => pintarMensajesDeInicio(bloque)).catch((error) => {
+        console.error(error);
+        avisar(t("No se ha podido hacer. Prueba de nuevo."));
+      });
+      return;
+    }
     if (!(await confirmar(t("¿Quitar «{titulo}»?\n\nDeja de salirle a la gente. Quien ya tenga el regalo lo conserva.", { titulo: tituloDeMensaje(mensaje) }), { aceptar: t("Quitar") }))) return;
     try {
       await quitarMensaje(mensaje);
@@ -71,20 +79,20 @@ export async function pintarMensajesDeInicio(bloque) {
   };
 }
 
-// ---------- Mensaje nuevo ----------
+// ---------- Mensaje nuevo, o editar uno ----------
 
-let dialogo = null;       // se crea la primera vez y se queda: si se cierra sin publicar, lo escrito sigue ahí
+let dialogoNuevo = null;  // se crea la primera vez y se queda: si se cierra sin publicar, lo escrito sigue ahí
 let alPublicar = null;
 
-function crearDialogo() {
-  dialogo = document.createElement("dialog");
+function crearDialogo(editando = null) {
+  const dialogo = document.createElement("dialog");
   dialogo.className = "dialogo-foro ventana-parche dialogo-mensaje-inicio";
   const campos = (clase) => `
     <label class="foro-campo"><span>${t("Título")}</span><input class="mensaje-titulo${clase}" type="text" maxlength="${MAX_TITULO_MENSAJE}"></label>
     <label class="foro-campo"><span>${t("Mensaje")}</span><textarea class="mensaje-texto${clase}" rows="7" maxlength="${MAX_TEXTO_MENSAJE}"></textarea></label>`;
   dialogo.innerHTML = `
     <div class="ventana-desliza">
-      <h2>${t("Nuevo mensaje de inicio")}</h2>
+      <h2>${editando ? t("Editar mensaje de inicio") : t("Nuevo mensaje de inicio")}</h2>
       ${campos("")}
       <label class="foro-campo mensaje-regalo"><span>${t("Pokédólares de regalo")}</span>${campoNumero(`<input class="mensaje-cantidad" type="number" min="0" max="${MAX_REGALO}" step="100" value="0">`)}</label>
       <label class="foro-casilla"><input type="checkbox" class="interruptor mensaje-ingles"> ${t("También en inglés")}</label>
@@ -94,7 +102,7 @@ function crearDialogo() {
     <div class="dialogo-botones">
       <button type="button" class="mensaje-cancelar boton-gris">${t("Cancelar")}</button>
       <button type="button" class="mensaje-ver boton-gris">${t("Ver")}</button>
-      <button type="button" class="mensaje-publicar boton-seccion">${t("Publicar")}</button>
+      <button type="button" class="mensaje-publicar boton-seccion">${editando ? t("Guardar cambios") : t("Publicar")}</button>
     </div>`;
   document.body.appendChild(dialogo);
 
@@ -103,14 +111,15 @@ function crearDialogo() {
   });
   dialogo.querySelector(".mensaje-cancelar").addEventListener("click", () => dialogo.close());
   dialogo.querySelector(".mensaje-ver").addEventListener("click", () => {
-    const datos = leerDialogo();
+    const datos = leerDialogo(dialogo);
     if (datos) enseñarMensaje({ ...datos, id: "", deLaNube: true, firma: "Alfie" }, { prueba: true });
   });
-  dialogo.querySelector(".mensaje-publicar").addEventListener("click", publicar);
+  dialogo.querySelector(".mensaje-publicar").addEventListener("click", () => (editando ? guardarEditado(dialogo, editando) : publicar()));
+  return dialogo;
 }
 
 // Lo escrito, o null (y por qué) si falta algo
-function leerDialogo() {
+function leerDialogo(dialogo) {
   const error = dialogo.querySelector(".mensaje-error");
   const valor = (clase) => dialogo.querySelector(clase).value.replace(/\r\n?/g, "\n").trim();
   const enIngles = dialogo.querySelector(".mensaje-ingles").checked;
@@ -130,7 +139,8 @@ function leerDialogo() {
 }
 
 async function publicar() {
-  const datos = leerDialogo();
+  const dialogo = dialogoNuevo;
+  const datos = leerDialogo(dialogo);
   if (!datos) return;
   const pregunta = datos.pokedolares
     ? t("¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar, con {n} Pokédólares.", { titulo: datos.titulo, n: datos.pokedolares.toLocaleString(LOCALE) })
@@ -143,7 +153,7 @@ async function publicar() {
     await publicarMensaje(datos);
     dialogo.close();
     dialogo.remove(); // el siguiente, en blanco
-    dialogo = null;
+    dialogoNuevo = null;
     if (alPublicar) alPublicar();
   } catch (error) {
     console.error(error);
@@ -154,6 +164,39 @@ async function publicar() {
 
 function abrirNuevoMensaje(funcion) {
   alPublicar = funcion;
-  if (!dialogo) crearDialogo();
+  if (!dialogoNuevo) dialogoNuevo = crearDialogo();
+  dialogoNuevo.showModal();
+}
+
+// Con lo suyo ya escrito. En su propia ventana: lo que hubiera a medias en la de «Nuevo» sigue allí
+async function abrirEditarMensaje(mensaje, alGuardar) {
+  const textos = await textosParaEditar(mensaje);
+  const dialogo = crearDialogo({ mensaje, alGuardar });
+  const poner = (clase, valor) => { dialogo.querySelector(clase).value = valor; };
+  poner(".mensaje-titulo", textos.titulo);
+  poner(".mensaje-texto", textos.texto);
+  poner(".mensaje-titulo-en", textos.tituloEn);
+  poner(".mensaje-texto-en", textos.textoEn);
+  poner(".mensaje-cantidad", textos.pokedolares);
+  const enIngles = Boolean(textos.tituloEn || textos.textoEn);
+  dialogo.querySelector(".mensaje-ingles").checked = enIngles;
+  dialogo.querySelector(".mensaje-en").hidden = !enIngles;
+  dialogo.addEventListener("close", () => dialogo.remove());
   dialogo.showModal();
+}
+
+async function guardarEditado(dialogo, { mensaje, alGuardar }) {
+  const datos = leerDialogo(dialogo);
+  if (!datos) return;
+  const boton = dialogo.querySelector(".mensaje-publicar");
+  boton.disabled = true;
+  try {
+    await editarMensaje(mensaje, datos);
+    dialogo.close();
+    alGuardar();
+  } catch (error) {
+    console.error(error);
+    dialogo.querySelector(".mensaje-error").textContent = t("No se ha podido hacer. Prueba de nuevo.");
+    boton.disabled = false;
+  }
 }

@@ -16,7 +16,8 @@
 //
 // Un regalo suma al saldo (saldo() en fichas.js) solo si lo has canjeado. Los ya pasados llevan
 // «retirado»: su ventana no vuelve a salir (quien lo canjeó lo conserva; quien no, ya no lo tiene).
-// También se retiran desde «Moderación»: queda un anuncios/{su id} con activo: false.
+// También se retiran desde «Moderación»: queda un anuncios/{su id} con activo: false. Y si se editan allí, un
+// anuncios/{su id} con activo: true, que manda sobre lo escrito aquí.
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 import { alCambiarMiPerfil, miPerfil, guardarMiPerfil } from "./perfiles.js";
@@ -105,12 +106,14 @@ async function leerAnuncios() {
   return { mensajes, retirados };
 }
 
-const escritosActivos = (retirados) => REGALOS.filter((regalo) => !regalo.retirado && !retirados.has(regalo.id));
+// Los de aquí que siguen saliendo tal cual (ni retirados ni editados desde la web)
+const escritosActivos = ({ mensajes, retirados }) =>
+  REGALOS.filter((regalo) => !regalo.retirado && !retirados.has(regalo.id) && !mensajes.some((mensaje) => mensaje.id === regalo.id));
 
 // Para «Moderación»: todos los que le salen ahora a quien entra, el más nuevo primero
 export async function mensajesActivos() {
-  const { mensajes, retirados } = await leerAnuncios();
-  return [...escritosActivos(retirados), ...mensajes].reverse();
+  const leidos = await leerAnuncios();
+  return [...escritosActivos(leidos), ...leidos.mensajes].reverse();
 }
 
 // Solo el administrador (las reglas no dejan a nadie más)
@@ -119,11 +122,33 @@ export async function publicarMensaje({ titulo, texto, tituloEn = "", textoEn = 
   await fn.addDoc(fn.collection(bd, "anuncios"), { titulo, texto, tituloEn, textoEn, pokedolares, activo: true, creado: fn.serverTimestamp() });
 }
 
+// Cambiar uno ya creado, con su mismo id: a quien ya lo vio no le vuelve a salir y conserva lo que cobró. (La fecha
+// pasa a ser la de ahora: lo piden las reglas.)
+export async function editarMensaje(mensaje, { titulo, texto, tituloEn = "", textoEn = "", pokedolares = 0 }) {
+  const { bd, fn } = baseDeDatos();
+  await fn.setDoc(fn.doc(bd, "anuncios", mensaje.id), { titulo, texto, tituloEn, textoEn, pokedolares, activo: true, creado: fn.serverTimestamp() });
+}
+
+// Sus textos para editarlo. Los escritos en REGALOS van en dos trozos y con el inglés en el diccionario
+export async function textosParaEditar(mensaje) {
+  if (mensaje.deLaNube) return mensaje;
+  const { default: en } = await import("../idiomas/en/index.js");
+  const juntar = (traducir) => [mensaje.texto, mensaje.despues].filter(Boolean).map(traducir).join("\n\n");
+  const conIngles = en[mensaje.titulo] && en[mensaje.texto];
+  return {
+    ...mensaje,
+    texto: juntar((texto) => texto),
+    tituloEn: conIngles ? en[mensaje.titulo] : "",
+    textoEn: conIngles ? juntar((texto) => en[texto] || texto) : ""
+  };
+}
+
 // Deja de salirle a la gente; quien ya lo había canjeado conserva el regalo
 export async function quitarMensaje(mensaje) {
   const { bd, fn } = baseDeDatos();
   const referencia = fn.doc(bd, "anuncios", mensaje.id);
-  if (mensaje.deLaNube) await fn.deleteDoc(referencia);
+  // (los de REGALOS, aunque estén editados, no se borran: volvería a salir el escrito aquí)
+  if (!REGALOS.some((regalo) => regalo.id === mensaje.id)) await fn.deleteDoc(referencia);
   else await fn.setDoc(referencia, { titulo: mensaje.titulo, texto: "", tituloEn: "", textoEn: "", pokedolares: 0, activo: false, creado: fn.serverTimestamp() });
 }
 
@@ -148,7 +173,7 @@ const fallidos = new Set();   // los que no se han podido apuntar: no vuelven a 
 
 function pendiente(perfil) {
   const vistos = { ...((perfil && perfil.regalosVistos) || {}), ...((perfil && perfil.regalosCobrados) || {}) };
-  return [...escritosActivos(anuncios.retirados), ...anuncios.mensajes]
+  return [...escritosActivos(anuncios), ...anuncios.mensajes]
     .find((regalo) => !(regalo.id in vistos) && !fallidos.has(regalo.id)) || null;
 }
 

@@ -3,6 +3,7 @@
 export default {
   // ---------- Moderación (js/foro/moderacion.js) ----------
   "Mensajes de inicio": "Home messages",
+  "Editar mensaje de inicio": "Edit home message",
   "Ninguno activo.": "None active.",
   "¿Quitar «{titulo}»?\n\nDeja de salirle a la gente. Quien ya tenga el regalo lo conserva.": "Remove “{titulo}”?\n\nPeople will no longer see it. Anyone who already has the gift keeps it.",
   "Nuevo mensaje de inicio": "New home message",

@@ -3,6 +3,7 @@
 export default {
   // ---------- Moderación (js/foro/moderacion.js) ----------
   "Mensajes de inicio": "Messages d'accueil",
+  "Editar mensaje de inicio": "Modifier le message d'accueil",
   "Ninguno activo.": "Aucun actif.",
   "¿Quitar «{titulo}»?\n\nDeja de salirle a la gente. Quien ya tenga el regalo lo conserva.": "Retirer « {titulo} » ?\n\nLes gens ne le verront plus. Ceux qui ont déjà le cadeau le gardent.",
   "Nuevo mensaje de inicio": "Nouveau message d'accueil",
