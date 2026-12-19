@@ -101,7 +101,7 @@ estas listas ya no valen.
 - Poliwhirl → Poliwrath: Piedra Agua; **también** nivel 34 (machos)
 - Poliwhirl → Politoed: intercambio llevando Roca del Rey; **también** nivel 34 (hembras)
 - Weepinbell → Victreebel: Piedra Hoja; **también** nivel 32
-- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** amistad
+- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** subir de nivel llevando Roca del Rey
 - Shellder → Cloyster: Piedra Agua; **también** nivel 36
 - Onix → Steelix: intercambio llevando Revestimiento Metálico; **también** nivel 35
 - Exeggcute → Exeggutor: Piedra Hoja; **también** nivel 36
@@ -252,7 +252,7 @@ estas listas ya no valen.
 - Poliwhirl → Poliwrath: Piedra Agua; **también** nivel 34 (machos)
 - Poliwhirl → Politoed: intercambio llevando Roca del Rey; **también** nivel 34 (hembras)
 - Weepinbell → Victreebel: Piedra Hoja; **también** nivel 32
-- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** amistad
+- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** subir de nivel llevando Roca del Rey
 - Shellder → Cloyster: Piedra Agua; **también** nivel 36
 - Onix → Steelix: intercambio llevando Revestimiento Metálico; **también** nivel 35
 - Exeggcute → Exeggutor: Piedra Hoja; **también** nivel 36
@@ -462,7 +462,7 @@ estas listas ya no valen.
 - Poliwhirl → Poliwrath: Piedra Agua; **también** nivel 35 (machos)
 - Poliwhirl → Politoed: intercambio llevando Roca del Rey; **también** nivel 34 (hembras)
 - Weepinbell → Victreebel: Piedra Hoja; **también** nivel 33
-- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** amistad
+- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** subir de nivel llevando Roca del Rey
 - Shellder → Cloyster: Piedra Agua; **también** nivel 36
 - Onix → Steelix: intercambio llevando Revestimiento Metálico; **también** nivel 35
 - Exeggcute → Exeggutor: Piedra Hoja; **también** nivel 36
@@ -695,7 +695,7 @@ estas listas ya no valen.
 - Poliwhirl → Poliwrath: Piedra Agua; **también** nivel 35 (machos)
 - Poliwhirl → Politoed: intercambio llevando Roca del Rey; **también** nivel 34 (hembras)
 - Weepinbell → Victreebel: Piedra Hoja; **también** nivel 33
-- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** amistad
+- Slowpoke → Slowking: intercambio llevando Roca del Rey; **también** subir de nivel llevando Roca del Rey
 - Shellder → Cloyster: Piedra Agua; **también** nivel 36
 - Onix → Steelix: intercambio llevando Revestimiento Metálico; **también** nivel 35
 - Exeggcute → Exeggutor de Alola: Piedra Hoja; **también** nivel 36

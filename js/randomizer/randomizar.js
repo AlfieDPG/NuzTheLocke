@@ -66,6 +66,8 @@ const HUIDA = 50;
 const NIVEL_INICIAL = 5;
 const PIEDRAS = [80, 81, 82, 83, 84, 85]; // Solar, Lunar, Fuego, Trueno, Agua, Hoja
 const PIEDRAS_EVOLUTIVAS = [...PIEDRAS, 107, 108, 109]; // y Piedra Brillante, Noche y Alba
+// La piedra que le pega a cada tipo (para las evoluciones que se facilitan con una)
+const PIEDRA_DE_TIPO = { fire: 82, water: 84, electric: 83, grass: 85, ghost: 108, dark: 108, fairy: 107, flying: 107, psychic: 81, fighting: 109, ice: 109 };
 const CARAMELO_RARO = 50;
 // «Esenciales baratos»: los Caramelos Raros y las Poké Balls que se compran (de la Ultra Ball a la
 // Veloz Ball; ni la Master ni la Gloria), a 10 ₽: en un locke se compran a montones
@@ -311,8 +313,10 @@ function metodosDe(datos) {
 //   y las hembras al segundo.
 // · Complejas (y amistad): además por nivel. Las de intercambio llevando un objeto, además
 //   subiendo de nivel con él puesto (de día y de noche).
-// · Si la especie ya evoluciona por nivel a otra (Slowpoke → Slowking), por amistad; si es cosa de
-//   un género (Kirlia → Gallade, Snorunt → Froslass), no se puede. Tampoco si no queda sitio en la
+// · Si la especie ya evoluciona por nivel a otra, nunca por amistad (se tendría un Decidueye de Hisui al
+//   nivel 18). Las de intercambio con objeto (Slowpoke → Slowking), subiendo de nivel con él puesto; las
+//   demás complejas, con una piedra; las que ya son con un objeto (Dartrix → Decidueye de Hisui), como
+//   están. Si es cosa de un género (Kirlia → Gallade, Snorunt → Froslass), no se puede. Tampoco si no queda sitio en la
 //   tabla (7 evoluciones, 8 en 3DS: Eevee las llena).
 // · Bajar niveles, como mucho: 24 la primera de tres fases, 30 las de dos (36 si el destino suma
 //   500 o más) y 36 la segunda de tres (45 si suma 600 o más).
@@ -335,12 +339,29 @@ function randomizarEvoluciones(datos, reglas) {
       const metodo = genero === "macho" ? EVO.nivelMacho : genero === "hembra" ? EVO.nivelHembra : EVO.nivel;
       if (yaLlega(evo, metodo)) return;
       if (!ocupado(evo, genero)) anadir(evo, metodo, nivelDe(evo));
-      else if (!genero && !METODOS_AMISTAD.has(evo.metodo) && !METODOS_NIVEL.has(evo.metodo) && !yaLlega(evo, EVO.amistad)) anadir(evo, EVO.amistad, 0);
+      else if (!genero && evo.metodo === EVO.intercambioObjeto && !datos.perfil.evoSinObjetoHora) llevandolo(evo);
+      else if (!genero && (evo.metodo === EVO.intercambioObjeto || (METODOS_COMPLEJOS.has(evo.metodo) && !METODOS_NIVEL.has(evo.metodo)))) conPiedra(evo);
+    };
+    // Subiendo de nivel con el objeto del intercambio puesto (de día y de noche)
+    const llevandolo = (evo) => {
+      // (aunque ya pueda por nivel: son dos opciones distintas)
+      if (e.evoluciones.length + 2 > cabe || e.evoluciones.some((x) => destino(x) === destino(evo) && x.metodo === EVO.objetoDia)) return;
+      anadir(evo, EVO.objetoDia, evo.dato);
+      anadir(evo, EVO.objetoNoche, evo.dato);
+    };
+    // Con una piedra que exista en el juego y que no le sirva ya para otra evolución: la del tipo del destino, si puede ser
+    const conPiedra = (evo) => {
+      if (yaLlega(evo, EVO.piedra)) return;
+      const noExiste = datos.perfil.objetosInexistentes || (() => false);
+      const usadas = new Set(e.evoluciones.filter((x) => METODOS_OBJETO.has(x.metodo)).map((x) => x.dato));
+      const suyas = datos.especies[evo.especie].tipos.map((tipo) => PIEDRA_DE_TIPO[tipo]).filter(Boolean);
+      const piedra = [...suyas, ...PIEDRAS_EVOLUTIVAS].find((id) => !noExiste(id) && !usadas.has(id));
+      if (piedra) anadir(evo, EVO.piedra, piedra);
     };
     if (objetos) {
       const conObjeto = [];
       for (const evo of originales) if (METODOS_OBJETO.has(evo.metodo) && !conObjeto.some((x) => destino(x) === destino(evo))) conObjeto.push(evo);
-      // (en la 3.ª generación no hay evoluciones por nivel de un solo género: el primero por nivel y el otro, por amistad)
+      // (en la 3.ª generación no hay evoluciones por nivel de un solo género: el primero por nivel y el otro, con su piedra)
       const reparte = conObjeto.length === 2 && conGeneros(e) && !datos.perfil.evoSinNivelGenero;
       conObjeto.forEach((evo, i) => {
         const genero = evo.metodo === EVO.piedraMacho ? "macho" : evo.metodo === EVO.piedraHembra ? "hembra" : reparte ? ["macho", "hembra"][i] : null;
@@ -350,11 +371,8 @@ function randomizarEvoluciones(datos, reglas) {
     if (dificiles) {
       for (const evo of originales) {
         if (evo.metodo === EVO.intercambioObjeto && datos.perfil.evoSinObjetoHora) porNivel(evo, null);
-        else if (evo.metodo === EVO.intercambioObjeto) {
-          if (e.evoluciones.length + 2 > cabe) continue;
-          anadir(evo, EVO.objetoDia, evo.dato);
-          anadir(evo, EVO.objetoNoche, evo.dato);
-        } else if (METODOS_COMPLEJOS.has(evo.metodo) || METODOS_AMISTAD.has(evo.metodo)) porNivel(evo, null);
+        else if (evo.metodo === EVO.intercambioObjeto) llevandolo(evo);
+        else if (METODOS_COMPLEJOS.has(evo.metodo) || METODOS_AMISTAD.has(evo.metodo)) porNivel(evo, null);
       }
     }
   }
