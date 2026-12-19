@@ -299,7 +299,7 @@ export async function retar({ rival, nombreRival, fotoRival, equipo, formato, ni
   const ahora = Date.now();
   const referencia = fn.doc(fn.collection(bd, "luchas"));
   apuesta = torneo ? 0 : apuestaValida(apuesta);
-  const mirones = mirar ? [...new Set([...misAmigos(), ...((torneo && torneo.jugadores) || [])])].filter((uid) => uid !== usuario.uid).slice(0, 200) : [];
+  const mirones = mirar ? [...new Set([...misAmigos(), ...((torneo && torneo.jugadores) || [])])].filter((uid) => uid !== usuario.uid && uid !== rival).slice(0, 200) : [];
   const lote = fn.writeBatch(bd);
   if (apuesta) lote.update(fn.doc(bd, "perfiles", usuario.uid), { [`apuestas.${referencia.id}`]: -apuesta, ultimaApuesta: referencia.id });
   lote.set(referencia, {
@@ -333,8 +333,9 @@ export async function aceptarReto(id, equipo, random = null) {
   const { bd, fn, usuario } = acceso();
   const yo = miNombreYFoto();
   const lucha = luchaPorId(id);
+  // Los que ya estaban se quedan todos, aunque sea uno de los dos: las reglas no dejan quitar a nadie
   const mirones = lucha && lucha.mirar
-    ? { mirones: [...new Set([...(lucha.mirones || []), ...misAmigos()])].filter((uid) => !lucha.jugadores.includes(uid)).slice(0, MAX_MIRONES) }
+    ? { mirones: [...new Set([...(lucha.mirones || []), ...misAmigos().filter((uid) => !lucha.jugadores.includes(uid))])].slice(0, MAX_MIRONES) }
     : {};
   const lote = fn.writeBatch(bd);
   const apuesta = (lucha && lucha.apuesta) || 0;
@@ -350,6 +351,7 @@ export async function aceptarReto(id, equipo, random = null) {
     [`fotos.${usuario.uid}`]: yo.foto,
     actualizado: Date.now()
   });
+  await lote.commit();
 }
 
 // Rechazar un reto: con apuesta no se borra (quien retó tiene que recuperar lo suyo: liquidarApuestas)
