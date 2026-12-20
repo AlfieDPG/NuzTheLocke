@@ -41,8 +41,11 @@ function formularioDeRom(locke, reglas) {
       <label class="evoluciones-opcion"><input type="checkbox" name="dificiles" ${marcada("dificiles", true)}> ${t("Facilitar evoluciones complejas")}</label>
       <label class="evoluciones-opcion"><input type="checkbox" name="objetos" ${marcada("objetos", true)}> ${t("Facilitar evoluciones por objeto")}</label>
       <label class="evoluciones-opcion"><input type="checkbox" name="niveles" ${marcada("niveles", false)}> ${t("Bajar niveles de evolución")}</label>
-      <label class="evoluciones-opcion evoluciones-archivo">${t("ROM original")} (${DE_ROM[locke.juego]}) <input type="file" name="rom" accept="${DE_ROM[locke.juego]}" required></label>
-      <p><button type="submit">${icono("mezclar")} ${t("Sacar la lista")}</button></p>
+      <div class="evoluciones-botones">
+        <button type="button" class="evoluciones-boton boton-gris evoluciones-elegir">${icono("disco")} <span>${t("Elegir la ROM original")} (${DE_ROM[locke.juego]})</span></button>
+        <input type="file" name="rom" accept="${DE_ROM[locke.juego]}" hidden>
+        <button type="submit" class="evoluciones-boton">${icono("mezclar")} ${t("Sacar la lista")}</button>
+      </div>
       <p class="evoluciones-aviso evoluciones-rom-estado" hidden></p>
     </form>`;
 }
@@ -52,7 +55,12 @@ async function sacarDeRom(idLocke, formulario) {
   const archivo = formulario.rom.files[0];
   const estado = formulario.querySelector(".evoluciones-rom-estado");
   const boton = formulario.querySelector("button[type=submit]");
-  if (!locke || !archivo) return;
+  if (!locke) return;
+  if (!archivo) {
+    estado.hidden = false;
+    estado.textContent = t("Elige primero la ROM original.");
+    return;
+  }
   const opciones = { dificiles: formulario.dificiles.checked, objetos: formulario.objetos.checked, niveles: formulario.niveles.checked };
   if (!opciones.dificiles && !opciones.objetos && !opciones.niveles) {
     estado.hidden = false;
@@ -141,7 +149,7 @@ export async function abrirEvoluciones(idLocke, opcionesHechas = null) {
     <p class="evoluciones-intro">${t("Lo que no sale aquí evoluciona como siempre. Con «también», la forma de siempre sigue funcionando.")} (${cambios.length})</p>
     <ul class="evoluciones-lista">${cambios.map(plantillaCambio).join("")}</ul>
     <p class="evoluciones-aviso evoluciones-nada" hidden>${t("Ninguna con ese nombre.")}</p>
-    ${guardadas.mia && !locke.randomizer && DE_ROM[locke.juego] ? `<p class="evoluciones-aviso"><button type="button" class="evoluciones-rehacer">${t("¿Opciones mal marcadas? Volver a sacarla")}</button></p>` : ""}`);
+    ${guardadas.mia && !locke.randomizer && DE_ROM[locke.juego] ? `<div class="evoluciones-botones"><button type="button" class="evoluciones-boton boton-gris evoluciones-rehacer">${icono("refrescar")} ${t("¿Opciones mal marcadas? Volver a sacarla")}</button></div>` : ""}`);
 }
 
 function filtrar() {
@@ -167,6 +175,17 @@ export function iniciarEvoluciones() {
     if (!formulario || !abierto) return;
     e.preventDefault();
     sacarDeRom(abierto.idLocke, formulario);
+  });
+  // El botón de elegir la ROM abre el selector de archivos (escondido); al elegirla, sale su nombre en el botón
+  dialogo.addEventListener("click", (e) => {
+    const elegir = e.target.closest(".evoluciones-elegir");
+    if (elegir) elegir.closest("form").rom.click();
+  });
+  dialogo.addEventListener("change", (e) => {
+    if (e.target.name !== "rom" || !e.target.files[0]) return;
+    const formulario = e.target.closest("form");
+    formulario.querySelector(".evoluciones-elegir span").textContent = e.target.files[0].name;
+    formulario.querySelector(".evoluciones-rom-estado").hidden = true;
   });
   // «Volver a sacarla» (si se marcaron mal las opciones): el formulario otra vez
   dialogo.addEventListener("click", (e) => {

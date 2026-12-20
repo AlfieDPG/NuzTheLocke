@@ -1994,9 +1994,65 @@ button.salon-cara:hover {
   cursor: pointer;
 }
 
-.evoluciones-archivo {
+.evoluciones-opcion input {
+  accent-color: rgb(var(--color-vista));
+  cursor: pointer;
+}
+
+/* Elegir la ROM, Sacar la lista y Volver a sacarla: como los botones del pie de las ventanas */
+.evoluciones-botones {
+  display: flex;
   flex-wrap: wrap;
-  margin-top: 0.8rem;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0.7rem;
+}
+
+.evoluciones-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.5rem 1.1rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: rgb(var(--color-vista));
+  color: #fff;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.evoluciones-boton:hover:not(:disabled) {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 85%, white);
+}
+
+.evoluciones-boton.boton-gris {
+  background: var(--t-control);
+  color: var(--t-texto);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.evoluciones-boton.boton-gris:hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+.evoluciones-boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.evoluciones-boton .icono {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+}
+
+/* (el nombre de la ROM elegida puede ser largo) */
+.evoluciones-boton span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .evoluciones-intro,
