@@ -53,6 +53,21 @@ export function recordarEvolucionesEnEsteNavegador(idLocke, evoluciones) {
   }
 }
 
+// Solo la lista de evoluciones (botón «Evoluciones» del locke, sacada de la ROM original): se AÑADE a lo que ya
+// hubiera (las MT del mod, los tipos...), sin tocarlo; si no hay nada, se crea con lo justo para las reglas.
+export async function guardarEvoluciones(idLocke, juego, evoluciones) {
+  recordarEvolucionesEnEsteNavegador(idLocke, evoluciones);
+  const usuario = usuarioActual();
+  const acceso = baseDeDatos();
+  if (!usuario || !acceso || !idLocke) return false;
+  const { bd, fn } = acceso;
+  const ref = fn.doc(bd, "lockes", idLocke, "randomizados", usuario.uid);
+  const actual = await fn.getDocFromServer(ref);
+  if (actual.exists()) await fn.updateDoc(ref, { evoluciones });
+  else await fn.setDoc(ref, { especies: {}, juego: String(juego || "").slice(0, 20), creado: Date.now(), evoluciones });
+  return true;
+}
+
 // Las de la ROM del usuario para un locke: { texto, mia } o null si no se apuntaron. Si las evoluciones no son al
 // azar, todas las ROM del locke tienen las mismas: si no está la tuya, vale la de otro jugador (otros: true)
 export async function evolucionesDelLocke(idLocke, otros = false) {

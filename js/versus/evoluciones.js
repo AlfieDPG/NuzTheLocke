@@ -5,7 +5,7 @@
 // se pone en palabras con js/comun/evoluciones-rom.js. Si no son al azar, todas las ROM del locke las tienen
 // iguales: si falta la tuya, se enseña la de otro jugador.
 
-import { evolucionesDelLocke } from "../comun/randomizados.js";
+import { evolucionesDelLocke, guardarEvoluciones } from "../comun/randomizados.js";
 import { cambiosEnPalabras, textoEvoluciones, descargarTexto } from "../comun/evoluciones-rom.js";
 import { completarReglas } from "../randomizer/reglas.js";
 import { lockePorId } from "../comun/lockes.js";
@@ -24,8 +24,60 @@ function reglasEvoluciones(locke) {
   return (r.modo && r.modo !== "no") || r.dificiles || r.objetos || r.niveles ? r : null;
 }
 
+// Juegos de una sola ROM (.gba / .nds) de los que se puede sacar la lista a mano: para quien randomizó fuera del
+// locke (sección Randomizer suelta), se elige la ROM ORIGINAL y las opciones que marcó (ver sacarDeRom)
+const DE_ROM = { frlg: ".gba", dp: ".nds", platino: ".nds", hgss: ".nds", bw: ".nds", b2w2: ".nds", boundless: ".nds" };
+
 export function lockeCambiaEvoluciones(locke) {
-  return Boolean(reglasEvoluciones(locke));
+  return Boolean(reglasEvoluciones(locke)) || Boolean(locke && DE_ROM[locke.juego]);
+}
+
+// Las opciones de facilitar (las de las normas del locke si las tiene; si no, las dos de facilitar marcadas)
+function formularioDeRom(locke, reglas) {
+  const marcada = (clave, siNo) => ((reglas ? reglas[clave] : siNo) ? "checked" : "");
+  return `
+    <form class="evoluciones-rom">
+      <p class="evoluciones-aviso">${t("¿Randomizaste tu ROM fuera de este locke? Elige la ROM ORIGINAL (sin randomizar) y marca las opciones de evoluciones que usaste: la web saca la lista sin cambiar nada de tu ROM, y la verán también los demás del locke.")}</p>
+      <label class="evoluciones-opcion"><input type="checkbox" name="dificiles" ${marcada("dificiles", true)}> ${t("Facilitar evoluciones complejas")}</label>
+      <label class="evoluciones-opcion"><input type="checkbox" name="objetos" ${marcada("objetos", true)}> ${t("Facilitar evoluciones por objeto")}</label>
+      <label class="evoluciones-opcion"><input type="checkbox" name="niveles" ${marcada("niveles", false)}> ${t("Bajar niveles de evolución")}</label>
+      <label class="evoluciones-opcion evoluciones-archivo">${t("ROM original")} (${DE_ROM[locke.juego]}) <input type="file" name="rom" accept="${DE_ROM[locke.juego]}" required></label>
+      <p><button type="submit">${icono("mezclar")} ${t("Sacar la lista")}</button></p>
+      <p class="evoluciones-aviso evoluciones-rom-estado" hidden></p>
+    </form>`;
+}
+
+async function sacarDeRom(idLocke, formulario) {
+  const locke = lockePorId(idLocke);
+  const archivo = formulario.rom.files[0];
+  const estado = formulario.querySelector(".evoluciones-rom-estado");
+  const boton = formulario.querySelector("button[type=submit]");
+  if (!locke || !archivo) return;
+  const opciones = { dificiles: formulario.dificiles.checked, objetos: formulario.objetos.checked, niveles: formulario.niveles.checked };
+  if (!opciones.dificiles && !opciones.objetos && !opciones.niveles) {
+    estado.hidden = false;
+    estado.textContent = t("Marca al menos una opción.");
+    return;
+  }
+  boton.disabled = true;
+  estado.hidden = false;
+  estado.textContent = t("Leyendo la ROM…");
+  try {
+    const { evolucionesFacilitadas } = await import("../randomizer/randomizar.js");
+    const { evoluciones } = await evolucionesFacilitadas(new Uint8Array(await archivo.arrayBuffer()), opciones);
+    if (!evoluciones) {
+      // Sin nada que cambie: casi seguro que es una ROM ya randomizada
+      estado.textContent = t("Con esa ROM no cambia ninguna evolución. ¿Seguro que es la original, sin randomizar?");
+      boton.disabled = false;
+      return;
+    }
+    await guardarEvoluciones(idLocke, locke.juego, evoluciones);
+    if (abierto && abierto.idLocke === idLocke) await abrirEvoluciones(idLocke, opciones);
+  } catch (error) {
+    console.error("No se ha podido sacar la lista de evoluciones", error);
+    estado.textContent = t("No he podido leer esa ROM. Elige la del juego, sin randomizar ({extension}).", { extension: DE_ROM[locke.juego] });
+    boton.disabled = false;
+  }
 }
 
 const cara = (id) =>
@@ -50,9 +102,10 @@ function pintar(contenido) {
   dialogo.querySelector(".evoluciones-cuerpo").innerHTML = contenido;
 }
 
-export async function abrirEvoluciones(idLocke) {
+// opcionesHechas: las que se acaban de marcar al sacar la lista de la ROM (para el .txt)
+export async function abrirEvoluciones(idLocke, opcionesHechas = null) {
   const locke = lockePorId(idLocke);
-  const reglas = reglasEvoluciones(locke);
+  const reglas = reglasEvoluciones(locke) || opcionesHechas;
   if (!dialogo || !locke) return;
   abierto = { idLocke, texto: "", reglas };
   dialogo.querySelector(".evoluciones-titulo").innerHTML = `${icono("mega")} ${t("Evoluciones")} · ${escaparHTML(locke.nombre)}`;
@@ -66,7 +119,12 @@ export async function abrirEvoluciones(idLocke) {
   const guardadas = await evolucionesDelLocke(idLocke, !alAzar);
   if (!abierto || abierto.idLocke !== idLocke) return;
   if (!guardadas) {
-    pintar(`<p class="evoluciones-aviso">${t("Aún no hay lista: randomiza tu ROM desde este locke («Randomizar mi ROM») y aparecerá aquí. Si ya la randomizaste antes de que existiera esta lista, vuelve a hacerlo: con la misma semilla sale la misma ROM.")}</p>`);
+    // Al azar, cada ROM es distinta: solo sirve randomizar desde el locke
+    if (alAzar || !DE_ROM[locke.juego]) {
+      pintar(`<p class="evoluciones-aviso">${t("Aún no hay lista: randomiza tu ROM desde este locke («Randomizar mi ROM») y aparecerá aquí. Si ya la randomizaste antes de que existiera esta lista, vuelve a hacerlo: con la misma semilla sale la misma ROM.")}</p>`);
+      return;
+    }
+    pintar(formularioDeRom(locke, reglas));
     return;
   }
   const cambios = await cambiosEnPalabras(guardadas.texto);
@@ -82,7 +140,8 @@ export async function abrirEvoluciones(idLocke) {
     ${deOtro}
     <p class="evoluciones-intro">${t("Lo que no sale aquí evoluciona como siempre. Con «también», la forma de siempre sigue funcionando.")} (${cambios.length})</p>
     <ul class="evoluciones-lista">${cambios.map(plantillaCambio).join("")}</ul>
-    <p class="evoluciones-aviso evoluciones-nada" hidden>${t("Ninguna con ese nombre.")}</p>`);
+    <p class="evoluciones-aviso evoluciones-nada" hidden>${t("Ninguna con ese nombre.")}</p>
+    ${guardadas.mia && !locke.randomizer && DE_ROM[locke.juego] ? `<p class="evoluciones-aviso"><button type="button" class="evoluciones-rehacer">${t("¿Opciones mal marcadas? Volver a sacarla")}</button></p>` : ""}`);
 }
 
 function filtrar() {
@@ -103,6 +162,20 @@ export function iniciarEvoluciones() {
   dialogo.querySelector(".evoluciones-cerrar").addEventListener("click", () => dialogo.close());
   dialogo.addEventListener("close", () => (abierto = null));
   dialogo.querySelector(".evoluciones-buscar").addEventListener("input", filtrar);
+  dialogo.addEventListener("submit", (e) => {
+    const formulario = e.target.closest(".evoluciones-rom");
+    if (!formulario || !abierto) return;
+    e.preventDefault();
+    sacarDeRom(abierto.idLocke, formulario);
+  });
+  // «Volver a sacarla» (si se marcaron mal las opciones): el formulario otra vez
+  dialogo.addEventListener("click", (e) => {
+    if (!e.target.closest(".evoluciones-rehacer") || !abierto) return;
+    const locke = lockePorId(abierto.idLocke);
+    if (!locke) return;
+    dialogo.querySelector(".evoluciones-descargar").hidden = true;
+    pintar(formularioDeRom(locke, abierto.reglas));
+  });
   dialogo.querySelector(".evoluciones-descargar").addEventListener("click", async () => {
     if (!abierto || !abierto.texto) return;
     const locke = lockePorId(abierto.idLocke);

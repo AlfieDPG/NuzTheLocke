@@ -337,6 +337,16 @@ export async function cambiarForma(poke, slug) {
   return nuevo;
 }
 
+// Cambia un Pokémon del equipo por otro (otra especie: p, de PokeAPI, y su entrada en la lista de nombres)
+// conservando lo mismo que al cambiar de forma: lo que evoluciona sin tener que montarlo otra vez. El
+// género, solo si el nuevo puede tenerlo (si no, sin elegir).
+export async function cambiarEspecie(poke, p, entrada) {
+  const nuevo = await pokemonDesdeAPI(p, entrada);
+  for (const campo of CAMPOS_DEL_JUGADOR) nuevo[campo] = poke[campo];
+  if (nuevo.genero && !generosPosibles(nuevo).includes(nuevo.genero)) nuevo.genero = "";
+  return nuevo;
+}
+
 // Crea el ataque a partir de su entrada en la lista de nombres
 export async function ataqueDesdeAPI(entrada) {
   const m = await pedirJSON(`${URL_API}move/${entrada.id}`);

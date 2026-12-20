@@ -563,5 +563,13 @@ export default {
   "Buscar Pokémon": "Buscar Pokémon",
   "Descargar .txt": "Baixar .txt",
   "Aún no hay lista: randomiza tu ROM desde este locke («Randomizar mi ROM») y aparecerá aquí. Si ya la randomizaste antes de que existiera esta lista, vuelve a hacerlo: con la misma semilla sale la misma ROM.": "Ainda não há lista: randomize sua ROM a partir deste locke («Randomizar minha ROM») e ela aparecerá aqui. Se você a randomizou antes de esta lista existir, faça de novo: com a mesma semente sai a mesma ROM.",
+  "¿Randomizaste tu ROM fuera de este locke? Elige la ROM ORIGINAL (sin randomizar) y marca las opciones de evoluciones que usaste: la web saca la lista sin cambiar nada de tu ROM, y la verán también los demás del locke.": "Randomizou sua ROM fora deste locke? Escolha a ROM ORIGINAL (sem randomizar) e marque as opções de evolução que usou: o site tira a lista sem mudar nada na sua ROM, e os outros do locke também a verão.",
+  "ROM original": "ROM original",
+  "Sacar la lista": "Tirar a lista",
+  "Marca al menos una opción.": "Marque pelo menos uma opção.",
+  "Leyendo la ROM…": "Lendo a ROM…",
+  "Con esa ROM no cambia ninguna evolución. ¿Seguro que es la original, sin randomizar?": "Com essa ROM nenhuma evolução muda. Tem certeza de que é a original, sem randomizar?",
+  "No he podido leer esa ROM. Elige la del juego, sin randomizar ({extension}).": "Não consegui ler essa ROM. Escolha a do jogo, sem randomizar ({extension}).",
+  "¿Opciones mal marcadas? Volver a sacarla": "Opções erradas? Tirar de novo",
   "Es la lista de la ROM de otro jugador: con estas normas, las evoluciones son las mismas en todas.": "É a lista da ROM de outro jogador: com estas regras, as evoluções são as mesmas em todas."
 };

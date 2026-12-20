@@ -1341,6 +1341,23 @@ export function especiesParaLuchas(datos) {
   return especies;
 }
 
+// Solo la lista de evoluciones cambiadas (el texto de cambiosDeEvoluciones), a partir de la ROM ORIGINAL y de
+// las opciones de «Facilitar evoluciones complejas / por objeto» y «Bajar niveles». No escribe nada: es para
+// los lockes con una ROM randomizada antes de que existiera la lista (botón «Evoluciones» del locke). Esas
+// tres opciones no usan el azar (los niveles salen de la fuerza original de cada especie), así que sale lo
+// mismo que en la ROM que se randomizó. Las evoluciones AL AZAR no se pueden sacar así.
+//   evoluciones: { dificiles, objetos, niveles } -> { juego, evoluciones }
+export async function evolucionesFacilitadas(entrada, evoluciones) {
+  const rom = entrada.es3DS || entrada.esSwitch ? entrada : esRomGBA(entrada) ? new RomGBA(entrada) : new RomNDS(entrada);
+  const M = await cargarMotor(rom);
+  const datos = M.leerBW2(rom);
+  for (const id of datos.perfil.legendarios || []) LEGENDARIOS.add(id);
+  const antes = new Map(todas(datos).map((e) => [e.id, e.evoluciones.map((evo) => ({ ...evo }))]));
+  const reglas = completarReglas({ evoluciones: { modo: "no", dificiles: Boolean(evoluciones.dificiles), objetos: Boolean(evoluciones.objetos), niveles: Boolean(evoluciones.niveles) } });
+  randomizarEvoluciones(datos, reglas);
+  return { juego: rom.titulo, evoluciones: cambiosDeEvoluciones(datos, antes) };
+}
+
 // Lo que tiene una ROM que YA está randomizada (la que se juega, de fuera del locke): qué enseña cada MT y quién la
 // aprende, y los tipos y las estadísticas. Para «Leer las MT de mi mod» (js/versus/leer-mod.js).
 // rom: los bytes de un .gba / .nds, o una sesión de 3DS o de Switch ya preparada (prepararRom).

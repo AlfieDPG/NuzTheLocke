@@ -8,7 +8,7 @@ import { nombreOpcionForma, obtenerVariedades } from "../comun/formas.js";
 import { elegirForma } from "../comun/elegir-forma.js";
 import { sumarContador } from "../comun/contadores.js";
 import {
-  pokemonDesdeAPI, pedirVariedad, cambiarForma, variedadActual,
+  pokemonDesdeAPI, pedirVariedad, cambiarForma, cambiarEspecie, variedadActual,
   ataqueDesdeAPI, obtenerStats, obtenerDatosCombate, descripcionHabilidad, descripcionObjeto, textoForma,
   datosDeGenero, generosPosibles, generoDe, ICONO_GENERO, NOMBRE_GENERO, CAMPO_DESCRIPCION, descripcionAtaque
 } from "../comun/pokemon.js";
@@ -233,6 +233,7 @@ function crearTarjeta(poke) {
       <button class="btn-shiny ${poke.shiny ? "activo" : ""}" title="Shiny" aria-pressed="${Boolean(poke.shiny)}">${icono("estrella")}</button>
       ${plantillaGenero(poke)}
       <button class="abrir-entreno" title="${escaparHTML(textoBotonEntreno(poke))}" aria-label="${escaparHTML(textoBotonEntreno(poke))}">${icono("actividad")}</button>
+      <button class="abrir-entreno cambiar-pokemon" title="${t("Cambiar de Pokémon (conserva ataques, habilidad, objeto, EVs, IVs, shiny y género)")}" aria-label="${t("Cambiar de Pokémon")}">${icono("refrescar")}</button>
       <button class="quitar-pokemon" title="${t("Quitar")}" aria-label="${t("Quitar")}">${icono("papelera")}</button>
     </div>
     <div class="tarjeta-izq">
@@ -289,7 +290,8 @@ function crearTarjeta(poke) {
 
   tarjeta.querySelector(".nombre-editable").addEventListener("click", (e) => editarMote(e.currentTarget, poke));
 
-  tarjeta.querySelector(".abrir-entreno").addEventListener("click", () => abrirEntreno(poke));
+  tarjeta.querySelector(".abrir-entreno:not(.cambiar-pokemon)").addEventListener("click", () => abrirEntreno(poke));
+  tarjeta.querySelector(".cambiar-pokemon").addEventListener("click", () => elegirOtroPokemon(tarjeta, poke));
 
   tarjeta.querySelector(".quitar-pokemon").addEventListener("click", () => {
     estado.equipo.splice(estado.equipo.indexOf(poke), 1);
@@ -379,6 +381,71 @@ function editarMote(titulo, poke) {
     }
   });
   campo.addEventListener("blur", () => terminar(true));
+}
+
+// ---------- Cambiar de Pokémon (al evolucionar, por ejemplo) ----------
+//
+// El botón de las flechas cambia el nombre por un buscador de Pokémon. Al elegir uno (y su forma, si
+// tiene varias), ocupa el mismo sitio con los ataques, la habilidad, el objeto, el mote, el shiny, el
+// género (si puede tenerlo), el nivel, la naturaleza, los EVs y los IVs del de antes: Charmeleon →
+// Charizard sin montarlo otra vez. Escape o salir sin elegir lo deja como estaba.
+
+function elegirOtroPokemon(tarjeta, poke) {
+  const titulo = tarjeta.querySelector(".nombre-editable");
+  if (!titulo || titulo.querySelector("input")) return;
+  ocultarTooltip();
+  titulo.innerHTML = `<input class="mote-campo" type="text" autocomplete="off" placeholder="${escaparHTML(t("¿Por cuál lo cambias?"))}">`;
+  const campo = titulo.querySelector("input");
+  // (pulsar el campo no tiene que abrir lo del mote)
+  campo.addEventListener("click", (e) => e.stopPropagation());
+
+  let eligiendo = false;
+  activarAutocompletado(campo, datos.pokemon, async (entrada) => {
+    eligiendo = true;
+    try {
+      let variedad = null;
+      let info = { especie: "", lista: [] };
+      try {
+        info = await obtenerVariedades(entrada.id);
+      } catch (error) {
+        // sin formas: la normal
+      }
+      if (info.lista.length > 1) {
+        variedad = await elegirForma(entrada, info);
+        if (!variedad) {
+          refrescarTarjeta(poke);
+          return;
+        }
+      }
+      mostrarAviso(t("Cambiando..."));
+      const p = variedad ? await pedirVariedad(variedad) : await pedirJSON(`${URL_API}pokemon/${entrada.id}`);
+      const nuevo = await cambiarEspecie(poke, p, entrada);
+      const posicion = estado.equipo.indexOf(poke);
+      if (posicion < 0) return;
+      estado.equipo[posicion] = nuevo;
+      guardarEquipo();
+      mostrarAviso("");
+      ocultarTooltip();
+      const vieja = tarjetas.get(poke);
+      if (vieja && vieja.isConnected) vieja.replaceWith(crearTarjeta(nuevo));
+    } catch (error) {
+      console.error(error);
+      mostrarAviso(t("No he podido cargar ese Pokémon."));
+      refrescarTarjeta(poke);
+    }
+  }, { icono: iconoPokemon });
+
+  campo.focus();
+  campo.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !e.defaultPrevented) campo.blur();
+  });
+  // Al salir sin elegir, vuelve el nombre (con un respiro: al pulsar una sugerencia, el campo pierde el
+  // foco justo antes de elegirla)
+  campo.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (!eligiendo && campo.isConnected) refrescarTarjeta(poke);
+    }, 200);
+  });
 }
 
 // ---------- Cambiar de forma desde la tarjeta ----------
