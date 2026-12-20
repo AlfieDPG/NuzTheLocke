@@ -22,14 +22,16 @@
 // Como el resto de la Tienda, el sorteo lo hace la web: las reglas solo ponen topes.
 
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
-import { miPerfil } from "./perfiles.js";
+import { miPerfil, alCambiarMiPerfil } from "./perfiles.js";
 import { saldo } from "./fichas.js";
 import { sumarContador } from "./contadores.js";
 
 export const PRECIO_HUEVO = 100;
 export const PRECIO_DIEZ = 900; // diez de golpe: uno sale gratis
 export const PRECIO_SHINY = 5000; // el huevo shiny: un shiny que no tienes, seguro
-export const DEVOLUCION = { normal: 25, shiny: 75 };
+// (2026-12-20, pedido: los normales de 25 a 50, también los de antes: ver ajustarRepetidosDeAntes)
+export const DEVOLUCION = { normal: 50, shiny: 75 };
+const DEVOLUCION_NORMAL_ANTES = 25;
 export const PROB_SHINY = 50;   // 1 de cada 50
 // Garantía, como en los gacha: el huevo GARANTIA_SHINY sin shiny lo es seguro, y desde el
 // SUBE_SHINY + 1 cada uno tiene un poco más de probabilidad (SUBIDA_SHINY más por huevo)
@@ -224,6 +226,8 @@ export async function abrirHuevos(cuantos, especies, especial = false) {
   if (!usuario || !acceso || !perfil || !mia) throw new Error("sin-sesion");
   if (especial) cuantos = 1;
   const coste = especial ? PRECIO_SHINY : cuantos === 10 ? PRECIO_DIEZ : PRECIO_HUEVO * cuantos;
+  // Antes que nada, lo de los repetidos de antes: si no, los de este huevo (ya a 50) contarían como de antes
+  if (!perfil.repetidos50) await ajustarRepetidosDeAntes();
   if (saldo(perfil) < coste) throw new Error("sin-saldo");
 
   const tengo = { especies: { ...mia.especies }, shiny: { ...mia.shiny } };
@@ -274,6 +278,52 @@ export async function abrirHuevos(cuantos, especies, especial = false) {
   if (cuantos === 10) sumarContador("huevos-diez");
   return resultados;
 }
+
+// ---------- Repetidos de antes, de 25 a 50 ----------
+//
+// Los normales repetidos devolvían 25 y desde el 2026-12-20 devuelven 50. Para que valga también con los de
+// antes, una sola vez por cuenta se suma a huevos.devueltos la diferencia (25) por cada repetido normal que
+// ya tenía (de cada especie, las veces que le ha salido menos la primera), y se apunta perfil.repetidos50.
+// En una transacción: con dos pestañas abiertas, solo una lo suma. Se hace al entrar y, por si acaso, antes
+// de abrir un huevo.
+
+let ajustando = null;
+
+export function ajustarRepetidosDeAntes() {
+  const usuario = usuarioActual();
+  const acceso = baseDeDatos();
+  if (!usuario || !acceso) return Promise.resolve();
+  if (!ajustando) {
+    const { bd, fn } = acceso;
+    const refPerfil = fn.doc(bd, "perfiles", usuario.uid);
+    const refColeccion = fn.doc(bd, "colecciones", usuario.uid);
+    ajustando = fn.runTransaction(bd, async (transaccion) => {
+      const perfil = await transaccion.get(refPerfil);
+      if (!perfil.exists() || perfil.data().repetidos50) return;
+      const coleccion = await transaccion.get(refColeccion);
+      const especies = (coleccion.exists() && coleccion.data().especies) || {};
+      const repetidos = Object.values(especies).reduce((total, n) => total + Math.max(0, (Number(n) || 0) - 1), 0);
+      const cambios = { repetidos50: true };
+      if (repetidos) {
+        const devueltos = Number((perfil.data().huevos || {}).devueltos) || 0;
+        cambios["huevos.devueltos"] = devueltos + repetidos * (DEVOLUCION.normal - DEVOLUCION_NORMAL_ANTES);
+      }
+      transaccion.update(refPerfil, cambios);
+    })
+      .catch((error) => console.error("No se han podido ajustar los repetidos de antes", error))
+      .finally(() => { ajustando = null; });
+  }
+  return ajustando;
+}
+
+// Al entrar, en cuanto llega el perfil (una vez por cuenta: luego ya lleva repetidos50)
+const yaMirados = new Set();
+alCambiarMiPerfil((perfil) => {
+  const usuario = usuarioActual();
+  if (!perfil || perfil.repetidos50 || !usuario || yaMirados.has(usuario.uid)) return;
+  yaMirados.add(usuario.uid);
+  ajustarRepetidosDeAntes();
+});
 
 // Al borrar la cuenta
 export async function borrarMiColeccion() {
