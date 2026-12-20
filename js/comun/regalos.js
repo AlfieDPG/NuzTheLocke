@@ -60,6 +60,16 @@ export const REGALOS = [
     despues: "Pulsad «¡Canjear!» y se suman a vuestro saldo: gastadlos en la Tienda o en huevos de la Colección, dentro de «Juegos».\n\nSiento los fallos que dan algunas cosas, como el randomizer: tiene tantísimas combinaciones que no puedo probarlas todas, así que, de alguna forma, vosotros también sois mis beta testers. Si veis cualquier error o se os ocurre alguna mejora, contádmelo en el Foro o en el buzón de sugerencias de Inicio.\n\n¡Mil gracias por estar ahí!",
     boton: "¡Canjear!",
     firma: "Alfie"
+  },
+  {
+    // 2026-12-20: los bloqueos de LaLiga tiraban la web (estaba en Cloudflare); pasa a GitHub Pages
+    id: "bloqueos-laliga-2026-12",
+    pokedolares: 4000,
+    titulo: "¡Problema solucionado!",
+    texto: "¡Hola! Este fin de semana muchos no habéis podido entrar en NuzTheLocke durante buena parte del día. No era cosa vuestra ni de la web: en España, LaLiga bloquea muchísimas páginas mientras se juegan los partidos de fútbol, para cortar las retransmisiones piratas, y la nuestra caía en esos bloqueos sin tener nada que ver.\n\nYa está solucionado: he cambiado la web a un sitio que no bloquean. Vosotros no tenéis que hacer nada: la dirección sigue siendo www.nuzthelocke.es y todo lo que tenéis guardado en vuestra cuenta sigue igual. Y quien aún entraba por la dirección antigua de GitHub llega ya directamente aquí: ahora solo hay una web y estamos todos en la misma.\n\nPor las molestias, os dejo un regalo a todos:",
+    despues: "Pulsad «¡Canjear!» y se suman a vuestro saldo: gastadlos en la Tienda o en huevos de la Colección, dentro de «Juegos».\n\n¡Gracias por la paciencia y por seguir ahí!",
+    boton: "¡Canjear!",
+    firma: "Alfie"
   }
 ];
 
