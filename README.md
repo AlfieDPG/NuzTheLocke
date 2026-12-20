@@ -2,7 +2,7 @@
 
 Web de fans para jugar Nuzlockes con amigos: equipos, rutas, level caps, Pokédex y marcador de lockes.
 
-Enlace: https://alfiedpg.github.io/NuzTheLocke/
+Enlace: https://www.nuzthelocke.es/
 
 Créditos, aviso legal y privacidad: [legal.html](legal.html). Web sin ánimo de lucro, no afiliada
 a Nintendo, Creatures Inc., GAME FREAK inc. ni The Pokémon Company.
@@ -16,8 +16,11 @@ a Nintendo, Creatures Inc., GAME FREAK inc. ni The Pokémon Company.
 - `sw.js` guarda en el navegador las imágenes y datos de GitHub y PokeAPI, que si no
   caducan a los 5 minutos.
 - Firestore guarda en el navegador perfiles, amistades y lockes, que salen al momento al entrar.
-- Al publicar, Cloudflare Pages ejecuta `npm run build` (`herramientas/publicar.mjs`): copia la web a
-  `publicar/` con el JS y el CSS minificados y precarga los módulos del arranque. Se edita el código de siempre.
+- Al publicar, GitHub Actions (`.github/workflows/publicar.yml`) ejecuta `npm run build`
+  (`herramientas/publicar.mjs`): copia la web a `publicar/` con el JS y el CSS minificados y precarga
+  los módulos del arranque, y la sirve en GitHub Pages. Se edita el código de siempre.
+  (Antes estaba en Cloudflare Pages; se cambió porque LaLiga bloquea IP de Cloudflare en España
+  durante los partidos.)
 
 ## Evoluciones del randomizer
 
@@ -34,6 +37,13 @@ forma de evolucionar de siempre **nunca se quita**: se le suma otra.
   dos fases (36 si el Pokémon al que evoluciona suma 500 o más de estadísticas base) y 36 la
   segunda de una línea de tres (45 si suma 600 o más). Vale también para los niveles que añaden
   las otras dos opciones.
+
+**La lista exacta de cada ROM** la da el propio randomizer: al descargar la ROM baja también
+`… (evoluciones).txt`, y en un locke con estas opciones sale el botón **Evoluciones** con la misma
+lista (la de tu ROM; si no son al azar, vale la de cualquier jugador). Se saca comparando las
+evoluciones del juego original con las que se escriben de verdad en la ROM, así que manda sobre las
+listas de abajo, que son orientativas. Ojo: cada opción solo cambia lo suyo; por ejemplo, Cacnea →
+Cacturne baja del 32 al 30 solo con **Bajar niveles de evolución**.
 
 Los niveles nuevos salen de la fuerza del Pokémon al que se evoluciona (total de estadísticas base
 del juego original). Los que no salen en la lista no cambian: Eevee no tiene sitio para más

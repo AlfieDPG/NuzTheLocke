@@ -1,6 +1,6 @@
 // Prepara la web para publicarla: copia todo a publicar/ con el JS y el CSS minificados (sin
-// comentarios ni espacios; el navegador baja menos y lo lee antes). Lo ejecuta Cloudflare Pages en
-// cada push («npm run build»); a mano no hace falta. Se sigue editando el código de siempre: esto
+// comentarios ni espacios; el navegador baja menos y lo lee antes). Lo ejecuta GitHub Actions en
+// cada push («npm run build», ver .github/workflows/publicar.yml); a mano no hace falta. Se sigue editando el código de siempre: esto
 // solo cambia lo que se sirve.
 //
 // Además, en index.html, seguir.html y overlay.html se avisa de todos los módulos del arranque

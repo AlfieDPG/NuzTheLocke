@@ -1003,7 +1003,7 @@ service cloud.firestore {
       allow read: if identificado() && request.auth.uid in delLocke().jugadores;
       allow create, update: if identificado() && request.auth.uid == uid
         && request.auth.uid in delLocke().jugadores
-        && request.resource.data.keys().hasOnly(['especies', 'juego', 'creado', 'mt', 'niveles'])
+        && request.resource.data.keys().hasOnly(['especies', 'juego', 'creado', 'mt', 'niveles', 'evoluciones'])
         && request.resource.data.especies is map
         && request.resource.data.especies.size() <= 1100
         // Qué enseña cada MT y quién la aprende (para la bolsa y el analizador)
@@ -1015,6 +1015,9 @@ service cloud.firestore {
         // Los ataques que aprende cada uno por nivel (para el analizador)
         && (!('niveles' in request.resource.data) || (request.resource.data.niveles is string
           && request.resource.data.niveles.size() <= 120000))
+        // Las evoluciones que cambian (para el botón «Evoluciones» del locke)
+        && (!('evoluciones' in request.resource.data) || (request.resource.data.evoluciones is string
+          && request.resource.data.evoluciones.size() <= 100000))
         && request.resource.data.juego is string && request.resource.data.juego.size() <= 20
         && request.resource.data.creado is number;
       allow delete: if identificado() && (request.auth.uid == uid || request.auth.uid == delLocke().creador);

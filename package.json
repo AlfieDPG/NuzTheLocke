@@ -1,7 +1,7 @@
 {
   "name": "nuzthelocke",
   "private": true,
-  "description": "Solo para publicar: Cloudflare Pages ejecuta «npm run build» y sirve la carpeta publicar/ (ver herramientas/publicar.mjs)",
+  "description": "Solo para publicar: GitHub Actions ejecuta «npm run build» y sirve la carpeta publicar/ en GitHub Pages (ver herramientas/publicar.mjs)",
   "scripts": {
     "build": "node herramientas/publicar.mjs"
   },

@@ -14,14 +14,18 @@
 //     la bolsa de la web enseña la MT de verdad y el analizador sugiere las que tienes y puede aprender.
 //   y niveles: los ataques que aprende cada especie subiendo de nivel (randomizar.js, tablaNiveles), o "juego" si son
 //     los de siempre: para que el analizador solo recomiende ataques que se puede poner.
+//   y evoluciones: las que han quedado distintas (randomizar.js, cambiosDeEvoluciones; en palabras con
+//     ./evoluciones-rom.js), para el botón «Evoluciones» del locke.
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 
-export async function guardarRandomizados(idLocke, juego, especies, mt = null, niveles = null) {
+export async function guardarRandomizados(idLocke, juego, especies, mt = null, niveles = null, evoluciones = null) {
   const usuario = usuarioActual();
   const acceso = baseDeDatos();
   const hayEspecies = especies && Object.keys(especies).length;
-  if (!usuario || !acceso || !idLocke || (!hayEspecies && !mt && !niveles)) return;
+  // (las evoluciones, en este navegador aunque no haya nada más que guardar)
+  if (usuario && idLocke && evoluciones !== null) recordarEvolucionesEnEsteNavegador(idLocke, evoluciones);
+  if (!usuario || !acceso || !idLocke || (!hayEspecies && !mt && !niveles && !evoluciones)) return;
   const { bd, fn } = acceso;
   // Las MT, también en este navegador: así valen aunque falle lo de la nube (reglas sin publicar...)
   if (mt) recordarMTEnEsteNavegador(idLocke, mt);
@@ -32,6 +36,50 @@ export async function guardarRandomizados(idLocke, juego, especies, mt = null, n
   await fn.setDoc(ref, documento);
   // Aparte: si las reglas publicadas aún no lo admiten, lo demás ya está guardado (y esto, en este navegador)
   if (niveles) await fn.updateDoc(ref, { niveles }).catch((error) => console.warn("Los ataques por nivel, solo en este navegador", error));
+  if (evoluciones) await fn.updateDoc(ref, { evoluciones }).catch((error) => console.warn("Las evoluciones, solo en este navegador", error));
+}
+
+// ---------- Las evoluciones de tu ROM ----------
+
+const claveEvoluciones = (uid, idLocke) => `nuzthelocke-evoluciones-${uid}-${idLocke}`;
+
+export function recordarEvolucionesEnEsteNavegador(idLocke, evoluciones) {
+  const usuario = usuarioActual();
+  if (!usuario || !idLocke) return;
+  try {
+    localStorage.setItem(claveEvoluciones(usuario.uid, idLocke), evoluciones || "");
+  } catch (error) {
+    // sin sitio o sin permiso: no pasa nada, está en la nube
+  }
+}
+
+// Las de la ROM del usuario para un locke: { texto, mia } o null si no se apuntaron. Si las evoluciones no son al
+// azar, todas las ROM del locke tienen las mismas: si no está la tuya, vale la de otro jugador (otros: true)
+export async function evolucionesDelLocke(idLocke, otros = false) {
+  const usuario = usuarioActual();
+  const acceso = baseDeDatos();
+  if (!usuario || !idLocke) return null;
+  let local = null;
+  try {
+    local = localStorage.getItem(claveEvoluciones(usuario.uid, idLocke));
+  } catch (error) {
+    // sin permiso
+  }
+  if (!acceso) return local !== null ? { texto: local, mia: true } : null;
+  const { bd, fn } = acceso;
+  try {
+    const mio = await fn.getDoc(fn.doc(bd, "lockes", idLocke, "randomizados", usuario.uid));
+    // (el de la nube manda: puede ser de otro navegador y más nuevo)
+    if (mio.exists() && typeof mio.data().evoluciones === "string") return { texto: mio.data().evoluciones, mia: true };
+    if (local !== null) return { texto: local, mia: true };
+    if (!otros) return null;
+    const todos = await fn.getDocs(fn.collection(bd, "lockes", idLocke, "randomizados"));
+    const otro = todos.docs.find((d) => d.id !== usuario.uid && typeof d.data().evoluciones === "string" && d.data().evoluciones);
+    return otro ? { texto: otro.data().evoluciones, mia: false } : null;
+  } catch (error) {
+    console.warn("No se han podido leer las evoluciones del locke", error);
+    return local !== null ? { texto: local, mia: true } : null;
+  }
 }
 
 // ---------- Los ataques por nivel de tu ROM ----------

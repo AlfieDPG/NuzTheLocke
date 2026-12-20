@@ -1963,6 +1963,102 @@ button.salon-cara:hover {
   height: 1.2rem;
 }
 
+/* ---------- Evoluciones de la ROM (js/versus/evoluciones.js) ---------- */
+
+#dialogo-evoluciones {
+  width: min(46rem, 94vw);
+}
+
+#dialogo-evoluciones h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#dialogo-evoluciones h2 .icono {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.evoluciones-buscar {
+  width: 100%;
+  margin-bottom: 0.8rem;
+}
+
+.evoluciones-intro,
+.evoluciones-aviso {
+  margin: 0 0 0.7rem;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.evoluciones-lista {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evo-cambio {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--inicio-tarjeta, rgba(var(--t-tinte), 0.06));
+}
+
+.evo-cambio[hidden] {
+  display: none;
+}
+
+.evo-especies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.evo-cara {
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 0.4rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.evo-flecha {
+  margin: 0 0.15rem;
+  opacity: 0.6;
+}
+
+.evo-como {
+  font-size: 0.92rem;
+}
+
+.evo-antes {
+  opacity: 0.75;
+}
+
+.evo-antes.tachado {
+  text-decoration: line-through;
+}
+
+.evo-tambien,
+.evo-ahora {
+  color: rgb(var(--color-vista));
+}
+
+.evo-ahora {
+  font-weight: 700;
+}
+
+.evo-nota {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
 .cementerio-cerrar,
 .actividad-cerrar,
 .cronica-cerrar {
@@ -5036,7 +5132,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
    Con el estilo de la ventana de crear: línea de color arriba, título grande, etiquetas legibles y
    el pie de botones separado por una línea de puntos. */
 
-:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas) {
+:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas, #dialogo-evoluciones) {
   padding: 1.5rem 1.6rem 1.3rem;
   border-top: 4px solid rgb(var(--color-vista));
   border-radius: 1rem;
@@ -5055,7 +5151,7 @@ button.locke-caidos:hover .locke-caidos-caras img {
   width: min(30rem, 94vw);
 }
 
-:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas) h2 {
+:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas, #dialogo-evoluciones) h2 {
   margin: 0 0 1rem;
   font-size: 1.7rem;
   line-height: 1.05;
@@ -5070,13 +5166,13 @@ button.locke-caidos:hover .locke-caidos-caras img {
   color: var(--t-gris-2);
 }
 
-:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas) .dialogo-botones {
+:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas, #dialogo-evoluciones) .dialogo-botones {
   margin-top: 1.1rem;
   padding-top: 1rem;
   border-top: 1px dashed rgba(var(--t-tinte), 0.24);
 }
 
-:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas) .dialogo-botones button {
+:is(#dialogo-combate, #dialogo-terminar, #dialogo-salon, #dialogo-muerte, #dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-estadisticas, #dialogo-evoluciones) .dialogo-botones button {
   padding: 0.6rem 1.3rem;
   font-family: inherit;
   font-size: 1rem;
@@ -6750,13 +6846,13 @@ dialog.ventana-parche .cronica-cuerpo {
   padding: 0;
 }
 
-:is(#dialogo-cementerio, #dialogo-actividad, #dialogo-cronica):not(#_) :is(.cementerio-cerrar, .actividad-cerrar, .cronica-cerrar) {
+:is(#dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-evoluciones):not(#_) :is(.cementerio-cerrar, .actividad-cerrar, .cronica-cerrar, .evoluciones-cerrar) {
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
   color: var(--t-texto);
 }
 
-:is(#dialogo-cementerio, #dialogo-actividad, #dialogo-cronica):not(#_) :is(.cementerio-cerrar, .actividad-cerrar, .cronica-cerrar):hover {
+:is(#dialogo-cementerio, #dialogo-actividad, #dialogo-cronica, #dialogo-evoluciones):not(#_) :is(.cementerio-cerrar, .actividad-cerrar, .cronica-cerrar, .evoluciones-cerrar):hover {
   background: var(--t-control-2);
 }
 

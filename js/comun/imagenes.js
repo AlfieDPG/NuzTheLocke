@@ -156,11 +156,56 @@ export function urlsIconoObjeto(en) {
   ];
 }
 
+// ---------- Las que no existen ----------
+//
+// Muchas direcciones de respaldo no existen (el retrato shiny o el de la hembra que Mundo Misterioso no
+// tiene): dan 404 y se pasa a la siguiente. El navegador no guarda los 404, así que cada vez que se
+// pintaba esa cara se volvía a pedir y la consola se llenaba de errores. Se apuntan aquí (y en este
+// navegador, unos días: SpriteCollab va añadiendo retratos) y ya no se piden. Nunca se quita la última
+// de una lista: si todas fallan, se pide esa y la imagen hace lo de siempre.
+
+const CLAVE_FALTAN = "nuzthelocke-imagenes-que-faltan";
+const DURAN_FALTAN = 3 * 24 * 60 * 60 * 1000; // 3 días
+const MAXIMO_FALTAN = 3000;
+const faltan = new Map(); // url -> cuándo falló
+
+try {
+  const guardadas = JSON.parse(localStorage.getItem(CLAVE_FALTAN) || "{}");
+  const ahora = Date.now();
+  for (const [url, cuando] of Object.entries(guardadas)) if (ahora - cuando < DURAN_FALTAN) faltan.set(url, cuando);
+} catch (error) {
+  // sin permiso o estropeado: se empieza de cero
+}
+
+let guardarFaltan = null;
+function apuntarQueFalta(url) {
+  // (sin conexión, falla todo: eso no quiere decir que no exista)
+  if (!url || url.startsWith("data:") || url.startsWith("blob:") || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+  faltan.set(url, Date.now());
+  if (guardarFaltan) return;
+  guardarFaltan = setTimeout(() => {
+    guardarFaltan = null;
+    try {
+      const recientes = [...faltan].slice(-MAXIMO_FALTAN);
+      localStorage.setItem(CLAVE_FALTAN, JSON.stringify(Object.fromEntries(recientes)));
+    } catch (error) {
+      // sin sitio: vale para esta visita
+    }
+  }, 2000);
+}
+
+// Las direcciones sin las que ya se sabe que no existen (siempre queda la última)
+function sinLasQueFaltan(urls) {
+  const lista = urls.filter(Boolean);
+  const quedan = lista.filter((url) => !faltan.has(url));
+  return quedan.length ? quedan : lista.slice(-1);
+}
+
 // ---------- <img> con direcciones de respaldo ----------
 
 // <img> que prueba varias direcciones seguidas hasta que una cargue
 export function imagenConRespaldo(urls, atributos) {
-  const [primera, ...resto] = urls.filter(Boolean);
+  const [primera, ...resto] = sinLasQueFaltan(urls);
   return `<img src="${primera}" data-respaldo="${resto.join("|")}" ${atributos || ""}>`;
 }
 
@@ -175,6 +220,10 @@ export function activarRespaldoImagenes() {
       if (!(img instanceof HTMLImageElement) || !img.hasAttribute("data-respaldo")) return;
 
       const resto = img.dataset.respaldo.split("|").filter(Boolean);
+      // (solo si había otra detrás: la última de una lista no se apunta, que es la que se deja siempre)
+      if (resto.length) apuntarQueFalta(img.src);
+      // Las siguientes que ya se sabe que no existen, fuera
+      while (resto.length > 1 && faltan.has(resto[0])) resto.shift();
       if (resto.length === 0) {
         img.removeAttribute("data-respaldo");
         if (img.hasAttribute("data-quitar-si-falla")) img.remove();
@@ -192,13 +241,18 @@ export function activarRespaldoImagenes() {
 const precargadas = new Map(); // url -> promesa: true si cargó, false si falló
 
 export function precargarImagen(url) {
+  // (una que ya se sabe que no existe, ni se pide)
+  if (!precargadas.has(url) && faltan.has(url)) precargadas.set(url, Promise.resolve(false));
   if (!precargadas.has(url)) {
     precargadas.set(
       url,
       new Promise((resolver) => {
         const img = new Image();
         img.onload = () => resolver(true);
-        img.onerror = () => resolver(false);
+        img.onerror = () => {
+          apuntarQueFalta(url);
+          resolver(false);
+        };
         img.src = url;
       })
     );
@@ -222,7 +276,7 @@ export async function cambiarImagen(img, urls) {
   const pedido = urls.join("|");
   ultimoCambio.set(img, pedido);
 
-  for (const url of urls.filter(Boolean)) {
+  for (const url of sinLasQueFaltan(urls)) {
     const cargada = await precargarImagen(url);
     if (ultimoCambio.get(img) !== pedido) return; // mientras tanto se pidió otro cambio
     if (cargada) {

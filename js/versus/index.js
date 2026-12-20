@@ -27,6 +27,7 @@ import {
 import { iniciarCementerio, abrirCementerio, abrirMuerte, totalMuertos, retratoMuerto, nombreMuerto } from "./cementerio.js";
 import { iniciarActividad, abrirActividad } from "./actividad.js";
 import { iniciarCronica, abrirCronica } from "./cronica.js";
+import { iniciarEvoluciones, abrirEvoluciones, lockeCambiaEvoluciones } from "./evoluciones.js";
 import {
   ID_GENERALES, NOMBRE_GENERALES, conjuntos, copiaParaLocke, normasDeLocke, normasCompletas
 } from "../comun/normas.js";
@@ -303,6 +304,7 @@ function plantillaAtajos(locke, arriba = false) {
     <${etiqueta} class="locke-juego ${arriba ? "locke-atajos-arriba" : ""}">
       ${atajos}
       ${normas ? `<button class="locke-ir" data-ir="normas">${icono("libro")} ${t("Normas")} (${normas})</button>` : ""}
+      ${lockeCambiaEvoluciones(locke) ? `<button class="locke-ir" data-ir="evoluciones" title="${t("Las evoluciones que cambia el randomizer en tu ROM")}">${icono("mega")} ${t("Evoluciones")}</button>` : ""}
       ${locke.randomizer && locke.estado !== "cerrado" ? `<button class="locke-ir" data-ir="randomizer">${icono("mezclar")} ${t("Randomizar mi ROM")}</button>` : ""}
       <button class="locke-ir" data-ir="cementerio">${icono("calavera")} ${t("Cementerio")} (${totalMuertos(locke)})</button>
       ${locke.publico ? `<button class="locke-ir" data-ir="seguir" title="${t("Copiar el enlace para seguidores")}">${icono("enlace")} ${t("Enlace")}</button>` : ""}
@@ -1612,6 +1614,7 @@ export function iniciar() {
     aviso.textContent = t("No se ha podido guardar el cambio.");
   };
   iniciarCementerio(alFallar);
+  iniciarEvoluciones();
   iniciarActividad();
   iniciarCronica();
   iniciarCombates(alFallar);
@@ -1836,6 +1839,8 @@ export function iniciar() {
       tarea = irANormas(id);
     } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "cementerio") {
       abrirCementerio(id);
+    } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "evoluciones") {
+      abrirEvoluciones(id).catch((error) => console.error("No se han podido enseñar las evoluciones", error));
     } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "randomizer") {
       tarea = irARandomizer(id);
     } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "actividad") {

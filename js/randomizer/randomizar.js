@@ -403,6 +403,93 @@ function randomizarEvoluciones(datos, reglas) {
     }
   }
 }
+
+// ---------- Lista de evoluciones cambiadas ----------
+//
+// Lo que se apunta en el .txt que se descarga con la ROM y en el botón «Evoluciones» del locke
+// (js/comun/evoluciones-rom.js lo pone en palabras). Se compara cada evolución de la ROM original con la
+// que se escribe de verdad (con el mismo tope de evoluciones por especie que el juego), así que la lista
+// es la del juego y no la de ninguna tabla aparte.
+//
+// Cada forma de evolucionar, con una clave que no depende del juego:
+//   n:30 nivel · nm:30 / nh:30 nivel, solo machos / hembras · ata / def / igual:30 según Ataque y Defensa
+//   dia / noche / anochecer / lluvia / reves / siniestro / cumbre / shed:30 nivel con algo más
+//   am / amd / amn amistad (de día, de noche) · i intercambio · io:229 intercambio llevando el objeto
+//   ie intercambio por otro concreto · p:82 usar el objeto (pm / ph: solo machos / hembras)
+//   o:229 / od:229 / on:229 subir de nivel llevándolo (a cualquier hora, de día, de noche) · b belleza
+//   a:246 sabiendo el ataque · e:223 con la especie en el equipo · magn / musgo / hielo / afecto · x:43 otra
+// Objetos con su número de 5.ª generación (el de la web), ataques y especies con el nacional.
+//
+// Texto: "origen>destino|claves de antes|claves de ahora", separadas por «,» y las entradas por «;».
+
+const CLAVE_NIVEL = {
+  4: "n", 9: "ata", 10: "igual", 11: "def", 12: "n", 13: "n", 14: "n", 15: "shed", 23: "nm", 24: "nh", 28: "reves",
+  30: "siniestro", 31: "lluvia", 32: "dia", 33: "noche", 34: "nh", 36: "n", 37: "dia", 38: "noche", 39: "cumbre",
+  40: "anochecer", 41: "n", 46: "n", 47: "n"
+};
+const CLAVE_SOLA = { 1: "am", 2: "amd", 3: "amn", 5: "i", 7: "ie", 16: "b", 25: "magn", 26: "musgo", 27: "hielo", 29: "afecto" };
+const CLAVE_OBJETO = { 6: "io", 8: "p", 17: "pm", 18: "ph", 19: "od", 20: "on" };
+
+function claveEvolucion(evo, perfil) {
+  const { metodo: m, dato: d } = evo;
+  const objeto = (id) => (perfil.objetoWeb ? perfil.objetoWeb(id) : id) || 0;
+  // Boundless numera a su manera del 25 en adelante: solo se sabe si es por nivel, amistad u objeto
+  const propios = perfil.evoMetodos;
+  if (propios && m >= 25) {
+    if (propios.nivel.includes(m) && d > 0 && d <= 100) return `n:${d}`;
+    if (propios.amistad.includes(m)) return "am";
+    if (propios.objeto.includes(m) && d) return `p:${objeto(d)}`;
+    return `x:${m}`;
+  }
+  if (CLAVE_NIVEL[m]) return `${CLAVE_NIVEL[m]}:${d}`;
+  if (CLAVE_SOLA[m]) return CLAVE_SOLA[m];
+  if (CLAVE_OBJETO[m]) return `${CLAVE_OBJETO[m]}:${objeto(d)}`;
+  if (m === EVO.ataque) return `a:${d}`;
+  if (m === EVO.otroEnEquipo) return `e:${d}`;
+  return `x:${m}`;
+}
+
+// Las de un destino, ordenadas. Llevándolo de día y de noche con el mismo objeto: a cualquier hora
+function clavesDe(lista, perfil) {
+  const claves = new Set(lista.map((evo) => claveEvolucion(evo, perfil)));
+  for (const clave of [...claves]) {
+    const dia = /^od:(\d+)$/.exec(clave);
+    if (dia && claves.has(`on:${dia[1]}`)) {
+      claves.delete(clave);
+      claves.delete(`on:${dia[1]}`);
+      claves.add(`o:${dia[1]}`);
+    }
+  }
+  return [...claves].sort();
+}
+
+// antes: Map(especie -> sus evoluciones al leer la ROM). Devuelve el texto (vacío: no cambia ninguna)
+function cambiosDeEvoluciones(datos, antes) {
+  const cabe = datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
+  const valen = (lista) => lista.filter((evo) => evo.especie && datos.especies[evo.especie]).slice(0, cabe);
+  const porDestino = (lista) => {
+    const grupos = new Map();
+    for (const evo of valen(lista)) {
+      const clave = `${evo.especie}/${evo.forma || 0}`;
+      if (!grupos.has(clave)) grupos.set(clave, []);
+      grupos.get(clave).push(evo);
+    }
+    return grupos;
+  };
+  const entradas = [];
+  for (const e of todas(datos)) {
+    const viejas = porDestino(antes.get(e.id) || []);
+    const nuevas = porDestino(e.evoluciones);
+    const destinos = [...new Set([...viejas.keys(), ...nuevas.keys()])].sort((a, b) => parseInt(a) - parseInt(b));
+    for (const destino of destinos) {
+      const de = clavesDe(viejas.get(destino) || [], datos.perfil);
+      const a = clavesDe(nuevas.get(destino) || [], datos.perfil);
+      if (de.join(",") === a.join(",")) continue;
+      entradas.push(`${e.id}>${parseInt(destino)}|${de.join(",")}|${a.join(",")}`);
+    }
+  }
+  return entradas.join(";");
+}
 // ---------- Iniciales ----------
 
 function randomizarIniciales(datos, reglas, azar) {
@@ -1069,6 +1156,8 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   const datos = M.leerBW2(rom);
   datos.multiples = multiplesDe(datos.perfil, rom.codigo);
   for (const id of datos.perfil.legendarios || []) LEGENDARIOS.add(id);
+  // Las evoluciones del juego, tal cual (para la lista de las que cambian)
+  const evolucionesAntes = new Map(todas(datos).map((e) => [e.id, e.evoluciones.map((evo) => ({ ...evo }))]));
   let datosObjetos = await cargarDatosRandomizer();
   // Un datos/randomizer.json viejo (de la caché) no trae estadísticas ni ataques: a PokeAPI
   if (!datosObjetos.statsAntes || !datosObjetos.ataquesAntes || !datosObjetos.objetosGen) datosObjetos = await montarDatosRandomizer();
@@ -1195,6 +1284,9 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   hacer("Pokédex Nacional", r.varios.pokedex, () => M.ponerPokedexNacional(datos));
   M.escribirBW2(rom, datos);
   if (mentas) M.ponerMentas(rom);
+  // Las evoluciones que han quedado distintas (para el .txt y el locke)
+  const tocaEvoluciones = r.evoluciones.modo !== "no" || r.evoluciones.dificiles || r.evoluciones.objetos || r.evoluciones.niveles;
+  const evoluciones = tocaEvoluciones ? cambiosDeEvoluciones(datos, evolucionesAntes) : "";
 
   // Los nombres de los entrenadores (se escriben con los demás textos, al final)
   let nombresEntrenadores = null;
@@ -1232,7 +1324,10 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   // Cómo han quedado los tipos y las estadísticas (para los combates del locke: js/comun/randomizados.js)
   const cambianLuchas = r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion);
   const especies = cambianLuchas ? especiesParaLuchas(datos) : {};
-  return { juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos), niveles: tablaNiveles(datos.aprende) };
+  return {
+    juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos), niveles: tablaNiveles(datos.aprende),
+    evoluciones
+  };
 }
 
 // { id: "tipo1/tipo2|PS,Ata,Def,AtE,DfE,Vel" } de todas las especies (lo que guarda js/comun/randomizados.js)

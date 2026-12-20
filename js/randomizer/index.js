@@ -926,12 +926,28 @@ function semillaPara() {
 function apuntarParaLuchas(resultado) {
   if (!idLocke || !resultado || (!resultado.especies && !resultado.mt)) return;
   import("../comun/randomizados.js")
-    .then(({ guardarRandomizados }) => guardarRandomizados(idLocke, rom && rom.juego, resultado.especies, resultado.mt, resultado.niveles))
+    .then(({ guardarRandomizados }) => guardarRandomizados(idLocke, rom && rom.juego, resultado.especies, resultado.mt, resultado.niveles, resultado.evoluciones ?? null))
     .catch((error) => {
       console.error("No se han podido apuntar los datos del randomizer para los combates", error);
       // Que se sepa: sin esto, la bolsa y el analizador del locke no conocen las MT de tu ROM
       avisar(t("La ROM está randomizada, pero no se han podido guardar sus MT, tipos y estadísticas en el locke (¿sin conexión o con las reglas de Firestore sin publicar?). Vuelve a randomizar más tarde: con la misma semilla sale la misma ROM."));
     });
+}
+
+// Junto a la ROM, «… (evoluciones).txt» con las evoluciones que han cambiado (js/comun/evoluciones-rom.js).
+// Si falla, la ROM ya está bajada: solo se avisa en la consola
+async function descargarEvoluciones(resultado, nombreRom) {
+  if (!resultado || !resultado.evoluciones) return;
+  try {
+    const { textoEvoluciones, descargarTexto } = await import("../comun/evoluciones-rom.js");
+    const texto = await textoEvoluciones(resultado.evoluciones, (rom && rom.nombre) || resultado.juego || "", reglasActuales().evoluciones);
+    if (!texto) return;
+    // (un momento después de la ROM: algunos navegadores no dejan dos descargas en el mismo instante)
+    await new Promise((resolver) => setTimeout(resolver, 400));
+    descargarTexto(texto, `${nombreRom.replace(/\.[^.]+$/, "")} (${t("evoluciones")}).txt`);
+  } catch (error) {
+    console.error("No se ha podido preparar la lista de evoluciones", error);
+  }
 }
 
 // jugar: las de GBA, a una partida nueva de «Jugar» en lugar de descargarla
@@ -946,6 +962,7 @@ async function randomizar(jugar = false) {
     }
     let bytes;
     let nombre;
+    let resultado = null;
     // Que se vea «Randomizando...» antes de que el navegador se ponga a trabajar
     await new Promise((resolver) => setTimeout(resolver, 30));
     if (rom.es3DS) {
@@ -954,7 +971,8 @@ async function randomizar(jugar = false) {
       const juego3DS = await import("./juego-3ds.js");
       const sesion = new Sesion3DS(await new Rom3DS(lectorDeArchivo(rom.archivo)).abrir());
       await juego3DS.prepararRom(sesion);
-      apuntarParaLuchas(await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semillaPara()));
+      resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semillaPara());
+      apuntarParaLuchas(resultado);
       const nuevo = await sesion.construirRom();
       nombre = rom.archivo.name.replace(/(\.3ds)?$/i, " (random).3ds");
       const piezas = nuevo.partes.map((x) => (x.rango ? rom.archivo.slice(x.rango.desde, x.rango.desde + x.rango.tam) : x));
@@ -965,13 +983,15 @@ async function randomizar(jugar = false) {
       const motor = await import(rom.juego === "bdsp" ? "./juego-bdsp.js" : "./juego-swsh.js");
       const sesion = new SesionSwitch(rom.rutas, rom.juego, rom.nombre);
       await motor.prepararRom(sesion);
-      apuntarParaLuchas(await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semillaPara()));
+      resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semillaPara());
+      apuntarParaLuchas(resultado);
       bytes = sesion.zip();
       nombre = `${rom.nombre.replace(/\s*\/\s*/g, " y ")} (random).zip`;
     } else {
       bytes = new Uint8Array(await rom.archivo.arrayBuffer());
       const semilla = semillaPara();
-      apuntarParaLuchas(await modulos.randomizar.randomizarROM(bytes, reglasActuales(), semilla));
+      resultado = await modulos.randomizar.randomizarROM(bytes, reglasActuales(), semilla);
+      apuntarParaLuchas(resultado);
       if (jugar) {
         const { crearPartida } = await import("../jugar/partidas.js");
         const extension = rom.esGBA ? "gba" : "nds";
@@ -1000,6 +1020,8 @@ async function randomizar(jugar = false) {
     enlace.download = nombre;
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
+    // Con ella, un .txt con las evoluciones que han cambiado (si las cambia alguna opción)
+    await descargarEvoluciones(resultado, nombre);
     // Para los logros: cuántas, desde un locke y de qué consola
     sumarContador("randomizar");
     if (idLocke) sumarContador("randomizar-locke");
