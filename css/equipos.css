@@ -425,6 +425,20 @@
   max-width: 100%;
   border-radius: 0.35rem;
   cursor: text;
+  position: relative; /* para las sugerencias de abajo */
+}
+
+/* Al editar el nombre salen debajo los Pokémon que encajan (para cambiar de Pokémon) */
+.nombre-editable .sugerencias {
+  left: 50%;
+  right: auto;
+  width: max(100%, 15rem);
+  transform: translateX(-50%);
+  z-index: 20;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: normal;
 }
 
 .nombre-editable:hover {

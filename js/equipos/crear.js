@@ -26,6 +26,7 @@ import {
 } from "../comun/imagenes.js";
 import { confirmar } from "../comun/ventanas.js";
 import { t, nombre, enIngles } from "../comun/idioma.js";
+import { quitarAcentos } from "../comun/utilidades.js";
 
 const resultado = document.getElementById("resultado");
 const campoBuscar = document.getElementById("nombre");
@@ -233,12 +234,11 @@ function crearTarjeta(poke) {
       <button class="btn-shiny ${poke.shiny ? "activo" : ""}" title="Shiny" aria-pressed="${Boolean(poke.shiny)}">${icono("estrella")}</button>
       ${plantillaGenero(poke)}
       <button class="abrir-entreno" title="${escaparHTML(textoBotonEntreno(poke))}" aria-label="${escaparHTML(textoBotonEntreno(poke))}">${icono("actividad")}</button>
-      <button class="abrir-entreno cambiar-pokemon" title="${t("Cambiar de Pokémon (conserva ataques, habilidad, objeto, EVs, IVs, shiny y género)")}" aria-label="${t("Cambiar de Pokémon")}">${icono("refrescar")}</button>
       <button class="quitar-pokemon" title="${t("Quitar")}" aria-label="${t("Quitar")}">${icono("papelera")}</button>
     </div>
     <div class="tarjeta-izq">
       ${arte}
-      <h2 class="nombre-editable" title="${poke.mote ? t("Cambiar mote") : t("Poner mote")}">${escaparHTML(poke.mote || nombre(poke))}</h2>
+      <h2 class="nombre-editable" title="${poke.mote ? t("Cambiar mote o Pokémon") : t("Poner mote o cambiar de Pokémon")}">${escaparHTML(poke.mote || nombre(poke))}</h2>
       <div class="forma-nombre">
         <span class="forma-texto">${detalleNombre(poke)}</span>
         <select class="selector-forma" title="${t("Cambiar de forma")}" hidden></select>
@@ -290,8 +290,7 @@ function crearTarjeta(poke) {
 
   tarjeta.querySelector(".nombre-editable").addEventListener("click", (e) => editarMote(e.currentTarget, poke));
 
-  tarjeta.querySelector(".abrir-entreno:not(.cambiar-pokemon)").addEventListener("click", () => abrirEntreno(poke));
-  tarjeta.querySelector(".cambiar-pokemon").addEventListener("click", () => elegirOtroPokemon(tarjeta, poke));
+  tarjeta.querySelector(".abrir-entreno").addEventListener("click", () => abrirEntreno(poke));
 
   tarjeta.querySelector(".quitar-pokemon").addEventListener("click", () => {
     estado.equipo.splice(estado.equipo.indexOf(poke), 1);
@@ -347,20 +346,30 @@ function plantillaGenero(poke) {
             aria-label="${titulo}">${genero ? icono(ICONO_GENERO[genero]) : "⚥︎"}</button>`;
 }
 
-// ---------- Mote ----------
+// ---------- Mote (y cambiar de Pokémon) ----------
 //
-// Pulsando el nombre se convierte en una casilla en el mismo sitio. Enter o salir de ella
-// guarda; Escape lo deja como estaba. Vacía, se quita el mote (vuelve el nombre de la especie).
+// Pulsando el nombre se convierte en una casilla en el mismo sitio. Enter o salir de ella guarda el mote;
+// Escape lo deja como estaba. Vacía, se quita el mote (vuelve el nombre de la especie).
+// Al escribir salen también los Pokémon que encajan (sin marcar ninguno, para poder poner cualquier mote):
+// elegir uno (o escribir justo el nombre de otra especie y Enter) cambia de Pokémon, conservando los
+// ataques, la habilidad, el objeto, el mote, el shiny, el género (si puede tenerlo), el nivel, la
+// naturaleza, los EVs y los IVs: Charmeleon → Charizard sin montarlo otra vez.
 
 const LARGO_MOTE = 18; // lo que deja Showdown
 
+// La especie que se llama justo así (en el idioma de la web o en inglés), o null
+function especieLlamada(texto) {
+  const buscado = quitarAcentos(texto.trim()).toLowerCase();
+  if (!buscado) return null;
+  return datos.pokemon.find((e) => [nombre(e), e.es, e.en].some((n) => n && quitarAcentos(n).toLowerCase() === buscado)) || null;
+}
+
 function editarMote(titulo, poke) {
   if (titulo.querySelector("input")) return;
+  ocultarTooltip();
   titulo.innerHTML = `<input class="mote-campo" type="text" maxlength="${LARGO_MOTE}" autocomplete="off"
     placeholder="${escaparHTML(nombre(poke))}" value="${escaparHTML(poke.mote || "")}">`;
   const campo = titulo.querySelector("input");
-  campo.focus();
-  campo.select();
 
   let hecho = false;
   const terminar = (guardar) => {
@@ -372,80 +381,64 @@ function editarMote(titulo, poke) {
     }
     refrescarTarjeta(poke);
   };
+  const cambiarA = (entrada) => {
+    if (hecho) return;
+    hecho = true;
+    cambiarPorOtro(poke, entrada);
+  };
+
+  // (antes que lo de Enter de abajo: si se elige una sugerencia con las flechas, ya no es el mote)
+  activarAutocompletado(campo, datos.pokemon, cambiarA, { icono: iconoPokemon, libre: true });
 
   campo.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") terminar(true);
+    if (e.defaultPrevented) return; // lo ha usado la lista de sugerencias
+    if (e.key === "Enter") {
+      const especie = especieLlamada(campo.value);
+      if (especie && especie.id !== poke.id) cambiarA(especie);
+      else terminar(true);
+    }
     if (e.key === "Escape") {
       e.preventDefault(); // que no cierre nada más
       terminar(false);
     }
   });
   campo.addEventListener("blur", () => terminar(true));
+  campo.focus();
+  campo.select();
 }
 
-// ---------- Cambiar de Pokémon (al evolucionar, por ejemplo) ----------
-//
-// El botón de las flechas cambia el nombre por un buscador de Pokémon. Al elegir uno (y su forma, si
-// tiene varias), ocupa el mismo sitio con los ataques, la habilidad, el objeto, el mote, el shiny, el
-// género (si puede tenerlo), el nivel, la naturaleza, los EVs y los IVs del de antes: Charmeleon →
-// Charizard sin montarlo otra vez. Escape o salir sin elegir lo deja como estaba.
-
-function elegirOtroPokemon(tarjeta, poke) {
-  const titulo = tarjeta.querySelector(".nombre-editable");
-  if (!titulo || titulo.querySelector("input")) return;
-  ocultarTooltip();
-  titulo.innerHTML = `<input class="mote-campo" type="text" autocomplete="off" placeholder="${escaparHTML(t("¿Por cuál lo cambias?"))}">`;
-  const campo = titulo.querySelector("input");
-  // (pulsar el campo no tiene que abrir lo del mote)
-  campo.addEventListener("click", (e) => e.stopPropagation());
-
-  let eligiendo = false;
-  activarAutocompletado(campo, datos.pokemon, async (entrada) => {
-    eligiendo = true;
+async function cambiarPorOtro(poke, entrada) {
+  try {
+    let variedad = null;
+    let info = { especie: "", lista: [] };
     try {
-      let variedad = null;
-      let info = { especie: "", lista: [] };
-      try {
-        info = await obtenerVariedades(entrada.id);
-      } catch (error) {
-        // sin formas: la normal
-      }
-      if (info.lista.length > 1) {
-        variedad = await elegirForma(entrada, info);
-        if (!variedad) {
-          refrescarTarjeta(poke);
-          return;
-        }
-      }
-      mostrarAviso(t("Cambiando..."));
-      const p = variedad ? await pedirVariedad(variedad) : await pedirJSON(`${URL_API}pokemon/${entrada.id}`);
-      const nuevo = await cambiarEspecie(poke, p, entrada);
-      const posicion = estado.equipo.indexOf(poke);
-      if (posicion < 0) return;
-      estado.equipo[posicion] = nuevo;
-      guardarEquipo();
-      mostrarAviso("");
-      ocultarTooltip();
-      const vieja = tarjetas.get(poke);
-      if (vieja && vieja.isConnected) vieja.replaceWith(crearTarjeta(nuevo));
+      info = await obtenerVariedades(entrada.id);
     } catch (error) {
-      console.error(error);
-      mostrarAviso(t("No he podido cargar ese Pokémon."));
-      refrescarTarjeta(poke);
+      // sin formas: la normal
     }
-  }, { icono: iconoPokemon });
-
-  campo.focus();
-  campo.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !e.defaultPrevented) campo.blur();
-  });
-  // Al salir sin elegir, vuelve el nombre (con un respiro: al pulsar una sugerencia, el campo pierde el
-  // foco justo antes de elegirla)
-  campo.addEventListener("blur", () => {
-    setTimeout(() => {
-      if (!eligiendo && campo.isConnected) refrescarTarjeta(poke);
-    }, 200);
-  });
+    if (info.lista.length > 1) {
+      variedad = await elegirForma(entrada, info);
+      if (!variedad) {
+        refrescarTarjeta(poke);
+        return;
+      }
+    }
+    mostrarAviso(t("Cambiando..."));
+    const p = variedad ? await pedirVariedad(variedad) : await pedirJSON(`${URL_API}pokemon/${entrada.id}`);
+    const nuevo = await cambiarEspecie(poke, p, entrada);
+    const posicion = estado.equipo.indexOf(poke);
+    if (posicion < 0) return;
+    estado.equipo[posicion] = nuevo;
+    guardarEquipo();
+    mostrarAviso("");
+    ocultarTooltip();
+    const vieja = tarjetas.get(poke);
+    if (vieja && vieja.isConnected) vieja.replaceWith(crearTarjeta(nuevo));
+  } catch (error) {
+    console.error(error);
+    mostrarAviso(t("No he podido cargar ese Pokémon."));
+    refrescarTarjeta(poke);
+  }
 }
 
 // ---------- Cambiar de forma desde la tarjeta ----------
