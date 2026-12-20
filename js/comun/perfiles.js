@@ -393,7 +393,11 @@ function correoParaBuscar(usuario) {
 async function asegurarPerfil(usuario) {
   const { bd, fn } = baseDeDatos();
   const referencia = fn.doc(bd, "perfiles", usuario.uid);
-  const guardado = await fn.getDoc(referencia);
+  // Siempre al servidor: con getDoc, si el navegador no llega a él, contesta la copia local, que puede
+  // decir que «no existe» (pasó el 2026-12-20 con una copia estropeada) y entonces se creaba un perfil
+  // nuevo encima del de verdad (nombre, foto, lockes ganados y tipos, a cero). Si no hay servidor, falla
+  // y no se toca nada: se vuelve a intentar al entrar otra vez.
+  const guardado = await fn.getDocFromServer(referencia);
   const deLaCuenta = datosDeLaCuenta(usuario);
 
   if (guardado.exists()) {
