@@ -397,7 +397,7 @@
 /* El dibujo se queda con el alto que dejan libre el nombre, la forma, los tipos y el botón
    de quitar, hasta un máximo de 8.6rem. Así, si la pantalla es baja, encoge el dibujo y no
    la página. aspect-ratio reserva el hueco cuadrado aunque la imagen aún no haya cargado. */
-.tarjeta-izq img {
+.tarjeta-izq > img {
   flex: 1 1 0;
   min-height: 3rem;
   max-height: 8.6rem;
@@ -425,20 +425,6 @@
   max-width: 100%;
   border-radius: 0.35rem;
   cursor: text;
-  position: relative; /* para las sugerencias de abajo */
-}
-
-/* Al editar el nombre salen debajo los Pokémon que encajan (para cambiar de Pokémon) */
-.nombre-editable .sugerencias {
-  left: 50%;
-  right: auto;
-  width: max(100%, 15rem);
-  transform: translateX(-50%);
-  z-index: 20;
-  text-align: left;
-  text-transform: none;
-  letter-spacing: normal;
-  font-weight: normal;
 }
 
 .nombre-editable:hover {
@@ -478,8 +464,72 @@
   font-size: 0.8rem;
   line-height: 1.15;
   margin: 0.25rem 0 0.45rem; /* un pelín separada del mote */
-  overflow: hidden;
   white-space: nowrap;
+}
+
+/* La especie, en una casilla como la del desplegable de forma: se pulsa y se escribe otro Pokémon */
+.especie-editable {
+  position: relative; /* para las sugerencias de debajo */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 1.4rem;
+  box-sizing: border-box;
+  padding: 0 0.5rem;
+  border-radius: 0.45rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-size: 0.78rem;
+  line-height: 1.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+}
+
+.especie-editable:hover,
+.especie-editable:focus-visible {
+  outline: 2px solid rgba(var(--color-vista), 0.6);
+  outline-offset: -2px;
+}
+
+/* Escribiendo: más ancha, y sin recortar (la lista de sugerencias sale por debajo) */
+.especie-editable.editando {
+  flex: 0 0 9rem;
+  overflow: visible;
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: -2px;
+}
+
+.especie-campo {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  outline: none;
+}
+
+.especie-campo::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+/* Las sugerencias, como las del buscador de añadir (centradas bajo la casilla) */
+.especie-editable .sugerencias {
+  left: 50%;
+  right: auto;
+  width: 16rem;
+  transform: translateX(-50%);
+  z-index: 20;
+  text-align: left;
+  line-height: normal;
+  white-space: normal;
 }
 
 .forma-texto {
@@ -1875,7 +1925,7 @@
     flex: none;
   }
 
-  .tarjeta-izq img {
+  .tarjeta-izq > img {
     max-width: 10rem;
     margin: 0 auto;
   }
@@ -4264,7 +4314,7 @@
   position: relative;
 }
 
-#vista-crear .tarjeta-izq img {
+#vista-crear .tarjeta-izq > img {
   max-height: 10.5rem;
 }
 

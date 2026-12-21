@@ -4319,10 +4319,6 @@
   top: -1.5px;
 }
 
-#vista-lucha .lucha-cabeza-jugadores .lucha-foto {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
-}
-
 #vista-lucha .lucha-cabeza-jugadores strong {
   font-family: var(--letra-titulos);
   font-size: 1.05rem;
@@ -4587,4 +4583,109 @@
 
 #vista-lucha .lucha-rep-turno {
   color: var(--t-gris-2);
+}
+
+/* ---------- Ajustes (2026-12-21) ----------
+   · Los dos equipos de encima del campo: sin recuadro. La cara, un poco más arriba y separada de la vida;
+     la vida, más fina y algo más larga; y más hueco entre uno y otro. El que está en el campo, con la cara
+     rodeada del color de la sección (antes lo decía el recuadro).
+   · Antes de empezar (elegir con quién sales): los tipos, parches de su color a la derecha del nombre.
+   · El «VS» de los combates en marcha: un parche (macizo, con reborde, canto y costura). */
+
+#vista-lucha .lucha-huecos {
+  gap: 0.85rem;
+}
+
+#vista-lucha .lucha-hueco {
+  gap: 0.4rem;
+  width: 2.9rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#vista-lucha .lucha-hueco.en-campo {
+  box-shadow: none;
+}
+
+#vista-lucha .lucha-hueco .lucha-retrato {
+  margin-top: -0.15rem;
+}
+
+#vista-lucha .lucha-hueco.en-campo .lucha-retrato {
+  box-shadow: 0 0 0 2px rgb(var(--color-vista)), 0 0 0 4px rgba(255, 255, 255, 0.85);
+}
+
+#vista-lucha .lucha-hueco .lucha-ps {
+  width: 100%;
+  height: 0.3rem;
+}
+
+#vista-lucha .lucha-hueco.caido::after {
+  top: -0.25rem;
+  right: 0.1rem;
+}
+
+/* Los que aún no han salido: un círculo hundido del tamaño de la cara, con el hueco de la vida debajo */
+#vista-lucha .lucha-hueco.desconocido {
+  align-self: flex-start;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.15rem 0.45rem 0;
+  border-radius: 50%;
+  background: var(--t-hundido);
+  box-shadow: inset 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Antes de empezar: los tipos, a la derecha (los botones, algo más anchos para que quepan) */
+.lucha-equipo:has(.lucha-previa-tipos) {
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+}
+
+.lucha-cambio .lucha-previa-tipos {
+  flex: none;
+  gap: 0.3rem;
+}
+
+.lucha-previa-tipo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.5rem;
+  background: var(--c);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 60%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.lucha-previa-tipo::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 0.3rem;
+  pointer-events: none;
+}
+
+.lucha-previa-tipos .lucha-previa-tipo .icono-tipo {
+  width: 0.85rem;
+  height: 0.85rem;
+  background: #fff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* El «VS»: parche macizo del color de la sección, con reborde, canto y costura blanca */
+.lt-vs:not(#_) {
+  background: rgb(var(--color-vista));
+  box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 4px 0 3px rgba(0, 0, 0, 0.35);
+}
+
+.lt-vs:not(#_)::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 0.45rem;
+  pointer-events: none;
 }

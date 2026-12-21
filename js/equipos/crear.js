@@ -160,10 +160,8 @@ function textoBotonEntreno(poke) {
 // Línea de debajo del título: la especie (si hay mote) y la forma. Va todo en una sola
 // línea, que se dibuja siempre aunque esté vacía, para que la tarjeta no cambie de alto.
 function detalleNombre(poke) {
-  const partes = [];
-  if (poke.mote) partes.push(escaparHTML(nombre(poke)));
-  if (textoForma(poke)) partes.push(`(${textoForma(poke)})`);
-  return partes.join(" ");
+  // (la especie va aparte, en su casilla: .especie-editable)
+  return textoForma(poke) ? `(${escaparHTML(textoForma(poke))})` : "";
 }
 
 // Hueco para un Pokémon que todavía no está: al pulsarlo se pone a escribir en el buscador
@@ -238,8 +236,9 @@ function crearTarjeta(poke) {
     </div>
     <div class="tarjeta-izq">
       ${arte}
-      <h2 class="nombre-editable" title="${poke.mote ? t("Cambiar mote o Pokémon") : t("Poner mote o cambiar de Pokémon")}">${escaparHTML(poke.mote || nombre(poke))}</h2>
+      <h2 class="nombre-editable" title="${poke.mote ? t("Cambiar mote") : t("Poner mote")}">${escaparHTML(poke.mote || nombre(poke))}</h2>
       <div class="forma-nombre">
+        <span class="especie-editable" role="button" tabindex="0" title="${t("Cambiar de Pokémon (conserva ataques, habilidad, objeto, EVs, IVs, shiny y género)")}">${escaparHTML(nombre(poke))}</span>
         <span class="forma-texto">${detalleNombre(poke)}</span>
         <select class="selector-forma" title="${t("Cambiar de forma")}" hidden></select>
       </div>
@@ -289,6 +288,14 @@ function crearTarjeta(poke) {
   }
 
   tarjeta.querySelector(".nombre-editable").addEventListener("click", (e) => editarMote(e.currentTarget, poke));
+  const cajaEspecie = tarjeta.querySelector(".especie-editable");
+  cajaEspecie.addEventListener("click", () => editarEspecie(cajaEspecie, poke));
+  cajaEspecie.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target === cajaEspecie) {
+      e.preventDefault();
+      editarEspecie(cajaEspecie, poke);
+    }
+  });
 
   tarjeta.querySelector(".abrir-entreno").addEventListener("click", () => abrirEntreno(poke));
 
@@ -346,30 +353,20 @@ function plantillaGenero(poke) {
             aria-label="${titulo}">${genero ? icono(ICONO_GENERO[genero]) : "⚥︎"}</button>`;
 }
 
-// ---------- Mote (y cambiar de Pokémon) ----------
+// ---------- Mote ----------
 //
-// Pulsando el nombre se convierte en una casilla en el mismo sitio. Enter o salir de ella guarda el mote;
-// Escape lo deja como estaba. Vacía, se quita el mote (vuelve el nombre de la especie).
-// Al escribir salen también los Pokémon que encajan (sin marcar ninguno, para poder poner cualquier mote):
-// elegir uno (o escribir justo el nombre de otra especie y Enter) cambia de Pokémon, conservando los
-// ataques, la habilidad, el objeto, el mote, el shiny, el género (si puede tenerlo), el nivel, la
-// naturaleza, los EVs y los IVs: Charmeleon → Charizard sin montarlo otra vez.
+// Pulsando el nombre se convierte en una casilla en el mismo sitio. Enter o salir de ella
+// guarda; Escape lo deja como estaba. Vacía, se quita el mote (vuelve el nombre de la especie).
 
 const LARGO_MOTE = 18; // lo que deja Showdown
 
-// La especie que se llama justo así (en el idioma de la web o en inglés), o null
-function especieLlamada(texto) {
-  const buscado = quitarAcentos(texto.trim()).toLowerCase();
-  if (!buscado) return null;
-  return datos.pokemon.find((e) => [nombre(e), e.es, e.en].some((n) => n && quitarAcentos(n).toLowerCase() === buscado)) || null;
-}
-
 function editarMote(titulo, poke) {
   if (titulo.querySelector("input")) return;
-  ocultarTooltip();
   titulo.innerHTML = `<input class="mote-campo" type="text" maxlength="${LARGO_MOTE}" autocomplete="off"
     placeholder="${escaparHTML(nombre(poke))}" value="${escaparHTML(poke.mote || "")}">`;
   const campo = titulo.querySelector("input");
+  campo.focus();
+  campo.select();
 
   let hecho = false;
   const terminar = (guardar) => {
@@ -381,32 +378,54 @@ function editarMote(titulo, poke) {
     }
     refrescarTarjeta(poke);
   };
-  const cambiarA = (entrada) => {
-    if (hecho) return;
-    hecho = true;
-    cambiarPorOtro(poke, entrada);
-  };
-
-  // (antes que lo de Enter de abajo: si se elige una sugerencia con las flechas, ya no es el mote)
-  activarAutocompletado(campo, datos.pokemon, cambiarA, { icono: iconoPokemon, libre: true });
 
   campo.addEventListener("keydown", (e) => {
-    if (e.defaultPrevented) return; // lo ha usado la lista de sugerencias
-    if (e.key === "Enter") {
-      const especie = especieLlamada(campo.value);
-      if (especie && especie.id !== poke.id) cambiarA(especie);
-      else terminar(true);
-    }
+    if (e.key === "Enter") terminar(true);
     if (e.key === "Escape") {
       e.preventDefault(); // que no cierre nada más
       terminar(false);
     }
   });
   campo.addEventListener("blur", () => terminar(true));
-  campo.focus();
-  campo.select();
 }
 
+// ---------- Cambiar de Pokémon (al evolucionar, por ejemplo) ----------
+//
+// Debajo del mote, el nombre de la especie es una casilla: al pulsarla se escribe otro Pokémon, con las
+// mismas sugerencias que el buscador de añadir. Al elegir uno (y su forma, si tiene varias), ocupa el mismo
+// sitio con los ataques, la habilidad, el objeto, el mote, el shiny, el género (si puede tenerlo), el
+// nivel, la naturaleza, los EVs y los IVs del de antes: Charmeleon → Charizard sin montarlo otra vez.
+// Escape o salir sin elegir lo deja como estaba.
+
+function editarEspecie(caja, poke) {
+  if (caja.querySelector("input")) return;
+  ocultarTooltip();
+  caja.classList.add("editando");
+  caja.innerHTML = `<input class="especie-campo" type="text" autocomplete="off" placeholder="${escaparHTML(nombre(poke))}">`;
+  const campo = caja.querySelector("input");
+
+  let hecho = false;
+  const dejar = () => {
+    if (hecho) return;
+    hecho = true;
+    refrescarTarjeta(poke);
+  };
+  activarAutocompletado(campo, datos.pokemon, (entrada) => {
+    if (hecho) return;
+    hecho = true;
+    cambiarPorOtro(poke, entrada);
+  }, { icono: iconoPokemon });
+
+  campo.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !e.defaultPrevented) {
+      e.preventDefault();
+      dejar();
+    }
+  });
+  // (al pulsar una sugerencia el campo no pierde el foco: la lista lo evita)
+  campo.addEventListener("blur", dejar);
+  campo.focus();
+}
 async function cambiarPorOtro(poke, entrada) {
   try {
     let variedad = null;
@@ -473,7 +492,7 @@ async function prepararSelectorForma(tarjeta, poke) {
     .join("");
 
   // El desplegable ya dice la forma: el texto se queda solo con la especie si hay mote
-  tarjeta.querySelector(".forma-texto").innerHTML = poke.mote ? escaparHTML(nombre(poke)) : "";
+  tarjeta.querySelector(".forma-texto").innerHTML = "";
   selector.hidden = false;
 
   selector.addEventListener("change", async () => {

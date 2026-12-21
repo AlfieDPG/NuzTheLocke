@@ -1011,7 +1011,28 @@ function conocidoDe(lado, nombrePokemon) {
 const URL_SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
 const idsDeForma = new Map(); // "lucario-mega" -> id de PokeAPI (o null, si no lo tiene)
 
-function urlsSprite({ num, idForma, shiny, espalda }) {
+// Los de Leyendas: Arceus (Wyrdeer...Enamorus y las formas de Hisui): en PokeAPI son capturas del modelo 3D, sin
+// el borde negro de los demás; los de Showdown («ani»), dibujados como el resto. sd: el nombre del dibujo en
+// Showdown (spriteid del motor: «sneasler», «growlithe-hisui», «golisopod-mega»...).
+const URL_SHOWDOWN = "https://play.pokemonshowdown.com/sprites/";
+const esDeLeyendas = (num, sd) => (num >= 899 && num <= 905) || /-hisui$/.test(sd || "");
+
+function urlsShowdown(sd, { shiny, espalda }) {
+  const carpeta = (base) => `${base}${espalda ? "-back" : ""}`;
+  const lista = [`${URL_SHOWDOWN}${carpeta("ani")}${shiny ? "-shiny" : ""}/${sd}.gif`];
+  if (shiny) lista.push(`${URL_SHOWDOWN}${carpeta("ani")}/${sd}.gif`);
+  return lista;
+}
+
+// Fijo de Showdown, del estilo de los animados (las megas nuevas de Leyendas: Z-A aún no tienen animado)
+function urlsShowdownFijo(sd, { shiny, espalda }) {
+  const carpeta = `gen5${espalda ? "-back" : ""}`;
+  const lista = [`${URL_SHOWDOWN}${carpeta}${shiny ? "-shiny" : ""}/${sd}.png`];
+  if (shiny) lista.push(`${URL_SHOWDOWN}${carpeta}/${sd}.png`);
+  return lista;
+}
+
+function urlsSprite({ num, idForma, shiny, espalda, sd }) {
   // Los Pokémon propios de Pokémon Añil: sus dibujos animados del juego (js/comun/propios.js)
   if (esEspeciePropia(num)) {
     const tipo = espalda ? "espalda" : "";
@@ -1021,8 +1042,12 @@ function urlsSprite({ num, idForma, shiny, espalda }) {
   const brillo = shiny ? "shiny/" : "";
   const id = idForma && idForma !== num ? idForma : num;
   const lista = [];
+  if (sd && esDeLeyendas(num, sd)) lista.push(...urlsShowdown(sd, { shiny, espalda }));
   lista.push(`${URL_SPRITES}other/showdown/${atras}${brillo}${id}.gif`);
   if (brillo) lista.push(`${URL_SPRITES}other/showdown/${atras}${id}.gif`);
+  // Si PokeAPI no lo tiene animado: el de Showdown (animado y, si no, fijo de su estilo) antes que los fijos de PokeAPI
+  if (sd && !esDeLeyendas(num, sd)) lista.push(...urlsShowdown(sd, { shiny, espalda }));
+  if (sd) lista.push(...urlsShowdownFijo(sd, { shiny, espalda }));
   lista.push(`${URL_SPRITES}${atras}${brillo}${id}.png`, `${URL_SPRITES}${atras}${id}.png`, `${URL_SPRITES}${atras}${num}.png`, `${URL_SPRITES}${num}.png`);
   return lista;
 }
@@ -1051,7 +1076,7 @@ function formaDe(activo, lado) {
         .catch(() => {});
     }
   }
-  return { num, idForma, shiny: activo.shiny };
+  return { num, idForma, shiny: activo.shiny, sd: especie.spriteid || "" };
 }
 
 // Lo que se ve de él: si se ha transformado (Transformación, Impostor), el Pokémon en que se convirtió
@@ -1399,7 +1424,7 @@ function pintarPrevia() {
       const especie = dex().species.get(set.species);
       const cara = carasDe(lado)[set.posicion] || {};
       const idForma = cara.id === especie.num ? cara.idForma : null;
-      const urls = urlsSprite({ num: especie.num, idForma, shiny: Boolean(cara.shiny), espalda: lado === abierto.lado });
+      const urls = urlsSprite({ num: especie.num, idForma, shiny: Boolean(cara.shiny), espalda: lado === abierto.lado, sd: especie.spriteid || "" });
       // El rival, repartido por la mitad derecha a la altura de su plataforma; tú, por la izquierda, abajo.
       // En zigzag (uno más atrás, otro más delante) para que se vean todos.
       const x = clase === "suyo" ? 0.5 + ((i + 0.5) * 0.46) / sets.length : 0.03 + ((i + 0.5) * 0.52) / sets.length;
@@ -2049,10 +2074,12 @@ function botonesEquipo(peticion, { vistaPrevia = false, atrapado = false, elegid
           <span class="lucha-cambio-datos">
             <strong>${escaparHTML(nombrePokemon)}</strong>
             <small>${t("Nv.")} ${nivel}${estado && estado !== "fnt" ? ` · ${escaparHTML((abierto.modulos.ESTADOS[estado] || {}).corto || estado)}` : ""}</small>
-            ${vistaPrevia
-              ? `<span class="lucha-previa-tipos">${tiposVisibles(null, pokemon.details.split(",")[0], abierto.lado).map((tipo) => iconoTipo(tipo)).join("")}</span>`
-              : `<span class="lucha-ps ${claseBarra(parte)}"><span style="width: ${(parte * 100).toFixed(1)}%"></span></span>`}
+            ${vistaPrevia ? "" : `<span class="lucha-ps ${claseBarra(parte)}"><span style="width: ${(parte * 100).toFixed(1)}%"></span></span>`}
           </span>
+          ${vistaPrevia
+            ? `<span class="lucha-previa-tipos">${tiposVisibles(null, pokemon.details.split(",")[0], abierto.lado)
+              .map((tipo) => `<span class="lucha-previa-tipo" style="--c: ${coloresTipo[tipo] || "#888"}" title="${escaparHTML(tiposEs[tipo] || tipo)}">${iconoTipo(tipo)}</span>`).join("")}</span>`
+            : ""}
         </button>`;
     })
     .join("");
