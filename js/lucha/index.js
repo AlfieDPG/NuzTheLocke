@@ -43,7 +43,7 @@ import {
   borrarLucha, terminar, rendirse, escucharTurnos, apuntarEnTurno, sello, conSal, sinSal, pendienteDe, cancelarEleccion,
   guardarPendiente, ponerEspera, MAX_PASTE, terminarPorTiempo, ponerReloj, tiempoQueQueda, apuntarSinTiempo,
   SEGUNDOS_TURNO, MAX_SIN_TIEMPO, luchasParaMirar, APUESTAS, rechazarReto, sePuedeQuitar,
-  puedoGanarPorAbandono, ganarPorAbandono
+  puedoGanarPorAbandono, ganarPorAbandono, pideCancelar, pedirCancelar, noCancelar, aceptarCancelar
 } from "../comun/luchas.js";
 
 // Pokédólares, con la moneda de la web
@@ -217,6 +217,8 @@ function tarjetaEnMarcha(lucha) {
   const uid = yo();
   const rival = rivalDe(lucha, uid);
   const toca = meToca(lucha);
+  // Si el otro pide cancelar, eso va primero (hay que contestarle)
+  const pideElOtro = pideCancelar(lucha) === rival;
   const lado = (quien, clase) => {
     const fondo = fondoVisualDe(quien);
     return `
@@ -227,7 +229,7 @@ function tarjetaEnMarcha(lucha) {
       </div>`;
   };
   return `
-    <article class="lt-duelo lucha-grande ${toca ? "toca" : ""}" data-id="${escaparHTML(lucha.id)}">
+    <article class="lt-duelo lucha-grande ${toca || pideElOtro ? "toca" : ""}" data-id="${escaparHTML(lucha.id)}">
       <div class="lt-duelo-cuerpo">
         ${lado(uid, "mio")}
         <div class="lt-suyo">${lado(rival, "suyo")}</div>
@@ -235,10 +237,11 @@ function tarjetaEnMarcha(lucha) {
         <span class="lt-turno" title="${t("Lo último que se eligió")}">${escaparHTML(haceCuanto(desdeCuando(lucha)))}</span>
       </div>
       <div class="lt-duelo-pie">
-        <span class="lt-estado">${toca ? t("Te toca") : t("Le toca a {nombre}", { nombre: escaparHTML(nombreEn(lucha, rival)) })}</span>
-        <small class="lt-datos">${datosLucha(lucha)}</small>
+        <span class="lt-estado">${pideElOtro ? t("{nombre} quiere cancelar", { nombre: escaparHTML(nombreEn(lucha, rival)) })
+          : toca ? t("Te toca") : t("Le toca a {nombre}", { nombre: escaparHTML(nombreEn(lucha, rival)) })}</span>
+        <small class="lt-datos">${datosLucha(lucha)}${pideCancelar(lucha) === uid ? ` · ${t("has pedido cancelar")}` : ""}</small>
         ${puedoGanarPorAbandono(lucha) ? `<button type="button" class="boton-gris lucha-abandono" title="${t("Lleva más de dos días sin jugar")}">${icono("trofeo")} ${t("Terminar")}</button>` : ""}
-        <button type="button" class="lucha-boton lucha-abrir">${icono("lucha")} ${toca ? t("Luchar") : t("Ver")}</button>
+        <button type="button" class="lucha-boton lucha-abrir">${icono("lucha")} ${pideElOtro ? t("Contestar") : toca ? t("Luchar") : t("Ver")}</button>
       </div>
     </article>`;
 }
@@ -261,6 +264,11 @@ function filaLucha(lucha) {
   } else if (enviado) {
     estado = `<span class="lucha-estado">${t("Esperando")}</span>`;
     botones = `<button type="button" class="boton-gris lucha-retirar">${t("Retirar")}</button>`;
+  } else if (lucha.estado === "cancelado") {
+    estado = `<span class="lucha-estado" title="${t("Nadie gana")}">${t("Cancelado")}</span>`;
+    botones = `
+      <button type="button" class="lt-icono lucha-abrir" title="${t("Ver repetición")}" aria-label="${t("Ver repetición")}">${icono("reanudar")}</button>
+      <button type="button" class="lt-icono lucha-quitar" title="${t("Quitar de la lista")}" aria-label="${t("Quitar de la lista")}">${icono("papelera")}</button>`;
   } else {
     const gana = lucha.ganador === uid;
     const empate = lucha.ganador === "empate";
@@ -286,7 +294,7 @@ function filaLucha(lucha) {
       ${fotoEn(lucha, rival)}
       <div class="lucha-fila-texto">
         <div class="lucha-fila-nombre">${nombreConTitulo(lucha, rival)}</div>
-        <small>${datosLucha(lucha)}${apuesta}${lucha.estado === "fin" ? ` · ${escaparHTML(haceCuanto(cuandoFue(lucha)))}` : ""}</small>
+        <small>${datosLucha(lucha)}${apuesta}${["fin", "cancelado"].includes(lucha.estado) ? ` · ${escaparHTML(haceCuanto(cuandoFue(lucha)))}` : ""}</small>
       </div>
       <div class="lucha-fila-equipos">
         ${misCaras || `<span class="lucha-sin-equipo">${t("Sin equipo")}</span>`}
@@ -308,7 +316,7 @@ function filaMirar(lucha) {
         <b>${escaparHTML(nombreEn(lucha, uno))} <span class="lucha-vs">vs</span> ${escaparHTML(nombreEn(lucha, otro))}</b>
         ${enMarcha
           ? `<span class="lt-en-vivo">${t("En marcha")}</span>`
-          : `<small>${lucha.ganador === "empate" ? t("Empate") : t("Ganó {nombre}", { nombre: escaparHTML(nombreEn(lucha, lucha.ganador)) })} · ${escaparHTML(haceCuanto(cuandoFue(lucha)))}</small>`}
+          : `<small>${lucha.estado === "cancelado" ? t("Cancelado") : lucha.ganador === "empate" ? t("Empate") : t("Ganó {nombre}", { nombre: escaparHTML(nombreEn(lucha, lucha.ganador)) })} · ${escaparHTML(haceCuanto(cuandoFue(lucha)))}</small>`}
       </span>
       <button type="button" class="boton-gris lucha-abrir">${enMarcha ? t("Mirar") : t("Repetición")}</button>
     </article>`;
@@ -401,7 +409,7 @@ function combatesPendientes(todas) {
     if (!combate) continue;
     for (const otro of locke.jugadores || []) {
       if (otro === uid || !amigos.has(otro) || estadoDe(locke, otro) !== "aceptado") continue;
-      const yaHay = todas.some((lucha) => lucha.estado !== "fin" && lucha.locke && lucha.locke.id === locke.id
+      const yaHay = todas.some((lucha) => ["reto", "jugando"].includes(lucha.estado) && lucha.locke && lucha.locke.id === locke.id
         && lucha.locke.combate === combate.id && lucha.jugadores.includes(otro));
       if (!yaHay) lista.push({ locke, combate, otro });
     }
@@ -487,7 +495,11 @@ function pintarLista() {
   const enMarcha = todas
     .filter((lucha) => lucha.estado === "jugando")
     .sort((una, otra) => Number(meToca(otra)) - Number(meToca(una)) || desdeCuando(una) - desdeCuando(otra));
+  // Arriba del todo, los que el otro pide cancelar (hay que contestarle)
+  enMarcha.sort((una, otra) => Number(Boolean(pideCancelar(otra)) && pideCancelar(otra) !== uid) - Number(Boolean(pideCancelar(una)) && pideCancelar(una) !== uid));
   const terminadas = todas.filter((lucha) => lucha.estado === "fin").sort((una, otra) => cuandoFue(otra) - cuandoFue(una));
+  // En «Últimos combates» también los cancelados (pero no cuentan para el marcador ni los rivales)
+  const ultimas = todas.filter((lucha) => ["fin", "cancelado"].includes(lucha.estado)).sort((una, otra) => cuandoFue(otra) - cuandoFue(una));
   const deAmigos = luchasParaMirar()
     .sort((una, otra) => Number(otra.estado === "jugando") - Number(una.estado === "jugando") || cuandoFue(otra) - cuandoFue(una));
   const listaRivales = rivales(terminadas);
@@ -502,7 +514,7 @@ function pintarLista() {
   listasEnteras = {
     marcha: { titulo: t("En marcha"), html: enMarcha.map(tarjetaEnMarcha).join("") },
     retos: { titulo: t("Retos"), html: retos.map(filaLucha).join("") },
-    ultimos: { titulo: t("Últimos combates"), html: terminadas.map(filaLucha).join("") },
+    ultimos: { titulo: t("Últimos combates"), html: ultimas.map(filaLucha).join("") },
     rivales: { titulo: t("Rivales"), html: listaRivales.map(filaRival).join("") },
     pendientes: { titulo: t("Combates pendientes"), html: pendientes.map(filaDePendiente).join("") },
     mirar: { titulo: t("Para mirar"), html: deAmigos.map(filaMirar).join("") }
@@ -529,8 +541,8 @@ function pintarLista() {
         ${cabeza(t("En marcha"), enMarcha.length, "marcha", enMarcha.length, MAX_DUELOS)}
         ${duelos.length ? duelos.map(tarjetaEnMarcha).join("") : `<div class="lt-hueco lt-hueco-duelo"></div>`}
         ${retos.length ? `${cabeza(t("Retos"), 0, "retos", retos.length, MAX_RETOS, textoSinContestar)}${retosVistos.map(filaLucha).join("")}` : ""}
-        ${cabeza(t("Últimos combates"), 0, "ultimos", terminadas.length, filasUltimos)}
-        ${conHuecos(terminadas.map(filaLucha), filasUltimos, "", "lt-hueco lt-hueco-fila")}
+        ${cabeza(t("Últimos combates"), 0, "ultimos", ultimas.length, filasUltimos)}
+        ${conHuecos(ultimas.map(filaLucha), filasUltimos, "", "lt-hueco lt-hueco-fila")}
       </div>
 
       <div class="lt-col">
@@ -2128,6 +2140,57 @@ function pintarCambios(peticion, { atrapado = false, destacado = false, elegidos
   panel.querySelector(".lucha-cambios-mini").innerHTML = botonesCambioMini(peticion, { atrapado, elegidos });
 }
 
+// ---------- Cancelar el combate (los dos de acuerdo) ----------
+//
+// Arriba, «Cancelar» (pedirlo); si alguien lo ha pedido, encima de las acciones, el aviso: a quien lo pidió,
+// que espera (y retirarlo); al otro, que decida. Se pinta también mientras se anima un turno.
+function pintarCancelacion() {
+  if (!abierto) return;
+  const { lucha, combate } = abierto;
+  const enJuego = lucha.estado === "jugando" && !combate.terminado && !abierto.espectador && !abierto.repeticion && !abierto.perdioPorTiempo;
+  const quien = enJuego ? pideCancelar(lucha) : "";
+  const boton = vistaCombate.querySelector(".lucha-pedir-cancelar");
+  if (boton) boton.hidden = !enJuego || Boolean(quien);
+  const caja = vistaCombate.querySelector(".lucha-cancelacion");
+  if (!caja) return;
+  const firma = quien ? `${quien}/${lucha.actualizado || ""}` : "";
+  if (caja.dataset.firma === firma) return;
+  caja.dataset.firma = firma;
+  caja.hidden = !quien;
+  if (!quien) {
+    caja.innerHTML = "";
+    return;
+  }
+  const rival = escaparHTML(nombreEn(lucha, rivalDe(lucha, yo())));
+  caja.innerHTML = quien === yo()
+    ? `<p>${t("Has pedido cancelar el combate. Esperando a que {nombre} conteste…", { nombre: rival })}</p>
+       <button type="button" class="boton-gris lucha-no-cancelar">${t("Retirar")}</button>`
+    : `<p><b>${t("{nombre} quiere cancelar el combate.", { nombre: rival })}</b> ${t("Si aceptas, se cancela para los dos y no gana nadie. Si no, se sigue jugando.")}</p>
+       <button type="button" class="boton-gris lucha-no-cancelar">${t("Seguir jugando")}</button>
+       <button type="button" class="lucha-boton lucha-si-cancelar">${icono("aspa")} ${t("Cancelar el combate")}</button>`;
+}
+
+// Los botones de cancelar: pedirlo, decir que no (o retirarlo) y decir que sí
+async function alPulsarCancelacion(boton) {
+  const { id, lucha } = abierto;
+  const rival = nombreEn(lucha, rivalDe(lucha, yo()));
+  if (boton.matches(".lucha-pedir-cancelar")
+    && !(await confirmar(t("¿Pedir a {nombre} que cancelemos el combate? Si dice que sí, se cancela para los dos y no gana nadie; si dice que no, se sigue jugando.", { nombre: rival }), { aceptar: t("Pedirlo") }))) return;
+  for (const cada of vistaCombate.querySelectorAll(".lucha-pedir-cancelar, .lucha-cancelacion button")) cada.disabled = true;
+  try {
+    if (boton.matches(".lucha-pedir-cancelar")) await pedirCancelar(id);
+    else if (boton.matches(".lucha-no-cancelar")) await noCancelar(id);
+    else if (!(await aceptarCancelar(id))) avisar(t("Ya no se puede cancelar: el combate ha terminado o ya no se pide."));
+  } catch (error) {
+    console.error(error);
+    avisar(error.code === "permission-denied"
+      ? t("No se ha podido (o faltan por publicar las reglas de Firestore).")
+      : t("No se ha podido. Prueba de nuevo."));
+  } finally {
+    for (const cada of vistaCombate.querySelectorAll(".lucha-pedir-cancelar, .lucha-cancelacion button")) cada.disabled = false;
+  }
+}
+
 // ---------- El tiempo del turno ----------
 
 // El hueco del reloj (lo rellena ticReloj): solo en los combates con tiempo
@@ -2177,6 +2240,7 @@ function pintarAcciones() {
   const boton = vistaCombate.querySelector(".lucha-rendirse");
   boton.hidden = lucha.estado !== "jugando" || combate.terminado || abierto.espectador;
   vistaCombate.querySelector(".lucha-abandono").hidden = boton.hidden || !puedoGanarPorAbandono(lucha);
+  pintarCancelacion();
 
   if (abierto.trampa) {
     caja.innerHTML = `<p class="lucha-espera error">${t("La elección de {nombre} no casa con la que selló: el combate se ha parado.", {
@@ -2192,6 +2256,28 @@ function pintarAcciones() {
   // Abriendo uno: hasta que llegan los turnos, nada (si no, la repetición saldría sin ellos)
   if (abierto.primeraVez) {
     caja.innerHTML = `<p class="lucha-espera">${t("Cargando el combate...")}</p>`;
+    return;
+  }
+
+  // Cancelado (los dos de acuerdo): no gana nadie
+  if (lucha.estado === "cancelado") {
+    const detalles = [
+      lucha.cancelar && !abierto.espectador
+        ? lucha.cancelar === yo()
+          ? t("Lo pediste tú y {nombre} dijo que sí.", { nombre: escaparHTML(rival) })
+          : t("Lo pidió {nombre} y dijiste que sí.", { nombre: escaparHTML(rival) })
+        : "",
+      lucha.apuesta && !abierto.espectador ? t("Cada uno recupera lo apostado ({n}).", { n: moneda(lucha.apuesta) }) : "",
+      lucha.locke ? t("No cuenta para el locke: ese combate sigue pendiente.") : "",
+      lucha.torneo ? t("No cuenta para el torneo: ese partido hay que volver a jugarlo.") : ""
+    ].filter(Boolean);
+    caja.innerHTML = `
+      <div class="lucha-final">
+        <strong>${t("Combate cancelado. No gana nadie.")}</strong>
+        ${detalles.map((detalle) => `<small>${detalle}</small>`).join("")}
+        <button type="button" class="boton-gris lucha-volver">${t("Volver a los combates")}</button>
+      </div>
+      ${controlesRepeticion()}`;
     return;
   }
 
@@ -2885,6 +2971,7 @@ function esqueletoCombate(lucha) {
       <small class="lucha-cabeza-datos">${escaparHTML(textoFormato(lucha.formato))} · ${escaparHTML(textoNivel(lucha.nivel))}${locke ? ` · ${escaparHTML(locke)}` : ""}</small>
       <button type="button" class="boton-gris lucha-sonido" title="${t("Sonido")}"></button>
       <button type="button" class="boton-gris lucha-abandono" hidden title="${t("Lleva más de dos días sin jugar")}">${icono("trofeo")} ${t("Terminar")}</button>
+      <button type="button" class="boton-gris lucha-pedir-cancelar" hidden title="${t("Si tu rival está de acuerdo, se cancela y no gana nadie")}">${icono("aspa")} ${t("Cancelar")}</button>
       <button type="button" class="boton-gris lucha-rendirse" hidden>${icono("bandera")} ${t("Rendirse")}</button>
     </div>
     <div class="lucha-cuerpo">
@@ -2911,6 +2998,7 @@ function esqueletoCombate(lucha) {
           <div class="lucha-previa-campo"></div>
           <div class="lucha-efectos"></div>
         </div>
+        <div class="lucha-cancelacion" hidden></div>
         <div class="lucha-acciones"></div>
       </div>
       <aside class="lucha-lateral">
@@ -3007,15 +3095,20 @@ async function abrirCombate(id) {
   motor.pintarEscena(arena, actual.id, actual.escena);
   ponerPixeles(arena, motor);
   abierto.efectos = motor.crearEfectos(arena);
-  // Si cambia el tamaño del campo, el escenario se vuelve a pintar con su forma y los sprites se ajustan
+  // Si cambia el tamaño del campo, los sprites se ajustan y el escenario se vuelve a pintar con su forma (este,
+  // cuando se deja de cambiar: bordado tarda un poco, y mientras tanto el de antes se estira)
   let cuadro = 0;
+  let espera = 0;
   const observador = new ResizeObserver(() => {
     cancelAnimationFrame(cuadro);
     cuadro = requestAnimationFrame(() => {
-      motor.pintarEscena(arena, actual.id, actual.escena);
       ponerPixeles(arena, motor);
       for (const img of arena.querySelectorAll(".lucha-sprite img, .lucha-previa-sprite img")) ajustarSprite(img);
     });
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      if (arena.isConnected) motor.pintarEscena(arena, actual.id, actual.escena);
+    }, 150);
   });
   observador.observe(arena);
   abierto.observador = observador;
@@ -3052,6 +3145,7 @@ function alCambiarLaAbierta() {
   }
   abierto.lucha = lucha;
   if (!abierto.reproduciendo) pintarAcciones();
+  else pintarCancelacion();
 }
 
 // ---------- Botones ----------
@@ -3173,6 +3267,8 @@ async function alPulsarCombate(e) {
     }
     return undefined;
   }
+  const cancelacion = e.target.closest(".lucha-pedir-cancelar, .lucha-no-cancelar, .lucha-si-cancelar");
+  if (cancelacion && !cancelacion.disabled) return alPulsarCancelacion(cancelacion);
   if (e.target.closest(".lucha-rendirse")) {
     const { id, lucha } = abierto;
     if (!(await confirmar(t("¿Rendirte? El combate lo gana tu rival."), { aceptar: t("Rendirse"), peligro: true }))) return undefined;

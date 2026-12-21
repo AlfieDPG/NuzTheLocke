@@ -6,7 +6,7 @@
 //   luchas/{id}
 //     jugadores: [retador, retado]   // en el combate, p1 y p2 (en ese orden)
 //     nombres, fotos: { uid: ... }   // copia para pintar la lista sin leer perfiles
-//     estado: "reto" | "jugando" | "fin"
+//     estado: "reto" | "jugando" | "fin" | "cancelado"
 //     formato: "gen4customgame@@@Team Preview"..., nivel: "tal" | "50", motor: versión del motor
 //     vistaPrevia: true | false      // si se ven los dos equipos antes de empezar (sin el campo: sí)
 //     escena: "" | "pradera" | ...   // el escenario que eligió quien retó ("": uno al azar)
@@ -26,6 +26,7 @@
 //     esperaDesde                    // desde cuándo (hora del servidor) es «espera» como está ahora
 //     abandono: uid                  // si acabó porque ese no jugó en DIAS_ABANDONO (ganó el otro al pedirlo)
 //     porTiempo: uid                 // si acabó porque a ese se le acabó el tiempo MAX_SIN_TIEMPO veces seguidas
+//     cancelar: uid                  // quien ha pedido cancelar el combate (ver «Cancelar», abajo)
 //     creado, actualizado: milisegundos
 //   luchas/{id}/turnos/{n}           // n = "0000", "0001"...: cada vez que alguien tiene que elegir
 //     s1, s2: sellos (el resumen SHA-256 de la elección, para no poder verla antes de elegir)
@@ -56,6 +57,9 @@
 //     «reloj» la hora del servidor (solo una vez por turno: las reglas no dejan volver a ponerlo).
 //     Pasado SEGUNDOS_TURNO, cualquiera de los dos puede apuntar t1/t2 del que no ha elegido (las
 //     reglas miran la hora), y ese elige «default». A la MAX_SIN_TIEMPO.ª vez seguida, pierde.
+//   · Cancelar: uno lo pide («cancelar») y el otro decide. Si dice que sí, pasa a «cancelado»: nadie gana, no
+//     cuenta para nada (ni marcador, ni locke, ni torneo: ese combate se vuelve a jugar) y cada uno recupera lo
+//     apostado. Si dice que no, se quita la petición y se sigue jugando.
 
 import { leer, escribir } from "./almacen.js";
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
@@ -241,6 +245,7 @@ function liquidarApuestas() {
     let valor = null;
     if (lucha.estado === "fin" && lucha.ganador === usuario.uid) valor = n;
     else if (lucha.estado === "fin" && lucha.ganador === "empate") valor = 0;
+    else if (lucha.estado === "cancelado") valor = 0;
     else if (lucha.estado === "rechazado" && lucha.jugadores[0] === usuario.uid) valor = 0;
     if (valor === null) continue;
     const clave = `${lucha.id}/${lucha.estado}`;
@@ -364,11 +369,11 @@ export async function rechazarReto(id) {
 
 // ¿Se puede quitar ya de la lista? Con apuesta, solo cuando está pagada (lo dicen las reglas)
 export function sePuedeQuitar(lucha) {
-  if (!lucha.apuesta || lucha.estado !== "fin") return true;
+  if (!lucha.apuesta || !["fin", "cancelado"].includes(lucha.estado)) return true;
   // El ganador cobra al verla terminada: si aún no, que la quite él (o que espere a que cobre)
   const usuario = usuarioActual();
   const mia = (((miPerfil() || {}).apuestas) || {})[lucha.id];
-  if (lucha.ganador === "empate") return mia !== -lucha.apuesta;
+  if (lucha.estado === "cancelado" || lucha.ganador === "empate") return mia !== -lucha.apuesta;
   return lucha.ganador === usuario.uid ? mia === lucha.apuesta : true;
 }
 
@@ -452,6 +457,50 @@ export async function rendirse(id) {
   });
   olvidarPendientes(id);
   return ganador;
+}
+
+// ---------- Cancelar (los dos de acuerdo) ----------
+
+// Quién ha pedido cancelar este combate (su uid; "" si nadie, o si ya no se juega)
+export function pideCancelar(lucha) {
+  return (lucha && lucha.estado === "jugando" && lucha.cancelar) || "";
+}
+
+// Los combates en los que el otro me pide cancelar (para la campana)
+export function cancelacionesRecibidas() {
+  const usuario = usuarioActual();
+  if (!usuario) return [];
+  return todas.filter((lucha) => {
+    const quien = pideCancelar(lucha);
+    return quien && quien !== usuario.uid;
+  });
+}
+
+export async function pedirCancelar(id) {
+  const { bd, fn, usuario } = acceso();
+  await fn.updateDoc(fn.doc(bd, "luchas", id), { cancelar: usuario.uid, actualizado: Date.now() });
+}
+
+// Decir que no (se sigue jugando) o retirar la petición propia
+export async function noCancelar(id) {
+  const { bd, fn } = acceso();
+  await fn.updateDoc(fn.doc(bd, "luchas", id), { cancelar: fn.deleteField(), actualizado: Date.now() });
+}
+
+// Decir que sí: se cancela para los dos. Devuelve false si ya no se podía (había terminado o ya no se pedía).
+export async function aceptarCancelar(id) {
+  const { bd, fn, usuario } = acceso();
+  const referencia = fn.doc(bd, "luchas", id);
+  const hecho = await fn.runTransaction(bd, async (transaccion) => {
+    const actual = await transaccion.get(referencia);
+    if (!actual.exists()) return false;
+    const datos = actual.data();
+    if (datos.estado !== "jugando" || !datos.cancelar || datos.cancelar === usuario.uid) return false;
+    transaccion.update(referencia, { estado: "cancelado", actualizado: Date.now() });
+    return true;
+  });
+  if (hecho) olvidarPendientes(id);
+  return hecho;
 }
 
 // ---------- Turnos ----------

@@ -13,7 +13,8 @@
 //     vistos en tu cuenta para no volver a salir en otro dispositivo.
 //   · respuestas nuevas a tus hilos del foro (js/comun/avisos-foro.js)
 //   · sugerencias que manda la gente desde Inicio: solo al administrador (js/comun/sugerencias.js)
-//   · combates de «Combates» (js/lucha/): retos que te mandan y luchas en las que te toca elegir (js/comun/luchas.js)
+//   · combates de «Combates» (js/lucha/): retos que te mandan, combates que el otro pide cancelar y luchas en las
+//     que te toca elegir (js/comun/luchas.js)
 //
 // Las listas están escuchadas en vivo, así que el número sube y baja solo.
 //
@@ -32,7 +33,7 @@ import {
 } from "./comun/lockes.js";
 import { chatsSinLeer, alCambiarChats } from "./comun/chat.js";
 import { avisosDelForo, marcarHiloVisto, alCambiarAvisosForo } from "./comun/avisos-foro.js";
-import { alCambiarLuchas, retosRecibidos, luchasEnLasQueMeToca, borrarLucha, rivalDe } from "./comun/luchas.js";
+import { alCambiarLuchas, retosRecibidos, luchasEnLasQueMeToca, cancelacionesRecibidas, borrarLucha, rivalDe } from "./comun/luchas.js";
 import { alCambiarJuntos, invitacionesJuntos, juntosEnLosQueMeToca, borrarJuntos, otroDe, nombreJuegoJuntos } from "./comun/juntos.js";
 import { escucharSugerencias } from "./comun/sugerencias.js";
 import { leer, escribir } from "./comun/almacen.js";
@@ -261,16 +262,31 @@ async function abrirHiloDelForo(id) {
 
 // ---------- Luchas ----------
 
-// Un reto que te mandan (aceptar abre «Lucha» para elegir equipo) o una lucha en la que te toca
+// Las luchas de la campana: retos, combates que el otro pide cancelar y combates en los que te toca (cada uno
+// una vez: si te toca y además te piden cancelar, sale lo de cancelar)
+function luchasConAviso() {
+  const ids = new Set();
+  return [...retosRecibidos(), ...cancelacionesRecibidas(), ...luchasEnLasQueMeToca()].filter((lucha) => {
+    if (ids.has(lucha.id)) return false;
+    ids.add(lucha.id);
+    return true;
+  });
+}
+
+// Un reto que te mandan (aceptar abre «Lucha» para elegir equipo), un combate que el otro pide cancelar (se
+// contesta dentro) o una lucha en la que te toca
 function plantillaLucha(lucha) {
   const uid = usuarioActual().uid;
   const quien = `<b>${escaparHTML((lucha.nombres || {})[rivalDe(lucha, uid)] || t("Alguien"))}</b>`;
   const reto = lucha.estado === "reto";
+  const cancelar = !reto && lucha.cancelar && lucha.cancelar !== uid;
   return `
     <div class="aviso" data-tipo="lucha" data-id="${escaparHTML(lucha.id)}">
       <span class="aviso-icono lucha">${icono("lucha")}</span>
       <span class="aviso-texto aviso-ir" title="${t("Ir a Combates")}">
-        ${reto ? t("{quien} te reta a un combate", { quien }) : t("Te toca en tu combate contra {quien}", { quien })}
+        ${reto ? t("{quien} te reta a un combate", { quien })
+          : cancelar ? t("{quien} quiere cancelar vuestro combate", { quien })
+            : t("Te toca en tu combate contra {quien}", { quien })}
       </span>
       ${reto
         ? `<button class="aviso-si" title="${t("Elegir equipo y aceptar")}">${icono("visto")}</button>
@@ -366,7 +382,7 @@ function pendientes() {
   return {
     amistades: solicitudesRecibidas().filter(sinVer("amistad")), lockes: invitacionesALockes().filter(sinVer("locke")),
     arbitro: avisosDelArbitro(), foro: avisosDelForo(),
-    luchas: [...retosRecibidos(), ...luchasEnLasQueMeToca()].filter(sinVer("lucha")),
+    luchas: luchasConAviso().filter(sinVer("lucha")),
     juntos: [...invitacionesJuntos(), ...juntosEnLosQueMeToca()].filter(sinVer("juntos")),
     sugerencias: sugerencias.filter((cada) => cada.creado > Date.now() - DIAS_VIGENTES * 86400000).filter(sinVer("sugerencia"))
   };
@@ -376,7 +392,7 @@ function pendientes() {
 function marcarAvisoVisto(tipo, id) {
   const listas = {
     amistad: () => solicitudesRecibidas(), locke: () => invitacionesALockes(),
-    lucha: () => [...retosRecibidos(), ...luchasEnLasQueMeToca()], juntos: () => [...invitacionesJuntos(), ...juntosEnLosQueMeToca()],
+    lucha: luchasConAviso, juntos: () => [...invitacionesJuntos(), ...juntosEnLosQueMeToca()],
     sugerencia: () => sugerencias
   };
   const cual = listas[tipo] && listas[tipo]().find((cada) => cada.id === id);

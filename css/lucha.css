@@ -4689,3 +4689,64 @@
   border-radius: 0.45rem;
   pointer-events: none;
 }
+
+/* ---------- Cancelar el combate (los dos de acuerdo) ---------- */
+
+/* El aviso, encima de las acciones: un parche con el reborde de la sección (hay que contestar) */
+#vista-lucha .lucha-cancelacion {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.8rem;
+  margin-top: 0.9rem;
+  box-sizing: border-box;
+  padding: var(--relleno-parche, 1rem);
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, rgb(var(--color-vista)) 14%, var(--t-fondo-2));
+  box-shadow: inset 0 0 0 3px rgb(var(--color-vista)), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-lucha .lucha-cancelacion[hidden] {
+  display: none;
+}
+
+#vista-lucha .lucha-cancelacion::after {
+  content: "";
+  position: absolute;
+  inset: var(--hueco-parche, 0.45rem);
+  z-index: 2;
+  border: var(--costura-parche, 2px) dashed var(--costura-color, rgba(255, 255, 255, 0.15));
+  border-radius: calc(1.1rem - var(--hueco-parche, 0.45rem));
+  pointer-events: none;
+}
+
+#vista-lucha .lucha-cancelacion p {
+  flex: 1 1 18rem;
+  margin: 0;
+  line-height: 1.45;
+}
+
+#vista-lucha .lucha-cancelacion button {
+  position: relative;
+  z-index: 3;
+}
+
+/* Arriba, «Cancelar», del mismo tamaño que «Rendirse» (y empujando a la derecha, como él) */
+#vista-lucha .lucha-cabeza > .lucha-pedir-cancelar {
+  height: 2.4rem;
+  box-sizing: border-box;
+  margin-left: auto;
+  padding-top: 3px;
+  padding-bottom: 0;
+}
+
+#vista-lucha .lucha-cabeza > .lucha-pedir-cancelar:not([hidden]) ~ .lucha-rendirse {
+  margin-left: 0;
+}
+
+#vista-lucha .lucha-cabeza > .lucha-pedir-cancelar .icono {
+  position: relative;
+  top: -1.5px;
+}

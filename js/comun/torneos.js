@@ -16,7 +16,7 @@
 //     creado, actualizado
 //   torneos/{id}/partidos/{clave}      // clave: «r<ronda>p<partido>» (r0p0, r0p1... r1p0...)
 //     a, b: uid                        // los dos (los de la ronda 0 salen de «orden»; los demás, de los ganadores)
-//     lucha: id del combate            // el último que se ha jugado (si fue empate, se juega otro)
+//     lucha: id del combate            // el último que se ha jugado (si fue empate o se canceló, se juega otro)
 //     ganador: uid | ""                // lo apunta uno de los dos al acabar el combate (las reglas lo comprueban)
 //
 // Sin servidor: el ganador de cada partido lo apunta la web de cualquiera de los dos cuando ve el combate
@@ -122,7 +122,7 @@ export function torneosQueEsperan() {
     const partido = miPartido(torneo);
     if (!partido) return false;
     const lucha = partido.lucha && misLuchas().find((cada) => cada.id === partido.lucha);
-    return !lucha || lucha.estado === "fin" || lucha.estado === "rechazado";
+    return !lucha || ["fin", "rechazado", "cancelado"].includes(lucha.estado);
   }).length;
 }
 

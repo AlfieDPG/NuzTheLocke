@@ -238,7 +238,7 @@ service cloud.firestore {
       // Apuestas de los combates (apuestas: { idLucha: Pokédólares }, ver js/comun/luchas.js). Cada escritura
       // toca como mucho una lucha, y solo así:
       //   · -n al apostar: en el mismo lote que retar o aceptar esa lucha con «apuesta» n.
-      //   · de -n a 0: devolución (el reto sigue sin aceptar, lo han rechazado o ha sido empate).
+      //   · de -n a 0: devolución (el reto sigue sin aceptar, lo han rechazado, ha sido empate o se ha cancelado).
       //   · de -n a +n: cobrar (la lucha ha terminado y ha ganado él): recupera lo suyo y se lleva lo del otro.
       function apuestasBien() {
         let antes = resource == null ? {} : resource.data.get('apuestas', {});
@@ -339,7 +339,8 @@ service cloud.firestore {
             // Devolver
             (valor == 0
               && ((get(ruta).data.estado in ['reto', 'rechazado'] && get(ruta).data.jugadores[0] == uid)
-                || (get(ruta).data.estado == 'fin' && get(ruta).data.ganador == 'empate')))
+                || (get(ruta).data.estado == 'fin' && get(ruta).data.ganador == 'empate')
+                || get(ruta).data.estado == 'cancelado'))
             // Cobrar
             || (valor == get(ruta).data.apuesta
               && get(ruta).data.estado == 'fin' && get(ruta).data.ganador == uid))));
@@ -1356,7 +1357,7 @@ service cloud.firestore {
     // y aquí solo se guardan las elecciones). Solo los leen y escriben los dos que luchan.
     //
     //   luchas/{id}             { jugadores: [retador, retado], estado, formato, nivel, motor, vistaPrevia, escena, semilla,
-    //                             equipos, caras, nombres, fotos, locke, espera, ganador, rendido, creado, actualizado }
+    //                             equipos, caras, nombres, fotos, locke, espera, ganador, rendido, cancelar, creado, actualizado }
     //   luchas/{id}/turnos/{n}  { s1, e1 (los de quien reta), s2, e2 (los de quien acepta) }
     //
     //   · Retar: quien reta es jugadores[0], solo a un amigo, en «reto» y con su equipo nada más.
@@ -1364,6 +1365,8 @@ service cloud.firestore {
     //   · «espera» (a quién le toca): cualquiera de los dos mientras se juega.
     //   · Terminar: de «jugando» a «fin» una sola vez, ganando uno de los dos o «empate». «rendido», solo uno mismo
     //     (y entonces gana el otro).
+    //   · Cancelar: mientras se juega, uno lo pide («cancelar»: su uid) y el otro dice que sí (de «jugando» a
+    //     «cancelado»: nadie gana) o que no (se quita «cancelar»; también lo puede quitar quien lo pidió).
     //   · Borrar (rechazar, retirar, quitar de la lista): cualquiera de los dos, salvo mientras se juega.
     //   · Turnos: cada uno solo sus dos campos, mientras se juega, y sin cambiar lo ya escrito (solo añadir).
     //     Quien ha sellado su elección puede quitar el sello (cancelarla) mientras el otro no haya sellado la
@@ -1538,14 +1541,25 @@ service cloud.firestore {
             && (!('abandono' in request.resource.data) || abandonoBien())
             && (!('rendido' in request.resource.data)
               || (request.resource.data.rendido == request.auth.uid && request.resource.data.ganador != request.auth.uid)))
+          // Pedir que se cancele (solo uno mismo, y si no lo ha pedido ya nadie) o quitar la petición (los dos)
+          || (resource.data.estado == 'jugando'
+            && cambian().hasOnly(['cancelar', 'actualizado'])
+            && (!('cancelar' in request.resource.data)
+              || (request.resource.data.cancelar == request.auth.uid && resource.data.get('cancelar', '') == '')))
+          // Cancelar, los dos de acuerdo: lo pidió uno y dice que sí el otro. Nadie gana.
+          || (resource.data.estado == 'jugando'
+            && request.resource.data.estado == 'cancelado'
+            && cambian().hasOnly(['estado', 'actualizado'])
+            && resource.data.get('cancelar', '') in resource.data.jugadores
+            && resource.data.cancelar != request.auth.uid)
         );
 
       // Con apuesta, solo cuando ya está todo pagado: el reto, devuelto a quien retó; al terminar, cobrado
-      // por el ganador (o devuelto a los dos si fue empate)
+      // por el ganador (o devuelto a los dos si fue empate o se canceló)
       allow delete: if identificado() && esJugador() && resource.data.estado != 'jugando'
         && (apuesta() == 0
           || (resource.data.estado in ['reto', 'rechazado'] && suApuesta(resource.data.jugadores[0]) == 0)
-          || (resource.data.estado == 'fin' && resource.data.ganador == 'empate'
+          || (((resource.data.estado == 'fin' && resource.data.ganador == 'empate') || resource.data.estado == 'cancelado')
             && suApuesta(resource.data.jugadores[0]) == 0 && suApuesta(resource.data.jugadores[1]) == 0)
           || (resource.data.estado == 'fin' && resource.data.ganador != 'empate'
             && suApuesta(resource.data.ganador) == apuesta()));

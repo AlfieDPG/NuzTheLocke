@@ -379,5 +379,27 @@ export default {
   "Él mismo": "Ele mesmo",
   "Compañero": "Aliado",
   "¿A quién sacas en lugar de {nombre}? Elígelo en «Cambiar».": "Quem substitui {nombre}? Escolha em “Trocar”.",
-  "¡{p} ha cambiado de sitio!": "{p} trocou de lugar!"
+  "¡{p} ha cambiado de sitio!": "{p} trocou de lugar!",
+
+  // Cancelar el combate (los dos de acuerdo)
+  "{nombre} quiere cancelar": "{nombre} quer cancelar",
+  "has pedido cancelar": "você pediu para cancelar",
+  "Contestar": "Responder",
+  "Cancelado": "Cancelada",
+  "Si tu rival está de acuerdo, se cancela y no gana nadie": "Se seu rival concordar, a batalha é cancelada e ninguém vence",
+  "Lo pediste tú y {nombre} dijo que sí.": "Você pediu e {nombre} aceitou.",
+  "Lo pidió {nombre} y dijiste que sí.": "{nombre} pediu e você aceitou.",
+  "Cada uno recupera lo apostado ({n}).": "Cada um recupera o que apostou ({n}).",
+  "No cuenta para el locke: ese combate sigue pendiente.": "Não conta para o locke: essa batalha continua pendente.",
+  "No cuenta para el torneo: ese partido hay que volver a jugarlo.": "Não conta para o torneio: essa partida precisa ser jogada de novo.",
+  "Combate cancelado. No gana nadie.": "Batalha cancelada. Ninguém vence.",
+  "Has pedido cancelar el combate. Esperando a que {nombre} conteste…": "Você pediu para cancelar a batalha. Esperando {nombre} responder…",
+  "{nombre} quiere cancelar el combate.": "{nombre} quer cancelar a batalha.",
+  "Si aceptas, se cancela para los dos y no gana nadie. Si no, se sigue jugando.": "Se você aceitar, ela é cancelada para os dois e ninguém vence. Se não, a batalha continua.",
+  "Cancelar el combate": "Cancelar a batalha",
+  "¿Pedir a {nombre} que cancelemos el combate? Si dice que sí, se cancela para los dos y no gana nadie; si dice que no, se sigue jugando.": "Pedir a {nombre} para cancelar a batalha? Se aceitar, ela é cancelada para os dois e ninguém vence; se recusar, a batalha continua.",
+  "Pedirlo": "Pedir",
+  "Ya no se puede cancelar: el combate ha terminado o ya no se pide.": "Já não dá para cancelar: a batalha terminou ou o pedido foi retirado.",
+  "No se ha podido (o faltan por publicar las reglas de Firestore).": "Não foi possível (ou faltam publicar as regras do Firestore).",
+  "{quien} quiere cancelar vuestro combate": "{quien} quer cancelar a batalha de vocês"
 };

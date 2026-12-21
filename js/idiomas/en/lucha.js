@@ -411,5 +411,27 @@ export default {
   "Él mismo": "Itself",
   "Compañero": "Ally",
   "¿A quién sacas en lugar de {nombre}? Elígelo en «Cambiar».": "Who replaces {nombre}? Pick it in “Switch”.",
-  "¡{p} ha cambiado de sitio!": "{p} moved to the other spot!"
+  "¡{p} ha cambiado de sitio!": "{p} moved to the other spot!",
+
+  // Cancelar el combate (los dos de acuerdo)
+  "{nombre} quiere cancelar": "{nombre} wants to cancel",
+  "has pedido cancelar": "you asked to cancel",
+  "Contestar": "Answer",
+  "Cancelado": "Cancelled",
+  "Si tu rival está de acuerdo, se cancela y no gana nadie": "If your opponent agrees, the battle is cancelled and nobody wins",
+  "Lo pediste tú y {nombre} dijo que sí.": "You asked and {nombre} agreed.",
+  "Lo pidió {nombre} y dijiste que sí.": "{nombre} asked and you agreed.",
+  "Cada uno recupera lo apostado ({n}).": "You each get your bet back ({n}).",
+  "No cuenta para el locke: ese combate sigue pendiente.": "It doesn't count for the locke: that battle is still pending.",
+  "No cuenta para el torneo: ese partido hay que volver a jugarlo.": "It doesn't count for the tournament: that match has to be played again.",
+  "Combate cancelado. No gana nadie.": "Battle cancelled. Nobody wins.",
+  "Has pedido cancelar el combate. Esperando a que {nombre} conteste…": "You asked to cancel the battle. Waiting for {nombre} to answer…",
+  "{nombre} quiere cancelar el combate.": "{nombre} wants to cancel the battle.",
+  "Si aceptas, se cancela para los dos y no gana nadie. Si no, se sigue jugando.": "If you accept, it's cancelled for both of you and nobody wins. If not, the battle goes on.",
+  "Cancelar el combate": "Cancel the battle",
+  "¿Pedir a {nombre} que cancelemos el combate? Si dice que sí, se cancela para los dos y no gana nadie; si dice que no, se sigue jugando.": "Ask {nombre} to cancel the battle? If they say yes, it's cancelled for both of you and nobody wins; if they say no, the battle goes on.",
+  "Pedirlo": "Ask",
+  "Ya no se puede cancelar: el combate ha terminado o ya no se pide.": "It can't be cancelled anymore: the battle is over or the request was withdrawn.",
+  "No se ha podido (o faltan por publicar las reglas de Firestore).": "It didn't work (or the Firestore rules still need publishing).",
+  "{quien} quiere cancelar vuestro combate": "{quien} wants to cancel your battle"
 };

@@ -379,5 +379,27 @@ export default {
   "Él mismo": "Lui-même",
   "Compañero": "Allié",
   "¿A quién sacas en lugar de {nombre}? Elígelo en «Cambiar».": "Qui remplace {nombre} ? Choisis-le dans « Changer ».",
-  "¡{p} ha cambiado de sitio!": "{p} a changé de place !"
+  "¡{p} ha cambiado de sitio!": "{p} a changé de place !",
+
+  // Cancelar el combate (los dos de acuerdo)
+  "{nombre} quiere cancelar": "{nombre} veut annuler",
+  "has pedido cancelar": "tu as demandé d'annuler",
+  "Contestar": "Répondre",
+  "Cancelado": "Annulé",
+  "Si tu rival está de acuerdo, se cancela y no gana nadie": "Si ton adversaire est d'accord, le combat est annulé et personne ne gagne",
+  "Lo pediste tú y {nombre} dijo que sí.": "Tu l'as demandé et {nombre} a accepté.",
+  "Lo pidió {nombre} y dijiste que sí.": "{nombre} l'a demandé et tu as accepté.",
+  "Cada uno recupera lo apostado ({n}).": "Chacun récupère sa mise ({n}).",
+  "No cuenta para el locke: ese combate sigue pendiente.": "Il ne compte pas pour le locke : ce combat reste à jouer.",
+  "No cuenta para el torneo: ese partido hay que volver a jugarlo.": "Il ne compte pas pour le tournoi : ce match doit être rejoué.",
+  "Combate cancelado. No gana nadie.": "Combat annulé. Personne ne gagne.",
+  "Has pedido cancelar el combate. Esperando a que {nombre} conteste…": "Tu as demandé d'annuler le combat. En attente de la réponse de {nombre}…",
+  "{nombre} quiere cancelar el combate.": "{nombre} veut annuler le combat.",
+  "Si aceptas, se cancela para los dos y no gana nadie. Si no, se sigue jugando.": "Si tu acceptes, il est annulé pour vous deux et personne ne gagne. Sinon, le combat continue.",
+  "Cancelar el combate": "Annuler le combat",
+  "¿Pedir a {nombre} que cancelemos el combate? Si dice que sí, se cancela para los dos y no gana nadie; si dice que no, se sigue jugando.": "Demander à {nombre} d'annuler le combat ? S'il accepte, il est annulé pour vous deux et personne ne gagne ; s'il refuse, le combat continue.",
+  "Pedirlo": "Demander",
+  "Ya no se puede cancelar: el combate ha terminado o ya no se pide.": "On ne peut plus annuler : le combat est terminé ou la demande a été retirée.",
+  "No se ha podido (o faltan por publicar las reglas de Firestore).": "Ça n'a pas marché (ou il faut encore publier les règles de Firestore).",
+  "{quien} quiere cancelar vuestro combate": "{quien} veut annuler votre combat"
 };
