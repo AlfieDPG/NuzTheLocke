@@ -2644,6 +2644,60 @@ const SPRITE_CHANSEY = [
   "...................................eiiii..........."
 ];
 const COLORES_CHANSEY = { a: "#ffacac", b: "#e6737b", c: "#ffe6e6", d: "#ffd5d5", e: "#8b4141", f: "#ffffff", g: "#101010", h: "#ff835a", i: "#ee5a31", j: "#736a4a", k: "#e6debd", l: "#aca473" };
+// Heliolisk (Baño de sol, 2026-12-21) es su sprite por defecto de PokeAPI/sprites (legal.html). Mide 59 × 70 y no cabía
+// en la tarjeta: reducido al 68 % (39 × 46) quedándose en cada píxel con el color que más ocupa (sin el contorno
+// oscuro de fuera, que lo hace el bordado) y retocado a mano: la gorguera plegada del cuello, que salía con motas.
+const SPRITE_HELIOLISK = [
+  "..........................b............",
+  ".....................ee..bbb...........",
+  ".....................gbbgbbbe..........",
+  ".....................bbbebbbe..........",
+  "....................bbbbbbnmpe.........",
+  "...................bbbbbgnnmme.........",
+  "..................bbbbbbmnnmmee........",
+  "....bbbb..........bbbbbbmnnmpee........",
+  "..bbbbbbhhj.......bbbbbbbeeeeee........",
+  "bbb.....hhhj.......bbbbbbbggee.........",
+  ".........hhhj......gggggllldee.........",
+  "..........hhh........llllldge..........",
+  "...........jaa...........geee..........",
+  "............aa...........eeee..........",
+  ".............aa..........bbbbb.........",
+  ".............aa..........bbbbb.........",
+  ".............aa.........bbbbbbb........",
+  "..............aa........bbbbbbb........",
+  "..............aa.......bbbbbbbbb.......",
+  "..............aa......ihebbbbbbbi......",
+  ".............aaa.....ihhjebbbbbeii.....",
+  ".............aa......ihjihhieeehji.....",
+  ".............aa......j.dihhhjhhhjd.....",
+  "............aad.......aaiiaaaaifd......",
+  "............aa........aaaaaaaaacd......",
+  "...........aaa........aaaaaaaaafcd.....",
+  "...........aaa.........aaaaaaaaacd.....",
+  "...........aaaa.......caaaaaaaaa..d....",
+  "...........aaaa.......aabbaaaaaa..fe...",
+  "...........aaaaa.....dacbbgaaaaad..ee..",
+  "............aaaaa....faabbbgaaaad..ege.",
+  "............aaaaaaaaaaaabbbeaaaddd...e.",
+  "............daaaaaafaaaabgbecaaddd.....",
+  ".............dddaaaaaaaacaccaaddddd....",
+  "..............ddddjiiiaaadaaaddfddji...",
+  "................ddjhhhhhjfdddddddjij...",
+  "..................hhihhihdd..ddjijjij..",
+  "..................iiihhh.......jiijjd..",
+  "..................aaaiih........ijddd..",
+  "..................ddaaa..........ddd...",
+  "..................dddd...........dd....",
+  "..................ddd...........dd.....",
+  "..................df...........ddfc....",
+  "..................dd............ddee...",
+  ".................bbbb.............eeege",
+  ".................b.bg.................."
+];
+const COLORES_HELIOLISK = { a: "#ffde3a", l: "#ffe346", d: "#cdb22d", f: "#70621d", b: "#595959", e: "#404040", g: "#262626", c: "#101010", h: "#fc8b0c", i: "#bd6706", j: "#7e4202", m: "#f8f8f8", n: "#3689b3", p: "#bbbbbb" };
+// Con el ojo cerrado (para parpadear): del gris de la cabeza, con el párpado oscuro
+const SPRITE_HELIOLISK_PARPADEA = SPRITE_HELIOLISK.map((fila, y) => fila.replace(/[mnp]/g, y === 6 ? "g" : "b"));
 
 // De pie en «abajo», con su lado izquierdo en x0. ladeo: ver bordado
 function bordadoDe(l, filas, colores, x0, abajo, ladeo) {
@@ -2725,6 +2779,205 @@ function barcoDePapel(l, x, base) {
     "...wwwwwwwwggggggg...",
     "....wwwwwwwgggggg...."
   ], { w: "#fff6dc", g: "#f2cf8e", r: "#ff6a5a" });
+}
+
+// ---------- Piezas de «Baño de sol» (2026-12-21) ----------
+
+// Un sol (cx, cy: su centro): el resplandor con trama, doce rayos en punta (largos y cortos, uno sí y otro no; giro:
+// cuánto han girado, para que centelleen) y el disco, más claro arriba a la izquierda, con su costura
+function solDeRayos(l, cx, cy, r, giro) {
+  brillo(l, cx, cy, r * 2 + 6, "#fff6c8", 0.6, 0.5);
+  for (let k = 0; k < 12; k++) {
+    const a = giro + (k * Math.PI) / 6;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    const [desde, largo, ancho] = [r + 2, k % 2 ? r * 0.5 : r * 0.9, k % 2 ? 1.3 : 2.1];
+    const R = Math.ceil(desde + largo) + 1;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const [largoDe, anchoDe] = [x * ux + y * uy, -x * uy + y * ux];
+      if (largoDe < desde || largoDe > desde + largo) continue;
+      if (Math.abs(anchoDe) > ancho * (1 - (largoDe - desde) / largo) + 0.35) continue;
+      l.poner(cx + x, cy + y, anchoDe < 0 ? "#ffe266" : "#ffc63c");
+    }
+  }
+  disco(l, cx, cy, r, "#ffb22e");
+  disco(l, cx - 1, cy - 1, r - 1, "#ffd446");
+  disco(l, cx - 2, cy - 2, r - 3, "#fff0a0");
+  coserBolas(l, [[cx - 0.5, cy - 0.5, r - 0.5]], 2.2);
+}
+
+// Una meseta del desierto: la cima plana de x0 a x1 (en «cima»), el cantil casi derecho y, abajo, los derrubios,
+// que se tienden; la ladera de la izquierda al sol, la de la derecha en sombra y, en el cantil, las vetas de la roca.
+// colores: [sombra, medio, luz, veta]
+function meseta(l, x0, x1, cima, [sombra, medio, luz, veta]) {
+  const cantil = Math.round((l.alto - cima) * 0.55);
+  for (let y = cima; y < l.alto; y++) {
+    const k = y - cima;
+    const sale = k <= cantil ? k * 0.15 : cantil * 0.15 + (k - cantil) * 1.5;
+    const [xl, xr] = [Math.round(x0 - sale), Math.round(x1 + sale)];
+    for (let x = xl; x <= xr; x++) {
+      let c = k === 0 || x < xl + 3 ? luz : x > xr - 4 ? sombra : medio;
+      if (k > 1 && k <= cantil && k % 4 === 2 && umbral(x, y) < 0.85) c = veta;
+      if (k > cantil && umbral(x, y) < 0.3) c = c === luz ? medio : sombra;
+      l.poner(x, y, c);
+    }
+  }
+}
+
+// Un arco de piedra, de pie en «base» (cx: el centro): la roca, redondeada arriba, con el hueco grande de abajo (algo a
+// la derecha: la pata de la izquierda, más gruesa); la cara izquierda al sol, la derecha y lo de debajo del puente en
+// sombra, y sus vetas. colores: los de meseta
+function arcoDePiedra(l, cx, base, ancho, alto, [sombra, medio, luz, veta]) {
+  const [hx, hy, hc] = [ancho * 0.34, alto * 0.7, cx + 2];
+  for (let y = base - alto; y <= base; y++) {
+    const v = (base - y) / alto;
+    const media = (ancho / 2) * (1 - v ** 3) ** 0.35 + (v < 0.15 ? (0.15 - v) * 20 : 0);
+    for (let x = Math.floor(cx - media); x <= Math.ceil(cx + media); x++) {
+      const [u, w] = [(x - hc) / hx, (base - y) / hy];
+      if (u * u + w * w < 1) continue;
+      const debajo = u * u + ((base - y - 2) / hy) ** 2 < 1;
+      let c = x < cx - media + 3 ? luz : x > cx + media - 4 || debajo ? sombra : medio;
+      if ((base - y) % 4 === 1 && umbral(x, y) < 0.8 && c === medio) c = veta;
+      l.poner(x, y, c);
+    }
+  }
+}
+
+// Una roca de arenisca, de pie en «base» (cx: el centro): redondeada, con la cara de arriba casi plana y al sol, la
+// izquierda con luz, la derecha en sombra, un par de grietas y, al pie, la arena que se le ha amontonado delante.
+// colores: los de meseta
+function roca(l, cx, base, ancho, alto, [sombra, medio, luz, veta]) {
+  const arriba = base - alto + 1;
+  for (let y = arriba; y <= base; y++) {
+    // (desde la mitad de la fila: si no, la de arriba del todo sería un píxel)
+    const v = (y - arriba + 0.6) / alto;
+    const media = (ancho / 2) * (1 - (Math.abs(v - 0.62) / 0.62) ** 4) ** 0.25;
+    for (let x = Math.round(cx - media); x <= Math.round(cx + media); x++) {
+      const [izquierda, derecha] = [x - (cx - media), cx + media - x];
+      let c = y - arriba < 3 ? (y === arriba ? "#ffe0b0" : luz) : izquierda < 3 ? luz : derecha < 5 ? sombra : medio;
+      if (y - arriba === 3) c = umbral(x, y) < 0.5 ? luz : medio;
+      l.poner(x, y, c);
+    }
+  }
+  // Las grietas de la cara de delante
+  for (const [x0, y0, largo, lado] of [[cx - 9, arriba + 5, 5, 1], [cx + 7, arriba + 4, 6, -1], [cx + 1, arriba + 7, 3, 1]]) {
+    for (let k = 0; k < largo; k++) l.poner(x0 + Math.round((k * lado) / 2), y0 + k, veta);
+  }
+  // La arena del pie
+  for (let x = Math.round(cx - ancho / 2) - 2; x <= Math.round(cx + ancho / 2) + 2; x++) {
+    const sube = 1 + Math.round(1 + Math.sin(x * 0.7) * 0.8);
+    for (let y = base - sube + 1; y <= base; y++) l.poner(x, y, y === base - sube + 1 ? "#fff0c8" : "#f4d496");
+  }
+}
+
+// Un estepicursor (la bola de ramitas secas que rueda por el desierto), girado «giro»: unos aros de ramitas
+// cruzados, unos más claros que otros
+function estepicursor(l, cx, cy, r, giro) {
+  const TONOS = ["#6e4a22", "#9a6e3a", "#c49458"];
+  for (let k = 0; k < 6; k++) {
+    const a = giro + k * 0.52;
+    const [rx, ry] = [r - (k % 2), r * (0.25 + 0.15 * (k % 3))];
+    for (let g = 0; g < 360; g += 5) {
+      const t = (g * Math.PI) / 180;
+      const [x, y] = [Math.cos(t) * rx, Math.sin(t) * ry];
+      l.poner(Math.round(cx + x * Math.cos(a) - y * Math.sin(a)), Math.round(cy + x * Math.sin(a) + y * Math.cos(a)), TONOS[k % 3]);
+    }
+  }
+  // ramitas que asoman
+  for (let k = 0; k < 5; k++) {
+    const a = giro * 1.3 + k * 1.26;
+    for (let j = r - 1; j <= r + 1; j++) l.poner(Math.round(cx + Math.cos(a) * j), Math.round(cy + Math.sin(a) * j), TONOS[0]);
+  }
+}
+
+// Una pala de nopal (cx, cy: su centro; inclinada «ang»): ovalada, con el borde de la izquierda al sol y sus areolas
+function palaDeNopal(l, cx, cy, rx, ry, ang, [oscuro, medio, claro]) {
+  const [c, s] = [Math.cos(ang), Math.sin(ang)];
+  const R = Math.ceil(Math.max(rx, ry)) + 1;
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+    const [u, v] = [(x * c + y * s) / rx, (-x * s + y * c) / ry];
+    const d = u * u + v * v;
+    if (d > 1) continue;
+    l.poner(cx + x, cy + y, d > 0.55 && x + y < 0 ? claro : d > 0.6 && x - y > 0 ? oscuro : medio);
+  }
+  for (const [u, v] of [[-0.4, -0.45], [0.35, -0.15], [-0.2, 0.25], [0.3, 0.55], [0, -0.1]]) {
+    l.poner(Math.round(cx + u * rx * c - v * ry * s), Math.round(cy + u * rx * s + v * ry * c), "#fff4c8");
+  }
+}
+
+// Una flor de cactus de lado (de pie en x, y: el pie): la copa de pétalos y el corazón; colores: [fuera, dentro, corazón]
+function florDeCactus(l, x, y, [fuera, dentro, corazon]) {
+  mapa(l, x - 3, y - 4, [
+    "o.o.o",
+    "oiiio",
+    "oiyio",
+    ".ooo.",
+    "..o.."
+  ], { o: fuera, i: dentro, y: corazon });
+}
+
+// Una tuna (el fruto del nopal): redondita y morada, con su brillo
+function tuna(l, x, y) {
+  mapa(l, x - 1, y - 2, [".t.", "tlt", "ttT", ".T."], { t: "#c8326a", l: "#ff86a8", T: "#8e1e4a" });
+}
+
+// Una biznaga (un cactus redondo, de costillas), de pie en base, con su corona de flores amarillas
+function biznaga(l, cx, base, r, [oscuro, medio, claro]) {
+  for (let y = -Math.round(r * 1.25); y <= 0; y++) for (let x = -r; x <= r; x++) {
+    if ((x / r) ** 2 + ((y + r * 0.6) / (r * 0.95)) ** 2 > 1) continue;
+    const costilla = Math.abs(((x + r + 100) % 3) - 1) < 0.5;
+    l.poner(cx + x, base + y, x < -r * 0.5 ? claro : x > r * 0.5 ? oscuro : costilla ? oscuro : medio);
+  }
+  for (let x = -r + 2; x <= r - 2; x += 2) l.poner(cx + x, base - Math.round(r * 0.6), "#fff4c8");
+  // La corona: florecitas amarillas, pequeñas
+  for (const dx of [-3, 0, 3]) mapa(l, cx + dx - 1, base - Math.round(r * 1.25) - 1 - (dx ? 0 : 1), ["y.y", "yoy"], { y: "#ffd23a", o: "#e0841a" });
+}
+
+// Una nube de rizo, con forma de 6 (pedido): la panza redonda (cx, cy: su centro) y, desde su lado izquierdo, la cola,
+// que sube y se curva hacia la derecha cada vez más fina (el viento la lleva a la izquierda: la cola queda detrás); la
+// sombra abajo a la derecha, la luz arriba a la izquierda, unos bultos por abajo (para que sea nube y no un número) y,
+// en las grandes, el rizo: una raya en espiral, algo más oscura que la sombra, que da la vuelta a la panza hacia dentro
+function nubeDeRizo(l, cx, cy, r, [claro, medio, sombra, rizo]) {
+  const bola = (x, y, rr, c) => {
+    for (let py = Math.floor(y - rr); py <= Math.ceil(y + rr); py++) {
+      for (let px = Math.floor(x - rr); px <= Math.ceil(x + rr); px++) if ((px - x) ** 2 + (py - y) ** 2 <= rr * rr) l.poner(px, py, c);
+    }
+  };
+  // La cola: una curva desde dentro de la panza (arriba a la izquierda) hasta arriba a la derecha
+  // (gorditas, pedido: la cola gruesa y algo corta, y la panza ancha por abajo)
+  const [ax, ay, kx, ky, bx, by] = [cx - r * 0.45, cy - r * 0.35, cx - r * 1.1, cy - r * 2.05, cx + r * 0.85, cy - r * 1.85];
+  const trozos = [[cx, cy, r], ...[2.8, 2, 1.2, 0.4, -0.3].map((a) => [cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, r * 0.66])];
+  for (let k = 0; k <= 20; k++) {
+    const s = k / 20;
+    trozos.push([(1 - s) ** 2 * ax + 2 * (1 - s) * s * kx + s * s * bx, (1 - s) ** 2 * ay + 2 * (1 - s) * s * ky + s * s * by, r * 0.8 * (1 - s) + 1.1]);
+  }
+  for (const [x, y, rr] of trozos) bola(x, y, rr, sombra);
+  for (const [x, y, rr] of trozos) bola(x - 0.7, y - 0.7, rr - 0.8, medio);
+  for (const [x, y, rr] of trozos) if (rr > 2) bola(x - 1.3, y - 1.3, rr - 2, claro);
+  if (r < 4) return;
+  // El rizo: empieza donde nace la cola y da vuelta y pico, cerrándose
+  for (let k = 0; k <= 120; k++) {
+    const u = k / 120;
+    const [a, lejos] = [Math.PI + 0.7 - u * 2 * Math.PI * 1.1, r * (0.57 - 0.37 * u)];
+    l.poner(Math.round(cx + lejos * Math.cos(a)), Math.round(cy + lejos * Math.sin(a)), rizo);
+  }
+}
+
+// Un rayito de electricidad en zigzag desde (x, y) hacia «angulo»: el alma, casi blanca, y alrededor el amarillo
+function rayito(l, x, y, angulo, tramos = 3) {
+  const puntos = [[x, y]];
+  for (let k = 0; k < tramos; k++) {
+    const a = angulo + (k % 2 ? -0.8 : 0.8);
+    const [px, py] = puntos[puntos.length - 1];
+    puntos.push([px + Math.cos(a) * 3.4, py + Math.sin(a) * 3.4]);
+  }
+  const alma = [];
+  for (let k = 0; k < tramos; k++) {
+    const [[x0, y0], [x1, y1]] = [puntos[k], puntos[k + 1]];
+    const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2);
+    for (let j = 0; j <= n; j++) alma.push([Math.round(x0 + ((x1 - x0) * j) / n), Math.round(y0 + ((y1 - y0) * j) / n)]);
+  }
+  for (const [ax, ay] of alma) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) l.poner(ax + dx, ay + dy, "#ffcf2a");
+  for (const [ax, ay] of alma) l.poner(ax, ay, "#fffbe0");
 }
 
 // Una tabla de surf clavada en la arena
@@ -5332,6 +5585,187 @@ const TIENDA = {
     };
   })(),
 
+  // ----- 2026-12-21 -----
+
+  sol: (() => {
+    // Heliolisk, a la derecha del centro (como Lotad: más a la izquierda lo taparían la foto y el nombre), en su losa
+    const HX = 46;
+    // Lo más alto de Heliolisk (la punta de la cabeza), en píxeles desde abajo de la tarjeta: en las filas de «Amigos»
+    // de las ventanas bajas, él, sus chispas, su resplandor y la roca se hunden para que no se le corte (ver sitioDe)
+    const TOPE = 58;
+    // La piedra: [sombra, medio, luz, veta]; la de lejos, más pálida y rosada
+    const PIEDRA = ["#a8583a", "#d07a4e", "#eca070", "#b86444"];
+    const PIEDRA_LEJOS = ["#cf9a98", "#e2b2a6", "#f2ccb8", "#d6a29e"];
+    // «brilla» dura 8 s: 64 momentos de 1/8 de segundo
+    const momento = (t) => Math.floor(t * 64 + 1e-6) % 64;
+    // Cuando el sol aprieta (en estos tramos) Heliolisk chisporrotea: se carga con el sol, como en los juegos
+    const APRIETA = [[8, 16], [40, 48]];
+    const aprieta = (t) => APRIETA.some(([desde, hasta]) => momento(t) >= desde && momento(t) < hasta);
+    // Parpadea en estos
+    const PARPADEOS = [22, 23, 54];
+    const heliolisks = [SPRITE_HELIOLISK, SPRITE_HELIOLISK_PARPADEA].map((filas, k) => ({
+      nombre: `heliolisk-${k}`, ancho: 46, alto: 52, repetir: "no", sitio: { x: HX, lado: "centro", y: 8, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: k > 0,
+      pintar(l) { bordadoDe(l, filas, COLORES_HELIOLISK, 3, l.alto - 4); }
+    }));
+    // Las chispas, por turnos: [x, y, hacia dónde] de cada rayito, en píxeles del sprite (sale del borde hacia fuera),
+    // y un destello suelto
+    const RAYITOS = [
+      [[[24, 0, -2.2], [35, 20, -0.3], [1, 8, -2.4]], [13, -3]],
+      [[[29, 0, -1.0], [20, 19, 2.7], [11, 27, 3.1]], [41, 12]],
+      [[[8, 7, -1.7], [38, 31, 0.9], [31, 9, -0.1]], [4, 18]]
+    ];
+    const chispas = RAYITOS.map(([rayos, [dx, dy]], k) => ({
+      // (del mismo alto por abajo que Heliolisk y centradas igual: el sprite empieza en 12 + 3, 8 + 3)
+      nombre: `chispas-${k}`, ancho: 70, alto: 60, repetir: "no", sitio: { x: HX, lado: "centro", y: 8, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: k > 0,
+      pintar(l) {
+        for (const [x, y, hacia] of rayos) rayito(l, 15 + x, 11 + y, hacia);
+        destello(l, 15 + dx, 11 + dy, ["#ffd23a", "#ffffff"]);
+      }
+    }));
+    // El sol: dos dibujos que se turnan para centellear (los rayos largos y los cortos cambian de sitio) y, cuando
+    // aprieta, el de los rayos largos
+    const soles = [0, 1, 2].map((k) => ({
+      nombre: `sol-${k}`, ancho: 64, alto: 50, repetir: "no", sitio: { x: 76, lado: "centro", y: 0, desde: "arriba" }, apartada: k > 0,
+      pintar(l) { solDeRayos(l, 32, 18, k === 2 ? 9 : 8, k === 1 ? Math.PI / 6 : 0); }
+    }));
+    // El estepicursor que cruza rodando (tres dibujos, cada uno algo más girado) y dando botes
+    const ruedas = [0, 1, 2].map((k) => ({
+      nombre: `rueda-${k}`, ancho: 512, alto: 16, repetir: "x", sitio: { x: 0, y: 10, desde: "abajo" }, sinBordar: true, apartada: k > 0,
+      pintar(l) { estepicursor(l, 30, l.alto - 8, 6, k * 0.52); }
+    }));
+    // (bota dos veces por segundo: está en el suelo cada cuatro momentos, y entonces levanta polvo)
+    const bote = (t) => -Math.round(Math.abs(Math.sin(16 * Math.PI * t)) * 3);
+    const polvo = {
+      nombre: "polvo", ancho: 512, alto: 8, repetir: "x", sitio: { x: 0, y: 8, desde: "abajo" }, sinBordar: true, apartada: true,
+      pintar(l) {
+        for (const [cx, lado] of [[24, -1], [37, 1]]) {
+          for (let y = 1; y <= 6; y++) for (let x = -3; x <= 3; x++) {
+            if (Math.hypot(x, (y - 4) * 1.3) <= 3 - (lado * x < 0 ? 0.6 : 0) && umbral(cx + x, y) < 0.75) l.poner(cx + x, y, "#fbe8c4", 0.85);
+          }
+        }
+      }
+    };
+    // El resplandor de cuando se carga, alrededor de Heliolisk: con trama, que se apaga hacia fuera
+    const aura = {
+      nombre: "aura", ancho: 70, alto: 60, repetir: "no", sitio: { x: HX, lado: "centro", y: 8, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: true,
+      pintar(l) {
+        const suyo = [];
+        SPRITE_HELIOLISK.forEach((fila, y) => [...fila].forEach((c, x) => { if (c !== ".") suyo.push([15 + x, 11 + y]); }));
+        for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+          const d = Math.min(...suyo.map(([px, py]) => Math.hypot(x - px, y - py)));
+          if (d >= 1.5 && d < 6 && umbral(x, y) < 0.8 * (1 - d / 6.5)) l.poner(x, y, "#fff6a8", 0.8);
+        }
+      }
+    };
+    const aLaVista = (capas, cual, mas = () => 0) => Object.fromEntries(capas.map((capa, k) => [capa.nombre, (t) => [0, mas(t) + (cual(t) === k ? -apartadaDe(capa) : lejos(capa) - apartadaDe(capa))]]));
+    return {
+      comentario: "Baño de sol: Heliolisk toma el sol en una roca de arenisca del desierto y, cuando el sol aprieta, se carga y chisporrotea; parpadea, el sol centellea, pasan nubecitas y un estepicursor cruza rodando a botes, levantando polvo; detrás, mesetas rojizas y un arco de piedra; nopales en flor con tunas, biznagas y florecillas en las esquinas",
+      tejido: "jaspeado",
+      cielo: "linear-gradient(to bottom, #3f92e2, #7cc0f0 45%, #ffe6b2 82%, #ffd79a)",
+      animacion: [
+        { nombre: "viento", eje: "x", duracion: 64, pasos: 512, mueve: { nubes: [-512, 0], ...Object.fromEntries([...ruedas, polvo].map((capa) => [capa.nombre, [1024, 0]])) } },
+        {
+          nombre: "brilla", eje: "y", duracion: 8, pasos: 1, paradas: repartidos(64),
+          mueve: {
+            ...aLaVista(ruedas, (t) => momento(t) % 3, bote),
+            ...aLaVista([polvo], (t) => (momento(t) % 4 ? -1 : 0)),
+            ...aLaVista(soles, (t) => (aprieta(t) ? 2 : Math.floor(momento(t) / 4) % 2)),
+            ...aLaVista(heliolisks, (t) => (PARPADEOS.includes(momento(t)) ? 1 : 0)),
+            ...aLaVista(chispas, (t) => (aprieta(t) ? momento(t) % 3 : -1)),
+            ...aLaVista([aura], (t) => (aprieta(t) ? 0 : -1))
+          }
+        }
+      ],
+      capas: [...chispas, ...heliolisks, aura, {
+        nombre: "roca", ancho: 60, alto: 18, repetir: "no", sitio: { x: HX + 1, lado: "centro", y: 0, desde: "abajo", tope: TOPE },
+        pintar(l) {
+          roca(l, 30, l.alto - 1, 50, 14, PIEDRA);
+          // La sombra de Heliolisk, en la cara de arriba
+          for (let y = 5; y <= 7; y++) for (let x = 22; x <= 50; x++) if (((x - 36) / 14) ** 2 + ((y - 6) / 1.6) ** 2 <= 1) l.poner(x, y, "#7a3420", 0.3);
+        }
+      },
+      ...esquinas(70, 50, (l) => {
+        // El nopal (palas unas encima de otras, con flores y tunas), una biznaga y, al pie, florecillas y piedras
+        const [w, h] = [l.ancho, l.alto];
+        for (const [x, y, rx, ry, ang] of [[w - 20, h - 9, 8, 10, 0.15], [w - 6, h - 12, 5, 8, 0.45], [w - 31, h - 21, 6, 8, -0.55], [w - 12, h - 26, 6, 8, 0.35], [w - 23, h - 32, 5, 7, -0.1]]) {
+          palaDeNopal(l, x, y, rx, ry, ang, ["#2f7a4a", "#4c9e5a", "#86c86e"]);
+        }
+        florDeCactus(l, w - 23, h - 39, ["#f2508a", "#ff9cc0", "#ffe14a"]);
+        florDeCactus(l, w - 35, h - 28, ["#f2508a", "#ff9cc0", "#ffe14a"]);
+        florDeCactus(l, w - 9, h - 33, ["#ff7a3a", "#ffb47a", "#ffe14a"]);
+        tuna(l, w - 15, h - 34);
+        tuna(l, w - 4, h - 19);
+        biznaga(l, w - 44, h - 1, 7, ["#3c8a4a", "#5aa860", "#8ccc78"]);
+        for (const [x, r] of [[w - 56, 3], [w - 34, 2]]) {
+          disco(l, x, h - 2, r, "#c88a5c");
+          l.poner(x - 1, h - 3, "#ecb88a");
+        }
+        for (const [x, y] of [[w - 60, h - 4], [w - 52, h - 6], [w - 64, h - 7]]) mapa(l, x - 2, y - 2, [".y.", "yoy", ".y."], { y: "#ffd84a", o: "#e8841a" });
+        for (const [x, y] of [[w - 48, h - 10], [w - 58, h - 10]]) mapa(l, x - 2, y - 2, [".v.", "vlv", ".v."], { v: "#a872d8", l: "#e0c8ff" });
+      }, ["abajo-derecha", "abajo-izquierda"]),
+      polvo, ...ruedas, {
+        nombre: "arena", ancho: 256, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          // Las dunas por arriba y, hacia abajo, la arena cada vez más tostada
+          const cima = (x) => 3 + Math.round(Math.sin((x * 2 * Math.PI * 2) / l.ancho) * 1.5 + Math.sin((x * 2 * Math.PI * 5) / l.ancho + 1) * 0.8);
+          for (let x = 0; x < l.ancho; x++) {
+            for (let y = cima(x); y < l.alto; y++) {
+              const tono = Math.max(0, Math.min(2, Math.floor(((y - 3) / (l.alto - 4)) * 2.8 + umbral(x, y) - 0.5)));
+              l.poner(x, y, y === cima(x) ? "#fff0c8" : ["#f8dca0", "#f0cc8a", "#e6ba76"][tono]);
+            }
+          }
+          // Las ondas que deja el viento, con su luz encima, y piedrecitas
+          for (let i = 0; i < 18; i++) {
+            const [x0, y0, largo] = [Math.floor(azar() * l.ancho), 8 + Math.floor(azar() * 10), 6 + Math.floor(azar() * 6)];
+            for (let k = 0; k < largo; k++) {
+              const y = y0 - Math.round(Math.sin((k / largo) * Math.PI) * 1.2);
+              l.poner(x0 + k, y, "#d8a462");
+              l.poner(x0 + k, y - 1, "#fff2d0", 0.7);
+            }
+          }
+          for (let i = 0; i < 7; i++) {
+            const [x, y] = [Math.floor(azar() * l.ancho), 9 + Math.floor(azar() * 9)];
+            rect(l, x, y, 2, 1, "#c08e5e");
+            l.poner(x, y - 1, "#ecc89c");
+          }
+          coserEje(l, Array.from({ length: l.ancho }, (_, x) => [x, cima(x) + 4]));
+        }
+      }, {
+        nombre: "arco", ancho: 64, alto: 40, repetir: "no", sitio: { x: -42, lado: "centro", y: 13, desde: "abajo" },
+        pintar(l) { arcoDePiedra(l, 32, l.alto - 1, 46, 32, PIEDRA); }
+      }, {
+        // (centradas, como el arco: si se repitieran desde la izquierda, en alguna tarjeta caería una detrás de su
+        // hueco y el arco parecería una loma con un túnel)
+        nombre: "mesetas", ancho: 512, alto: 34, repetir: "no", sitio: { x: 0, lado: "centro", y: 13, desde: "abajo" },
+        pintar(l) {
+          const c = l.ancho / 2;
+          meseta(l, c + 16, c + 60, 12, PIEDRA);
+          meseta(l, c + 104, c + 118, 18, PIEDRA);
+          meseta(l, c - 150, c - 112, 15, PIEDRA);
+          meseta(l, c - 228, c - 212, 19, PIEDRA);
+        }
+      }, {
+        nombre: "mesetas-lejos", ancho: 256, alto: 30, repetir: "x", sitio: { y: 16, desde: "abajo" },
+        pintar(l) {
+          meseta(l, 10, 62, 13, PIEDRA_LEJOS);
+          meseta(l, 100, 114, 5, PIEDRA_LEJOS);
+          meseta(l, 178, 226, 16, PIEDRA_LEJOS);
+        }
+      }, {
+        // Nubes de rizo sueltas, a distintas alturas y de distintos tamaños (las pequeñas, algo azuladas: más lejos). Las de
+        // arriba se ven en todas las tarjetas; las de más abajo, solo en la ficha del perfil, que es alta (en las otras,
+        // por debajo de la arena)
+        nombre: "nubes", ancho: 512, alto: 216, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          for (const [x, y, r] of [
+            [36, 15, 6], [118, 31, 3], [196, 12, 4], [282, 26, 7], [362, 9, 3], [424, 37, 5], [482, 20, 3],
+            [80, 96, 5], [400, 104, 4], [250, 122, 4], [470, 142, 3], [150, 152, 6], [330, 178, 5], [40, 196, 3]
+          ]) nubeDeRizo(l, x, y, r, r > 4 ? ["#ffffff", "#eef4fc", "#c4d4ec", "#a6bce0"] : ["#f6faff", "#e2ecf8", "#bccfe8", "#9fb6dc"]);
+        }
+      }, ...soles]
+    };
+  })(),
+
   luciernagas: (() => {
     // Las de la capa «b» se encienden y se apagan (encendidas en estos octavos de la vuelta)
     const ENCENDIDAS = [1, 1, 0, 1, 0, 0, 1, 1];
@@ -6938,7 +7372,16 @@ function sitioDe(capa, [dx, dy], eje = "xy") {
   // (sin «+ 0»: calc(50% + 0) no vale, y entonces el navegador tira la posición de todas las capas)
   const centrada = Math.round((x + dx) * 100) === 0 ? "left 50%" : `left calc(50% + ${px(x + dx)})`;
   const horizontal = lado === "derecha" ? `right ${px(x - dx)}` : lado === "centro" ? centrada : `left ${px(x + dx)}`;
-  const vertical = desde === "abajo" ? `bottom ${px(y - dy)}` : `top ${px(y + dy)}`;
+  // tope (en las que van desde abajo): hasta dónde llega lo más alto de su grupo, en píxeles desde abajo. La fila de
+  // «Amigos» mide 4,2rem y la letra encoge con la ventana (hasta 12px: 50px de fila), pero el píxel no: en una ventana
+  // baja, el Heliolisk de «Baño de sol» se quedaba sin cabeza. Así, en las tarjetas más bajas que eso, el grupo entero
+  // se hunde lo justo para que no se corte por arriba (y lo de abajo, la roca, se sale por abajo). El 100% de una capa
+  // es el alto de la tarjeta menos el suyo. (Las apartadas, tal cual: si no, el min() las sacaría a la vista)
+  const hunde = desde === "abajo" && capa.sitio.tope && Math.abs(dy) < FUERA / 2;
+  const sobra = y - dy + capa.alto - capa.sitio.tope - 1;
+  const vertical = hunde
+    ? `bottom min(calc(${y - dy} * var(--px)), calc(100% ${sobra < 0 ? "-" : "+"} ${Math.abs(sobra)} * var(--px)))`
+    : desde === "abajo" ? `bottom ${px(y - dy)}` : `top ${px(y + dy)}`;
   return eje === "x" ? horizontal : eje === "y" ? vertical : `${horizontal} ${vertical}`;
 }
 
@@ -7131,7 +7574,9 @@ function componer(fondo, TW0, TH0, momento, pxCss = 1, vista = "") {
       continue;
     }
     const x0 = Math.round(lado === "derecha" ? TW0 - capa.ancho - (x - dx) : lado === "centro" ? (TW0 - capa.ancho) / 2 + x + dx : x + dx);
-    const y0 = Math.round(desde === "abajo" ? TH0 - capa.alto - (y - dy) : y + dy);
+    // (las de «tope», hundidas en las tarjetas bajas, como en el CSS: ver sitioDe)
+    const hunde = desde === "abajo" && capa.sitio.tope && Math.abs(dy) < FUERA / 2 ? Math.max(0, capa.sitio.tope + 1 - TH0) : 0;
+    const y0 = Math.round(desde === "abajo" ? TH0 - capa.alto - (y - dy) + hunde : y + dy);
     for (let ty = 0; ty < TH; ty++) {
       for (let tx = 0; tx < TW; tx++) {
         let sx = Math.floor(tx / k) - x0;
@@ -7169,6 +7614,12 @@ const SITIOS = [
   { vista: "fila", ancho: 340, alto: 67, px: 1, encima: [
     ["disco", 33, 33, 22, 0, "#7c818c", 1], ["caja", 66, 16, 100, 11, "#f2f2f2", 0.55], ["caja", 66, 34, 70, 8, "#8a7cc0", 0.8],
     ["caja", 292, 18, 38, 30, "#f2f2f2", 0.45]
+  ] },
+  // La misma fila en una ventana baja: la fila mide 4,2rem y la letra encoge con la ventana hasta 12px (50 px de fila);
+  // el píxel del dibujo, no (lo de arriba de 50 px se corta)
+  { vista: "fila-baja", ancho: 340, alto: 50, px: 1, encima: [
+    ["disco", 25, 25, 17, 0, "#7c818c", 1], ["caja", 50, 12, 75, 8, "#f2f2f2", 0.55], ["caja", 50, 26, 52, 6, "#8a7cc0", 0.8],
+    ["caja", 302, 13, 29, 23, "#f2f2f2", 0.45]
   ] }
 ];
 

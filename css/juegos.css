@@ -3274,17 +3274,17 @@ button.coleccion-casilla:hover {
    la imagen), y se ve por fuera. Son SVG de herramientas/generar-marcos.mjs, que también dice qué
    tamaño y sitio les toca. En las fotos que son un <img> suelto (chat, barra lateral) no hay
    ::after: ahí queda el aro del box-shadow. */
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares) {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk) {
   position: relative;
   overflow: visible !important;
   isolation: isolate;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares) > * {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk) > * {
   border-radius: 50%;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares)::after {
+.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk)::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -3573,8 +3573,8 @@ button.coleccion-casilla:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares),
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares)::after,
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk),
+  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk)::after,
   .con-marco.marco-jungla::before,
   .con-marco.marco-corona::before,
   .con-marco.marco-tormenta::before,
@@ -3786,11 +3786,16 @@ button.coleccion-casilla:hover {
   box-shadow: 0 0 0 calc(var(--g) * 2) #22104e;
 }
 
-.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares):not(img) {
+.con-marco.marco-heliolisk {
+  border-color: #55545c !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #f2892c;
+}
+
+.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk):not(img) {
   box-shadow: none;
 }
 
-.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares):not(img)::before {
+.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk):not(img)::before {
   content: "";
   position: absolute;
   inset: auto;
@@ -3976,6 +3981,14 @@ button.coleccion-casilla:hover {
   background-image: url("../img/marcos/auriculares.svg");
 }
 
+.con-marco.marco-heliolisk:not(img)::before {
+  left: -36%;
+  top: -36%;
+  width: 172%;
+  height: 172%;
+  background-image: url("../img/marcos/heliolisk.svg");
+}
+
 /* Gatito: detrás, la cola y las orejas, que se mueven; delante, el aro de pelo y las patitas, que amasan */
 .con-marco.marco-gatito {
   border-color: #f4a552 !important;
@@ -4119,7 +4132,7 @@ img.con-marco.con-marco {
    sin costura: como eran (2026-11-29). */
 .con-marco:is(.marco-de-tipo,
   .marco-bronce, .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha,
-  .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares) {
+  .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk) {
   outline: max(1px, var(--g)) dashed var(--costura-aro, rgba(255, 255, 255, 0.85));
   outline-offset: calc(var(--g) * 0.5);
 }
@@ -4164,9 +4177,10 @@ img.con-marco.con-marco {
 .con-marco.marco-ditto { --costura-aro: #ffffff; }
 .con-marco.marco-panal { --costura-aro: #fff0b0; }
 .con-marco.marco-auriculares { --costura-aro: #4be8ff; }
+.con-marco.marco-heliolisk { --costura-aro: #f2892c; }
 
 /* ¡Atrapado!, Corona navideña, Kraken, Gatito, Ojo de buey, Vinilo y los seis de después: la costura ya va en su dibujo; la del aro, solo en un <img> suelto */
-.con-marco:is(.marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares):not(img) {
+.con-marco:is(.marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk):not(img) {
   outline: none;
 }
 

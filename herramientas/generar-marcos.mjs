@@ -2201,6 +2201,74 @@ function auriculares() {
   };
 }
 
+// ---------- Heliolisk (2026-12-21, pedido) ----------
+//
+// Sin Heliolisk (pedido: «que tenga que ver con él, pero que no salga él»): la foto es su cabeza y el aro, su capucha
+// negra con su collar de pinchitos naranjas alrededor. De vez en cuando despliega la gorguera, como en sus cartas (las
+// que pasó el usuario): un disco negro alrededor de la cabeza con dieciséis pinchos naranjas. Son los MISMOS pinchos
+// del collar (pedido: nada de fundidos, que parecían otros): la corona gira mientras cada pincho crece y el disco sale
+// de debajo de la capucha; abierta, se carga de sol (se enciende de amarillo claro, a ratos) y saltan chispas entre los
+// pinchos, y se pliega girando de vuelta. Quieta, abierta.
+function heliolisk() {
+  const [ancho, alto, cx, cy] = [172, 172, 86, 86];
+  const c = [cx, cy];
+  const [NEGRO, NEGRO_B, CAPUCHA, NARANJA, TOSTADO] = ["#3a3940", "#17151b", "#5a5962", "#f2892c", "#8a3a06"];
+  const [CLARO, CLARO_B, ENCENDIDO, ENCENDIDO_B] = ["#fff1b8", "#d89a2a", "#ffcf3a", "#b8620a"];
+  const VUELTA = 7;
+  // La gorguera: los pinchos, por detrás del disco (asoman por su borde), y el disco; apagada (negra) y, encima, la
+  // misma encendida. Abierta, cada pincho va de 63 a 82 del centro. Plegada (el collar), encoge a 0,42 hacia un punto
+  // de su eje a 50,1: queda de 55,5 (debajo de la capucha) a 63,5. Cada uno lleva en --x, --y ese punto (desde el
+  // centro de la foto) y en --mx, --my, lo contrario: así se encoge hacia él y a la vez gira con todos alrededor de la
+  // foto. El giro, 45°: dos pinchos justos, plegada queda igual
+  const N = 16;
+  const [ENCOGE, EJE, GIRO] = [0.42, 50.1, 45];
+  const pinchos = Array.from({ length: N }, (_, k) => {
+    const g = (k * 360) / N - 90;
+    const pincho = (relleno, borde) => [poligono([polar(c, 63, g - 10), polar(c, 82, g), polar(c, 63, g + 10)], relleno, borde, 1.1)];
+    const [x, y] = polar([0, 0], EJE, g).map(redondo);
+    const estilo = `--x: ${x}px; --y: ${y}px; --mx: ${-x}px; --my: ${-y}px`;
+    return { apagado: { clase: "pincho", estilo, formas: pincho(NARANJA, TOSTADO) }, encendido: { clase: "pincho luz", estilo, escondido: true, formas: pincho(ENCENDIDO, ENCENDIDO_B) } };
+  });
+  // El disco, liso (sin la costura de la capucha, que con las dos parecía un neumático; y con las puntadas cruzadas con
+  // las de ella: iguales, las dos bandas parecían una sola, torcida). Plegado, a 0,87, cabe entero debajo de la
+  // capucha (de 48,9 a 58,6): no tapa la foto
+  const disco = (relleno, borde) => [quieta(arco(c, 61.75, 0, 360, borde, 11.1)), { ...arco(c, 61.75, 0, 360, relleno, 9.5), bordado: { giro: -45, costura: null, hilo: "#ffffff" } }];
+  // La capucha, siempre
+  const aro = [quieta(arco(c, 53.2, 0, 360, NEGRO_B, 9.6)), arco(c, 53.2, 0, 360, CAPUCHA, 7)];
+  // Las chispas: rayitos que salen hacia fuera por los huecos entre los pinchos
+  const rayito = (g, e) => {
+    const [x, y] = polar(c, 75, g);
+    const puntos = girar([[0, -4], [1.6, -1], [-1.2, 0.6], [0.8, 4]].map(([a, b]) => [a * e, b * e]), g + 90).map(([a, b]) => [x + a, y + b]);
+    return [quieta(trazo(puntos, TOSTADO, 3.2)), quieta(trazo(puntos, "#fff27a", 1.5))];
+  };
+  const hueco = (k) => ((k + 0.5) * 360) / N - 90;
+  const chispas = [[1, 1.4, 0], [6, 1.3, 0.15], [11, 1.4, 0.3], [4, 1.2, 0.45], [13, 1.3, 0.1], [8, 1.2, 0.25]].map(([k, e, t]) => (
+    { clase: "chispa", estilo: `animation-delay: ${redondo(t)}s`, escondido: true, formas: rayito(hueco(k), e) }
+  ));
+  // (se abre de 34% a 48% de la vuelta y se pliega de 80% a 92%; abierta, se carga y echa chispas)
+  const pinchoEn = (giro, e) => `transform: rotate(${giro}deg) translate(var(--x), var(--y)) scale(${e}) translate(var(--mx), var(--my));`;
+  const css = `.pincho, .disco { transform-origin: ${cx}px ${cy}px; }
+    .pincho { animation: crece ${VUELTA}s ease-in-out infinite backwards; }
+    .disco { animation: sale ${VUELTA}s ease-in-out infinite backwards; }
+    .luz { opacity: 0; }
+    .pincho.luz { animation: crece ${VUELTA}s ease-in-out infinite backwards, carga ${VUELTA}s linear infinite backwards; }
+    .disco.luz { animation: sale ${VUELTA}s ease-in-out infinite backwards, carga ${VUELTA}s linear infinite backwards; }
+    .chispa { opacity: 0; animation: chispa ${VUELTA}s linear infinite backwards; }
+    @keyframes crece { 0%, 34%, 92%, 100% { ${pinchoEn(-GIRO, ENCOGE)} } 44% { ${pinchoEn(3, 1.04)} } 48%, 80% { ${pinchoEn(0, 1)} } }
+    @keyframes sale { 0%, 34%, 92%, 100% { transform: scale(0.87); } 44% { transform: scale(1.03); } 48%, 80% { transform: scale(1); } }
+    @keyframes carga { 0%, 48%, 80%, 100% { opacity: 0; } 52% { opacity: 0.9; } 56% { opacity: 0.45; } 60% { opacity: 0.95; } 65% { opacity: 0.5; } 70% { opacity: 0.9; } 76% { opacity: 0.35; } }
+    @keyframes chispa { 0%, 52%, 69%, 100% { opacity: 0; } 54%, 57% { opacity: 1; } 59% { opacity: 0.2; } 61%, 66% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .pincho, .disco, .chispa { animation: none; } }`;
+  return {
+    id: "heliolisk", ancho, alto, cx, cy, css,
+    grupos: [
+      ...pinchos.map((pincho) => pincho.apagado), ...pinchos.map((pincho) => pincho.encendido),
+      { clase: "disco", estilo: "", formas: disco(NEGRO, NEGRO_B) }, { clase: "disco luz", estilo: "", escondido: true, formas: disco(CLARO, CLARO_B) },
+      { clase: "aro", estilo: "", formas: aro }, ...chispas
+    ]
+  };
+}
+
 // Cactus (quieto): el aro ES el cactus, con sus costillas, sus pinchos, dos brazos y las flores en lo alto
 function cactus() {
   const [ancho, alto, cx, cy] = [156, 140, 78, 74];
@@ -2950,7 +3018,7 @@ const KRAKEN = enDosPartes(kraken());
 const GATITO = enDosPartes(gatito());
 const PERRITO = enDosPartes(perrito());
 const PANDA = enDosPartes(panda());
-const DELANTEROS = [atrapado(), ojodebuey(), vinilo(), dragonEnroscado(), engranajes(), noria(), boladenieve(), calabaza(), ovni(), arcoiris(), latido(), chispazo(), noche(), astronauta(), ranita(), koi(), ditto(), panal(), auriculares()].map((marco) => ({ ...bordarGrupos(marco, [marco.cx, marco.cy]), ...(marco.disco && { disco: bordarGrupos(marco.disco, [marco.disco.cx, marco.disco.cy]) }) }));
+const DELANTEROS = [atrapado(), ojodebuey(), vinilo(), dragonEnroscado(), engranajes(), noria(), boladenieve(), calabaza(), ovni(), arcoiris(), latido(), chispazo(), noche(), astronauta(), ranita(), koi(), ditto(), panal(), auriculares(), heliolisk()].map((marco) => ({ ...bordarGrupos(marco, [marco.cx, marco.cy]), ...(marco.disco && { disco: bordarGrupos(marco.disco, [marco.disco.cx, marco.disco.cy]) }) }));
 const QUIETOS = [bordado(rosquilla()), bordado(lacito()), bordado(girasol()), bordado(sandia()), bordado(huevofrito()), bordado(cactus())];
 // (muestra: lo que mueve el CSS a esos grupos, p. ej. las cabinas de Noria, para verlos en su sitio; tenue: transparente;
 // escondido: solo se ve un momento, p. ej. el párpado de Dragón)
@@ -3271,7 +3339,8 @@ const ARO_CSS = {
   dragonoriental: ["#2aa884"], engranajes: ["#6a4510"], noria: ["#f2506a"],
   boladenieve: ["#cdeeff"], calabaza: ["#ef7d1a"], ovni: ["#3b3478"],
   arcoiris: ["#8ed4ff"], latido: ["#ff5a86"], chispazo: ["#2f3a86"],
-  noche: ["#2450a4"], astronauta: ["#f4f6fb"], ranita: ["#62c04a"], koi: ["#2a93bd"], ditto: ["#c9b0e4"], panal: ["#f2a42a"], auriculares: ["#3a2a78"]
+  noche: ["#2450a4"], astronauta: ["#f4f6fb"], ranita: ["#62c04a"], koi: ["#2a93bd"], ditto: ["#c9b0e4"], panal: ["#f2a42a"], auriculares: ["#3a2a78"],
+  heliolisk: ["#55545c"]
 };
 const [BORDE_CSS, SOMBRA_CSS] = [6, 4];
 function colorDe(marco, x, y, fondo) {

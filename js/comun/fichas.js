@@ -279,6 +279,7 @@ export const MARCOS = [
   { id: "marco-arcoiris", nombre: t("Arcoíris"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-tormenta", nombre: t("Tormenta"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-chispazo", nombre: t("Chispazo"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-heliolisk", nombre: t("Heliolisk"), precio: PRECIO_MARCO_ANIMADO },
   // Fuego y hielo
   { id: "marco-llamarada", nombre: t("Llamarada"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-escarcha", nombre: t("Escarcha"), precio: PRECIO_MARCO_ANIMADO },

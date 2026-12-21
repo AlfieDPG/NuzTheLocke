@@ -74,6 +74,7 @@ export const FONDOS_TIENDA = [
   // Tiempo
   { id: "tienda-nieve", nombre: t("Nevada"), nivel: "animado" },
   { id: "tienda-lluvia", nombre: t("Día de lluvia"), nivel: "animado" },
+  { id: "tienda-sol", nombre: t("Baño de sol"), nivel: "animado" },
   // Campo de noche y flores
   { id: "tienda-luciernagas", nombre: t("Luciérnagas"), nivel: "animado" },
   { id: "tienda-cerezos", nombre: t("Cerezos en flor"), nivel: "animado" },
