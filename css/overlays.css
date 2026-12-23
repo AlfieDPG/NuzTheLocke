@@ -1,4 +1,4 @@
-/* ---------- Overlays (js/overlays/index.js): tus overlays y el editor ---------- */
+/* ---------- Overlays (js/overlays/index.js): tus overlays y sus ventanas (el editor, en css/overlays-editor.css) ---------- */
 
 #vista-overlays {
   --ov-cuadros: conic-gradient(#2c2a29 25%, #383534 0 50%, #2c2a29 0 75%, #383534 0) 0 0 / 22px 22px;
@@ -170,447 +170,6 @@
   height: 2rem;
 }
 
-/* ---------- El editor ---------- */
-
-.ov-editor {
-  display: flex;
-  flex-direction: column;
-  height: calc(100dvh - 0.5rem - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
-  min-height: 34rem;
-}
-
-.ov-editor .ov-barra {
-  flex: none;
-  margin-bottom: 0.8rem;
-}
-
-.ov-nombre {
-  width: 15rem;
-  height: 2.3rem;
-  box-sizing: border-box;
-  font-family: var(--letra-titulos);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.ov-locke {
-  max-width: 14rem;
-  height: 2.3rem;
-}
-
-.ov-hueco-barra {
-  flex: 1;
-}
-
-.ov-guardado {
-  min-width: 6.5rem;
-  color: var(--t-gris);
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-align: right;
-}
-
-.ov-guardado.error {
-  color: var(--t-mal);
-}
-
-#vista-overlays :is(.ov-deshacer, .ov-rehacer) {
-  width: 2.3rem;
-  padding: 0;
-}
-
-.ov-rehacer .icono {
-  transform: scaleX(-1);
-}
-
-.ov-mesa {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 15.5rem minmax(0, 1fr) 18rem;
-  gap: 0.9rem;
-  min-height: 0;
-}
-
-.ov-caja {
-  box-sizing: border-box;
-  padding: 0.8rem;
-  border-radius: 0.9rem;
-  background: var(--t-panel);
-}
-
-.ov-caja h4 {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0 0 0.6rem;
-  font-family: var(--letra-titulos);
-  font-size: 1.05rem;
-}
-
-.ov-caja h4 small {
-  margin-left: auto;
-  color: var(--t-gris);
-  font-family: var(--letra);
-  font-size: 0.78rem;
-}
-
-.ov-caja h4 .icono {
-  width: 1.1rem;
-  height: 1.1rem;
-  color: rgb(var(--color-vista));
-}
-
-.ov-izquierda {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  min-height: 0;
-}
-
-/* Lo que se puede añadir: 3 columnas de botones con su icono */
-.ov-anadir {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
-}
-
-.ov-anadir button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  height: 4rem;
-  padding: 0.45rem 0.2rem 0.3rem;
-  border: none;
-  border-radius: 0.55rem;
-  background: var(--t-panel-3);
-  color: var(--t-texto);
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.1;
-  cursor: pointer;
-}
-
-.ov-anadir button:hover:not(:disabled) {
-  background: var(--t-control);
-}
-
-.ov-anadir button .icono {
-  flex: none;
-  width: 1.3rem;
-  height: 1.3rem;
-  color: rgb(var(--color-vista));
-}
-
-.ov-anadir button span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  text-align: center;
-}
-
-/* Las capas: la de arriba de la lista es la que va encima */
-.ov-caja-capas {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.ov-capas {
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.ov-capa {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.25rem;
-  padding: 0 0.3rem 0 0.6rem;
-  border-radius: 0.5rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ov-capa + .ov-capa {
-  margin-top: 0.2rem;
-}
-
-.ov-capa:hover {
-  background: var(--t-panel-3);
-}
-
-.ov-capa.elegida {
-  background: rgba(var(--color-vista), 0.22);
-  box-shadow: inset 3px 0 0 rgb(var(--color-vista));
-}
-
-.ov-capa.oculta span {
-  opacity: 0.45;
-}
-
-.ov-capa > .icono {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  color: rgb(var(--color-vista));
-}
-
-.ov-capa span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ov-ver {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  padding: 0;
-  border: none;
-  border-radius: 0.4rem;
-  background: transparent;
-  color: var(--t-gris);
-  cursor: pointer;
-}
-
-.ov-ver:hover {
-  background: var(--t-control);
-  color: var(--t-texto);
-}
-
-.ov-ver .icono {
-  width: 1rem;
-  height: 1rem;
-}
-
-/* El lienzo, entero en el hueco del medio */
-.ov-escenario {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: 0.9rem;
-  background: var(--t-hundido);
-}
-
-.ov-lienzo {
-  position: relative;
-  max-width: 100%;
-  box-shadow: 0 0 0 1px rgba(var(--t-tinte), 0.18), 0 8px 24px rgba(0, 0, 0, 0.45);
-  touch-action: none;
-  user-select: none;
-  cursor: default;
-}
-
-.fondo-cuadros .ov-lienzo { background: var(--ov-cuadros); }
-.fondo-oscuro .ov-lienzo { background: #141414; }
-.fondo-claro .ov-lienzo { background: #ececec; }
-.fondo-verde .ov-lienzo { background: #00b140; }
-
-.ov-lienzo canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.ov-encima {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.ov-seleccion {
-  position: absolute;
-  box-sizing: border-box;
-  outline: 2px solid rgb(var(--color-vista));
-  outline-offset: 0;
-  pointer-events: none;
-}
-
-.ov-asa {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  margin: -6px 0 0 -6px;
-  box-sizing: border-box;
-  border: 2px solid rgb(var(--color-vista));
-  border-radius: 2px;
-  background: #fff;
-  pointer-events: auto;
-}
-
-.ov-asa[data-asa="nw"] { left: 0; top: 0; cursor: nwse-resize; }
-.ov-asa[data-asa="n"]  { left: 50%; top: 0; cursor: ns-resize; }
-.ov-asa[data-asa="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
-.ov-asa[data-asa="e"]  { left: 100%; top: 50%; cursor: ew-resize; }
-.ov-asa[data-asa="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
-.ov-asa[data-asa="s"]  { left: 50%; top: 100%; cursor: ns-resize; }
-.ov-asa[data-asa="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
-.ov-asa[data-asa="w"]  { left: 0; top: 50%; cursor: ew-resize; }
-
-.ov-guia {
-  position: absolute;
-  background: #ff3df0;
-}
-
-.ov-guia.vertical { top: 0; bottom: 0; width: 1px; }
-.ov-guia.horizontal { left: 0; right: 0; height: 1px; }
-
-/* Las opciones de la capa elegida */
-.ov-derecha {
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.ov-derecha h5 {
-  margin: 1rem 0 0.45rem;
-  color: var(--t-gris);
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.ov-acciones {
-  display: flex;
-  gap: 0.3rem;
-  margin-bottom: 0.8rem;
-}
-
-#vista-overlays .ov-acciones .boton-gris {
-  flex: 1;
-  height: 2rem;
-  padding: 0;
-}
-
-.ov-grupo {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem 0.6rem;
-}
-
-.ov-campo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
-  color: var(--t-gris-2);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.ov-campo-largo {
-  grid-column: 1 / -1;
-}
-
-
-
-.ov-color {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 2rem;
-}
-
-
-.ov-color small {
-  color: var(--t-gris);
-}
-
-.ov-sin-color {
-  display: grid;
-  place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
-  padding: 0;
-  border: none;
-  border-radius: 0.4rem;
-  background: var(--t-panel-3);
-  color: var(--t-gris);
-  cursor: pointer;
-}
-
-.ov-sin-color .icono {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-.ov-deslizador {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2rem;
-}
-
-.ov-deslizador input {
-  flex: 1;
-  min-width: 0;
-  accent-color: rgb(var(--color-vista));
-}
-
-.ov-deslizador b {
-  width: 2.6rem;
-  color: var(--t-texto);
-  text-align: right;
-}
-
-.ov-archivo .boton-gris {
-  width: 100%;
-}
-
-/* Botones de elegir uno (tamaño, fondo de la vista) */
-.ov-opciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-}
-
-.ov-opciones button {
-  height: 2.1rem;
-  padding: 0 0.8rem;
-  border: 2px solid transparent;
-  border-radius: 0.45rem;
-  background: var(--t-panel-3);
-  color: var(--t-texto);
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ov-opciones button.elegido {
-  border-color: rgb(var(--color-vista));
-  background: rgba(var(--color-vista), 0.2);
-}
-
-.ov-fondos button {
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border-color: rgba(var(--t-tinte), 0.2);
-}
-
-.ov-fondos button.elegido {
-  border-color: rgb(var(--color-vista));
-  box-shadow: 0 0 0 2px rgba(var(--color-vista), 0.4);
-}
-
-.ov-fondos .fondo-cuadros { background: var(--ov-cuadros); background-size: 10px 10px; }
-.ov-fondos .fondo-oscuro { background: #141414; }
-.ov-fondos .fondo-claro { background: #ececec; }
-.ov-fondos .fondo-verde { background: #00b140; }
-
 /* ---------- Ventanas: nuevo overlay y OBS ---------- */
 
 .dialogo-overlay {
@@ -683,42 +242,13 @@
 
 /* ---------- Pantallas estrechas ---------- */
 
-@media (max-width: 1200px) {
-  .ov-mesa {
-    grid-template-columns: 13.5rem minmax(0, 1fr) 16rem;
-  }
-}
-
 @media (max-width: 1000px) {
   .ov-rejilla {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .ov-editor {
-    height: auto;
-  }
-
-  .ov-editor .ov-barra {
-    flex-wrap: wrap;
-  }
-
-  .ov-mesa {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ov-escenario {
-    order: -1;
-    min-height: 14rem;
-    padding: 0.8rem 0;
-  }
-
-  .ov-capas {
-    max-height: 14rem;
-  }
 }
 
 @media (max-width: 600px) {
-  .ov-rejilla,
   .ov-plantillas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -726,19 +256,10 @@
   .ov-rejilla {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .ov-nombre {
-    width: 100%;
-  }
 }
 
-
-/* ---------- Casillas con el estilo del resto de la web ----------
-   En las cajas (que ya son del color del panel), del oscuro de la web, sin borde y con el borde del color de la
-   sección al escribir; los números, con las flechas propias (js/comun/numero.js). En la barra de arriba, sobre el
-   fondo de la sección, del color del panel y con su sombrita, como las barras de las demás secciones. */
-#vista-overlays :is(input[type="text"], input[type="number"], select),
-.dialogo-overlay :is(input[type="text"], select) {
+/* ---------- Casillas de las ventanas, con el estilo del resto de la web ---------- */
+.dialogo-overlay :is(input[type="text"], input[type="search"], select) {
   box-sizing: border-box;
   height: 2rem;
   min-width: 0;
@@ -752,191 +273,13 @@
   font-weight: bold;
 }
 
-#vista-overlays :is(input[type="text"], input[type="number"], select):focus,
-.dialogo-overlay :is(input[type="text"], select):focus {
-  outline: none;
-  border-color: rgb(var(--color-vista));
-}
-
-#vista-overlays .ov-barra :is(input, select) {
-  height: 2.3rem;
-  background: var(--t-panel);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
-}
-
-.ov-campo :is(input[type="text"], select),
-.ov-campo .numero {
-  width: 100%;
-}
-
-.ov-campo .numero input {
-  width: 100%;
-}
-
-/* Sí / no: el interruptor de la web */
-.ov-campo-si {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  align-self: end;
-  height: 2rem;
-  color: var(--t-gris-2);
-}
-
-.ov-interruptor {
-  position: relative;
-  flex: none;
-  width: 2.2rem;
-  height: 1.25rem;
-  padding: 0;
-  border: none;
-  border-radius: 1rem;
-  background: var(--t-fondo);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.ov-interruptor i {
-  position: absolute;
-  top: 0.18rem;
-  left: 0.18rem;
-  width: 0.89rem;
-  height: 0.89rem;
-  border-radius: 50%;
-  background: #8b8d9c;
-  transition: transform 0.15s, background 0.15s;
-}
-
-/* Igual que el de «Normas» (css/nuzlocke.css, .norma-interruptor) */
-.ov-interruptor.activa {
-  background: color-mix(in srgb, rgb(var(--color-vista)) 70%, black);
-}
-
-.ov-interruptor.activa i {
-  transform: translateX(0.95rem);
-  background: #fff;
-}
-
-.ov-interruptor:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* El color: una muestra redonda (al pulsarla se abre el selector) y su código */
-.ov-color {
-  gap: 0.45rem;
-}
-
-.ov-muestra-color {
-  position: relative;
-  flex: none;
-  width: 1.7rem;
-  height: 1.7rem;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 0 2px var(--t-fondo), 0 0 0 3px rgba(var(--t-tinte), 0.25);
-  cursor: pointer;
-}
-
-.ov-muestra-color.sin {
-  background: repeating-linear-gradient(45deg, var(--t-fondo) 0 4px, var(--t-panel-3) 4px 8px);
-}
-
-.ov-muestra-color input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.ov-color-valor {
-  flex: 1;
-  min-width: 0;
-  color: var(--t-texto);
-  font-size: 0.8rem;
-  font-weight: bold;
-}
-
-/* ---------- Mover capas ---------- */
-.ov-capa {
-  position: relative;
-}
-
-/* La que se arrastra, en tenue; donde caerá, una raya del color de la sección con un punto */
-.ov-capa.arrastrando {
-  opacity: 0.35;
-}
-
-.ov-capa.soltar-encima::before,
-.ov-capa.soltar-debajo::before {
-  content: "";
-  position: absolute;
-  right: 0.2rem;
-  left: 0.2rem;
-  height: 3px;
-  border-radius: 3px;
-  background: rgb(var(--color-vista));
-  box-shadow: 0 0 6px rgba(var(--color-vista), 0.8);
-  pointer-events: none;
-}
-
-.ov-capa.soltar-encima::before { top: -0.2rem; }
-.ov-capa.soltar-debajo::before { bottom: -0.2rem; }
-
-.ov-capa.soltar-encima::after,
-.ov-capa.soltar-debajo::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: rgb(var(--color-vista));
-  pointer-events: none;
-}
-
-.ov-capa.soltar-encima::after { top: calc(-0.2rem - 3px); }
-.ov-capa.soltar-debajo::after { bottom: calc(-0.2rem - 3px); }
-
-/* La que se acaba de mover: un destello del color de la sección */
-.ov-capa.movida {
-  animation: ov-movida 0.7s ease-out;
-}
-
-@keyframes ov-movida {
-  0% { background: rgba(var(--color-vista), 0.55); transform: scale(1.03); }
-  100% { transform: none; }
-}
-
-/* En el lienzo, la capa de la lista por la que pasa el ratón */
-.ov-resalte {
-  position: absolute;
-  box-sizing: border-box;
-  border: 2px dashed rgba(var(--color-vista), 0.85);
-  background: rgba(var(--color-vista), 0.12);
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ov-capa.movida { animation: none; background: rgba(var(--color-vista), 0.3); }
-}
-
-/* Sitio arriba y abajo de la lista para la raya de «aquí cae» (si no, en la primera y la última la recorta) */
-.ov-capas {
-  padding: 0.35rem 0.1rem;
-}
-
 
 /* ---------- Estilo «Parches» (2026-11-27): Overlays ----------
    Con las normas del rediseño. Arriba, el nombre de la sección y «Nuevo overlay» a su lado. Tus overlays,
    6 huecos de TAMAÑO FIJO (el overlay, horizontal o vertical, cabe dentro de su miniatura sin estirarla):
-   cada uno un bloque con su costura; los libres, huecos hundidos. En el editor, cada caja es un bloque con
-   su cabecera de color; el lienzo, en un hueco hundido; la capa elegida, un parche del color de la sección.
-   Casillas hundidas, botones neutros en relieve, los de hacer algo del color de la sección con costura
-   blanca y los redondos de icono, insignias bordadas. REGLA FIJA: del borde a la costura, el mismo hueco
-   que de la costura al contenido. */
+   cada uno un bloque con su costura; los libres, huecos hundidos. Casillas hundidas, botones neutros en
+   relieve, los de hacer algo del color de la sección con costura blanca y los redondos de icono, insignias
+   bordadas. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al contenido. */
 #vista-overlays,
 .dialogo-overlay {
   --hueco-parche: 0.45rem;
@@ -989,15 +332,6 @@
 :is(#vista-overlays, .dialogo-overlay) :is(.boton-seccion, .boton-gris):not(#_) .icono {
   position: relative;
   top: -1.5px;
-}
-
-/* Los de solo icono (deshacer, rehacer, las acciones de la capa): sin el relleno de arriba */
-#vista-overlays :is(.ov-deshacer, .ov-rehacer, .ov-acciones .boton-gris):not(#_) {
-  padding-top: 0;
-}
-
-#vista-overlays :is(.ov-deshacer, .ov-rehacer, .ov-acciones .boton-gris):not(#_) .icono {
-  top: 0;
 }
 
 /* ---- Arriba: el nombre de la sección y, a su lado, «Nuevo overlay», del mismo alto ---- */
@@ -1213,272 +547,17 @@
   height: 1.1rem;
 }
 
-/* ---- El editor ---- */
-/* Las casillas: hundidas (también las de la barra de arriba) */
-#vista-overlays :is(input[type="text"], input[type="number"], select):not(#_),
-.dialogo-overlay :is(input[type="text"], select):not(#_) {
+/* ---- Las casillas de las ventanas: hundidas ---- */
+.dialogo-overlay :is(input[type="text"], input[type="search"], select):not(#_) {
   border: none;
   border-radius: 0.6rem;
   background-color: var(--t-hundido);
   box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
-#vista-overlays :is(input[type="text"], input[type="number"], select):not(#_):focus,
-.dialogo-overlay :is(input[type="text"], select):not(#_):focus {
+.dialogo-overlay :is(input[type="text"], input[type="search"], select):not(#_):focus {
   outline: 2px solid rgb(var(--color-vista));
   outline-offset: 1px;
-}
-
-#vista-overlays .ov-editor .ov-barra {
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-#vista-overlays .ov-editor .ov-barra :is(.ov-nombre, .ov-locke):not(#_) {
-  height: 2.3rem;
-}
-
-/* Las tres columnas, del alto que hay: lo de la derecha (más o menos opciones según la capa) no cambia
-   el tamaño del lienzo */
-#vista-overlays .ov-mesa {
-  grid-template-rows: minmax(0, 1fr);
-  padding-bottom: 4px; /* el canto de los bloques, entero */
-}
-
-/* Cada caja, un bloque con su costura */
-#vista-overlays .ov-caja {
-  position: relative;
-  isolation: isolate;
-  padding: var(--relleno-parche);
-  border-radius: 1.1rem;
-  background: var(--t-fondo-2);
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
-}
-
-#vista-overlays .ov-caja::after {
-  content: "";
-  position: absolute;
-  inset: var(--hueco-parche);
-  z-index: 2;
-  border: var(--costura-parche) dashed var(--costura-color);
-  border-radius: calc(1.1rem - var(--hueco-parche));
-  pointer-events: none;
-}
-
-/* El de la derecha se desplaza por dentro (.ov-derecha-desliza, una .ventana-desliza de css/layout.css): la
-   costura se queda quieta y la barra, centrada entre el contenido y la costura */
-#vista-overlays .ov-derecha {
-  --hueco-ventana: var(--hueco-parche);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-#vista-overlays .ov-derecha-desliza {
-  margin-top: -4px;
-  margin-left: -4px;
-  padding-top: 4px;
-  padding-left: 4px;
-  padding-bottom: 4px;
-}
-
-/* Su cabecera de color: relieve, costura blanca, icono y nombre en blanco */
-#vista-overlays .ov-caja h4 {
-  position: relative;
-  flex: none;
-  min-height: 3.1rem;
-  box-sizing: border-box;
-  margin: 0 0 0.7rem;
-  padding: 0.65rem 0.6rem 0.65rem 0.85rem;
-  border-radius: 0.8rem;
-  background: var(--banda);
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-family: var(--letra-marca);
-  font-size: var(--marca-1);
-  font-weight: normal;
-  line-height: 1.1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-#vista-overlays .ov-caja h4::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.45);
-  border-radius: calc(0.8rem - 5px);
-  pointer-events: none;
-}
-
-#vista-overlays .ov-caja h4 .icono {
-  flex: none;
-  width: 1.2rem;
-  height: 1.2rem;
-  color: #fff;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
-}
-
-/* Cuántas capas: un tono más claro, sencillo (como «Ver todos») */
-#vista-overlays .ov-caja h4 small {
-  position: relative;
-  z-index: 1;
-  padding: 0.2rem 0.5rem 0.1rem;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--banda) 80%, white);
-  color: #fff;
-  font-family: var(--letra);
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-shadow: none;
-}
-
-/* Añadir: piezas neutras en relieve, con su icono del color de la sección */
-#vista-overlays .ov-anadir {
-  gap: 0.45rem;
-  padding-bottom: 2px;
-}
-
-#vista-overlays .ov-anadir button {
-  border-radius: 0.65rem;
-  background: var(--t-control);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
-}
-
-#vista-overlays .ov-anadir button:hover:not(:disabled) {
-  background: var(--t-control-2);
-}
-
-#vista-overlays .ov-anadir button .icono {
-  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
-}
-
-/* Las capas: la elegida, un parche del color de la sección (sin raya a la izquierda) */
-#vista-overlays .ov-capas {
-  margin: -4px -0.4rem;
-  padding: 4px 0.4rem;
-}
-
-#vista-overlays .ov-capa {
-  border-radius: 0.65rem;
-}
-
-#vista-overlays .ov-capa:hover {
-  background: var(--t-control);
-}
-
-#vista-overlays .ov-capa.elegida {
-  background: rgb(var(--color-vista));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-#vista-overlays .ov-capa.elegida > .icono,
-#vista-overlays .ov-capa.elegida .ov-ver {
-  color: #fff;
-}
-
-#vista-overlays .ov-capa.elegida .ov-ver:hover {
-  background: color-mix(in srgb, rgb(var(--color-vista)) 80%, white);
-}
-
-#vista-overlays .ov-capa > .icono {
-  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
-}
-
-#vista-overlays .ov-ver {
-  border-radius: 0.5rem;
-}
-
-/* El lienzo, en un hueco hundido */
-#vista-overlays .ov-escenario {
-  border-radius: 1.1rem;
-  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.35);
-}
-
-/* Las acciones de la capa y lo de elegir uno (fondo de la vista) */
-#vista-overlays .ov-acciones {
-  gap: 0.4rem;
-  padding-bottom: 2px;
-}
-
-#vista-overlays .ov-acciones .boton-gris:not(#_) {
-  border-radius: 0.6rem;
-}
-
-#vista-overlays .ov-derecha h5 {
-  margin: 1rem 0 0.45rem;
-}
-
-#vista-overlays .ov-fondos button {
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  border-radius: 0.55rem;
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
-}
-
-#vista-overlays .ov-fondos button.elegido {
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 0 0 2px var(--t-fondo-2), 0 0 0 4px rgb(var(--color-vista));
-}
-
-#vista-overlays .ov-fondos {
-  gap: 0.5rem;
-  padding: 4px;
-}
-
-/* El color: la muestra en relieve; quitarlo, un botón neutro */
-#vista-overlays .ov-muestra-color {
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
-}
-
-#vista-overlays .ov-sin-color {
-  border-radius: 0.5rem;
-  background: var(--t-control);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-control) 70%, black), 0 1px 0 rgba(var(--t-oscurecer), 0.3);
-  color: var(--t-texto);
-}
-
-#vista-overlays .ov-sin-color:hover {
-  background: var(--t-rojo-oscuro);
-  color: #fff;
-}
-
-/* Sí / no: el interruptor de toda la web (css/layout.css, input.interruptor) */
-#vista-overlays .ov-interruptor {
-  width: 2.4rem;
-  height: 1.35rem;
-  background: var(--t-control);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), inset 0 3px 0 rgba(var(--t-oscurecer), 0.25);
-}
-
-#vista-overlays .ov-interruptor i {
-  top: 0.2rem;
-  left: 0.2rem;
-  width: 0.95rem;
-  height: 0.95rem;
-  background: #b9b3b0;
-}
-
-#vista-overlays .ov-interruptor.activa {
-  background: rgb(var(--color-vista));
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
-}
-
-#vista-overlays .ov-interruptor.activa i {
-  transform: translateX(1.05rem);
-  background: #fff;
-}
-
-@media (max-width: 1000px) {
-  #vista-overlays .ov-mesa {
-    grid-template-rows: none;
-  }
-
-  #vista-overlays .ov-derecha,
-  #vista-overlays .ov-derecha-desliza {
-    overflow: visible;
-  }
 }
 
 /* ---- Las ventanas: nuevo overlay y OBS, ventanas Parches (css/layout.css) ---- */
@@ -1739,11 +818,176 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dialogo-overlay .ov-temas {
+  .dialogo-overlay :is(.ov-temas, .ov-disenos) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dialogo-overlay .ov-nuevo-pagina {
     min-height: 0;
+  }
+
+  dialog.dialogo-overlay:not(#_) .dialogo-botones {
+    gap: 0.45rem;
+  }
+
+  dialog.dialogo-overlay:not(#_) .dialogo-botones button {
+    padding-inline: 0.85rem;
+    font-size: 0.92rem;
+  }
+}
+
+/* Duplicar: neutra, entre las otras dos insignias */
+#vista-overlays .ov-insignia.ov-duplicar {
+  --color-insignia: var(--t-control-3);
+}
+
+/* Las muestras de un overlay vertical */
+.dialogo-overlay .ov-plantillas.verticales {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.dialogo-overlay .ov-plantillas.verticales canvas {
+  aspect-ratio: 9 / 16;
+}
+
+/* ---- La biblioteca de imágenes: arriba, qué se busca (quieto); debajo, las imágenes ---- */
+#dialogo-overlay-biblioteca.ventana-parche:not(#_) {
+  width: min(52rem, 94vw);
+  height: min(44rem, calc(100dvh - 2rem));
+}
+
+.ov-biblioteca-arriba {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.ov-biblioteca-busca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ov-biblioteca-busca input {
+  flex: 1 1 12rem;
+}
+
+.ov-biblioteca-cosas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.45rem;
+}
+
+.ov-biblioteca-cosas .ov-aviso {
+  grid-column: 1 / -1;
+}
+
+.ov-biblioteca-cosas button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.35rem 0.3rem 0.25rem;
+  border: none;
+  border-radius: 0.65rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+  cursor: pointer;
+}
+
+.ov-biblioteca-cosas button:hover {
+  background: rgb(var(--color-vista));
+  color: #fff;
+}
+
+.ov-biblioteca-cosas button > span {
+  display: grid;
+  place-items: center;
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 50%;
+}
+
+.ov-biblioteca-cosas img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.ov-biblioteca-cosas button > span[style] img {
+  max-width: 60%;
+}
+
+.ov-biblioteca-cosas.pixel img {
+  image-rendering: pixelated;
+}
+
+.ov-biblioteca-cosas small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Los atajos del teclado ---- */
+#dialogo-overlay-atajos.ventana-parche:not(#_) {
+  width: min(58rem, 94vw);
+}
+
+.ov-atajos {
+  columns: 2;
+  column-gap: 1.6rem;
+}
+
+.ov-atajos section {
+  break-inside: avoid;
+  margin-bottom: 1rem;
+}
+
+.ov-atajos h3 {
+  margin: 0 0 0.4rem;
+  font-family: var(--letra-titulos);
+  font-size: 1.05rem;
+}
+
+.ov-atajos dl {
+  margin: 0;
+}
+
+.ov-atajos dl > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.22rem 0;
+}
+
+.ov-atajos dd {
+  margin: 0;
+  color: var(--t-gris-3);
+  font-size: 0.86rem;
+}
+
+.ov-atajos kbd {
+  display: inline-block;
+  padding: 0.08rem 0.4rem;
+  border-radius: 0.35rem;
+  background: var(--t-control);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.35);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .ov-atajos {
+    columns: 1;
   }
 }

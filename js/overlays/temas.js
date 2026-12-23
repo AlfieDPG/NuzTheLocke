@@ -1,760 +1,568 @@
-// ---------- Overlays: los temas bordados ----------
+// ---------- Overlays: los temas ----------
 //
-// Todo lo de un overlay va bordado, como el resto de la web: piezas de tela (satén) con reborde del
-// mismo color más oscuro, canto y costura de puntos por dentro (a la misma distancia del borde que
-// del contenido). Un overlay es una imagen entera (la capa «fondo»: tela con su estampado) con los
-// huecos de las pantallas y la cámara, que se quedan transparentes (en OBS, debajo va el juego).
+// Un tema viste un overlay entero: la tela del fondo, los paneles, las cajas de los Pokémon y de los
+// datos, los rótulos, los marcos de las pantallas y la cámara, las letras y los corazones de las vidas.
+// No es solo un color: cada uno lleva sus texturas (./texturas.js), su acabado (./acabados.js), su letra
+// (./fuentes.js), sus formas (./formas.js) y su adorno (./adornos.js).
 //
-// Cada tema pone los colores (la tela del fondo, los paneles, las piezas de dentro y los marcos), el
-// estampado del fondo (dibujitos sueltos del mismo tono) y, en los marcos de las pantallas y la
-// cámara, su dibujo por los bordes, en colores lisos con su borde más oscuro, como los marcos de
-// foto: Bosque, lianas y hojas (como el marco Jungla o la ruleta Enredadera); Noche, luna y
-// estrellas; Fuego, llamas; Mar, olas y burbujas; Nieve, nieve encima y copos.
+//   tela     el fondo, de punta a punta
+//   panel    los recuadros donde se agrupan cosas
+//   pieza    datos, vidas, medallas, marcador... (por defecto, el panel)
+//   celda    la caja de cada Pokémon, líder o caído (por defecto, la pieza)
+//   rotulo   los letreros con nombre (la cámara, el locke...)
+//   marco    pantallas y cámara; adorno: el de las dos; adornoPantalla: si el del juego es otro («» ninguno)
+//   texto    la letra; cada caja puede llevar otro «color», «contorno» y «filo» (lo grueso del contorno,
+//            en partes del tamaño de la letra) para lo que se escriba dentro
+//   titulo   la letra de los textos grandes sueltos
+//   acento   el color de los titulitos y las barras (una caja puede llevar el suyo)
+//   vidas    { icono, lleno, vacio }
 //
-// Lo usan ./pintar.js (dibujo: el mismo en el editor, las miniaturas, el PNG y OBS) y el editor
-// (aplicarTema: pone los colores de un tema a todas las capas).
+// aplicarTema(capas, id, { formas }) lo pone; con formas: false solo cambia colores, texturas y letras.
+
+import { ADORNOS } from "./adornos.js";
+import { esClaro, esNada, oscuro } from "./colores.js";
+import { seVeElRelleno } from "./acabados.js";
+
+const CAJA_LIMPIA = {
+  relleno: "color", fondo: "", fondo2: "", angulo: 90, fondoOpacidad: 1, textura: "", texturaColor: "", texturaOpacidad: 1, texturaEscala: 1,
+  acabado: "liso", borde: "", grosorBorde: 0
+};
+const NEGRO = "#141110";
+
+export const GRUPOS_TEMA = { web: "De la web", lugares: "Sitios", estilos: "Estilos", mundo: "Del mundo Pokémon", sobrios: "Sobrios" };
 
 export const TEMAS = {
-  basico: { nombre: "Básico", tela: "#2f2a28", panel: "#3f3836", pieza: "#5a524c", marco: "#4b4341", texto: "#ffffff", contorno: "#1c1816", estampado: "" },
-  bosque: { nombre: "Bosque", tela: "#2c5a28", panel: "#3d7535", pieza: "#5b9846", marco: "#6d4c2f", texto: "#ffffff", contorno: "#1b3a16", estampado: "bosque" },
-  noche: { nombre: "Noche", tela: "#1d2150", panel: "#2b3166", pieza: "#46509a", marco: "#363e80", texto: "#ffffff", contorno: "#14163a", estampado: "noche" },
-  fuego: { nombre: "Fuego", tela: "#6a1d12", panel: "#8c2a1c", pieza: "#b8482c", marco: "#43190f", texto: "#ffffff", contorno: "#3d0f08", estampado: "fuego" },
-  mar: { nombre: "Mar", tela: "#164670", panel: "#1e5b8a", pieza: "#2f7db3", marco: "#d8bd85", texto: "#ffffff", contorno: "#0b2c45", estampado: "mar" },
-  nieve: { nombre: "Nieve", tela: "#a8cce2", panel: "#c4deed", pieza: "#eef7fc", marco: "#f6fbff", texto: "#1d3f58", contorno: "#ffffff", estampado: "nieve" }
+  // ---------- De la web: tela bordada ----------
+  basico: {
+    nombre: "Parches", grupo: "web",
+    tela: { fondo: "#2f2a28", acabado: "bordado" },
+    panel: { fondo: "#3f3836", acabado: "bordado" },
+    pieza: { fondo: "#5a524c", acabado: "bordado" },
+    celda: { relleno: "tipo", fondo: "#5a524c", acabado: "bordado", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#c0483f", acabado: "bordado" },
+    marco: { colorMarco: "#4b4341", acabado: "bordado", radio: 20 },
+    texto: { fuente: "baloo", color: "#ffffff", contorno: "#1c1816", filo: 0.16 },
+    acento: "#ffc94d", vidas: { icono: "corazon", lleno: "#e8483f", vacio: "#241f1d" }
+  },
+  bosque: {
+    nombre: "Bosque", grupo: "web",
+    tela: { relleno: "radial", fondo: "#3a7a32", fondo2: "#16331a", textura: "hojas", texturaColor: "#6cb04e", texturaOpacidad: 0.3, acabado: "bordado" },
+    panel: { relleno: "degradado", fondo: "#3f7a37", fondo2: "#2a5a28", acabado: "bordado" },
+    pieza: { fondo: "#2a5527", acabado: "bordado" },
+    celda: { relleno: "degradado", fondo: "#9ccc65", fondo2: "#3f7a37", acabado: "bordado", silueta: "arco", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#7a5230", acabado: "bordado", silueta: "cinta" },
+    marco: { colorMarco: "#6d4c2f", acabado: "bordado", radio: 22, adorno: "bosque" },
+    texto: { fuente: "lilita", color: "#fffbe8", contorno: "#1b3a16", filo: 0.18 },
+    acento: "#ffe066", vidas: { icono: "hoja", lleno: "#a5e35a", vacio: "#1b3a16" }
+  },
+  noche: {
+    nombre: "Noche", grupo: "web",
+    tela: { relleno: "degradado", fondo: "#2e3387", fondo2: "#0f1030", textura: "estrellas", texturaColor: "#ffeaa0", texturaOpacidad: 0.42, acabado: "bordado" },
+    panel: { fondo: "#2b3166", acabado: "bordado" },
+    pieza: { fondo: "#1c2050", acabado: "bordado" },
+    celda: { relleno: "radial", fondo: "#6a76d6", fondo2: "#252a63", acabado: "bordado", silueta: "octogono", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#e8bd4a", acabado: "bordado", color: "#2a2050", contorno: "", filo: 0 },
+    marco: { colorMarco: "#363e80", acabado: "bordado", radio: 22, adorno: "noche" },
+    texto: { fuente: "baloo", color: "#ffffff", contorno: "#14163a", filo: 0.18 },
+    acento: "#ffe27a", vidas: { icono: "estrella", lleno: "#ffe27a", vacio: "#14163a" }
+  },
+  fuego: {
+    nombre: "Fuego", grupo: "web",
+    tela: { relleno: "radial", fondo: "#c2411c", fondo2: "#3a0d08", textura: "llamas", texturaColor: "#ff9a3c", texturaOpacidad: 0.26, acabado: "bordado" },
+    panel: { relleno: "degradado", fondo: "#8c2a1c", fondo2: "#5a160f", acabado: "bordado" },
+    pieza: { fondo: "#4a120c", acabado: "bordado" },
+    celda: { relleno: "degradado", fondo: "#ffb03a", fondo2: "#b8321c", acabado: "bordado", silueta: "chaflan", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { relleno: "degradado", fondo: "#ff9a2e", fondo2: "#d4401c", acabado: "bordado", silueta: "inclinada" },
+    marco: { colorMarco: "#43190f", acabado: "bordado", radio: 20, adorno: "fuego" },
+    texto: { fuente: "lilita", color: "#fff6e0", contorno: "#3d0f08", filo: 0.18 },
+    acento: "#ffd45c", vidas: { icono: "llama", lleno: "#ff8a2c", vacio: "#2e0a06" }
+  },
+  mar: {
+    nombre: "Mar", grupo: "web",
+    tela: { relleno: "degradado", fondo: "#2f93c9", fondo2: "#0a2b4d", textura: "ondas", texturaColor: "#9be4ff", texturaOpacidad: 0.2, acabado: "bordado" },
+    panel: { fondo: "#1e5b8a", acabado: "bordado" },
+    pieza: { fondo: "#123f66", acabado: "bordado" },
+    celda: { relleno: "degradado", fondo: "#a5ecff", fondo2: "#2f7db3", acabado: "bordado", radio: 34, encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#d8bd85", acabado: "bordado", color: "#143a5a", contorno: "", filo: 0 },
+    marco: { colorMarco: "#d8bd85", acabado: "bordado", radio: 24, adorno: "mar" },
+    texto: { fuente: "baloo", color: "#ffffff", contorno: "#0b2c45", filo: 0.18 },
+    acento: "#8fe6ff", vidas: { icono: "gota", lleno: "#6fd6ff", vacio: "#0b2c45" }
+  },
+  nieve: {
+    nombre: "Nieve", grupo: "web",
+    tela: { relleno: "degradado", fondo: "#d3eaf6", fondo2: "#7fb2d1", textura: "copos", texturaColor: "#ffffff", texturaOpacidad: 0.7, acabado: "bordado" },
+    panel: { fondo: "#c4deed", acabado: "bordado", color: "#1d3f58" },
+    pieza: { fondo: "#eef7fc", acabado: "bordado" },
+    celda: { relleno: "degradado", fondo: "#ffffff", fondo2: "#a9d1e6", acabado: "bordado", radio: 26, encuadre: "cubrir", placa: "" },
+    rotulo: { fondo: "#3d7ea6", acabado: "bordado", color: "#ffffff", contorno: "#1d3f58", filo: 0.14 },
+    marco: { colorMarco: "#f6fbff", acabado: "bordado", radio: 22, adorno: "nieve" },
+    texto: { fuente: "baloo", color: "#1d3f58", contorno: "#ffffff", filo: 0.18 },
+    acento: "#2f86b8", vidas: { icono: "corazon", lleno: "#4aa8dd", vacio: "#bcd8e6" }
+  },
+
+  // ---------- Sitios ----------
+  lavanda: {
+    nombre: "Torre encantada", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#5b4a7d", fondo2: "#17122a", textura: "niebla", texturaColor: "#b9a4e6", texturaOpacidad: 0.55 },
+    panel: { relleno: "degradado", fondo: "#4a3c68", fondo2: "#2a213f", acabado: "relieve", radio: 10 },
+    pieza: { fondo: "#251d38", acabado: "doble", borde: "#7d6aa8", grosorBorde: 2, radio: 8 },
+    celda: { relleno: "degradado", fondo: "#a99bc7", fondo2: "#443660", acabado: "relieve", silueta: "lapida", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#251d38", acabado: "doble", borde: "#b77bff", grosorBorde: 2, silueta: "chaflan" },
+    marco: { colorMarco: "#5d5475", acabado: "relieve", radio: 12, grosor: 18, textura: "ladrillos", texturaColor: "#2b243c", texturaOpacidad: 0.5, texturaEscala: 0.5, adorno: "fantasmas" },
+    texto: { fuente: "terror", color: "#efe6ff", contorno: "#1a1329", filo: 0.14 },
+    acento: "#c89bff", vidas: { icono: "calavera", lleno: "#e9ddff", vacio: "#1a1329" }
+  },
+  mansion: {
+    nombre: "Mansión abandonada", grupo: "lugares",
+    tela: { relleno: "radial", fondo: "#4b2350", fondo2: "#150a1c", textura: "rombos", texturaColor: "#8a4a86", texturaOpacidad: 0.24 },
+    panel: { fondo: "#2a1430", acabado: "doble", borde: "#d9822b", grosorBorde: 2, radio: 6 },
+    pieza: { fondo: "#1c0d22", acabado: "doble", borde: "#8a4a86", grosorBorde: 2, radio: 6 },
+    celda: { relleno: "radial", fondo: "#ef9a3a", fondo2: "#4b2350", acabado: "doble", borde: "#d9822b", grosorBorde: 2, silueta: "arco", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#d9822b", silueta: "pendon", acabado: "comic", borde: "#150a1c", color: "#1c0d22", contorno: "", filo: 0 },
+    marco: { colorMarco: "#5a3420", borde: "#d9a05a", acabado: "doble", radio: 8, grosor: 20, textura: "cepillado", texturaColor: "#2a160c", texturaOpacidad: 0.6, adorno: "telarana" },
+    texto: { fuente: "terror", color: "#ffd9a8", contorno: "#150a1c", filo: 0.14 },
+    acento: "#ff9d3b", vidas: { icono: "calavera", lleno: "#ff9d3b", vacio: "#35183b" }
+  },
+  liga: {
+    nombre: "Alto Mando", grupo: "lugares",
+    tela: { relleno: "radial", fondo: "#7a1230", fondo2: "#1d0610", textura: "rombos", texturaColor: "#e0b04a", texturaOpacidad: 0.13 },
+    panel: { relleno: "degradado", fondo: "#3d0c1c", fondo2: "#22060f", acabado: "doble", borde: "#e0b04a", grosorBorde: 3, radio: 6 },
+    pieza: { fondo: "#22060f", acabado: "doble", borde: "#c79a3c", grosorBorde: 2, radio: 6 },
+    celda: { relleno: "degradado", fondo: "#a8203f", fondo2: "#2b0813", acabado: "metal", borde: "#e0b04a", silueta: "escudo", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { relleno: "degradado", fondo: "#f0cd72", fondo2: "#b07d24", acabado: "liso", silueta: "cinta", color: "#3a0a16", contorno: "", filo: 0 },
+    marco: { colorMarco: "#d2a344", acabado: "metal", radio: 6, grosor: 16, adorno: "esquinas", adornoColor: "#e0b04a", adornoColor2: "#b3122f" },
+    texto: { fuente: "cinzel", color: "#ffeec4", contorno: "#1d0610", filo: 0.12 },
+    acento: "#f0cd72", vidas: { icono: "corona", lleno: "#f0cd72", vacio: "#3d0c1c" }
+  },
+  ruinas: {
+    nombre: "Ruinas del desierto", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#e0bd80", fondo2: "#9a6a37", textura: "glifos", texturaColor: "#6e4720", texturaOpacidad: 0.24 },
+    panel: { fondo: "#c99c5c", acabado: "relieve", radio: 4, textura: "grano", texturaOpacidad: 0.3 },
+    pieza: { fondo: "#7c5429", acabado: "relieve", radio: 4, color: "#ffeecb", contorno: "#3d2610", filo: 0.14 },
+    celda: { relleno: "degradado", fondo: "#f0d59f", fondo2: "#a87842", acabado: "relieve", silueta: "chaflan", encuadre: "cubrir", placa: "sombra", color: "#ffeecb", contorno: "#3d2610", filo: 0.16 },
+    rotulo: { fondo: "#2f8a86", acabado: "relieve", silueta: "chaflan", color: "#ffeecb", contorno: "#123c3a", filo: 0.12 },
+    marco: { colorMarco: "#b98a4c", acabado: "relieve", radio: 4, grosor: 22, textura: "ladrillos", texturaColor: "#6e4720", texturaOpacidad: 0.5, texturaEscala: 0.5, adorno: "" },
+    texto: { fuente: "cinzel", color: "#3d2610", contorno: "#f4dcae", filo: 0.12 },
+    acento: "#35b5ad", vidas: { icono: "rombo", lleno: "#35b5ad", vacio: "#4a3014" }
+  },
+  central: {
+    nombre: "Central eléctrica", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#3b3e46", fondo2: "#17181d", textura: "circuito", texturaColor: "#ffd83d", texturaOpacidad: 0.2 },
+    panel: { fondo: "#24262d", acabado: "metal", borde: "#7b818c", silueta: "chaflan" },
+    pieza: { fondo: "#15161a", borde: "#ffd83d", grosorBorde: 3, silueta: "chaflan" },
+    celda: { relleno: "degradado", fondo: "#ffe04a", fondo2: "#c98a10", borde: "#15161a", grosorBorde: 5, silueta: "chaflan", encuadre: "cubrir", placa: "banda", placaColor: "#15161a" },
+    rotulo: { fondo: "#ffd83d", textura: "peligro", texturaColor: "#e0b010", texturaOpacidad: 0.6, borde: "#15161a", grosorBorde: 4, silueta: "chaflan", color: "#15161a", contorno: "", filo: 0 },
+    marco: { colorMarco: "#4a4e58", borde: "#ffd83d", acabado: "metal", silueta: "chaflan", radio: 4, grosor: 16, adorno: "rayos", adornoPantalla: "" },
+    texto: { fuente: "russo", color: "#ffffff", contorno: "#15161a", filo: 0.14 },
+    acento: "#ffd83d", vidas: { icono: "rayo", lleno: "#ffd83d", vacio: "#3b3e46" }
+  },
+  laboratorio: {
+    nombre: "Laboratorio", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#f2f8fb", fondo2: "#bcd3df", textura: "hexagonos", texturaColor: "#7fb4cc", texturaOpacidad: 0.4 },
+    panel: { fondo: "#ffffff", borde: "#8fb8ca", grosorBorde: 3, silueta: "tecnica" },
+    pieza: { fondo: "#12394d", borde: "#38c6d9", grosorBorde: 3, silueta: "tecnica", color: "#dffaff", contorno: "", filo: 0 },
+    celda: { relleno: "radial", fondo: "#e6fbff", fondo2: "#6fc0d6", borde: "#12394d", grosorBorde: 4, silueta: "tecnica", encuadre: "cubrir", placa: "banda", placaColor: "#12394d", color: "#ffffff", contorno: "", filo: 0 },
+    rotulo: { fondo: "#e8553d", silueta: "tecnica", color: "#ffffff", contorno: "", filo: 0 },
+    marco: { colorMarco: "#dce9ef", borde: "#12394d", grosorBorde: 3, silueta: "tecnica", radio: 0, grosor: 14, adorno: "hud", adornoColor: "#e8553d", adornoColor2: "#38c6d9" },
+    texto: { fuente: "russo", color: "#12394d", contorno: "#ffffff", filo: 0.1 },
+    acento: "#1fa3b8", vidas: { icono: "mas", lleno: "#e8553d", vacio: "#1d566f" }
+  },
+  centro: {
+    nombre: "Centro Pokémon", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#ff8f86", fondo2: "#e2473f", textura: "pokeballs", texturaColor: "#ffffff", texturaOpacidad: 0.16 },
+    panel: { fondo: "#fff7f1", acabado: "relieve", radio: 28, color: "#6b2622" },
+    pieza: { fondo: "#ffffff", borde: "#ffb7ae", grosorBorde: 4, radio: 24, color: "#c73a33", contorno: "", filo: 0 },
+    celda: { relleno: "degradado", fondo: "#ffffff", fondo2: "#ffc9c2", borde: "#ffffff", grosorBorde: 6, radio: 30, encuadre: "cubrir", placa: "pildora", placaColor: "#c73a33", color: "#ffffff", contorno: "", filo: 0 },
+    rotulo: { fondo: "#ffffff", borde: "#c73a33", grosorBorde: 5, silueta: "pildora", color: "#c73a33", contorno: "", filo: 0 },
+    marco: { colorMarco: "#fff7f1", acabado: "relieve", radio: 30, grosor: 18, adorno: "pokeball", adornoPantalla: "" },
+    texto: { fuente: "baloo", color: "#ffffff", contorno: "#a62c26", filo: 0.18 },
+    acento: "#ff6f64", vidas: { icono: "corazon", lleno: "#ff5a6b", vacio: "#ffd9d3" }
+  },
+  alola: {
+    nombre: "Isla tropical", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#ffb057", fondo2: "#ef4f7f", textura: "hibiscos", texturaColor: "#ffe2a8", texturaOpacidad: 0.24 },
+    panel: { fondo: "#fff3dd", radio: 26, color: "#7a2a4a" },
+    pieza: { relleno: "degradado", fondo: "#16b3ae", fondo2: "#0b7f94", radio: 22, contorno: "#075566", filo: 0.12 },
+    celda: { relleno: "degradado", fondo: "#7ff0e0", fondo2: "#16a3b0", borde: "#fff3dd", grosorBorde: 7, radio: 28, encuadre: "cubrir", placa: "banda", placaColor: "#ef4f7f" },
+    rotulo: { fondo: "#ef4f7f", borde: "#fff3dd", grosorBorde: 5, silueta: "pildora" },
+    marco: { colorMarco: "#fff3dd", textura: "zigzag", texturaColor: "#16b3ae", texturaOpacidad: 0.7, texturaEscala: 0.5, radio: 24, grosor: 20, adorno: "hibisco", adornoPantalla: "" },
+    texto: { fuente: "lilita", color: "#ffffff", contorno: "#8a2250", filo: 0.16 },
+    titulo: { fuente: "pacifico" },
+    acento: "#ffe066", vidas: { icono: "corazon", lleno: "#ff5d73", vacio: "#0a5f70" }
+  },
+  safari: {
+    nombre: "Zona Safari", grupo: "lugares",
+    tela: { fondo: "#6f7a45", textura: "camuflaje", texturaColor: "#3f4a2a", texturaOpacidad: 0.75, texturaEscala: 1.4 },
+    panel: { fondo: "#d9c79a", acabado: "papel", silueta: "papel", color: "#3b3520" },
+    pieza: { fondo: "#e9dcb8", acabado: "papel", radio: 4, color: "#3b3520", contorno: "", filo: 0 },
+    celda: { relleno: "degradado", fondo: "#c7d68f", fondo2: "#7e8f4e", borde: "#f4ecd2", grosorBorde: 9, radio: 4, encuadre: "cubrir", placa: "banda", placaColor: "#f4ecd2", color: "#3b3520", contorno: "", filo: 0 },
+    rotulo: { fondo: "#a5522a", acabado: "relieve", silueta: "flecha", contorno: "", filo: 0 },
+    marco: { colorMarco: "#8a6236", acabado: "relieve", textura: "cepillado", texturaColor: "#4e3216", texturaOpacidad: 0.7, radio: 10, grosor: 20, adorno: "cintas", adornoColor: "#e9dcb8", adornoPantalla: "" },
+    texto: { fuente: "anton", color: "#fff8e2", contorno: "#2b3019", filo: 0.12 },
+    acento: "#a5522a", vidas: { icono: "corazon", lleno: "#c4472f", vacio: "#b9a878" }
+  },
+  toxico: {
+    nombre: "Ciénaga tóxica", grupo: "lugares",
+    tela: { relleno: "radial", fondo: "#6a2d8f", fondo2: "#1b0b2b", textura: "burbujas", texturaColor: "#b6ff4a", texturaOpacidad: 0.26 },
+    panel: { fondo: "#2c1242", borde: "#8fe03a", grosorBorde: 4, radio: 28 },
+    pieza: { fondo: "#1b0b2b", borde: "#8fe03a", grosorBorde: 3, radio: 24 },
+    celda: { relleno: "radial", fondo: "#c4ff5e", fondo2: "#4f9a1e", borde: "#1b0b2b", grosorBorde: 5, silueta: "mancha", encuadre: "asoma", placa: "pildora", placaColor: "#1b0b2b" },
+    rotulo: { fondo: "#8fe03a", acabado: "comic", borde: "#1b0b2b", silueta: "pildora", color: "#1b0b2b", contorno: "", filo: 0 },
+    marco: { colorMarco: "#4b1f69", borde: "#8fe03a", grosorBorde: 3, radio: 26, grosor: 16, adorno: "goteo", adornoColor: "#8fe03a" },
+    texto: { fuente: "titan", color: "#efffd6", contorno: "#1b0b2b", filo: 0.18 },
+    acento: "#b6ff4a", vidas: { icono: "gota", lleno: "#b6ff4a", vacio: "#3c1a57" }
+  },
+
+  // ---------- Estilos ----------
+  comic: {
+    nombre: "Cómic", grupo: "estilos",
+    tela: { fondo: "#ffcf33", textura: "semitono", texturaColor: "#ff7a1f", texturaOpacidad: 0.85, texturaEscala: 1.5 },
+    panel: { fondo: "#ffffff", acabado: "comic", radio: 4, color: NEGRO },
+    pieza: { fondo: "#2f9be8", acabado: "comic", radio: 4 },
+    celda: { relleno: "tipo", fondo: "#ff4b3e", textura: "semitono", texturaColor: "#ffffff", texturaOpacidad: 0.4, acabado: "comic", radio: 4, encuadre: "cubrir", placa: "banda", placaColor: "#ffffff", color: NEGRO, contorno: "", filo: 0 },
+    rotulo: { fondo: "#ff4b3e", acabado: "comic", silueta: "inclinada" },
+    marco: { colorMarco: "#ffffff", borde: NEGRO, acabado: "comic", radio: 4, grosor: 14, adorno: "estallidos", adornoPantalla: "" },
+    texto: { fuente: "bangers", color: "#ffffff", contorno: NEGRO, filo: 0.2 },
+    acento: "#ffd22e", vidas: { icono: "corazon", lleno: "#ff4b3e", vacio: "#ffffff" }
+  },
+  arcade: {
+    nombre: "Neón arcade", grupo: "estilos",
+    tela: { relleno: "degradado", fondo: "#16062e", fondo2: "#43105f", textura: "perspectiva", texturaColor: "#ff3dcb", texturaOpacidad: 0.55 },
+    panel: { fondo: "#12062a", fondoOpacidad: 0.82, acabado: "neon", borde: "#ff3dcb", silueta: "chaflan" },
+    pieza: { fondo: "#0d0420", fondoOpacidad: 0.9, acabado: "neon", borde: "#37e6ff", silueta: "chaflan" },
+    celda: { relleno: "degradado", fondo: "#37206b", fondo2: "#0d0420", acabado: "neon", borde: "#ff3dcb", silueta: "chaflan", encuadre: "cubrir", placa: "sombra", textura: "escaneo", texturaColor: "#000000", texturaOpacidad: 0.25 },
+    rotulo: { fondo: "#0d0420", acabado: "neon", borde: "#ffe14d", silueta: "chaflan", color: "#ffe14d" },
+    marco: { colorMarco: "#37e6ff", acabado: "neon", silueta: "chaflan", radio: 0, grosor: 14, adorno: "" },
+    texto: { fuente: "orbitron", color: "#e8fbff", contorno: "#0d0420", filo: 0.12 },
+    acento: "#37e6ff", vidas: { icono: "corazonPixel", lleno: "#ff3d8b", vacio: "#35185a" }
+  },
+  portatil: {
+    nombre: "Consola de bolsillo", grupo: "estilos",
+    tela: { fondo: "#8bac0f", textura: "cuadros", texturaColor: "#306230", texturaOpacidad: 0.24, texturaEscala: 0.7 },
+    panel: { fondo: "#c4d64a", acabado: "pixel", borde: "#0f380f", silueta: "pixelada", radio: 5, color: "#0f380f" },
+    pieza: { fondo: "#dbe88a", acabado: "pixel", borde: "#0f380f", silueta: "pixelada", radio: 5, color: "#0f380f", contorno: "", filo: 0 },
+    celda: { fondo: "#e4efa0", textura: "escaneo", texturaColor: "#8bac0f", texturaOpacidad: 0.4, acabado: "pixel", borde: "#0f380f", silueta: "pixelada", radio: 5, encuadre: "entero", imagen: "sprite", placa: "", color: "#0f380f", contorno: "", filo: 0 },
+    rotulo: { fondo: "#0f380f", silueta: "pixelada", radio: 5, color: "#dbe88a", contorno: "", filo: 0 },
+    marco: { colorMarco: "#306230", borde: "#0f380f", acabado: "pixel", silueta: "pixelada", radio: 6, grosor: 18, adorno: "" },
+    texto: { fuente: "arcade", color: "#0f380f", contorno: "#dbe88a", filo: 0.16, escala: 0.72 },
+    acento: "#306230", vidas: { icono: "corazonPixel", lleno: "#0f380f", vacio: "#a8c03a" }
+  },
+  cuaderno: {
+    nombre: "Cuaderno", grupo: "estilos",
+    tela: { fondo: "#fbf7ea", textura: "pauta", texturaColor: "#a9cbe4", texturaOpacidad: 0.9 },
+    panel: { fondo: "#fff2b3", acabado: "papel", silueta: "papel", color: "#2b3a5c", contorno: "", filo: 0 },
+    pieza: { fondo: "#ffffff", acabado: "papel", silueta: "papel", color: "#2b3a5c", contorno: "", filo: 0 },
+    celda: { fondo: "#dff0ff", textura: "cuadros", texturaColor: "#a9cbe4", texturaEscala: 0.5, texturaOpacidad: 0.8, acabado: "papel", radio: 3, encuadre: "entero", placa: "", imgTrazo: 5, imgTrazoColor: "#ffffff", color: "#2b3a5c", contorno: "", filo: 0 },
+    rotulo: { fondo: "#ff9eb1", silueta: "celo", fondoOpacidad: 0.92, color: "#2b3a5c", contorno: "", filo: 0 },
+    marco: { colorMarco: "#ffffff", acabado: "papel", radio: 3, grosor: 18, adorno: "cintas", adornoColor: "#ffd75e" },
+    texto: { fuente: "rotulador", color: "#2b3a5c", contorno: "#fbf7ea", filo: 0.16, escala: 1.15 },
+    acento: "#d8545a", vidas: { icono: "corazon", lleno: "#e0525e", vacio: "#e5dfcc" }
+  },
+  grafiti: {
+    nombre: "Grafiti", grupo: "estilos",
+    tela: { relleno: "degradado", fondo: "#5b5366", fondo2: "#2a2532", textura: "ladrillos", texturaColor: "#17131d", texturaOpacidad: 0.5 },
+    panel: { fondo: "#17131d", fondoOpacidad: 0.88, silueta: "brochazo" },
+    pieza: { fondo: "#17131d", silueta: "brochazo" },
+    celda: { relleno: "tipo", fondo: "#27d3c3", silueta: "salpicadura", encuadre: "asoma", placa: "brocha", placaColor: "#17131d", imgTrazo: 6, imgTrazoColor: "#ffffff" },
+    rotulo: { fondo: "#ff3d8b", silueta: "brochazo", contorno: "", filo: 0 },
+    marco: { colorMarco: "#17131d", borde: "#ffffff", grosorBorde: 3, radio: 6, grosor: 14, adorno: "grafiti", adornoPantalla: "" },
+    texto: { fuente: "bangers", color: "#ffffff", contorno: "#17131d", filo: 0.2 },
+    titulo: { fuente: "rotulador", color: "#ffe14d" },
+    acento: "#27d3c3", vidas: { icono: "corazon", lleno: "#ff3d8b", vacio: "#463c52" }
+  },
+  sakura: {
+    nombre: "Cerezos", grupo: "estilos",
+    tela: { relleno: "degradado", fondo: "#ffe3ec", fondo2: "#f3a5c0", textura: "petalos", texturaColor: "#ff86ae", texturaOpacidad: 0.4 },
+    panel: { fondo: "#fff8f4", acabado: "doble", borde: "#c9466f", grosorBorde: 2, radio: 10, color: "#6d2740" },
+    pieza: { fondo: "#c9466f", acabado: "doble", borde: "#ffd9e4", grosorBorde: 2, radio: 10, contorno: "", filo: 0, acento: "#ffe0ea" },
+    celda: { relleno: "radial", fondo: "#fffaf5", fondo2: "#ffc0d3", textura: "ondas", texturaColor: "#f58fb0", texturaOpacidad: 0.4, texturaEscala: 0.7, acabado: "doble", borde: "#c9466f", grosorBorde: 2, silueta: "arco", encuadre: "cubrir", placa: "banda", placaColor: "#c9466f", contorno: "", filo: 0 },
+    rotulo: { fondo: "#6d2740", acabado: "doble", borde: "#ffd9e4", grosorBorde: 2, radio: 6, color: "#ffe9f0", contorno: "", filo: 0 },
+    marco: { colorMarco: "#6d3a34", borde: "#e8c7a0", acabado: "doble", radio: 8, grosor: 16, adorno: "sakura" },
+    texto: { fuente: "lilita", color: "#ffffff", contorno: "#a03358", filo: 0.18 },
+    acento: "#ff86ae", vidas: { icono: "corazon", lleno: "#ffc2d6", vacio: "#8f2f52" }
+  },
+  fiesta: {
+    nombre: "Fiesta", grupo: "estilos",
+    tela: { relleno: "degradado", angulo: 45, fondo: "#7a4dff", fondo2: "#ff5fa2", textura: "confeti", texturaColor: "#fff0a8", texturaOpacidad: 0.6 },
+    panel: { fondo: "#ffffff", radio: 26, color: "#4a2a8a", contorno: "", filo: 0 },
+    pieza: { fondo: "#4a2a8a", radio: 22, acabado: "relieve" },
+    celda: { relleno: "tipo", fondo: "#4dabf7", textura: "sol", texturaColor: "#ffffff", texturaOpacidad: 0.22, borde: "#ffffff", grosorBorde: 7, radio: 24, encuadre: "asoma", placa: "pildora", placaColor: "#4a2a8a", contorno: "", filo: 0 },
+    rotulo: { fondo: "#ffd43b", acabado: "relieve", silueta: "cinta", color: "#4a2a8a", contorno: "", filo: 0 },
+    marco: { colorMarco: "#ffffff", acabado: "relieve", radio: 24, grosor: 16, adorno: "banderines", adornoColor: "#ffd43b", adornoColor2: "#22c1c3" },
+    texto: { fuente: "titan", color: "#ffffff", contorno: "#4a2a8a", filo: 0.18 },
+    acento: "#ffd43b", vidas: { icono: "corazon", lleno: "#ff5fa2", vacio: "#2f1a60" }
+  },
+  rocket: {
+    nombre: "Equipo villano", grupo: "estilos",
+    tela: { relleno: "degradado", angulo: 20, fondo: "#2a272e", fondo2: "#0e0d10", textura: "rayasAnchas", texturaColor: "#c8142a", texturaOpacidad: 0.5 },
+    panel: { fondo: "#0e0d10", fondoOpacidad: 0.9, borde: "#c8142a", grosorBorde: 4, radio: 0 },
+    pieza: { fondo: "#c8142a", silueta: "inclinada", contorno: "", filo: 0, acento: "#ffc9d0" },
+    celda: { relleno: "degradado", fondo: "#e01f38", fondo2: "#4a0711", borde: "#f2eef0", grosorBorde: 4, silueta: "inclinada", encuadre: "cubrir", placa: "banda", placaColor: "#0e0d10", contorno: "", filo: 0 },
+    rotulo: { fondo: "#f2eef0", silueta: "inclinada", color: "#0e0d10", contorno: "", filo: 0 },
+    marco: { colorMarco: "#17151a", borde: "#c8142a", grosorBorde: 4, radio: 0, grosor: 16, adorno: "" },
+    texto: { fuente: "anton", color: "#ffffff", contorno: "#0e0d10", filo: 0.12 },
+    acento: "#ff4a5e", vidas: { icono: "corazon", lleno: "#ffffff", vacio: "#5c0914" }
+  },
+
+  // ---------- Del mundo Pokémon ----------
+  pokedex: {
+    nombre: "Pokédex", grupo: "mundo",
+    tela: { relleno: "degradado", fondo: "#e8343c", fondo2: "#a3121c", textura: "grano", texturaOpacidad: 0.14, acabado: "liso" },
+    panel: { fondo: "#c4202a", acabado: "relieve", radio: 18 },
+    pieza: { fondo: "#20262b", acabado: "relieve", radio: 10, color: "#9dffb0", contorno: "", filo: 0 },
+    celda: { relleno: "degradado", fondo: "#c8f4d0", fondo2: "#6fcf97", textura: "escaneo", texturaColor: "#2b7a4b", texturaOpacidad: 0.22, borde: "#20262b", grosorBorde: 7, radio: 10, encuadre: "cubrir", placa: "banda", placaColor: "#20262b", color: "#9dffb0", contorno: "", filo: 0 },
+    rotulo: { fondo: "#20262b", radio: 8, borde: "#f4f1ec", grosorBorde: 3, color: "#ffffff", contorno: "", filo: 0 },
+    marco: { colorMarco: "#e9e6e0", acabado: "relieve", silueta: "chaflan", radio: 12, grosor: 22, adorno: "remaches", adornoColor: "#d1303a" },
+    texto: { fuente: "pixel", color: "#ffffff", contorno: "#5c0a10", filo: 0.12, escala: 1.1 },
+    acento: "#5cc8ff", vidas: { icono: "corazonPixel", lleno: "#ff5a5f", vacio: "#3c464d" }
+  },
+  dragon: {
+    nombre: "Dragón", grupo: "mundo",
+    tela: { relleno: "radial", fondo: "#1f6f6a", fondo2: "#071e22", textura: "escamas", texturaColor: "#4fd1b8", texturaOpacidad: 0.3 },
+    panel: { relleno: "degradado", fondo: "#12403f", fondo2: "#0a2628", acabado: "metal", borde: "#b0873e", silueta: "octogono" },
+    pieza: { fondo: "#0a2628", acabado: "metal", borde: "#b0873e", radio: 6 },
+    celda: { relleno: "degradado", fondo: "#e2683c", fondo2: "#5c1420", textura: "escamas", texturaColor: "#ffb36b", texturaOpacidad: 0.3, texturaEscala: 0.7, acabado: "metal", borde: "#b0873e", silueta: "hexagonoPlano", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { relleno: "degradado", fondo: "#c23a2e", fondo2: "#6d1420", acabado: "metal", borde: "#b0873e", silueta: "hexagonoPlano" },
+    marco: { colorMarco: "#a37a34", acabado: "metal", radio: 8, grosor: 16, adorno: "garras", adornoColor: "#7ff5dc", adornoPantalla: "" },
+    texto: { fuente: "cinzel", color: "#f4ffe9", contorno: "#071e22", filo: 0.14 },
+    acento: "#6ff0d3", vidas: { icono: "llama", lleno: "#ff7a3d", vacio: "#12403f" }
+  },
+  teracristal: {
+    nombre: "Teracristal", grupo: "mundo",
+    tela: { relleno: "degradado", angulo: 35, fondo: "#5b3fd6", fondo2: "#19c6d8", textura: "facetas", texturaColor: "#ffffff", texturaOpacidad: 0.3 },
+    panel: { relleno: "degradado", angulo: 35, fondo: "#2c1f7a", fondo2: "#17618f", fondoOpacidad: 0.86, acabado: "cristal", silueta: "chaflan" },
+    pieza: { fondo: "#231866", fondoOpacidad: 0.9, acabado: "cristal", silueta: "chaflan" },
+    celda: { relleno: "tipo", fondo: "#8f7bff", textura: "facetas", texturaColor: "#ffffff", texturaOpacidad: 0.5, texturaEscala: 0.5, acabado: "cristal", silueta: "hexagono", encuadre: "asoma", placa: "sombra" },
+    rotulo: { relleno: "degradado", angulo: 0, fondo: "#ff6fd0", fondo2: "#7b5cff", acabado: "cristal", silueta: "chaflan" },
+    marco: { colorMarco: "#a9f1ff", acabado: "cristal", silueta: "chaflan", radio: 0, grosor: 16, textura: "facetas", texturaColor: "#ff9be8", texturaOpacidad: 0.8, texturaEscala: 0.6, adorno: "cristales", adornoPantalla: "destellos" },
+    texto: { fuente: "russo", color: "#ffffff", contorno: "#231866", filo: 0.14 },
+    acento: "#8ff6ff", vidas: { icono: "rombo", lleno: "#8ff6ff", vacio: "#3b2c96" }
+  },
+  holo: {
+    nombre: "Carta brillante", grupo: "mundo",
+    tela: { relleno: "degradado", angulo: 45, fondo: "#f7d64a", fondo2: "#e59a1f", textura: "sol", texturaColor: "#fff6bf", texturaOpacidad: 0.5 },
+    panel: { relleno: "degradado", angulo: 30, fondo: "#fff8dc", fondo2: "#f0dfa0", acabado: "doble", borde: "#a8780f", grosorBorde: 2, radio: 14, color: "#4a3206", contorno: "", filo: 0 },
+    pieza: { fondo: "#4a3206", acabado: "doble", borde: "#f7d64a", grosorBorde: 2, radio: 12, contorno: "", filo: 0 },
+    celda: { relleno: "tipo", fondo: "#77c3ff", textura: "estrellas", texturaColor: "#ffffff", texturaOpacidad: 0.75, texturaEscala: 0.6, acabado: "metal", borde: "#d9a42a", radio: 12, encuadre: "cubrir", placa: "banda", placaColor: "#fff3c4", color: "#4a3206", contorno: "", filo: 0 },
+    rotulo: { relleno: "degradado", angulo: 0, fondo: "#ff8a5c", fondo2: "#d0418f", acabado: "doble", borde: "#fff3c4", grosorBorde: 2, silueta: "pildora", contorno: "", filo: 0 },
+    marco: { colorMarco: "#d9a42a", acabado: "metal", radio: 16, grosor: 18, adorno: "destellos" },
+    texto: { fuente: "anton", color: "#ffffff", contorno: "#5c3c05", filo: 0.14 },
+    acento: "#ffd84d", vidas: { icono: "estrella", lleno: "#ffd84d", vacio: "#6e4e10" }
+  },
+  ultra: {
+    nombre: "Ultraespacio", grupo: "mundo",
+    tela: { relleno: "radial", fondo: "#5a2bd0", fondo2: "#060318", textura: "velocidad", texturaColor: "#8fe9ff", texturaOpacidad: 0.4 },
+    panel: { fondo: "#0c0628", fondoOpacidad: 0.84, borde: "#7a5cff", grosorBorde: 3, silueta: "tecnica" },
+    pieza: { fondo: "#0c0628", borde: "#8fe9ff", grosorBorde: 2, silueta: "tecnica" },
+    celda: { relleno: "radial", fondo: "#c06bff", fondo2: "#1a0b4a", textura: "estrellas", texturaColor: "#ffffff", texturaOpacidad: 0.6, texturaEscala: 0.6, acabado: "neon", borde: "#8fe9ff", silueta: "hexagono", encuadre: "asoma", placa: "sombra" },
+    rotulo: { relleno: "degradado", angulo: 0, fondo: "#8a4dff", fondo2: "#2bc4ff", silueta: "tecnica" },
+    marco: { colorMarco: "#9a6bff", acabado: "neon", silueta: "tecnica", radio: 0, grosor: 14, adorno: "hud", adornoColor: "#8fe9ff", adornoColor2: "#ff7ae0" },
+    texto: { fuente: "orbitron", color: "#f2eaff", contorno: "#060318", filo: 0.14 },
+    acento: "#8fe9ff", vidas: { icono: "destello", lleno: "#ffd0ff", vacio: "#2d1a6e" }
+  },
+  acero: {
+    nombre: "Acero", grupo: "mundo",
+    tela: { relleno: "degradado", fondo: "#8d97a5", fondo2: "#414954", textura: "cepillado", texturaColor: "#ffffff", texturaOpacidad: 0.22 },
+    panel: { fondo: "#5c6673", acabado: "metal", borde: "#c3ccd8", silueta: "chaflan" },
+    pieza: { fondo: "#2b323b", acabado: "metal", borde: "#9aa5b4", radio: 6 },
+    celda: { relleno: "degradado", fondo: "#c9d3df", fondo2: "#6b7786", acabado: "metal", borde: "#c3ccd8", silueta: "octogono", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#e07b28", acabado: "metal", borde: "#c3ccd8", silueta: "chaflan" },
+    marco: { colorMarco: "#9aa5b4", acabado: "metal", radio: 8, grosor: 20, adorno: "remaches", adornoColor: "#d7dee8" },
+    texto: { fuente: "russo", color: "#ffffff", contorno: "#20262e", filo: 0.14 },
+    acento: "#ffa24d", vidas: { icono: "corazon", lleno: "#ff8a3d", vacio: "#4a5562" }
+  },
+
+  // ---------- Sobrios ----------
+  limpio: {
+    nombre: "Limpio oscuro", grupo: "sobrios",
+    tela: { relleno: "degradado", fondo: "#1d2026", fondo2: "#121419" },
+    panel: { fondo: "#272b33", radio: 14 },
+    pieza: { fondo: "#272b33", radio: 12 },
+    celda: { relleno: "degradado", fondo: "#39404c", fondo2: "#272b33", radio: 12, encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#f2f4f8", radio: 10, color: "#121419" },
+    marco: { colorMarco: "#39404c", radio: 14, grosor: 4, adorno: "" },
+    texto: { fuente: "nunito", color: "#f2f4f8", contorno: "", filo: 0 },
+    acento: "#7fb2ff", vidas: { icono: "corazon", lleno: "#ff5d6c", vacio: "#3d4450" }
+  },
+  claro: {
+    nombre: "Limpio claro", grupo: "sobrios",
+    tela: { relleno: "degradado", fondo: "#fafbfd", fondo2: "#e2e7ef" },
+    panel: { fondo: "#ffffff", radio: 14, borde: "#d2d9e4", grosorBorde: 2 },
+    pieza: { fondo: "#ffffff", radio: 12, borde: "#d2d9e4", grosorBorde: 2 },
+    celda: { relleno: "degradado", fondo: "#ffffff", fondo2: "#dbe3ee", radio: 12, borde: "#d2d9e4", grosorBorde: 2, encuadre: "cubrir", placa: "banda", placaColor: "#ffffff" },
+    rotulo: { fondo: "#26303f", radio: 10, color: "#ffffff" },
+    marco: { colorMarco: "#26303f", radio: 14, grosor: 4, adorno: "" },
+    texto: { fuente: "nunito", color: "#26303f", contorno: "", filo: 0 },
+    acento: "#3f7bd9", vidas: { icono: "corazon", lleno: "#ee4b5e", vacio: "#d9e0ea" }
+  },
+  contraste: {
+    nombre: "Blanco y negro", grupo: "sobrios",
+    tela: { fondo: "#0f0f10", textura: "semitono", texturaColor: "#ffffff", texturaOpacidad: 0.1, texturaEscala: 1.6 },
+    panel: { fondo: "#0f0f10", borde: "#ffffff", grosorBorde: 4, radio: 0 },
+    pieza: { fondo: "#ffffff", radio: 0, color: "#0f0f10" },
+    celda: { fondo: "#ffffff", radio: 0, borde: "#ffffff", grosorBorde: 5, encuadre: "cubrir", placa: "banda", placaColor: "#ffffff", color: "#0f0f10" },
+    rotulo: { fondo: "#ffffff", radio: 0, color: "#0f0f10" },
+    marco: { colorMarco: "#ffffff", radio: 0, grosor: 5, adorno: "" },
+    texto: { fuente: "anton", color: "#ffffff", contorno: "", filo: 0 },
+    acento: "#8f8f94", vidas: { icono: "corazon", lleno: "#0f0f10", vacio: "#cfcfd3" }
+  },
+  transparente: {
+    nombre: "Sin fondo", grupo: "sobrios",
+    tela: { relleno: "ninguno", fondo: "#1d2026" },
+    panel: { fondo: "#0f1115", fondoOpacidad: 0.62, radio: 16 },
+    pieza: { fondo: "#0f1115", fondoOpacidad: 0.7, radio: 14 },
+    celda: { fondo: "#0f1115", fondoOpacidad: 0.55, radio: 14, encuadre: "asoma", placa: "" },
+    rotulo: { fondo: "#0f1115", fondoOpacidad: 0.8, radio: 12 },
+    marco: { colorMarco: "#0f1115", radio: 14, grosor: 5, adorno: "" },
+    texto: { fuente: "baloo", color: "#ffffff", contorno: "#0f1115", filo: 0.18 },
+    acento: "#ffd166", vidas: { icono: "corazon", lleno: "#ff5d6c", vacio: "#2a2e36" }
+  }
 };
 
-// Las capas que llevan el dibujo del tema por los bordes
-export const CON_ADORNO = new Set(["forma", "pantalla", "camara"]);
+export const existeTema = (id) => Object.prototype.hasOwnProperty.call(TEMAS, id);
 
-// ---------- Colores ----------
+// ---------- Ponerlo ----------
 
-function rgb(color) {
-  const limpio = /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#000000";
-  return [1, 3, 5].map((i) => parseInt(limpio.slice(i, i + 2), 16));
-}
+const FORMA_DE_CAJA = new Set(["silueta", "radio"]);
+const DE_CELDA = new Set(["encuadre", "placa", "placaColor", "imgTrazo", "imgTrazoColor", "imagen"]);
+const DE_TEXTO = new Set(["color", "contorno", "filo", "acento"]);
 
-export function mezclar(color, con, cuanto) {
-  const a = rgb(color);
-  const b = rgb(con);
-  return `#${a.map((v, i) => Math.round(v + (b[i] - v) * cuanto).toString(16).padStart(2, "0")).join("")}`;
-}
-
-export const oscuro = (color, cuanto = 0.38) => mezclar(color, "#000000", cuanto);
-
-function conAlfa(color, alfa) {
-  const [r, g, b] = rgb(color);
-  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alfa))})`;
-}
-
-// La costura: clara en las telas oscuras y oscura en las claras (si no, no se ve)
-const esClaro = (color) => {
-  const [r, g, b] = rgb(color);
-  return (r * 0.299 + g * 0.587 + b * 0.114) / 255 > 0.62;
-};
-
-function costuraPara(color) {
-  return esClaro(color) ? "rgba(35, 60, 80, 0.5)" : "rgba(255, 255, 255, 0.5)";
-}
-
-// ---------- Ayudas ----------
-
-// Un rectángulo redondeado (sin empezar un trazo nuevo: así se juntan dos para un marco)
-function redondo(ctx, x, y, w, h, r) {
-  const radio = Math.max(0, Math.min(r || 0, w / 2, h / 2));
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, radio);
-  else ctx.rect(x, y, w, h);
-}
-
-// El satén: rayitas en diagonal, muy suaves (como el hilo de la ruleta)
-const patrones = new WeakMap();
-function saten(ctx) {
-  let patron = patrones.get(ctx);
-  if (!patron && typeof document !== "undefined") {
-    const tesela = document.createElement("canvas");
-    tesela.width = 8;
-    tesela.height = 8;
-    const g = tesela.getContext("2d");
-    g.lineWidth = 2;
-    g.strokeStyle = "rgba(255, 255, 255, 0.08)";
-    for (const desplazado of [-8, 0, 8]) {
-      g.beginPath();
-      g.moveTo(desplazado, 8);
-      g.lineTo(desplazado + 8, 0);
-      g.stroke();
-    }
-    g.strokeStyle = "rgba(0, 0, 0, 0.07)";
-    for (const desplazado of [-4, 4, 12]) {
-      g.beginPath();
-      g.moveTo(desplazado - 8, 8);
-      g.lineTo(desplazado, 0);
-      g.stroke();
-    }
-    patron = ctx.createPattern(tesela, "repeat");
-    patrones.set(ctx, patron);
+// Lo de una caja del tema que va a la capa: colores y acabado y, si se pide, la forma
+function ropa(caja, formas) {
+  const salida = { ...CAJA_LIMPIA, bordado: caja.acabado === "bordado", degradado: false };
+  for (const [clave, valor] of Object.entries(caja)) {
+    if (DE_TEXTO.has(clave) || DE_CELDA.has(clave) || (FORMA_DE_CAJA.has(clave) && !formas)) continue;
+    salida[clave] = valor;
   }
-  return patron;
+  if (formas) {
+    salida.silueta = caja.silueta || "tarjeta";
+    salida.radio = caja.radio ?? 16;
+  }
+  return salida;
 }
 
-// Un polígono con las esquinas redondeadas (sin empezar un trazo nuevo)
-function poligono(ctx, puntos, r) {
-  const medio = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  const n = puntos.length;
-  const [sx, sy] = medio(puntos[n - 1], puntos[0]);
-  ctx.moveTo(sx, sy);
-  for (let i = 0; i < n; i++) {
-    const [px, py] = puntos[i];
-    const [mx, my] = medio(puntos[i], puntos[(i + 1) % n]);
-    ctx.arcTo(px, py, mx, my, r);
-  }
-  ctx.closePath();
+// La letra: la del tema, con los colores de la caja donde va escrita
+function letra(capa, tema, caja, esTitulo = false) {
+  const base = { ...tema.texto, ...(esTitulo ? tema.titulo : null) };
+  const color = (caja && caja.color) || base.color;
+  const contorno = caja && "contorno" in caja ? caja.contorno : base.contorno;
+  const filo = caja && "filo" in caja ? caja.filo : base.filo;
+  // Las letras muy anchas o muy finas van a otro tamaño: se guarda el pedido para volver a él
+  const pedido = capa.tamanoTema ? capa.tamano / capa.tamanoTema : capa.tamano;
+  const escala = base.escala || 1;
+  const salida = { ...("letraTipo" in capa ? { letraTipo: "" } : null), ...("contornoTipo" in capa ? { contornoTipo: false } : null), fuente: base.fuente, color, color2: "", contorno: contorno || "#000000", grosorContorno: contorno && filo ? Math.max(1, Math.round(pedido * escala * filo * 10) / 10) : 0 };
+  if (capa.tamano) Object.assign(salida, { tamano: Math.round(pedido * escala * 10) / 10, tamanoTema: escala === 1 ? 0 : escala });
+  return salida;
 }
 
-// La silueta de una pieza: «tarjeta» (rectángulo redondeado), «hexagono» (de punta arriba, encajado en la
-// caja: para que sea regular, ancho = alto × 0,866) o «circulo». «d»: tanto hacia dentro.
-export const SILUETAS = ["tarjeta", "hexagono", "circulo"];
-
-export function trazarForma(ctx, forma, x, y, w, h, r = 0, d = 0) {
-  if (forma === "circulo") {
-    const radio = Math.min(w, h) / 2 - d;
-    if (radio <= 0) return;
-    ctx.moveTo(x + w / 2 + radio, y + h / 2);
-    ctx.arc(x + w / 2, y + h / 2, radio, 0, Math.PI * 2);
-    return;
-  }
-  if (forma === "hexagono") {
-    const dy = d * 1.1547;
-    const xi = x + d;
-    const yi = y + dy;
-    const wi = w - d * 2;
-    const hi = h - dy * 2;
-    if (wi <= 0 || hi <= 0) return;
-    poligono(ctx, [[xi + wi / 2, yi], [xi + wi, yi + hi / 4], [xi + wi, yi + hi * 0.75], [xi + wi / 2, yi + hi], [xi, yi + hi * 0.75], [xi, yi + hi / 4]],
-      Math.max(0, Math.min(r || 0, wi * 0.12) - d * 0.3));
-    return;
-  }
-  redondo(ctx, x + d, y + d, w - d * 2, h - d * 2, Math.max(0, (r || 0) - d));
+// En las celdas, el color de la letra depende de dónde vaya: sobre su placa, sobre la caja o fuera
+const CON_PLACA = new Set(["banda", "pildora", "etiqueta", "brocha"]);
+function letraDeCelda(capa, tema, celda, placa) {
+  const donde = capa.textoEn || "dentro";
+  if (donde === "debajo") return letra(capa, tema, null);
+  if (!CON_PLACA.has(celda.placa) || (donde === "encima" && CON_PLACA.has(placa))) return letra(capa, tema, celda);
+  const clara = celda.relleno !== "tipo" && celda.fondo && esClaro(celda.fondo);
+  return letra(capa, tema, clara ? { ...celda, color: "#201c1b", contorno: "", filo: 0 } : { ...celda, color: "#ffffff", contorno: "#201c1b", filo: 0.17 });
 }
 
-// Medidas de la pieza según su tamaño (las pequeñas, con todo más fino)
-export function medidas(w, h) {
-  const m = Math.min(w, h);
-  return {
-    borde: Math.max(1.5, Math.min(5, m * 0.05)),
-    hueco: Math.max(3, Math.min(11, m * 0.09)),
-    hilo: Math.max(1, Math.min(2.5, m * 0.025))
-  };
-}
+// Con una caja que se ve: no la han quitado (sin relleno, transparente o con la opacidad a cero)
+const conCajaPuesta = (capa) => (capa.fondoOpacidad ?? 1) > 0 && capa.relleno !== "ninguno" && (!esNada(capa.fondo) || seVeElRelleno(capa));
 
-function coser(ctx, hilo, color) {
-  ctx.setLineDash([hilo * 4, hilo * 3]);
-  ctx.lineCap = "round";
-  ctx.lineWidth = hilo;
-  ctx.strokeStyle = color;
-  ctx.stroke();
-  ctx.setLineDash([]);
-}
+// (lo que lleve cada Pokémon distinto de los demás se queda como está: se ha puesto a mano)
+export function vestir(capa, id, { formas = true } = {}) {
+  const tema = existeTema(id) ? TEMAS[id] : TEMAS.basico;
+  const pieza = tema.pieza || tema.panel;
+  const celda = { ...(tema.celda || pieza) };
+  const nueva = { ...capa };
+  const { tipo } = capa;
+  if (capa.sinTema) return nueva;
+  nueva.tema = existeTema(id) ? id : "basico";
+  if (capa.trozo) formas = false; // (con otra forma, un cacho ya no encajaría con los demás)
 
-// Azar fijo (cada pieza, siempre el mismo dibujo)
-function azarDe(x, y, w, h) {
-  let s = (Math.round(x) * 73856093) ^ (Math.round(y) * 19349663) ^ (Math.round(w) * 83492791) ^ Math.round(h);
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// ---------- Una pieza de tela ----------
-//
-// En dos veces, para que lo de dentro (un Pokémon recortado) quede por debajo del reborde: primero la
-// tela (lisa o en degradado, con su canto y el satén) y, después de lo de dentro, el reborde y la costura.
-
-export function pintarPieza(ctx, forma, x, y, w, h, { radio = 0, color = "#504945", alfa = 1, degradado = false, canto = true } = {}) {
-  if (w <= 2 || h <= 2 || alfa <= 0) return;
-  const { borde } = medidas(w, h);
-  ctx.save();
-  // El canto (solo si la tela tapa: si no, se vería a través)
-  if (canto && alfa >= 0.95) {
-    ctx.beginPath();
-    trazarForma(ctx, forma, x, y + Math.max(2, borde * 0.8), w, h, radio);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
-    ctx.fill();
-  }
-  ctx.beginPath();
-  trazarForma(ctx, forma, x, y, w, h, radio);
-  if (degradado) {
-    const tono = ctx.createLinearGradient(0, y, 0, y + h);
-    tono.addColorStop(0, conAlfa(mezclar(color, "#ffffff", 0.3), alfa));
-    tono.addColorStop(1, conAlfa(oscuro(color, 0.32), alfa));
-    ctx.fillStyle = tono;
-  } else {
-    ctx.fillStyle = conAlfa(color, alfa);
-  }
-  ctx.fill();
-  const patron = saten(ctx);
-  if (patron) {
-    ctx.save();
-    ctx.clip();
-    ctx.globalAlpha *= alfa;
-    ctx.fillStyle = patron;
-    ctx.fillRect(x, y, w, h);
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-export function rematarPieza(ctx, forma, x, y, w, h, { radio = 0, color = "#504945", alfa = 1 } = {}) {
-  if (w <= 2 || h <= 2 || alfa <= 0) return;
-  const { borde, hueco, hilo } = medidas(w, h);
-  ctx.save();
-  ctx.beginPath();
-  trazarForma(ctx, forma, x, y, w, h, radio, borde / 2);
-  ctx.lineJoin = "round";
-  ctx.lineWidth = borde;
-  ctx.strokeStyle = conAlfa(oscuro(color), alfa);
-  ctx.stroke();
-  if (Math.min(w, h) > 26) {
-    ctx.beginPath();
-    trazarForma(ctx, forma, x, y, w, h, radio, hueco);
-    ctx.globalAlpha *= alfa;
-    coser(ctx, hilo, costuraPara(color));
-  }
-  ctx.restore();
-}
-
-// Hasta dónde llega lo de dentro de una pieza sin pisar la costura (lo que la separa del borde, otra vez)
-export const margenDePieza = (w, h) => medidas(w, h).hueco * 2;
-
-export function pintarParche(ctx, x, y, w, h, radio, color, alfa = 1) {
-  pintarPieza(ctx, "tarjeta", x, y, w, h, { radio, color, alfa });
-  rematarPieza(ctx, "tarjeta", x, y, w, h, { radio, color, alfa });
-}
-
-// ---------- El fondo: la imagen entera ----------
-//
-// Tela de punta a punta, con el satén, el estampado del tema (dibujitos sueltos del mismo tono, cada
-// uno a su aire: nada de filas) y, por el borde, el reborde y la costura, como una pieza más.
-
-export const ESTAMPADOS = ["", "bosque", "noche", "fuego", "mar", "nieve"];
-
-export function pintarFondo(ctx, x, y, w, h, { color = "#2f2a28", estampado = "", bordado = true, radio = 0 } = {}) {
-  if (w <= 4 || h <= 4) return;
-  ctx.save();
-  ctx.beginPath();
-  redondo(ctx, x, y, w, h, radio);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  const patron = bordado ? saten(ctx) : null;
-  if (patron) {
-    ctx.fillStyle = patron;
-    ctx.fillRect(x, y, w, h);
-  }
-  const dibujo = MOTIVOS[estampado];
-  if (dibujo) {
-    const tono = esClaro(color) ? mezclar(color, "#ffffff", 0.5) : mezclar(color, "#ffffff", 0.12);
-    const lado = Math.max(40, Math.min(w, h) / 9);
-    const azar = azarDe(x, y, w, h);
-    for (let fy = y - lado / 2; fy < y + h; fy += lado) {
-      for (let fx = x - lado / 2; fx < x + w; fx += lado) {
-        if (azar() < 0.35) continue;
-        const px = fx + azar() * lado;
-        const py = fy + azar() * lado;
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate((azar() - 0.5) * 1.2);
-        dibujo(ctx, lado * (0.14 + azar() * 0.1), tono, azar);
-        ctx.restore();
-      }
-    }
-  }
-  ctx.restore();
-  if (bordado) {
-    const borde = Math.max(3, Math.min(9, Math.min(w, h) * 0.008));
-    const hueco = borde * 2.6;
-    ctx.beginPath();
-    redondo(ctx, x + borde / 2, y + borde / 2, w - borde, h - borde, Math.max(0, radio - borde / 2));
-    ctx.lineWidth = borde;
-    ctx.strokeStyle = oscuro(color);
-    ctx.stroke();
-    ctx.beginPath();
-    redondo(ctx, x + hueco, y + hueco, w - hueco * 2, h - hueco * 2, Math.max(0, radio - hueco));
-    coser(ctx, Math.max(1.5, borde * 0.36), costuraPara(color));
-  }
-  ctx.restore();
-}
-
-// Los dibujitos del estampado, centrados en (0, 0), de tamaño «r»
-const MOTIVOS = {
-  bosque(ctx, r, tono) {
-    ctx.beginPath();
-    ctx.moveTo(0, r);
-    ctx.bezierCurveTo(r * 0.8, r * 0.4, r * 0.7, -r * 0.5, 0, -r * 1.1);
-    ctx.bezierCurveTo(-r * 0.7, -r * 0.5, -r * 0.8, r * 0.4, 0, r);
-    ctx.fillStyle = tono;
-    ctx.fill();
-  },
-  noche(ctx, r, tono, azar) {
-    ctx.fillStyle = tono;
-    if (azar() < 0.4) {
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
-      ctx.fill();
-      return;
-    }
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const d = i % 2 ? r * 0.3 : r;
-      ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-    }
-    ctx.closePath();
-    ctx.fill();
-  },
-  fuego(ctx, r, tono) {
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.6, r * 0.5);
-    ctx.quadraticCurveTo(-r * 0.75, -r * 0.4, 0, -r * 1.2);
-    ctx.quadraticCurveTo(r * 0.75, -r * 0.4, r * 0.6, r * 0.5);
-    ctx.quadraticCurveTo(0, r * 0.95, -r * 0.6, r * 0.5);
-    ctx.fillStyle = tono;
-    ctx.fill();
-  },
-  mar(ctx, r, tono, azar) {
-    ctx.strokeStyle = tono;
-    ctx.lineWidth = Math.max(1.5, r * 0.22);
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    if (azar() < 0.5) {
-      ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2);
-    } else {
-      ctx.moveTo(-r, 0);
-      ctx.quadraticCurveTo(-r * 0.5, -r * 0.6, 0, 0);
-      ctx.quadraticCurveTo(r * 0.5, r * 0.6, r, 0);
-    }
-    ctx.stroke();
-  },
-  nieve(ctx, r, tono) {
-    ctx.strokeStyle = tono;
-    ctx.lineWidth = Math.max(1.5, r * 0.2);
-    ctx.lineCap = "round";
-    for (let i = 0; i < 3; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, -r);
-      ctx.lineTo(0, r);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-};
-
-// ---------- El marco de una pantalla o de la cámara ----------
-//
-// Una banda de tela alrededor de un hueco que se queda transparente, también a través del fondo y de lo
-// que haya debajo (en OBS, debajo va el juego o la cámara). En el editor y las miniaturas (muestra), el
-// hueco se rellena con un dibujo de qué va ahí.
-
-export function pintarMarco(ctx, x, y, w, h, { radio = 18, grosor = 18, color = "#3b3634", bordado = true, muestra = false, que = "pantalla", alfa = 1 } = {}) {
-  if (w <= 4 || h <= 4) return;
-  const g = Math.max(0, Math.min(grosor, Math.min(w, h) / 3));
-  const ri = Math.max(0, radio - g);
-  ctx.save();
-  // El hueco: transparente, aunque debajo haya fondo (en OBS se ve lo que vaya debajo)
-  ctx.save();
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.globalAlpha = 1;
-  ctx.beginPath();
-  redondo(ctx, x + g, y + g, w - g * 2, h - g * 2, ri);
-  ctx.fillStyle = "#000000";
-  ctx.fill();
-  ctx.restore();
-  if (muestra) {
-    ctx.beginPath();
-    redondo(ctx, x + g, y + g, w - g * 2, h - g * 2, ri);
-    ctx.fillStyle = "rgba(16, 14, 13, 0.72)";
-    ctx.fill();
-    dibujoDeHueco(ctx, x + w / 2, y + h / 2, Math.min(w, h) * 0.2, que);
-  }
-  if (g > 0) {
-    const banda = (dy = 0) => {
-      ctx.beginPath();
-      redondo(ctx, x, y + dy, w, h, radio);
-      redondo(ctx, x + g, y + g + dy, w - g * 2, h - g * 2, ri);
-    };
-    if (alfa >= 0.95) {
-      banda(Math.max(2, g * 0.2));
-      ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
-      ctx.fill("evenodd");
-    }
-    banda();
-    ctx.fillStyle = conAlfa(color, alfa);
-    ctx.fill("evenodd");
-    if (bordado) {
-      const patron = saten(ctx);
-      if (patron) {
-        ctx.save();
-        ctx.clip("evenodd");
-        ctx.globalAlpha *= alfa;
-        ctx.fillStyle = patron;
-        ctx.fillRect(x, y, w, h);
-        ctx.restore();
-      }
-      // Los dos filos, más oscuros, y la costura por el medio de la banda
-      const filo = Math.max(1.5, Math.min(5, g * 0.24));
-      ctx.lineWidth = filo;
-      ctx.strokeStyle = conAlfa(oscuro(color), alfa);
-      ctx.beginPath();
-      redondo(ctx, x + filo / 2, y + filo / 2, w - filo, h - filo, Math.max(0, radio - filo / 2));
-      ctx.stroke();
-      ctx.beginPath();
-      redondo(ctx, x + g - filo / 2, y + g - filo / 2, w - g * 2 + filo, h - g * 2 + filo, ri + filo / 2);
-      ctx.stroke();
-      if (g >= 10) {
-        ctx.beginPath();
-        redondo(ctx, x + g / 2, y + g / 2, w - g, h - g, Math.max(0, radio - g / 2));
-        ctx.globalAlpha *= alfa;
-        coser(ctx, Math.max(1, Math.min(2.5, g * 0.12)), costuraPara(color));
-      }
-    }
-  }
-  ctx.restore();
-}
-
-// Qué va en el hueco (solo al editar): un mando o una cámara, en trazo claro
-function dibujoDeHueco(ctx, cx, cy, s, que) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
-  ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
-  ctx.lineWidth = Math.max(2, s * 0.08);
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  if (que === "camara") {
-    ctx.beginPath();
-    redondo(ctx, -s * 0.75, -s * 0.45, s * 1.15, s * 0.9, s * 0.14);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(s * 0.45, -s * 0.12);
-    ctx.lineTo(s * 0.8, -s * 0.36);
-    ctx.lineTo(s * 0.8, s * 0.36);
-    ctx.lineTo(s * 0.45, s * 0.12);
-    ctx.closePath();
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    redondo(ctx, -s, -s * 0.55, s * 2, s * 1.1, s * 0.4);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.62, 0);
-    ctx.lineTo(-s * 0.22, 0);
-    ctx.moveTo(-s * 0.42, -s * 0.2);
-    ctx.lineTo(-s * 0.42, s * 0.2);
-    ctx.stroke();
-    for (const [px, py] of [[s * 0.38, s * 0.1], [s * 0.6, -s * 0.12]]) {
-      ctx.beginPath();
-      ctx.arc(px, py, s * 0.08, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-}
-
-// ---------- Los adornos de cada tema ----------
-
-// Una forma lisa con su borde más oscuro (y, si es grande, su costura por el medio)
-function pieza(ctx, trazar, relleno, borde, grosor) {
-  trazar();
-  ctx.fillStyle = relleno;
-  ctx.fill();
-  ctx.lineJoin = "round";
-  ctx.lineWidth = grosor;
-  ctx.strokeStyle = borde;
-  ctx.stroke();
-}
-
-// Una hoja que apunta hacia «angulo» (0 = arriba), con su nervio cosido
-function hoja(ctx, x, y, angulo, tam, color) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angulo);
-  pieza(ctx, () => {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(tam * 0.55, -tam * 0.35, tam * 0.45, -tam * 0.9, 0, -tam * 1.25);
-    ctx.bezierCurveTo(-tam * 0.45, -tam * 0.9, -tam * 0.55, -tam * 0.35, 0, 0);
-    ctx.closePath();
-  }, color, "#1f4d1c", Math.max(1, tam * 0.12));
-  ctx.beginPath();
-  ctx.moveTo(0, -tam * 0.2);
-  ctx.lineTo(0, -tam * 1.0);
-  coser(ctx, Math.max(0.8, tam * 0.07), "rgba(255, 255, 255, 0.5)");
-  ctx.restore();
-}
-
-function flor(ctx, x, y, r) {
-  ctx.save();
-  ctx.translate(x, y);
-  for (let i = 0; i < 5; i++) {
-    const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
-    pieza(ctx, () => {
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85, r * 0.62, 0, Math.PI * 2);
-    }, "#ff8fbf", "#b8406f", Math.max(1, r * 0.14));
-  }
-  pieza(ctx, () => {
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2);
-  }, "#ffe14d", "#b8961e", Math.max(1, r * 0.12));
-  ctx.restore();
-}
-
-// Un tallo ondulado de (x0, y0) a (x1, y1)
-function tallo(ctx, puntos, ancho) {
-  const trazar = () => {
-    ctx.beginPath();
-    puntos.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-  };
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  trazar();
-  ctx.lineWidth = ancho + Math.max(2, ancho * 0.5);
-  ctx.strokeStyle = "#1f4d1c";
-  ctx.stroke();
-  trazar();
-  ctx.lineWidth = ancho;
-  ctx.strokeStyle = "#3f9142";
-  ctx.stroke();
-}
-
-const VERDES = ["#5bb84a", "#8bc34a", "#4a9a40"];
-
-function bosque(ctx, x, y, w, h, u, azar) {
-  // La liana de arriba, de punta a punta, con hojas a un lado y a otro y dos flores
-  const puntos = [];
-  const fase = azar() * 6;
-  for (let px = x + u * 1.2; px <= x + w - u * 1.2; px += u * 0.5) {
-    puntos.push([px, y + u * 0.25 + Math.sin(fase + (px - x) / (u * 2.2)) * u * 0.35]);
-  }
-  // Las que cuelgan, cerca de las esquinas
-  const colgantes = [[x + u * 1.3, Math.min(h * 0.18, u * 5)], [x + w - u * 1.3, Math.min(h * 0.12, u * 3.5)]];
-  for (const [cx, largo] of colgantes) {
-    const tramo = [];
-    for (let py = y; py <= y + largo; py += u * 0.5) tramo.push([cx + Math.sin((py - y) / (u * 1.6) + fase) * u * 0.25, py]);
-    tallo(ctx, tramo, u * 0.26);
-    tramo.forEach(([px, py], i) => {
-      if (i < 2 || i % 3) return;
-      const izquierda = (i / 3) % 2 < 1;
-      hoja(ctx, px, py, izquierda ? -2.2 : 2.2, u * 0.75, VERDES[i % VERDES.length]);
+  // Un corazón suelto, como los de «Vidas»; los demás dibujitos, del color de los títulos
+  if (tipo === "icono") {
+    const lleno = capa.rol === "dibujo" ? tema.acento : tema.vidas.lleno;
+    return Object.assign(nueva, {
+      colorLleno: lleno, colorVacio: capa.colorVacio ? tema.vidas.vacio : "", contorno: capa.contorno ? oscuro(lleno, 0.55) : "", ...(formas && capa.rol === "vidas" ? { icono: tema.vidas.icono } : null)
     });
-    const [fx, fy] = tramo[tramo.length - 1];
-    hoja(ctx, fx, fy, Math.PI, u * 0.8, "#8bc34a");
   }
-  tallo(ctx, puntos, u * 0.32);
-  puntos.forEach(([px, py], i) => {
-    if (i % 3 !== 1) return;
-    const arriba = (i / 3) % 2 < 1;
-    hoja(ctx, px, py, arriba ? -0.9 + azar() * 0.4 : Math.PI - 0.9 + azar() * 0.4, u * (0.8 + azar() * 0.25), VERDES[i % VERDES.length]);
-  });
-  for (const donde of [0.27, 0.71]) {
-    const [px, py] = puntos[Math.floor((puntos.length - 1) * donde)] || [];
-    if (px !== undefined) flor(ctx, px, py, u * 0.5);
-  }
-}
 
-function estrella(ctx, x, y, r) {
-  pieza(ctx, () => {
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4 - Math.PI / 2;
-      const d = i % 2 ? r * 0.4 : r;
-      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  if (tipo === "fondo") return Object.assign(nueva, ropa(tema.tela, false), { estampado: "" });
+  if (tipo === "pantalla" || tipo === "camara") {
+    const { silueta, radio, grosor, ...resto } = tema.marco;
+    Object.assign(nueva, { textura: "", texturaColor: "", texturaOpacidad: 1, texturaEscala: 1, borde: "", grosorBorde: 0, acabado: "liso", adornoColor: "", adornoColor2: "" }, resto);
+    nueva.bordado = nueva.acabado === "bordado";
+    delete nueva.adornoPantalla;
+    const adorno = capa.rol === "segunda" ? "" : tipo === "pantalla" && "adornoPantalla" in tema.marco ? tema.marco.adornoPantalla : tema.marco.adorno;
+    nueva.adorno = adorno || "";
+    nueva.adornoTamano = tipo === "pantalla" ? 0.85 : 1;
+    if (adorno !== tema.marco.adorno) Object.assign(nueva, { adornoColor: "", adornoColor2: "" });
+    if (formas) {
+      Object.assign(nueva, { silueta: silueta || "tarjeta", radio: radio ?? 18, grosor: grosor || 14 });
+      // Con otro grosor, el hueco se queda como está (ahí va el juego): lo que cambia es el marco
+      const mas = nueva.grosor - (capa.grosor || 0);
+      if (mas) Object.assign(nueva, { x: capa.x - mas, y: capa.y - mas, an: capa.an + mas * 2, al: capa.al + mas * 2 });
     }
-    ctx.closePath();
-  }, "#ffe58a", "#b8912a", Math.max(1, r * 0.16));
-}
-
-function noche(ctx, x, y, w, h, u, azar) {
-  // La luna creciente, en la esquina de arriba a la derecha
-  const r = u * 1.3;
-  const cx = x + w - u * 1.5;
-  const cy = y + u * 0.5;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.clip();
-  const media = () => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2, false);
-    ctx.arc(cx + r * 0.5, cy - r * 0.25, r * 0.82, 0, Math.PI * 2, true);
-  };
-  media();
-  ctx.fillStyle = "#ffe27a";
-  ctx.fill();
-  ctx.lineWidth = Math.max(2, r * 0.2);
-  ctx.strokeStyle = "#b89a2e";
-  ctx.stroke();
-  ctx.restore();
-  // Estrellas por los bordes de arriba y de abajo
-  for (const [fila, desde, hasta] of [[y + u * 0.15, x + u * 1.5, x + w - u * 3.4], [y + h - u * 0.15, x + u * 1.5, x + w - u * 1.5]]) {
-    for (let px = desde + azar() * u * 2; px < hasta; px += u * (4 + azar() * 3)) {
-      estrella(ctx, px, fila + (azar() - 0.5) * u * 0.5, u * (0.4 + azar() * 0.35));
-    }
-  }
-}
-
-function llama(ctx, x, y, alto, ancho) {
-  pieza(ctx, () => {
-    ctx.beginPath();
-    ctx.moveTo(x - ancho, y);
-    ctx.quadraticCurveTo(x - ancho, y - alto * 0.55, x, y - alto);
-    ctx.quadraticCurveTo(x + ancho, y - alto * 0.55, x + ancho, y);
-    ctx.closePath();
-  }, "#ff7b2c", "#a3321a", Math.max(1, ancho * 0.22));
-  ctx.beginPath();
-  ctx.moveTo(x - ancho * 0.5, y);
-  ctx.quadraticCurveTo(x - ancho * 0.5, y - alto * 0.3, x, y - alto * 0.55);
-  ctx.quadraticCurveTo(x + ancho * 0.5, y - alto * 0.3, x + ancho * 0.5, y);
-  ctx.closePath();
-  ctx.fillStyle = "#ffd45c";
-  ctx.fill();
-}
-
-function fuego(ctx, x, y, w, h, u, azar) {
-  // Llamas que suben del borde de arriba, cerca de las dos esquinas
-  const tramo = Math.min(w * 0.24, u * 12);
-  for (const [desde, hasta] of [[x + u * 0.8, x + u * 0.8 + tramo], [x + w - u * 0.8 - tramo, x + w - u * 0.8]]) {
-    const cuantas = Math.max(2, Math.round((hasta - desde) / (u * 1.1)));
-    for (let i = 0; i <= cuantas; i++) {
-      const px = desde + ((hasta - desde) * i) / cuantas;
-      const centro = 1 - Math.abs(i / cuantas - 0.5) * 1.2;
-      llama(ctx, px, y + u * 0.45, u * (0.8 + centro * 0.7 + azar() * 0.3), u * 0.5);
-    }
-  }
-}
-
-function burbuja(ctx, x, y, r) {
-  pieza(ctx, () => {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-  }, "rgba(200, 235, 255, 0.35)", "#d4f0ff", Math.max(1, r * 0.16));
-  ctx.beginPath();
-  ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.28, Math.PI, Math.PI * 1.6);
-  ctx.lineWidth = Math.max(1, r * 0.14);
-  ctx.strokeStyle = "#ffffff";
-  ctx.stroke();
-}
-
-function mar(ctx, x, y, w, h, u, azar) {
-  // Olas por el borde de abajo, de punta a punta
-  const base = y + h - u * 0.15;
-  const paso = u * 1.8;
-  const cuantas = Math.max(1, Math.floor((w - u * 1.2) / paso));
-  const empieza = x + (w - cuantas * paso) / 2;
-  for (let i = 0; i < cuantas; i++) {
-    const cx = empieza + paso * (i + 0.5);
-    const r = paso * 0.55;
-    pieza(ctx, () => {
-      ctx.beginPath();
-      ctx.moveTo(cx - r, base);
-      ctx.bezierCurveTo(cx - r, base - r * 1.1, cx + r * 0.6, base - r * 1.25, cx + r * 0.75, base - r * 0.45);
-      ctx.quadraticCurveTo(cx + r * 0.2, base - r * 0.7, cx + r * 0.05, base - r * 0.2);
-      ctx.lineTo(cx + r, base);
-      ctx.closePath();
-    }, "#6cc6ee", "#1b5a85", Math.max(1, u * 0.14));
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.55, base - r * 0.55);
-    ctx.quadraticCurveTo(cx - r * 0.1, base - r * 1.0, cx + r * 0.45, base - r * 0.8);
-    coser(ctx, Math.max(1, u * 0.1), "rgba(255, 255, 255, 0.85)");
-  }
-  // Burbujas en la esquina de arriba a la derecha
-  const bx = x + w - u * 1.4;
-  const by = y + u * 1.2;
-  [[0, 0, 0.7], [-1.3, 0.9, 0.45], [-0.4, 1.9, 0.35], [-2.1, -0.1, 0.3]].forEach(([dx, dy, r]) => burbuja(ctx, bx + dx * u, by + dy * u, r * u * (0.9 + azar() * 0.2)));
-}
-
-function copo(ctx, x, y, r) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.lineCap = "round";
-  for (const [color, grosor] of [["#7fa6bd", r * 0.32], ["#ffffff", r * 0.18]]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1, grosor);
-    for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -r);
-      ctx.moveTo(0, -r * 0.6);
-      ctx.lineTo(-r * 0.25, -r * 0.82);
-      ctx.moveTo(0, -r * 0.6);
-      ctx.lineTo(r * 0.25, -r * 0.82);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-  ctx.restore();
-}
-
-function nieve(ctx, x, y, w, h, u, azar) {
-  // Nieve amontonada encima del borde de arriba: bolas que se juntan en una sola pieza
-  const bolas = [];
-  for (let px = x + u * 0.4; px <= x + w - u * 0.4; px += u * 0.85) bolas.push([px, y + u * 0.1, u * (0.5 + azar() * 0.35)]);
-  for (const [color, extra] of [["#8fb3c8", Math.max(2, u * 0.24)], ["#ffffff", 0]]) {
-    ctx.fillStyle = color;
-    for (const [bx, by, r] of bolas) {
-      ctx.beginPath();
-      ctx.arc(bx, by, r + extra / 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // Copos en las esquinas de abajo
-  copo(ctx, x + u * 1.6, y + h - u * 1.4, u * 0.9);
-  copo(ctx, x + u * 3.2, y + h - u * 0.7, u * 0.55);
-  copo(ctx, x + w - u * 1.6, y + h - u * 1.3, u * 0.8);
-}
-
-const ADORNOS = { bosque, noche, fuego, mar, nieve };
-
-// El dibujo del tema por los bordes de una pieza (encima de todo, como lo que pisa el borde de un marco)
-export function pintarAdorno(ctx, tema, x, y, w, h) {
-  const dibujar = ADORNOS[tema];
-  if (!dibujar || w < 40 || h < 40) return;
-  const u = Math.max(8, Math.min(20, Math.min(w, h) * 0.045));
-  ctx.save();
-  ctx.setLineDash([]);
-  try {
-    dibujar(ctx, x, y, w, h, u, azarDe(x, y, w, h));
-  } finally {
-    ctx.restore();
-  }
-}
-
-// ---------- Poner un tema a todas las capas ----------
-//
-// El fondo: la tela y el estampado del tema; los paneles, otro tono; pantallas y cámara: el color del
-// marco y su adorno; lo de dentro (Pokémon, marcador, medallas, datos...): piezas de otro tono (una
-// tarjeta nunca del color de su caja); los textos, del color del tema.
-
-export function aplicarTema(capas, id) {
-  const tema = TEMAS[id] || TEMAS.basico;
-  const adorno = id === "basico" ? "" : id;
-  return capas.map((capa) => {
-    const nueva = { ...capa };
-    if ("color" in nueva) {
-      nueva.color = tema.texto;
-      nueva.contorno = tema.contorno;
-    }
-    if (capa.tipo === "fondo") Object.assign(nueva, { fondo: tema.tela, estampado: tema.estampado, bordado: true });
-    else if (capa.tipo === "forma") Object.assign(nueva, { fondo: tema.panel, fondoOpacidad: 1, bordado: true, adorno: "", grosorBorde: 0 });
-    else if (capa.tipo === "pantalla" || capa.tipo === "camara") Object.assign(nueva, { colorMarco: tema.marco, bordado: true, adorno });
-    else if (["equipo", "pokemon", "caidos", "jugadores"].includes(capa.tipo)) Object.assign(nueva, { fondo: tema.pieza, fondoOpacidad: 1, bordado: true, grosorBorde: 0 });
-    else if (capa.tipo === "medallas") Object.assign(nueva, { fondo: tema.pieza, bordado: true, grosorBorde: 0 });
-    else if ("fondo" in nueva && (nueva.fondoOpacidad ?? 1) > 0) Object.assign(nueva, { fondo: tema.pieza, bordado: true, grosorBorde: 0 });
     return nueva;
-  });
+  }
+
+  if (tipo === "texto") {
+    const conCaja = (capa.rol === "rotulo" && !esNada(capa.fondo)) || (capa.fondo && conCajaPuesta(capa));
+    const caja = capa.rol === "rotulo" ? tema.rotulo : pieza;
+    if (conCaja) Object.assign(nueva, ropa(caja, formas));
+    const sobrePanel = capa.rol === "enPanel" ? tema.panel : null;
+    // El número de un corazón, claro u oscuro según su color
+    if (capa.rol === "numero") {
+      const claro = esClaro(tema.vidas.lleno);
+      return Object.assign(nueva, letra(capa, tema, { color: claro ? "#201c1b" : "#ffffff", contorno: claro ? "#ffffff" : oscuro(tema.vidas.lleno, 0.55), filo: 0.16 }));
+    }
+    return Object.assign(nueva, letra(capa, tema, conCaja ? caja : sobrePanel, capa.rol === "titulo"));
+  }
+
+  if (tipo === "forma") {
+    if (capa.rol === "dibujo") return Object.assign(nueva, { fondo: tema.acento, relleno: "color", textura: "", acabado: "liso", bordado: false });
+    return Object.assign(nueva, ropa(capa.rol === "rotulo" ? tema.rotulo : tema.panel, formas));
+  }
+
+  if (["equipo", "pokemon", "caidos", "lideres"].includes(tipo)) {
+    const suya = ropa(celda, formas);
+    Object.assign(nueva, suya, letraDeCelda(capa, tema, celda, formas ? celda.placa : capa.placa), { imgTrazo: celda.imgTrazo || 0, imgTrazoColor: celda.imgTrazoColor || "#ffffff" });
+    // Los líderes y los caídos no tienen «su tipo» siempre a mano: con el color de la caja se ven bien
+    nueva.placaColor = celda.placaColor || celda.fondo;
+    if (formas) {
+      Object.assign(nueva, { encuadre: celda.encuadre || "cubrir", placa: celda.placa || "" });
+      if (celda.imagen && tipo !== "lideres") nueva.imagen = celda.imagen;
+    }
+  } else if ("fondo" in capa) {
+    const conCaja = conCajaPuesta(capa);
+    // Una imagen sin caja se queda con su forma: el tema no le corta las esquinas
+    if (!conCaja && tipo === "imagen") return nueva;
+    const { fondoOpacidad, relleno, fondo } = capa;
+    Object.assign(nueva, ropa(pieza, formas), "color" in capa ? letra(capa, tema, conCaja ? pieza : capa.rol === "enPanel" ? tema.panel : null) : null);
+    if (!conCaja) Object.assign(nueva, { fondoOpacidad, relleno: relleno || "color" }, esNada(fondo) ? { fondo } : null);
+  } else if ("color" in capa) Object.assign(nueva, letra(capa, tema, null));
+
+  if ("colorTitulo" in capa) {
+    nueva.colorTitulo = pieza.acento || tema.acento;
+    // El título de los caídos va sobre la tela, no en una caja
+    if (tipo === "caidos") Object.assign(nueva, { colorTitulo: tema.texto.color, contornoTitulo: tema.texto.contorno || "" });
+  }
+  if ("acento" in capa) nueva.acento = tema.acento;
+  if ("colorLleno" in capa) Object.assign(nueva, { colorLleno: tema.vidas.lleno, colorVacio: tema.vidas.vacio });
+  if ("icono" in capa && tipo === "vidas" && formas) nueva.icono = tema.vidas.icono;
+  return nueva;
 }
+
+// Otra manera de enseñar lo mismo (./capas.js): si la letra sigue siendo la del tema, se ajusta al sitio nuevo
+export function variar(capa, cambios) {
+  const nueva = { ...capa, ...cambios };
+  if (!existeTema(capa.tema) || capa.sinTema) return nueva;
+  const antes = vestir(capa, capa.tema, { formas: false });
+  const despues = vestir(nueva, capa.tema, { formas: false });
+  for (const clave of ["color", "contorno", "grosorContorno", "placaColor"]) if (!(clave in cambios) && capa[clave] === antes[clave]) nueva[clave] = despues[clave];
+  return nueva;
+}
+
+export const aplicarTema = (capas, id, opciones) => capas.map((capa) => vestir(capa, id, opciones));
+
+export { ADORNOS };

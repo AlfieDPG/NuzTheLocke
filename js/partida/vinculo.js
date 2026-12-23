@@ -10,6 +10,8 @@
 // Sin la API (Firefox, Safari, el móvil) se puede leer igual una vez, con el selector de
 // archivos de siempre.
 
+import { cadaTanto } from "../comun/latido.js";
+
 const BD = "poketeams-partidas";
 const ALMACEN = "archivos";
 const COPIAS = "copias"; // la partida tal y como estaba antes de cada edición
@@ -296,9 +298,9 @@ async function mirarTodos() {
 
 function arrancar() {
   if (temporizador || !vinculos.size) return;
-  temporizador = setInterval(mirarTodos, CADA);
-  // Al volver a la pestaña, un vistazo en el momento (en segundo plano el navegador frena
-  // los temporizadores)
+  // (mientras juegas en el emulador, la web está detrás: con un setInterval se miraría una vez por minuto)
+  temporizador = cadaTanto(CADA, mirarTodos);
+  // Al volver a la pestaña, un vistazo en el momento
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") mirarTodos();
   });

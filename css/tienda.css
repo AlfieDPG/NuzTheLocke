@@ -759,8 +759,10 @@
   cursor: pointer;
 }
 
-.tp-orden select option {
-  background: var(--t-panel);
+@supports not (appearance: base-select) {
+  .tp-orden select option {
+    background: var(--t-panel);
+  }
 }
 
 .tp-paginas {

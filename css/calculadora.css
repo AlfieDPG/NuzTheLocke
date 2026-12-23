@@ -1474,9 +1474,11 @@
   background: var(--t-rojo-oscuro);
 }
 
-#vista-calculadora .calc-forma option {
-  background: var(--t-fondo-2);
-  color: var(--t-texto);
+@supports not (appearance: base-select) {
+  #vista-calculadora .calc-forma option {
+    background: var(--t-fondo-2);
+    color: var(--t-texto);
+  }
 }
 
 #vista-calculadora .calc-genero {

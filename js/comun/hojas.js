@@ -14,7 +14,7 @@
 const ORDEN = [
   "base", "layout", "equipos", "nuzlocke", "amigos", "foro", "chat", "versus", "jugar", "lucha",
   "pokedex", "logros", "juegos", "tienda", "fondos-pixel", "marcos-dibujo", "titulos-adornos",
-  "ruleta", "calculadora", "randomizer", "inicio", "perfil", "movil"
+  "ruleta", "calculadora", "randomizer", "overlays", "overlays-editor", "inicio", "perfil", "movil"
 ];
 
 const pedidas = new Map(); // nombre -> promesa (se cumple al cargar, o al fallar: sin estilo, funciona igual)

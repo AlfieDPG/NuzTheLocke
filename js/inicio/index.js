@@ -106,6 +106,20 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 
 const NOVEDADES = [
   {
+    fecha: "2026-12-23", vista: "overlays", icono: "capas", color: "230, 90, 175",
+    es: `El editor de <b>Overlays</b>, nuevo de arriba abajo: herramientas de dibujo, capas con efectos y
+      máscaras, cada imagen se mueve dentro de su hueco y cada Pokémon del equipo puede tener su fondo y sus efectos.`,
+    en: `The <b>Overlays</b> editor, rebuilt from top to bottom: drawing tools, layers with effects and masks,
+      images you can move inside their frame, and a background and effects of its own for each Pokémon in your team.`
+  },
+  {
+    fecha: "2026-12-23", vista: "overlays", icono: "paleta", color: "230, 90, 175",
+    es: `<b>Overlays</b>: diseños para cada consola que aprovechan toda la pantalla, 32 temas y varias
+      maneras de enseñar el equipo, las vidas, las medallas o el cementerio.`,
+    en: `<b>Overlays</b>: layouts for each console that use the whole screen, 32 themes and several ways to
+      show your team, lives, badges or graveyard.`
+  },
+  {
     fecha: "2026-12-15", vista: "randomizer", icono: "mezclar", color: "160, 205, 80",
     es: `<b>Randomizer de Boundless Black 2</b>: todo lo que trae el hack (Pokémon de la 1.ª a la 9.ª
       generación, sus objetos, sus MT nuevas, megapiedras y tiendas) se randomiza como lo demás.`,

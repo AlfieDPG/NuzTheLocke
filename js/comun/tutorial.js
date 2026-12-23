@@ -103,10 +103,11 @@ const TUTORIALES = {
   ],
   // El editor de un overlay (lo abre js/overlays/index.js)
   "overlays-editor": [
-    p(".ov-anadir", "Añade capas: el equipo, un Pokémon suelto, medallas, caídos, datos del locke, texto, imágenes...", "Add layers: the team, a single Pokémon, badges, fallen, locke stats, text, images..."),
-    p(".ov-lienzo", "Arrastra para mover y tira de las esquinas para cambiar el tamaño. Se imanta a los bordes (con Alt, no).", "Drag to move and pull the corners to resize. It snaps to edges (hold Alt to stop it)."),
-    p(".ov-derecha", "Las opciones de la capa elegida: tipo de imagen, columnas, letra, colores...", "The chosen layer's options: image type, columns, font, colors..."),
-    p(".ov-obs-editor", "El enlace para OBS. Con la partida vinculada al locke, se pone al día cada vez que guardas.", "The link for OBS. With your save file linked to the locke, it updates every time you save.")
+    p(".ov-herramientas", "Las herramientas: mover, texto, formas, pincel, goma, cuentagotas... En el teclado de arriba tienes los atajos.", "The tools: move, text, shapes, brush, eraser, eyedropper... The keyboard button at the top lists the shortcuts."),
+    p(".ov-panel", "Añade piezas del locke o tuyas, cambia las opciones de la capa elegida (cómo se enseña, su forma, su letra...) y prueba otros temas y diseños. En un equipo, arriba eliges si lo que tocas va a todos o solo a uno.", "Add pieces from the locke or your own, change the chosen layer's options (how it looks, its shape, its font...) and try other themes and layouts. In a team, choose at the top whether your changes go to everyone or just one."),
+    p(".ov-escenario", "Arrastra para mover y tira de las esquinas para cambiar el tamaño. Doble clic en una imagen: la mueves y la agrandas dentro de su hueco; en lo demás, lo separa en elementos.", "Drag to move and pull the corners to resize. Double-click an image to move and enlarge it inside its frame; double-click anything else to split it into elements."),
+    p(".ov-lado", "Las capas: arrástralas para ordenarlas, escóndelas o bloquéalas. En «Historial» vuelves a cualquier paso.", "The layers: drag them to reorder, hide them or lock them. “History” takes you back to any step."),
+    p(".ov-barra-editor [data-hacer=\"obs\"]", "El enlace para OBS. Con la partida vinculada al locke, se pone al día cada vez que guardas.", "The link for OBS. With your save file linked to the locke, it updates every time you save.")
   ]
 };
 

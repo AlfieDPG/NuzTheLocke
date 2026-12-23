@@ -163,6 +163,52 @@ const DIBUJOS = {
   capas: `<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z"/>
           <path d="m2 12 8.6 3.9a2 2 0 0 0 1.6 0L21 12"/><path d="m2 17 8.6 3.9a2 2 0 0 0 1.6 0L21 17"/>`,
   ojo: `<path d="M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0"/><circle cx="12" cy="12" r="3"/>`,
+  // El editor de overlays (js/overlays/): herramientas, alinear, letra...
+  cursor: `<path d="m4 4 7.5 16 2.2-6.3 6.3-2.2z"/>`,
+  mano: `<path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
+         <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.500-.9-6-2.300l-3.600-3.600a2 2 0 0 1 2.800-2.900L7 15"/>`,
+  texto: `<path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>`,
+  formas: `<path d="M8.300 10a.7.7 0 0 1-.6-1.100L11.400 3a.7.7 0 0 1 1.200 0l3.700 5.900a.7.7 0 0 1-.6 1.100z"/>
+           <rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>`,
+  pincel: `<path d="m9.100 11.900 8-8a2.850 2.850 0 1 1 4 4l-8 8"/>
+           <path d="M7.100 14.900c-1.700 0-3 1.400-3 3 0 1.300-2.500 1.500-2 2 1.100 1.100 2.500 2 4 2 2.200 0 4-1.800 4-4a3 3 0 0 0-3-3z"/>`,
+  goma: `<path d="m7 21-4.300-4.300c-1-1-1-2.500 0-3.400l9.600-9.600c1-1 2.500-1 3.400 0l5.600 5.600c1 1 1 2.500 0 3.400L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>`,
+  cuentagotas: `<path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/>
+                <path d="m15 6 3.400-3.400a2.100 2.100 0 1 1 3 3L18 9l.4.4a2.100 2.100 0 1 1-3 3l-3.800-3.800a2.100 2.100 0 1 1 3-3z"/>`,
+  alinearIzquierda: `<rect width="9" height="6" x="6" y="14" rx="2"/><rect width="16" height="6" x="6" y="4" rx="2"/><path d="M2 2v20"/>`,
+  alinearCentroX: `<path d="M12 2v20"/><path d="M8 10H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4"/><path d="M16 10h4a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-4"/>
+                   <path d="M8 20H7a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1"/><path d="M16 14h1a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1"/>`,
+  alinearDerecha: `<rect width="16" height="6" x="2" y="4" rx="2"/><rect width="9" height="6" x="9" y="14" rx="2"/><path d="M22 22V2"/>`,
+  alinearArriba: `<rect width="6" height="16" x="4" y="6" rx="2"/><rect width="6" height="9" x="14" y="6" rx="2"/><path d="M22 2H2"/>`,
+  alinearCentroY: `<path d="M2 12h20"/><path d="M10 16v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"/><path d="M10 8V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4"/>
+                   <path d="M20 16v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-1"/><path d="M14 8V7c0-1.100.9-2 2-2h2a2 2 0 0 1 2 2v1"/>`,
+  alinearAbajo: `<rect width="6" height="16" x="4" y="2" rx="2"/><rect width="6" height="9" x="14" y="9" rx="2"/><path d="M22 22H2"/>`,
+  repartirX: `<rect width="6" height="10" x="9" y="7" rx="2"/><path d="M4 22V2"/><path d="M20 22V2"/>`,
+  repartirY: `<rect width="10" height="6" x="7" y="9" rx="2"/><path d="M22 20H2"/><path d="M22 4H2"/>`,
+  voltearX: `<path d="m3 7 5 5-5 5z"/><path d="m21 7-5 5 5 5z"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/>`,
+  voltearY: `<path d="m17 3-5 5-5-5z"/><path d="m17 21-5-5-5 5z"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/>`,
+  girar: `<path d="M21 12a9 9 0 1 1-9-9c2.500 0 4.900 1 6.700 2.700L21 8"/><path d="M21 3v5h-5"/>`,
+  candadoAbierto: `<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.900-1"/>`,
+  recortar: `<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>`,
+  mascara: `<path d="M18 4H9a4 4 0 0 0-4 4v6"/><path d="m1.500 10.500 3.500 3.500 3.500-3.500"/><path d="M4 20h16"/>`,
+  historial: `<path d="M3 12a9 9 0 1 0 9-9 9.700 9.700 0 0 0-6.700 2.700L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>`,
+  paleta: `<path d="M12 22a10 10 0 1 1 10-11 5 5 0 0 1-5 5h-2.200a1.800 1.800 0 0 0-1.400 2.800l.3.4a1.800 1.800 0 0 1-1.700 2.800z"/>
+           <path d="M13.500 6.500h.01"/><path d="M17.500 10.500h.01"/><path d="M6.500 12.500h.01"/><path d="M8.500 7.500h.01"/>`,
+  plantilla: `<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>`,
+  piezas: `<path d="m12 2 3.500 3.500L12 9 8.500 5.500z"/><path d="m18.500 8.500 3.500 3.500-3.500 3.500L15 12z"/><path d="m12 15 3.500 3.500L12 22l-3.500-3.500z"/><path d="M5.500 8.500 9 12l-3.500 3.500L2 12z"/>`,
+  negrita: `<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>`,
+  cursiva: `<path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4 9 20"/>`,
+  mayusculas: `<path d="m3 16 4-9 4 9"/><path d="M4.400 13h5.200"/><path d="M15 11.500h4a2.200 2.200 0 0 1 0 4.500h-4V7h3.600a2.200 2.200 0 0 1 0 4.500"/>`,
+  iman: `<path d="M5 3h4v9a3 3 0 0 0 6 0V3h4v9a7 7 0 0 1-14 0z"/><path d="M5 7h4"/><path d="M15 7h4"/>`,
+  varita: `<path d="M4 20 15 9"/><path d="M18 2.500v5"/><path d="M15.500 5h5"/><path d="M8 3.500v4"/><path d="M6 5.500h4"/><path d="M19 13v4"/><path d="M17 15h4"/>`,
+  encajar: `<rect width="20" height="15" x="2" y="4.500" rx="2"/><path d="M7 12h10"/><path d="m9.500 9.500-2.500 2.500 2.500 2.500"/><path d="m14.500 9.500 2.500 2.500-2.500 2.500"/>`,
+  sombra: `<rect width="13" height="13" x="3" y="3" rx="2"/><path d="M20 8v10a2 2 0 0 1-2 2H8"/>`,
+  textoIzquierda: `<path d="M21 6H3"/><path d="M15 12H3"/><path d="M17 18H3"/>`,
+  textoCentro: `<path d="M21 6H3"/><path d="M17 12H7"/><path d="M19 18H5"/>`,
+  textoDerecha: `<path d="M21 6H3"/><path d="M21 12H9"/><path d="M21 18H7"/>`,
+  teclado: `<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/>
+            <path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/><path d="M7 16h10"/>`,
+  tresPuntos: `<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>`,
   ojoTachado: `<path d="M10.7 5.1a10.7 10.7 0 0 1 11.2 6.6 1 1 0 0 1 0 .7 10.8 10.8 0 0 1-1.4 2.5"/><path d="M14.1 14.2a3 3 0 0 1-4.2-4.2"/>
                <path d="M17.5 17.5a10.8 10.8 0 0 1-15.4-5.1 1 1 0 0 1 0-.7 10.8 10.8 0 0 1 4.4-5.2"/><path d="m2 2 20 20"/>`
 };

@@ -2429,12 +2429,19 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
       0 14px 34px rgba(0, 0, 0, 0.45);
   }
 
+  /* (sin fondo propio: con él, cada opción parecía un recuadro dentro de la lista) */
   select option {
     border-radius: 0.6rem;
+    background: none;
   }
 
   select option:hover,
   select option:focus-visible {
+    background: var(--t-control);
+    color: var(--t-texto);
+  }
+
+  select option:checked {
     background: rgb(var(--color-vista));
     box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black);
     color: #fff;

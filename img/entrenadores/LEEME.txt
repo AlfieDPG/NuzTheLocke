@@ -1,9 +1,14 @@
-Retratos de entrenadores que no están en Pokémon Showdown.
+Retratos de entrenadores que van en la propia web. Son de dos clases:
 
-Los demás se bajan de Showdown; aquí solo van los personajes propios de fangames.
-El nombre del archivo es lo que va detrás de "local:" en RETRATOS (js/levelcaps/index.js):
+1. Los que no están en Pokémon Showdown (personajes propios de fangames). El nombre del archivo es lo que va
+   detrás de "local:" en RETRATOS (js/levelcaps/index.js):
 
-  urano.png   -> "Urano": "local:urano"   (líder de Ciudad Verde en Pokémon Añil)
+     urano.png   -> "Urano": "local:urano"   (líder de Ciudad Verde en Pokémon Añil)
+
+2. Los líderes, el alto mando y los campeones para «Overlays», copiados de Pokémon Showdown con su mismo nombre
+   (brock.png, cynthia.png...). Tienen que estar aquí: si se cargan desde Showdown, el navegador no deja pintarlos en
+   el overlay ni descargarlo en PNG. Los usan js/overlays/pintar.js (imagenPermitida) y la biblioteca (js/overlays/biblioteca.js, que
+   lleva la lista). En «Level caps» se siguen cargando desde Showdown.
 
 PNG con fondo transparente. El resto de retratos son de 80x80, así que lo ideal es ese
 tamaño o un múltiplo exacto (160x160, 240x240) para que el pixel art no se vea borroso.

@@ -72,7 +72,7 @@ const HOJAS = {
   tienda: ["tienda"],
   lucha: ["lucha"],
   jugar: ["jugar"],
-  overlays: ["overlays"]
+  overlays: ["overlays", "overlays-editor"]
 };
 
 // Vistas sin botón propio en el menú -> el botón que se marca
