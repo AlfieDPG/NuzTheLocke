@@ -9,5 +9,5 @@
     <use href="#hoja" fill="#ffc23a" transform="translate(25 14) rotate(-30 5 5) scale(0.65)"/>
     <use href="#hoja" fill="#ff5a3a" transform="translate(12 26) rotate(50 5 5) scale(0.75)"/>
     <use href="#hoja" fill="#ffa53a" transform="translate(31 31) rotate(-10 5 5) scale(0.55)"/>
-  </g>
+  </g><g data-hilo=""><path d="M7.1 9.8l2.2 -2.2" fill="none" stroke="#b8420d" stroke-opacity="0.48" stroke-width=".89" stroke-linecap="butt" stroke-dasharray="none"/><path d="M27.1 20l2.7 -2.7" fill="none" stroke="#b85d11" stroke-opacity="0.48" stroke-width=".89" stroke-linecap="butt" stroke-dasharray="none"/><path d="M16.5 30.5l2.3 -2.3" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width=".89" stroke-linecap="butt" stroke-dasharray="none"/></g>
 </svg>

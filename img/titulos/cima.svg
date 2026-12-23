@@ -3,5 +3,5 @@
   <path d="M2 31 L15 10.6 C15.8 9.4, 17.2 9.4, 18 10.6 L30 31 Z" fill="#8a5a3c" stroke="#3c2012" stroke-width="2" stroke-linejoin="round"/>
   <path d="M16.5 10.4 L23.2 21.6 L19.8 19.6 L17.2 23.4 L14 19.8 L9.8 22 Z" fill="#ffffff" stroke="#3c2012" stroke-width="1.2" stroke-linejoin="round"/>
   <path d="M16.5 11 V1.6" stroke="#3c2012" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M17 1.8 L27 5 L17 8.4 Z" fill="#ff4f4a" stroke="#6a0c12" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M17 1.8 L27 5 L17 8.4 Z" fill="#ff4f4a" stroke="#6a0c12" stroke-width="1.5" stroke-linejoin="round"/><g data-hilo=""><path d="M18.9 3.2l1.5 3.1M7.8 23.8l1.5 -1.5M6.5 29.9l8.2 -8.2M11.4 30l9.1 -9.1M16.2 30l7.4 -7.4M21 30l4.5 -4.5M25.9 30l1.5 -1.5" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/><path d="M11.6 20l6.1 -6.1M15.8 20.6l3.7 -3.7" fill="none" stroke="#949ecc" stroke-opacity="0.4" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/><path d="M13.4 23.7L9.7 25.2L8.5 27L8.5 27.7L22.8 27.9L23.8 27.5L22.8 25.3L21.4 24L20.3 24.1L18.5 25.8L17.2 26.2L15.8 25.8L13.4 23.7" fill="none" stroke="#f1e9e0" stroke-width="1.63" stroke-linecap="butt" stroke-dasharray="3.66 2.44"/></g>
 </svg>

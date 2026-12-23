@@ -14,5 +14,5 @@
   <g fill="#fff1a8" stroke="#5a3a00" stroke-width="1.8">
     <circle cx="2" cy="8" r="2.3"/><circle cx="18" cy="3" r="2.5"/><circle cx="34" cy="8" r="2.3"/>
   </g>
-  <path d="M7 11.5 L8.6 19" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+  <path d="M7 11.5 L8.6 19" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/><g data-hilo=""><path d="M4.6 17.4l2.2 -2.2M9.5 18.9l10.1 -10.1M15.8 18.9l6.3 -6.3M22.1 18.9l2.6 -2.6M28.3 19l3.4 -3.4" fill="none" stroke="#ac601a" stroke-opacity="0.48" stroke-width="1.49" stroke-linecap="butt" stroke-dasharray="none"/><path d="M28 23l1 2.2M22.2 21.2l1.9 4M12.3 21l1.9 4" fill="none" stroke="#ae5d0e" stroke-opacity="0.48" stroke-width="1.49" stroke-linecap="butt" stroke-dasharray="none"/><path d="M10.3 16.7L13.1 17L18.4 16L23.8 17.2L26.2 17.2L28.5 16.5L30.6 14.4" fill="none" stroke="#a45413" stroke-width="2.11" stroke-linecap="butt" stroke-dasharray="4.97 3.31"/></g>
 </svg>

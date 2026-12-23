@@ -2414,6 +2414,22 @@
   --px: 1px;
 }
 
+/* Dónde está la foto, para lo que un fondo pone a su alrededor (css/amigos.css, la portada) */
+.lt-rival.lleva-fondo.fondo-pixel {
+  --foto-x: 2rem;
+  --foto-lado: 2.6rem;
+}
+
+.lt-lado.lleva-fondo.fondo-pixel {
+  --foto-x: 2.95rem;
+  --foto-y: calc(50% - 1.55rem);
+  --foto-lado: 3.3rem;
+}
+
+.lt-lado.suyo.lleva-fondo.fondo-pixel {
+  --foto-x: calc(100% + 1.74rem);
+}
+
 .lt-rival > * {
   position: relative;
   z-index: 1;

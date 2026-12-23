@@ -16,5 +16,5 @@
   </g>
   <ellipse cx="10" cy="8.5" rx="1.8" ry="3.2" transform="rotate(25 10 8.5)" fill="#ffffff" opacity="0.9"/>
   <use href="#huevo" fill="none" stroke="#3a5a2a" stroke-width="2"/>
-  <polyline points="11.5 4.6 13.5 7.4 15.2 5.2 17 8 18.8 5.6" fill="none" stroke="#3a5a2a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="11.5 4.6 13.5 7.4 15.2 5.2 17 8 18.8 5.6" fill="none" stroke="#3a5a2a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/><g data-hilo=""><path d="M5.9 9.8l4.8 -4.8M10.8 11.3l4.3 -4.3M16.3 5.8l2.2 -2.2M3.6 24.8l5.8 -5.8M13.2 15.2l4.3 -4.3M9.4 25.3l3.6 -3.6M16.4 18.3l4.1 -4.1M11.8 29.2l4.6 -4.6M20.7 20.3l5.1 -5.1M13.8 33.5l4.6 -4.6M22 31.6l3.4 -3.4" fill="none" stroke="#a194a2" stroke-opacity="0.4" stroke-width="1.49" stroke-linecap="butt" stroke-dasharray="none"/><path d="M5.5 16.6l4.3 -4.3M19.6 27.7l4.6 -4.6" fill="none" stroke="#338022" stroke-opacity="0.48" stroke-width="1.49" stroke-linecap="butt" stroke-dasharray="none"/><path d="M12.9 3.7L17.7 4.5L17.1 9.6L15.6 12.4L15.7 16.8" fill="none" stroke="#968899" stroke-width="2.11" stroke-linecap="butt" stroke-dasharray="4.19 2.79"/><path d="M13.7 24.1L14.2 28L15.6 30.1L17.3 30.7L19.3 30.8L22.7 30" fill="none" stroke="#968899" stroke-width="2.11" stroke-linecap="butt" stroke-dasharray="5.1 3.4"/></g>
 </svg>

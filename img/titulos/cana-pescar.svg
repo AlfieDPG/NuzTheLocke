@@ -34,17 +34,17 @@
     <circle cx="42" cy="35" r="5.4" fill="#ffffff"/>
     <path d="M36.6 35 A5.4 5.4 0 0 1 47.4 35 Z" fill="#e8382e"/>
     <path d="M36.6 35 H47.4" stroke="#3a0a06" stroke-width="1.5"/>
-    <circle cx="42" cy="35" r="5.4" fill="none" stroke="#3a0a06" stroke-width="1.9"/>
+    <circle cx="42" cy="35" r="5.4" fill="none" stroke="#3a0a06" stroke-width="1.9"/><g data-hilo=""><path d="M43.6 30.9l1.5 3.1M39.9 31.2l1.4 2.8" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/><path d="M38.1 37.2l1.5 -1.5M40.9 39.3l3.5 -3.5" fill="none" stroke="#949ecc" stroke-opacity="0.4" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/></g>
   </g>
   <path d="M7 40 C18 30, 27 13, 38.5 5" fill="none" stroke="#3a1f0c" stroke-width="5" stroke-linecap="round"/>
-  <path d="M7 40 C18 30, 27 13, 38.5 5" fill="none" stroke="#c98444" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M7 40 C18 30, 27 13, 38.5 5" fill="none" stroke="#c98444" stroke-width="2.4" stroke-linecap="round"/><g data-hilo=""><path d="M7 40 C18 30, 27 13, 38.5 5" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="butt" stroke-dasharray="1.25 2.71" stroke-dashoffset="-1.46"/></g>
   <path d="M5 41.8 L12.4 35" stroke="#3a1f0c" stroke-width="7.6" stroke-linecap="round"/>
   <path d="M5 41.8 L12.4 35" stroke="#f0d3a4" stroke-width="4.4" stroke-linecap="round"/>
   <circle cx="20" cy="33.6" r="4.3" fill="#d3d8e2" stroke="#2a2f3a" stroke-width="1.9"/>
-  <circle cx="20" cy="33.6" r="1.2" fill="#2a2f3a"/>
+  <circle cx="20" cy="33.6" r="1.2" fill="#2a2f3a"/><g data-hilo=""><path d="M16.8 34.2l3.7 -3.7M19 36.9l4.1 -4.1" fill="none" stroke="#7585b5" stroke-opacity="0.48" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/></g>
   <g class="a">
     <rect x="44.6" y="8" width="8.4" height="13.4" rx="2.6" fill="#ffffff" stroke="#1a1f27" stroke-width="1.8"/>
     <path d="M48.8 11 V15" stroke="#d8282f" stroke-width="2.3" stroke-linecap="round"/>
-    <circle cx="48.8" cy="18.5" r="1.3" fill="#d8282f"/>
+    <circle cx="48.8" cy="18.5" r="1.3" fill="#d8282f"/><g data-hilo=""><path d="M52 18l-2.1 1.1M48.7 19.7l-1.4 .7M51.9 14.2l-1.9 .9M48.1 16.1l-2.6 1.3M52 10.3l-2.1 1.1M47.5 12.6l-2.1 1.1M47.4 8.8l-1.6 .8" fill="none" stroke="#949ecc" stroke-opacity="0.4" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/></g>
   </g>
 </svg>

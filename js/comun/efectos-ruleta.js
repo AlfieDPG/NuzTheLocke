@@ -1,12 +1,18 @@
 // ---------- Efectos de la ruleta (se compran en la Tienda, pestaña «Ruleta») ----------
 //
 // Se ven al girar la ruleta y al caer en una casilla. Todo se dibuja con código en un lienzo que se pone
-// encima de la ruleta un momento (nada de imágenes). Con «menos movimiento» en el sistema, no salen.
+// encima de la ruleta un momento (nada de imágenes), con piezas de tela cosidas (js/comun/efectos-tela.js). Con
+// «menos movimiento» en el sistema, no salen. Los nueve de 2026-12-23, en js/comun/efectos-ruleta-mas.js.
 //
 // Cuál llevas puesto se guarda con las ruletas (poketeams-ruletas-v1, «efecto»): así va a tu cuenta.
 
 import { leer, escribir } from "./almacen.js";
 import { aroSVG, lucesSVG, centroMini } from "./formas-ruleta.js";
+import {
+  ANCHO, ALTO, CX, CY, RADIO, ESCALA, COLORES, al, lienzoSobre, animar, caer, desdeDetras, haciaArriba, alrededor, frenarHacia, frena, muelle, llegar,
+  oscuro, ponerCanto, quitarCanto, saten, pespunte, costura, parche, hilo, abultado, circulo, estrella, hojaCosida, lapizSVG
+} from "./efectos-tela.js";
+import { MAS } from "./efectos-ruleta-mas.js";
 
 export const CLAVE_RULETAS = "poketeams-ruletas-v1";
 
@@ -17,29 +23,38 @@ export const EFECTOS_RULETA = [
   { id: "efecto-estrellas", es: "Lluvia de estrellas", en: "Star shower", precio: 400, al: "cae" },
   { id: "efecto-burbujas", es: "Burbujas", en: "Bubbles", precio: 450, al: "cae" },
   { id: "efecto-nieve", es: "Nevada", en: "Snowfall", precio: 450, al: "cae" },
+  { id: "efecto-botones", es: "Botones", en: "Buttons", precio: 450, al: "cae" },
   { id: "efecto-corazones", es: "Corazones", en: "Hearts", precio: 450, al: "cae" },
   { id: "efecto-palomitas", es: "Palomitas", en: "Popcorn", precio: 450, al: "cae" },
+  { id: "efecto-caramelos", es: "Caramelos raros", en: "Rare Candies", precio: 450, al: "cae" },
   { id: "efecto-pokeballs", es: "Lluvia de Poké Balls", en: "Poké Ball rain", precio: 550, al: "cae" },
   { id: "efecto-petalos", es: "Pétalos de cerezo", en: "Cherry petals", precio: 550, al: "cae" },
   { id: "efecto-globos", es: "Globos", en: "Balloons", precio: 550, al: "cae" },
   { id: "efecto-serpentinas", es: "Serpentinas", en: "Streamers", precio: 550, al: "cae" },
   { id: "efecto-notas", es: "Notas musicales", en: "Music notes", precio: 550, al: "cae" },
   { id: "efecto-cartas", es: "Baraja al aire", en: "Flying cards", precio: 550, al: "cae" },
+  { id: "efecto-ovillos", es: "Ovillos de lana", en: "Yarn balls", precio: 550, al: "cae" },
   { id: "efecto-chispas", es: "Chispas", en: "Sparks", precio: 600, al: "gira" },
   { id: "efecto-onda", es: "Onda expansiva", en: "Shockwave", precio: 600, al: "cae" },
   { id: "efecto-fantasmas", es: "Fantasmas", en: "Ghosts", precio: 600, al: "cae" },
   { id: "efecto-murcielagos", es: "Murciélagos", en: "Bats", precio: 600, al: "cae" },
+  { id: "efecto-cometas", es: "Cometas al viento", en: "Kites", precio: 600, al: "cae" },
   // (2026-12-10: era «Luces arcoíris», que solo cambiaba las bombillas; el mismo id, para quien ya lo tenía)
   { id: "efecto-arcoiris", es: "Arcoíris", en: "Rainbow", precio: 700, al: "cae" },
   { id: "efecto-mariposas", es: "Mariposas", en: "Butterflies", precio: 700, al: "cae" },
   { id: "efecto-hojas", es: "Remolino de hojas", en: "Leaf whirl", precio: 700, al: "cae" },
   { id: "efecto-aviones", es: "Aviones de papel", en: "Paper planes", precio: 700, al: "cae" },
+  { id: "efecto-enredadera", es: "Enredadera en flor", en: "Blooming vine", precio: 700, al: "cae" },
+  { id: "efecto-digletts", es: "Diglett curiosos", en: "Peeking Diglett", precio: 700, al: "cae" },
   { id: "efecto-monedas", es: "Lluvia de monedas", en: "Coin shower", precio: 750, al: "cae" },
   { id: "efecto-huevos", es: "Eclosión", en: "Hatching", precio: 750, al: "cae" },
   { id: "efecto-pintura", es: "Bombas de pintura", en: "Paint bombs", precio: 750, al: "cae" },
+  { id: "efecto-wooloos", es: "Wooloo rodantes", en: "Rolling Wooloo", precio: 750, al: "cae" },
+  { id: "efecto-cremallera", es: "Cremallera", en: "Zipper", precio: 750, al: "cae" },
   { id: "efecto-fuegos", es: "Fuegos artificiales", en: "Fireworks", precio: 800, al: "cae" },
   { id: "efecto-meteoritos", es: "Meteoritos", en: "Meteors", precio: 800, al: "cae" },
   { id: "efecto-rayos", es: "Relámpagos", en: "Lightning", precio: 800, al: "cae" },
+  { id: "efecto-agujas", es: "Aguja e hilo", en: "Needle and thread", precio: 800, al: "cae" },
   { id: "efecto-shiny", es: "Destellos shiny", en: "Shiny sparkles", precio: 800, al: "cae" }
 ];
 
@@ -54,237 +69,33 @@ export function ponerEfecto(id) {
 }
 
 const sinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const COLORES = ["#ff5a5a", "#ffb84d", "#ffe14d", "#5fd068", "#4db8ff", "#a77dff", "#ff7ad9"];
-const al = (lista) => lista[Math.floor(Math.random() * lista.length)];
-
-// ---------- El lienzo ----------
-
-// Un lienzo encima de «zona» que se quita solo cuando ya no queda nada que pintar. centro y radio: los de la
-// rueda (rueda: el .ruleta-marco, o lo que tenga dentro la miniatura); si no, los de «zona». 2026-12-10: antes
-// eran siempre los de «zona», que en la ruleta lleva también lo de debajo: por eso unos efectos salían del
-// centro y otros desplazados
-function circuloDeLaRueda(zona, rueda) {
-  const marco = rueda && rueda.classList && (rueda.classList.contains("ruleta-marco") ? rueda : rueda.querySelector(".ruleta-marco"));
-  if (marco) {
-    const m = marco.getBoundingClientRect();
-    return { x: m.left + m.width / 2, y: m.top + m.height / 2, r: (m.width / 2) * 0.99 };
-  }
-  const mini = (rueda || zona).querySelector && (rueda || zona).querySelector(".efecto-miniatura");
-  if (mini) {
-    // La miniatura (miniaturaRuleta): la rueda está en CX, CY de un dibujo de ANCHO × ALTO, encajado sin deformar
-    const m = mini.getBoundingClientRect();
-    const s = Math.min(m.width / ANCHO, m.height / ALTO);
-    return { x: m.left + (m.width - ANCHO * s) / 2 + CX * s, y: m.top + (m.height - ALTO * s) / 2 + CY * s, r: 99 * ESCALA * s };
-  }
-  const caja = zona.getBoundingClientRect();
-  return { x: caja.left + caja.width / 2, y: caja.top + caja.height / 2, r: Math.min(caja.width, caja.height) / 2 };
-}
-
-function lienzoSobre(zona, rueda = null) {
-  const canvas = document.createElement("canvas");
-  canvas.className = "efecto-ruleta";
-  const caja = zona.getBoundingClientRect();
-  const margen = 120;
-  const escala = Math.min(2, window.devicePixelRatio || 1);
-  Object.assign(canvas.style, {
-    position: "fixed",
-    left: `${caja.left - margen}px`,
-    top: `${caja.top - margen}px`,
-    width: `${caja.width + margen * 2}px`,
-    height: `${caja.height + margen * 2}px`,
-    pointerEvents: "none",
-    zIndex: 50
-  });
-  canvas.width = Math.round((caja.width + margen * 2) * escala);
-  canvas.height = Math.round((caja.height + margen * 2) * escala);
-  // Dentro de una ventana (p. ej. editar perfil), en ella: si no, quedaría debajo y no se vería. Si la ventana
-  // mueve lo «fixed» (con transform), se corrige con lo que se ha desviado.
-  const ventana = zona.closest("dialog[open]");
-  (ventana || document.body).appendChild(canvas);
-  if (ventana) {
-    const puesto = canvas.getBoundingClientRect();
-    canvas.style.left = `${caja.left - margen - (puesto.left - (caja.left - margen))}px`;
-    canvas.style.top = `${caja.top - margen - (puesto.top - (caja.top - margen))}px`;
-  }
-  const ctx = canvas.getContext("2d");
-  ctx.scale(escala, escala);
-  const circulo = circuloDeLaRueda(zona, rueda);
-  return {
-    canvas, ctx, ancho: caja.width + margen * 2, alto: caja.height + margen * 2,
-    centro: { x: margen + circulo.x - caja.left, y: margen + circulo.y - caja.top }, radio: circulo.r
-  };
-}
-
-// 2026-12-10 (pedido): TODO sale disparado desde detrás de la rueda. Lo que lleva «detras» se pinta recortado
-// por fuera de la rueda (no se ve lo que queda encima de ella) hasta que sale del todo; desde entonces va por
-// delante y hace lo suyo (caer, subir, mecerse...). «siempreDetras»: recortado siempre (las ondas)
-const salio = (l, p) => Math.hypot(p.x - l.centro.x, p.y - l.centro.y) > l.radio + (p.tam || p.r || 8);
-
-// Anima partículas hasta que se acaban o pasa «dura»; mover(p, dt) -> false si ya no está
-function animar(lienzo, particulas, mover, pintar, dura = 4000, seguir = () => false) {
-  const { ctx } = lienzo;
-  const empezo = performance.now();
-  let antes = empezo;
-  const paso = (ahora) => {
-    // (la hora del primer cuadro puede ser anterior a la de empezar: nunca hacia atrás. 2026-12-10: el arcoíris
-    // salía un instante entero, rodeándolo todo)
-    const dt = Math.max(0, Math.min(0.05, (ahora - antes) / 1000));
-    antes = ahora;
-    ctx.clearRect(0, 0, lienzo.ancho, lienzo.alto);
-    let escondidas = false;
-    for (let i = particulas.length - 1; i >= 0; i--) {
-      const p = particulas[i];
-      if (mover(p, dt) === false) {
-        particulas.splice(i, 1);
-        continue;
-      }
-      if (p.detras && !p.siempreDetras && salio(lienzo, p)) p.detras = false;
-      if (p.detras) escondidas = true;
-    }
-    if (escondidas) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, lienzo.ancho, lienzo.alto);
-      ctx.arc(lienzo.centro.x, lienzo.centro.y, lienzo.radio, 0, Math.PI * 2);
-      ctx.clip("evenodd");
-      for (const p of particulas) if (p.detras) pintar(ctx, p);
-      ctx.restore();
-    }
-    for (const p of particulas) if (!p.detras) pintar(ctx, p);
-    if ((particulas.length || seguir()) && ahora - empezo < dura) requestAnimationFrame(paso);
-    else lienzo.canvas.remove();
-  };
-  requestAnimationFrame(paso);
-}
-
-const caer = (gravedad, rozamiento = 0.99) => (p, dt) => {
-  p.vy += gravedad * dt;
-  p.vx *= rozamiento;
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
-  p.giro += p.vgiro * dt;
-  p.vida -= dt;
-  return p.vida > 0;
-};
-
-// Un punto escondido detrás de la rueda (a «hondo» radios del centro) y su velocidad hacia fuera: en la
-// dirección «a» (radianes; 0, a la derecha) y con fuerza «v»
-function desdeDetras(l, a, v, hondo = 0.45 + Math.random() * 0.4) {
-  return {
-    x: l.centro.x + Math.cos(a) * l.radio * hondo, y: l.centro.y + Math.sin(a) * l.radio * hondo,
-    vx: Math.cos(a) * v, vy: Math.sin(a) * v, detras: true
-  };
-}
-const haciaArriba = (abre) => -Math.PI / 2 + (Math.random() - 0.5) * abre;
-const alrededor = () => Math.random() * Math.PI * 2;
-
-// Lo que sale disparado y luego hace otra cosa (subir, caer despacio): su velocidad se va acercando a la de
-// después (vx2, vy2), y se mueve
-function frenarHacia(p, dt, vx2, vy2, k = 2) {
-  const t = Math.min(1, k * dt);
-  p.vx += (vx2 - p.vx) * t;
-  p.vy += (vy2 - p.vy) * t;
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
-}
-
-// De un sitio a otro, frenando al llegar (k de 0 a 1)
-const llegar = (desde, hasta, k) => {
-  const e = 1 - (1 - Math.min(1, k)) ** 3;
-  return [desde.x + (hasta.x - desde.x) * e, desde.y + (hasta.y - desde.y) * e];
-};
-
-// ---------- Estilo parche (2026-12-10: como todo lo de la web) ----------
-//
-// Cada cosa es una pieza de tela: su color macizo, un borde del mismo color más oscuro, una costura de
-// puntos por dentro si cabe (blanca; oscura en las piezas claras, que si no no se ve) y su canto: una sombra
-// dura abajo, sin difuminar (sin brillos ni resplandores). forma(ctx, r) traza el camino, centrado en 0 0.
-
-const TONOS = new Map();
-function tono(color) {
-  if (!TONOS.has(color)) {
-    const n = parseInt(color.slice(1), 16);
-    const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-    TONOS.set(color, {
-      oscuro: `rgb(${Math.round(r * 0.6)}, ${Math.round(g * 0.6)}, ${Math.round(b * 0.6)})`,
-      claro: 0.2126 * r + 0.7152 * g + 0.0722 * b > 165
-    });
-  }
-  return TONOS.get(color);
-}
-const oscuro = (color) => tono(color).oscuro;
-
-// El canto no gira ni encoge con el lienzo (va en píxeles de verdad): se le pone lo que mide lo de abajo
-function ponerCanto(ctx, r) {
-  const m = ctx.getTransform();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.32)";
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetX = 0;
-  ctx.shadowOffsetY = Math.max(1, r * 0.14) * Math.hypot(m.c, m.d);
-}
-const quitarCanto = (ctx) => {
-  ctx.shadowColor = "transparent";
-};
-
-function costura(ctx, forma, r, color, dentro = 0.66) {
-  ctx.save();
-  ctx.scale(dentro, dentro);
-  forma(ctx, r);
-  ctx.restore();
-  const paso = Math.max(1.4, r * 0.2);
-  ctx.setLineDash([paso, paso * 0.75]);
-  ctx.lineWidth = Math.max(0.8, r * 0.075);
-  ctx.strokeStyle = tono(color).claro ? "rgba(0, 0, 0, 0.3)" : "rgba(255, 255, 255, 0.78)";
-  ctx.stroke();
-  ctx.setLineDash([]);
-}
-
-function parche(ctx, forma, r, color, { borde = oscuro(color), coser = r >= 6, dentro = 0.66, canto = true } = {}) {
-  forma(ctx, r);
-  if (canto) ponerCanto(ctx, r);
-  ctx.fillStyle = color;
-  ctx.fill();
-  quitarCanto(ctx);
-  ctx.lineJoin = "round";
-  ctx.lineWidth = Math.max(1.1, r * 0.16);
-  ctx.strokeStyle = borde;
-  ctx.stroke();
-  if (coser) costura(ctx, forma, r, color, dentro);
-}
-
-// Una línea de hilo: su borde oscuro debajo y el color encima (chispas, copos, cuerdas, ondas)
-function hilo(ctx, trazar, color, ancho, { borde = oscuro(color), canto = true } = {}) {
-  trazar();
-  if (canto) ponerCanto(ctx, ancho);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = borde;
-  ctx.lineWidth = ancho + 2.2;
-  ctx.stroke();
-  quitarCanto(ctx);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = ancho;
-  ctx.stroke();
-}
-
-const circulo = (ctx, r) => {
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-};
 
 // ---------- Cada efecto ----------
 //
 // Todos salen disparados desde detrás de la rueda (desdeDetras; ver animar) y luego hacen lo suyo
 
+// Un papelito, con su puntada por el medio (alto: el suyo de frente; h, el que se ve al girar)
+function papelito(ctx, w, h, alto, color) {
+  parche(ctx, (c) => {
+    c.beginPath();
+    c.rect(-w / 2, -h / 2, w, h);
+  }, alto, color, { coser: false });
+  if (h < alto * 0.45) return;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.36, 0);
+  ctx.lineTo(w * 0.36, 0);
+  pespunte(ctx, color, 9);
+}
+
 function confeti(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const particulas = Array.from({ length: 150 }, () => {
+  const particulas = Array.from({ length: 130 }, () => {
     const color = al(COLORES);
-    const w = 8 + Math.random() * 6;
+    const w = 11 + Math.random() * 7;
     return {
       ...desdeDetras(l, haciaArriba(Math.PI * 1.5), 450 + Math.random() * 550),
       giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 14,
-      w, h: 5 + Math.random() * 4, tam: w, color, borde: oscuro(color), vida: 2.5 + Math.random() * 1.2
+      w, h: 7 + Math.random() * 4, tam: w, color, vida: 2.5 + Math.random() * 1.2
     };
   });
   animar(l, particulas, caer(900, 0.985), (ctx, p) => {
@@ -292,23 +103,9 @@ function confeti(zona, { rueda = null } = {}) {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.giro);
     ctx.globalAlpha = Math.min(1, p.vida);
-    const h = Math.max(1, p.h * Math.abs(Math.cos(p.giro * 1.7)));
-    parche(ctx, (c) => {
-      c.beginPath();
-      c.rect(-p.w / 2, -h / 2, p.w, h);
-    }, p.h, p.color, { borde: p.borde, coser: false });
+    papelito(ctx, p.w, Math.max(1, p.h * Math.abs(Math.cos(p.giro * 1.7))), p.h, p.color);
     ctx.restore();
   });
-}
-
-function estrella(ctx, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const radio = i % 2 ? r * 0.48 : r;
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    ctx.lineTo(Math.cos(a) * radio, Math.sin(a) * radio);
-  }
-  ctx.closePath();
 }
 
 function estrellas(zona, { rueda = null } = {}) {
@@ -316,14 +113,14 @@ function estrellas(zona, { rueda = null } = {}) {
   const particulas = Array.from({ length: 60 }, () => {
     const p = desdeDetras(l, alrededor(), 300 + Math.random() * 380);
     p.vy -= 100;
-    return { ...p, giro: 0, vgiro: (Math.random() - 0.5) * 6, r: 6 + Math.random() * 8, color: al(["#ffd23f", "#ffe14d", "#ffb84d"]), vida: 1.6 + Math.random() };
+    return { ...p, giro: 0, vgiro: (Math.random() - 0.5) * 6, r: 8 + Math.random() * 8, color: al(["#ffd23f", "#ffe14d", "#ffb84d"]), vida: 1.6 + Math.random() };
   });
   animar(l, particulas, caer(260, 0.97), (ctx, p) => {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.giro);
     ctx.globalAlpha = Math.min(1, p.vida);
-    parche(ctx, estrella, p.r, p.color, { coser: p.r >= 9, dentro: 0.6 });
+    parche(ctx, estrella, p.r, p.color, { dentro: 0.6 });
     ctx.restore();
   });
 }
@@ -339,24 +136,18 @@ function pokeball(ctx, r) {
   ctx.arc(0, 0, r, Math.PI, 0);
   ctx.fillStyle = "#e3350d";
   ctx.fill();
+  saten(ctx, "#e3350d");
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI);
   ctx.fillStyle = "#f4f4f4";
   ctx.fill();
-  if (r >= 8) {
-    const paso = Math.max(1.4, r * 0.2);
-    ctx.setLineDash([paso, paso * 0.75]);
-    ctx.lineWidth = Math.max(0.8, r * 0.075);
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.72, Math.PI + 0.42, -0.42);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.72, 0.42, Math.PI - 0.42);
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
+  saten(ctx, "#f4f4f4");
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.7, Math.PI + 0.42, -0.42);
+  pespunte(ctx, "#e3350d", r);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.7, 0.42, Math.PI - 0.42);
+  pespunte(ctx, "#f4f4f4", r);
   ctx.lineWidth = Math.max(1.5, r * 0.16);
   ctx.strokeStyle = "#1c1a19";
   ctx.beginPath();
@@ -404,62 +195,95 @@ function pokeballs(zona, { rueda = null } = {}) {
   }, 4800);
 }
 
-// Cohetes que salen de detrás de la ruleta, cada uno hacia su sitio alrededor, y estallan allí
+// Un fuego artificial bordado: rayos de puntadas que salen del centro, largos y cortos, con un botón de tela en la punta
+// de los largos. De «ini» a «k» (de 0 a 1): cuánto de cada rayo se ve; cae: lo que se van venciendo hacia abajo
+function florDeFuego(ctx, r, ini, k, [uno, otro], cae = 0) {
+  for (let i = 0; i < 18; i++) {
+    const largo = i % 2 ? r * 0.6 : r;
+    const a = (i / 18) * Math.PI * 2;
+    const color = i % 2 ? otro : uno;
+    const punto = (q) => [Math.cos(a) * largo * q, Math.sin(a) * largo * q + cae * q * q];
+    if (k > ini + 0.02) hilo(ctx, () => {
+      ctx.beginPath();
+      ctx.moveTo(...punto(ini));
+      for (let j = 1; j <= 5; j++) ctx.lineTo(...punto(ini + ((k - ini) * j) / 5));
+    }, color, Math.max(2.4, r * 0.055), { raya: [r * 0.075, r * 0.045], desde: ini * largo });
+    if (i % 2) continue;
+    ctx.save();
+    ctx.translate(...punto(k));
+    parche(ctx, circulo, Math.max(4.4, r * 0.095), color, { dentro: 0.56 });
+    ctx.restore();
+  }
+}
+// El cohete, mirando a la derecha, y su estela hilvanada
+function cohete(ctx, r, color) {
+  hilo(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(-r * 1.2, 0);
+    ctx.lineTo(-r * 3.6, 0);
+  }, "#fff3c4", r * 0.3, { borde: "#a8560a", canto: false, raya: [r * 0.5, r * 0.3] });
+  parche(ctx, (c, t) => {
+    c.beginPath();
+    c.moveTo(-t * 0.3, 0);
+    c.lineTo(-t * 1.3, -t * 0.9);
+    c.lineTo(-t * 1.05, 0);
+    c.lineTo(-t * 1.3, t * 0.9);
+    c.closePath();
+  }, r, "#f4f4f4", { borde: "#6a6a7a", coser: false });
+  parche(ctx, (c, t) => {
+    c.beginPath();
+    c.moveTo(-t, -t * 0.44);
+    c.lineTo(t * 0.5, -t * 0.44);
+    c.quadraticCurveTo(t * 1.25, -t * 0.3, t * 1.5, 0);
+    c.quadraticCurveTo(t * 1.25, t * 0.3, t * 0.5, t * 0.44);
+    c.lineTo(-t, t * 0.44);
+    c.closePath();
+  }, r, color, { coser: false });
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.75, 0);
+  ctx.lineTo(r * 1.1, 0);
+  pespunte(ctx, color, r * 1.3);
+}
+
+// Cohetes que salen de detrás de la ruleta, cada uno hacia su sitio alrededor, y estallan allí en una flor bordada
+// (2026-12-23: antes, puntos sueltos)
 function fuegos(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const particulas = [];
-  const estallar = (x, y, color) => {
-    const borde = oscuro(color);
-    for (let i = 0; i < 56; i++) {
-      const a = (Math.PI * 2 * i) / 56;
-      const v = 140 + Math.random() * 160;
-      particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, giro: 0, vgiro: 0, color, borde, vida: 1.1 + Math.random() * 0.5, r: 3 });
-    }
-  };
-  const sitios = [-140, -90, -40, 155, 25];
-  let quedan = sitios.length;
-  sitios.forEach((grados, i) => setTimeout(() => {
+  const VUELO = 0.45;
+  const DURA = 1.55;
+  const parejas = [["#ff5a5a", "#ffe14d"], ["#4db8ff", "#ffffff"], ["#ff7ad9", "#ffd6f2"], ["#5fd068", "#ffe14d"], ["#a77dff", "#7fe0ff"], ["#ffb84d", "#ff5a5a"], ["#4fd8c4", "#ffffff"]];
+  const particulas = [-140, -90, -38, 158, 24, -115, -62].map((grados, i) => {
     const a = (grados * Math.PI) / 180;
     const p = desdeDetras(l, a, 0, 0.3);
-    const d = l.radio * 1.4 + 20;
-    particulas.push({ ...p, cohete: true, desde: { x: p.x, y: p.y }, hasta: { x: l.centro.x + Math.cos(a) * d, y: l.centro.y + Math.sin(a) * d }, a, t: 0, r: 3.5, tam: 14, color: al(COLORES) });
-  }, i * 260));
-  const chispa = caer(120, 0.96);
+    const d = l.radio * (i > 4 ? 1.72 : 1.42) + 20;
+    return {
+      ...p, siempreDetras: true, desde: { x: p.x, y: p.y }, hasta: { x: l.centro.x + Math.cos(a) * d, y: l.centro.y + Math.sin(a) * d }, a,
+      t: -i * 0.24, r: Math.max(42, Math.min(92, l.radio * (0.42 + Math.random() * 0.14))), colores: parejas[i], gira: Math.random()
+    };
+  });
   animar(l, particulas, (p, dt) => {
-    if (!p.cohete) return chispa(p, dt);
-    p.t += dt / 0.45;
-    [p.x, p.y] = llegar(p.desde, p.hasta, p.t);
-    if (p.t < 1) return true;
-    estallar(p.x, p.y, p.color);
-    quedan--;
-    return false;
+    p.t += dt;
+    if (p.t < VUELO) [p.x, p.y] = llegar(p.desde, p.hasta, p.t / VUELO);
+    else p.siempreDetras = p.detras = false;
+    return p.t < VUELO + DURA;
   }, (ctx, p) => {
-    if (p.cohete) {
-      // El cohete y su estela
+    if (p.t <= 0) return;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.t < VUELO) {
       ctx.globalAlpha = 1;
-      hilo(ctx, () => {
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - Math.cos(p.a) * 14, p.y - Math.sin(p.a) * 14);
-      }, "#fff3c4", 2, { borde: "#a8560a", canto: false });
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.color;
-      ctx.fill();
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = oscuro(p.color);
-      ctx.stroke();
-      return;
+      ctx.rotate(p.a);
+      cohete(ctx, 10, p.colores[0]);
+    } else {
+      const t = p.t - VUELO;
+      const cae = p.r * 0.34 * (t / DURA) ** 2;
+      ctx.globalAlpha = Math.min(1, (DURA - t) * 3);
+      ctx.translate(0, cae * 0.6);
+      ctx.rotate(p.gira);
+      florDeFuego(ctx, p.r, frena(Math.max(0, t - 0.4) / 1.1) * 0.94, frena(t / 0.5), p.colores, cae);
     }
-    ctx.globalAlpha = Math.max(0, Math.min(1, p.vida));
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = p.color;
-    ctx.fill();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = p.borde;
-    ctx.stroke();
-  }, 4500, () => quedan > 0);
+    ctx.restore();
+  }, 4500);
 }
 
 // Burbujas que salen de detrás de la ruleta (hacia arriba y los lados), luego suben meciéndose y explotan (unas
@@ -467,7 +291,7 @@ function fuegos(zona, { rueda = null } = {}) {
 const BURBUJA = "#c4ecff";
 const BURBUJA_BORDE = "#3d8fc6";
 function burbuja(ctx, r) {
-  parche(ctx, circulo, r, BURBUJA, { borde: BURBUJA_BORDE, coser: r >= 8 });
+  parche(ctx, circulo, r, BURBUJA, { borde: BURBUJA_BORDE, dentro: 0.7 });
   ctx.beginPath();
   ctx.arc(-r * 0.32, -r * 0.32, r * 0.3, Math.PI, Math.PI * 1.5);
   ctx.strokeStyle = "#ffffff";
@@ -481,7 +305,7 @@ function burbujas(zona, { rueda = null } = {}) {
   const particulas = Array.from({ length: 45 }, (_, i) => ({
     ...desdeDetras(l, haciaArriba(Math.PI * 1.5), 170 + Math.random() * 170),
     sube: -(90 + Math.random() * 110), fase: Math.random() * 6,
-    r: 5 + Math.random() * 11, vida: 2 + Math.random() * 1.8, explota: 0, sale: i * 0.025
+    r: 7 + Math.random() * 11, vida: 2 + Math.random() * 1.8, explota: 0, sale: i * 0.025
   }));
   animar(l, particulas, (p, dt) => {
     if (p.sale > 0) { p.sale -= dt; return true; }
@@ -568,56 +392,125 @@ function monedas(zona, { rueda = null } = {}) {
   }, 4200);
 }
 
-// Chispas que saltan de detrás del borde de arriba (donde está la flecha) mientras gira, y un chisporroteo al caer
-function chispas(zona, { mientras = null, rueda = null } = {}) {
-  const l = lienzoSobre(zona, rueda);
-  const particulas = [];
-  const soltar = (cuantas, fuerza = 1) => {
-    for (let i = 0; i < cuantas; i++) {
-      const p = desdeDetras(l, haciaArriba(1.4), (180 + Math.random() * 260) * fuerza, 0.8);
-      p.vx += (Math.random() - 0.5) * 120;
-      particulas.push({ ...p, giro: 0, vgiro: 0, tam: 16, color: al(["#ffe14d", "#ffb84d", "#fff6c2"]), vida: 0.6 + Math.random() * 0.5 });
-    }
-  };
-  let ultima = 0;
-  const seguir = () => {
-    const sigue = mientras ? mientras() : false;
-    const ahora = performance.now();
-    if (sigue && ahora - ultima > 40) {
-      soltar(4);
-      ultima = ahora;
-    }
-    return sigue;
-  };
-  if (!mientras) soltar(60, 1.4);
-  animar(l, particulas, caer(500, 0.98), (ctx, p) => {
-    ctx.globalAlpha = Math.max(0, Math.min(1, p.vida * 2));
+// Chispas (2026-12-23, rehechas): la flecha saca chispas de la rueda como una piedra de afilar. Mientras gira, un chorro
+// de puntadas al rojo sale de detrás de arriba hacia donde da la vuelta, se va enfriando y cada una se abre en ramitas;
+// el borde de la rueda se calienta (un hilván que corre a su alrededor). Al caer, suelta todas las que le quedan
+const CALIENTES = ["#fff6c2", "#ffe14d", "#ffa52e", "#ff5a2e"];
+function puntadaCaliente(ctx, largo, ancho, color) {
+  hilo(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-largo, 0);
+  }, color, ancho, { borde: "#8a2f08", canto: false, raya: [largo * 0.3, 2] });
+}
+// Las ramitas en las que se abre: puntadas en abanico (k: de 0 a 1)
+function ramitas(ctx, r, k, color) {
+  for (let i = 0; i < 5; i++) {
+    const a = (i - 2) * 0.62;
     hilo(ctx, () => {
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
-    }, p.color, 2.2, { borde: "#a8560a", canto: false });
+      ctx.moveTo(Math.cos(a) * r * k * 0.5, Math.sin(a) * r * k * 0.5);
+      ctx.lineTo(Math.cos(a) * r * (0.35 + k * 0.65), Math.sin(a) * r * (0.35 + k * 0.65));
+    }, color, 2.2, { borde: "#8a2f08", canto: false });
+  }
+}
+function hilvanCaliente(ctx, radio, calor, corre) {
+  const color = CALIENTES[Math.min(3, Math.floor((1 - calor) * 4))];
+  const raya = radio * 0.085;
+  hilo(ctx, () => {
+    ctx.beginPath();
+    ctx.arc(0, 0, radio * 1.035, 0, Math.PI * 2);
+  }, color, Math.max(2.6, radio * 0.028), { borde: "#8a2f08", canto: false, raya: [raya, raya * 0.7], desde: -corre * radio });
+}
+
+function chispas(zona, { mientras = null, rueda = null } = {}) {
+  const l = lienzoSobre(zona, rueda);
+  const { x, y } = l.centro;
+  const particulas = [{ aro: true, detras: true, siempreDetras: true, x, y, calor: mientras ? 0 : 1, corre: 0 }];
+  // Desde el borde, en el ángulo «a», hacia donde gira la rueda (y un poco hacia fuera)
+  const soltar = (a, fuerza) => {
+    const rumbo = a + Math.PI / 2 - 0.1 - Math.random() * 0.85;
+    const v = (240 + Math.random() * 420) * fuerza;
+    particulas.push({
+      x: x + Math.cos(a) * l.radio * 0.93, y: y + Math.sin(a) * l.radio * 0.93, vx: Math.cos(rumbo) * v, vy: Math.sin(rumbo) * v,
+      detras: true, tam: 4, giro: 0, vgiro: 0, vida: 0.45 + Math.random() * 0.55, dura: 1, ancho: 2.2 + Math.random() * 1.8, abre: Math.random() < 0.55
+    });
+    particulas[particulas.length - 1].dura = particulas[particulas.length - 1].vida;
+  };
+  let [ultima, girando] = [0, Boolean(mientras)];
+  const seguir = () => {
+    girando = mientras ? mientras() : false;
+    const ahora = performance.now();
+    if (girando && ahora - ultima > 34) {
+      for (let i = 0; i < 5; i++) soltar(-Math.PI / 2 + (Math.random() - 0.5) * 0.24, 1);
+      ultima = ahora;
+    }
+    return girando;
+  };
+  if (!mientras) for (let i = 0; i < 96; i++) soltar((i / 96) * Math.PI * 2, 0.95 + Math.random() * 0.25);
+  const cae = caer(560, 0.982);
+  animar(l, particulas, (p, dt) => {
+    if (p.aro) {
+      p.corre += dt * 2.6;
+      p.calor = girando ? Math.min(1, p.calor + dt * 0.9) : p.calor - dt * 1.1;
+      return girando || p.calor > 0;
+    }
+    if (p.rama !== undefined) return (p.rama += dt / 0.24) < 1;
+    if (cae(p, dt)) return true;
+    if (!p.abre || p.detras) return false;
+    p.rama = 0;
+    return true;
+  }, (ctx, p) => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (p.aro) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.calor * 2));
+      hilvanCaliente(ctx, l.radio, Math.max(0, p.calor), p.corre);
+    } else {
+      ctx.rotate(Math.atan2(p.vy, p.vx));
+      if (p.rama !== undefined) {
+        ctx.globalAlpha = 1 - p.rama * 0.6;
+        ramitas(ctx, 13, p.rama, "#ffa52e");
+      } else {
+        const vieja = 1 - p.vida / p.dura;
+        ctx.globalAlpha = 1;
+        puntadaCaliente(ctx, Math.max(7, Math.min(30, Math.hypot(p.vx, p.vy) * 0.055)), p.ancho, CALIENTES[Math.min(3, Math.floor(vieja * 4))]);
+      }
+    }
+    ctx.restore();
   }, mientras ? 9000 : 2500, seguir);
 }
 
 // ---------- Los de 2026-12-10 ----------
 
-// Un pétalo (de alto 2r)
+// Un pétalo de cerezo (de alto 2r), con su muesca en la punta, y la flor entera
 function petalo(ctx, r) {
   ctx.beginPath();
-  ctx.moveTo(0, -r);
-  ctx.quadraticCurveTo(r * 0.95, 0, 0, r);
-  ctx.quadraticCurveTo(-r * 0.95, 0, 0, -r);
+  ctx.moveTo(0, r);
+  ctx.bezierCurveTo(r * 0.95, r * 0.4, r * 0.95, -r * 0.7, r * 0.3, -r);
+  ctx.lineTo(0, -r * 0.66);
+  ctx.lineTo(-r * 0.3, -r);
+  ctx.bezierCurveTo(-r * 0.95, -r * 0.7, -r * 0.95, r * 0.4, 0, r);
   ctx.closePath();
+}
+function florDeCerezo(ctx, r, color) {
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate((i / 5) * Math.PI * 2);
+    ctx.translate(0, -r * 0.56);
+    parche(ctx, petalo, r * 0.5, color, { borde: "#c4507a", dentro: 0.58 });
+    ctx.restore();
+  }
+  parche(ctx, circulo, r * 0.22, "#ffe14d", { borde: "#c4507a", coser: false, canto: false });
 }
 
 // Pétalos de cerezo que salen de detrás de la ruleta en una ráfaga y luego caen meciéndose y dándose la vuelta
 function petalos(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const particulas = Array.from({ length: 55 }, (_, i) => ({
+  const particulas = Array.from({ length: 48 }, (_, i) => ({
     ...desdeDetras(l, haciaArriba(Math.PI * 1.4), 260 + Math.random() * 280),
     cae: 70 + Math.random() * 70, fase: Math.random() * 6, mece: 1.5 + Math.random() * 1.5,
-    giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 3, r: 5 + Math.random() * 4,
+    giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 3, r: 8 + Math.random() * 4.5, flor: i % 7 === 0,
     color: al(["#ffb4cc", "#ffc8d8", "#ffe0ea", "#ff9fbf"]), vida: 4.5, sale: i * 0.012
   }));
   animar(l, particulas, (p, dt) => {
@@ -632,9 +525,12 @@ function petalos(zona, { rueda = null } = {}) {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.giro);
-    ctx.scale(Math.cos(p.fase * 1.3), 1);
     ctx.globalAlpha = Math.min(1, p.vida);
-    parche(ctx, petalo, p.r, p.color, { borde: "#c4507a", coser: false });
+    if (p.flor) florDeCerezo(ctx, p.r * 1.7, p.color);
+    else {
+      ctx.scale(Math.cos(p.fase * 1.3), 1);
+      parche(ctx, petalo, p.r, p.color, { borde: "#c4507a", dentro: 0.58 });
+    }
     ctx.restore();
   }, 5200);
 }
@@ -672,7 +568,7 @@ function corazones(zona, { rueda = null } = {}) {
     const late = 1 + 0.12 * Math.sin(p.fase * 3);
     ctx.scale(late, late);
     ctx.globalAlpha = Math.min(1, p.vida);
-    parche(ctx, corazon, p.r, p.color, { coser: p.r >= 9, dentro: 0.6 });
+    parche(ctx, corazon, p.r, p.color, { dentro: 0.6 });
     ctx.restore();
   }, 4400);
 }
@@ -693,6 +589,13 @@ function copo(ctx, r) {
   }
 }
 
+// De hilo blanco, con su borde azulado y sus puntadas
+function copoCosido(ctx, r) {
+  hilo(ctx, () => copo(ctx, r), "#ffffff", Math.max(1.6, r * 0.24), { borde: "#6f9cc4" });
+  copo(ctx, r);
+  pespunte(ctx, "#ffffff", r, "#8fb8e0");
+}
+
 // Copos de nieve que salen de detrás de la ruleta en una ráfaga y luego caen despacio, girando: de hilo
 // blanco con su borde azulado
 function nieve(zona, { rueda = null } = {}) {
@@ -700,7 +603,7 @@ function nieve(zona, { rueda = null } = {}) {
   const particulas = Array.from({ length: 60 }, (_, i) => ({
     ...desdeDetras(l, haciaArriba(Math.PI * 1.4), 240 + Math.random() * 260),
     cae: 50 + Math.random() * 60, fase: Math.random() * 6, giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 1.6,
-    r: 4 + Math.random() * 6, vida: 5, sale: i * 0.012
+    r: 6 + Math.random() * 7, vida: 5, sale: i * 0.012
   }));
   animar(l, particulas, (p, dt) => {
     if (p.sale > 0) { p.sale -= dt; return true; }
@@ -715,7 +618,7 @@ function nieve(zona, { rueda = null } = {}) {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.giro);
     ctx.globalAlpha = Math.min(1, p.vida);
-    hilo(ctx, () => copo(ctx, p.r), "#ffffff", Math.max(1.2, p.r * 0.2), { borde: "#6f9cc4" });
+    copoCosido(ctx, p.r);
     ctx.restore();
   }, 5800);
 }
@@ -797,7 +700,7 @@ function huevos(zona, { rueda = null } = {}) {
         for (let k = 0; k < 6; k++) {
           const a = -Math.PI / 2 + (k - 2.5) * 0.42;
           const v = 160 + Math.random() * 120;
-          particulas.push({ x: p.x, y: p.y - p.r * 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, giro: 0, vgiro: (Math.random() - 0.5) * 6, r: 5 + Math.random() * 3, color: al(["#ffd23f", "#ffe14d", "#ff9fbf", "#8fd8ff"]), vida: 1 + Math.random() * 0.4, t: 0, sale: 0 });
+          particulas.push({ x: p.x, y: p.y - p.r * 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, giro: 0, vgiro: (Math.random() - 0.5) * 6, r: 7 + Math.random() * 3, color: al(["#ffd23f", "#ffe14d", "#ff9fbf", "#8fd8ff"]), vida: 1 + Math.random() * 0.4, t: 0, sale: 0 });
         }
       }
       if (p.abierto) {
@@ -822,7 +725,7 @@ function huevos(zona, { rueda = null } = {}) {
     if (!p.huevo) {
       ctx.rotate(p.giro);
       ctx.globalAlpha = Math.min(1, p.vida * 2);
-      parche(ctx, estrella, p.r, p.color, { coser: false });
+      parche(ctx, estrella, p.r, p.color, { dentro: 0.6 });
       ctx.restore();
       return;
     }
@@ -848,7 +751,7 @@ function huevos(zona, { rueda = null } = {}) {
 
 // Una nota (♪ o ♫): cabeza ovalada, palito y su banderita (o dos cabezas unidas), con su borde oscuro
 function nota(ctx, r, doble, color) {
-  const palo = Math.max(1.6, r * 0.2);
+  const palo = Math.max(2, r * 0.27);
   const palos = (mas) => {
     ctx.lineWidth = palo + mas;
     ctx.beginPath();
@@ -888,13 +791,29 @@ function nota(ctx, r, doble, color) {
   ctx.fillStyle = color;
   cabezas();
   ctx.fill();
+  saten(ctx, color);
+  // Las puntadas: por dentro de la cabeza, por el palito y por la barra
+  ctx.beginPath();
+  for (const [x, y] of doble ? [[0, 0], [1.4, -0.3]] : [[0, 0]]) {
+    ctx.moveTo((x + 0.36 * Math.cos(-0.4)) * r, (y + 0.36 * Math.sin(-0.4)) * r);
+    ctx.ellipse(x * r, y * r, r * 0.36, r * 0.22, -0.4, 0, Math.PI * 2);
+  }
+  ctx.moveTo(r * 0.55, -r * 0.5);
+  ctx.lineTo(r * 0.55, -r * 1.9);
+  if (doble) {
+    ctx.moveTo(r * 1.95, -r * 0.8);
+    ctx.lineTo(r * 1.95, -r * 2.2);
+    ctx.moveTo(r * 0.6, -r * 2.11);
+    ctx.lineTo(r * 1.9, -r * 2.39);
+  }
+  pespunte(ctx, color, r);
 }
 
 // Notas musicales que salen de detrás de la ruleta (hacia arriba y los lados) y luego suben bailando
 function notas(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
   const particulas = Array.from({ length: 26 }, (_, i) => {
-    const r = 7 + Math.random() * 4;
+    const r = 9 + Math.random() * 4;
     return {
       ...desdeDetras(l, haciaArriba(Math.PI * 1.5), 170 + Math.random() * 120),
       sube: -(70 + Math.random() * 60), fase: Math.random() * 6, r, tam: r * 2.6,
@@ -922,7 +841,7 @@ function notas(zona, { rueda = null } = {}) {
 function destello(ctx, r) {
   ctx.beginPath();
   for (let i = 0; i < 8; i++) {
-    const radio = i % 2 ? r * 0.34 : r;
+    const radio = i % 2 ? r * 0.38 : r;
     const a = (Math.PI / 4) * i - Math.PI / 2;
     ctx.lineTo(Math.cos(a) * radio, Math.sin(a) * radio);
   }
@@ -935,7 +854,7 @@ function shiny(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
   const particulas = Array.from({ length: 36 }, (_, i) => {
     const a = alrededor();
-    const r = 9 + Math.random() * 12;
+    const r = 11 + Math.random() * 12;
     const d = l.radio + r + Math.random() * l.radio * 0.4;
     const p = desdeDetras(l, a, 0, 0.5);
     return {
@@ -956,16 +875,36 @@ function shiny(zona, { rueda = null } = {}) {
     ctx.rotate((p.t / p.dura) * 1.2);
     ctx.scale(k, k);
     ctx.globalAlpha = Math.min(1, (p.dura - p.t) * 6);
-    parche(ctx, destello, p.r, p.color, { coser: p.r >= 12, dentro: 0.6 });
+    parche(ctx, destello, p.r, p.color, { dentro: 0.6 });
     ctx.restore();
   }, 3000);
+}
+
+// Un anillo de cinta, con sus dos hileras de puntadas y su satén atravesado
+function anillo(ctx, radio, ancho, color) {
+  const trazar = (d = 0) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, radio + d, 0, Math.PI * 2);
+  };
+  hilo(ctx, () => trazar(), color, ancho);
+  if (ancho < 5) return;
+  trazar();
+  ctx.lineCap = "butt";
+  ctx.lineWidth = ancho;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+  ctx.setLineDash([1.6, 3.4]);
+  ctx.stroke();
+  for (const lado of ancho > 9 ? [-1, 1] : [0]) {
+    trazar(lado * ancho * 0.28);
+    pespunte(ctx, color, 15);
+  }
 }
 
 // Tres anillos que salen de detrás del borde de la ruleta hacia fuera y se apagan: cintas cosidas (siempre
 // recortadas por la rueda: no se ven por encima de ella)
 function onda(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const particulas = ["#4db8ff", "#a77dff", "#ff7ad9"].map((color, i) => ({ color, sale: i * 0.18, t: 0, dura: 1.1, detras: true, siempreDetras: true }));
+  const particulas = ["#4db8ff", "#a77dff", "#ff7ad9"].map((color, i) => ({ color, x: l.centro.x, y: l.centro.y, sale: i * 0.18, t: 0, dura: 1.1, detras: true, siempreDetras: true }));
   animar(l, particulas, (p, dt) => {
     if (p.sale > 0) { p.sale -= dt; return true; }
     p.t += dt;
@@ -973,22 +912,10 @@ function onda(zona, { rueda = null } = {}) {
   }, (ctx, p) => {
     if (p.sale > 0) return;
     const k = p.t / p.dura;
-    const ancho = 12 * (1 - k) + 3;
-    const trazar = () => {
-      ctx.beginPath();
-      ctx.arc(l.centro.x, l.centro.y, l.radio * (0.97 + k * 0.9), 0, Math.PI * 2);
-    };
     ctx.save();
-    ctx.globalAlpha = 1 - k;
-    hilo(ctx, trazar, p.color, ancho);
-    if (ancho > 6) {
-      trazar();
-      ctx.setLineDash([5, 4]);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    ctx.translate(p.x, p.y);
+    ctx.globalAlpha = Math.min(1, (1 - k) * 1.4);
+    anillo(ctx, l.radio * (0.97 + k * 0.9), 18 * (1 - k) + 4, p.color);
     ctx.restore();
   }, 2500);
 }
@@ -998,6 +925,30 @@ const globo = (ctx, r) => {
   ctx.beginPath();
   ctx.ellipse(0, 0, r * 0.85, r * 1.05, 0, 0, Math.PI * 2);
 };
+
+function globoConCuerda(ctx, r, color, fase) {
+  hilo(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(0, r * 1.15);
+    ctx.quadraticCurveTo(Math.sin(fase * 2) * 6, r * 1.9, 0, r * 2.8);
+  }, "#ffffff", 1.6, { borde: "#6a6a6a", canto: false, raya: [4, 1.6] });
+  // El nudo y el globo, con su brillo
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.18, r * 1.2);
+  ctx.lineTo(r * 0.18, r * 1.2);
+  ctx.lineTo(0, r * 0.98);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = oscuro(color);
+  ctx.stroke();
+  parche(ctx, globo, r, color, { dentro: 0.74 });
+  ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.3, -r * 0.42, r * 0.11, r * 0.2, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+}
 
 // Globos de colores que salen de detrás de la ruleta y luego suben meciéndose, con su cuerda
 function globos(zona, { rueda = null } = {}) {
@@ -1022,31 +973,40 @@ function globos(zona, { rueda = null } = {}) {
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.sin(p.fase) * 0.12);
     ctx.globalAlpha = Math.min(1, p.vida);
-    // La cuerda
-    hilo(ctx, () => {
-      ctx.beginPath();
-      ctx.moveTo(0, p.r * 1.15);
-      ctx.quadraticCurveTo(Math.sin(p.fase * 2) * 6, p.r * 1.9, 0, p.r * 2.8);
-    }, "#ffffff", 1.2, { borde: "#6a6a6a", canto: false });
-    // El nudo y el globo, con su brillo
-    const borde = oscuro(p.color);
-    ctx.beginPath();
-    ctx.moveTo(-p.r * 0.18, p.r * 1.2);
-    ctx.lineTo(p.r * 0.18, p.r * 1.2);
-    ctx.lineTo(0, p.r * 0.98);
-    ctx.closePath();
-    ctx.fillStyle = p.color;
-    ctx.fill();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = borde;
-    ctx.stroke();
-    parche(ctx, globo, p.r, p.color, { borde, dentro: 0.7 });
-    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-    ctx.beginPath();
-    ctx.ellipse(-p.r * 0.36, -p.r * 0.46, p.r * 0.12, p.r * 0.22, -0.5, 0, Math.PI * 2);
-    ctx.fill();
+    globoConCuerda(ctx, p.r, p.color, p.fase);
     ctx.restore();
   }, 5200);
+}
+
+// Una mariposa mirando hacia arriba (abre: de 0 a 1, cómo lleva las alas)
+const alaDeAbajo = (ctx, r) => {
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.4, r * 0.32, 0.5, 0, Math.PI * 2);
+};
+const alaDeArriba = (ctx, r) => {
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.62, r * 0.47, -0.5, 0, Math.PI * 2);
+};
+function mariposa(ctx, r, color, abre) {
+  for (const lado of [-1, 1]) {
+    ctx.save();
+    ctx.scale(lado * abre, 1);
+    for (const [ala, x, y] of [[alaDeAbajo, 0.4, 0.38], [alaDeArriba, 0.55, -0.35]]) {
+      ctx.save();
+      ctx.translate(x * r, y * r);
+      parche(ctx, ala, r, color, { dentro: 0.6 });
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  ctx.fillStyle = "#2a1a1a";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 0.12, r * 0.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.4);
+  ctx.lineTo(0, r * 0.45);
+  pespunte(ctx, "#2a1a1a", r * 0.8);
 }
 
 // Mariposas que salen de detrás de la ruleta y se van volando, batiendo las alas
@@ -1056,18 +1016,10 @@ function mariposas(zona, { rueda = null } = {}) {
     const a = alrededor();
     return {
       ...desdeDetras(l, a, 0, 0.55),
-      rumbo: a, v: 90 + Math.random() * 70, aleteo: Math.random() * 6, r: 10 + Math.random() * 5,
+      rumbo: a, v: 90 + Math.random() * 70, aleteo: Math.random() * 6, r: 14 + Math.random() * 6,
       color: al(["#ffb84d", "#4db8ff", "#ff7ad9", "#a77dff", "#5fd068"]), vida: 3.2 + Math.random(), sale: i * 0.06
     };
   });
-  const alaAbajo = (ctx, r) => {
-    ctx.beginPath();
-    ctx.ellipse(r * 0.4, r * 0.35, r * 0.38, r * 0.3, 0.5, 0, Math.PI * 2);
-  };
-  const alaArriba = (ctx, r) => {
-    ctx.beginPath();
-    ctx.ellipse(0, 0, r * 0.6, r * 0.45, -0.5, 0, Math.PI * 2);
-  };
   animar(l, particulas, (p, dt) => {
     if (p.sale > 0) { p.sale -= dt; return true; }
     p.aleteo += dt * 22;
@@ -1082,33 +1034,9 @@ function mariposas(zona, { rueda = null } = {}) {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rumbo + Math.PI / 2);
     ctx.globalAlpha = Math.min(1, p.vida);
-    const abre = 0.25 + 0.75 * Math.abs(Math.sin(p.aleteo));
-    const borde = oscuro(p.color);
-    for (const lado of [-1, 1]) {
-      ctx.save();
-      ctx.scale(lado * abre, 1);
-      parche(ctx, alaAbajo, p.r, p.color, { borde, coser: false });
-      ctx.save();
-      ctx.translate(p.r * 0.55, -p.r * 0.35);
-      parche(ctx, alaArriba, p.r, p.color, { borde, coser: p.r >= 11, dentro: 0.62 });
-      ctx.restore();
-      ctx.restore();
-    }
-    ctx.fillStyle = "#2a1a1a";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, p.r * 0.12, p.r * 0.58, 0, 0, Math.PI * 2);
-    ctx.fill();
+    mariposa(ctx, p.r, p.color, 0.25 + 0.75 * Math.abs(Math.sin(p.aleteo)));
     ctx.restore();
   }, 4800);
-}
-
-// Una hoja (de alto 2r, la punta arriba)
-function hoja(ctx, r) {
-  ctx.beginPath();
-  ctx.moveTo(0, -r);
-  ctx.bezierCurveTo(r * 0.75, -r * 0.55, r * 0.7, r * 0.5, 0, r);
-  ctx.bezierCurveTo(-r * 0.7, r * 0.5, -r * 0.75, -r * 0.55, 0, -r);
-  ctx.closePath();
 }
 
 // Un remolino de hojas de otoño: salen de detrás de la ruleta dando vueltas a su alrededor, se van abriendo y
@@ -1116,7 +1044,7 @@ function hoja(ctx, r) {
 function hojas(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
   const particulas = Array.from({ length: 42 }, (_, i) => {
-    const r = 7 + Math.random() * 4;
+    const r = 10 + Math.random() * 5;
     const [angulo, d] = [alrededor(), l.radio * (0.7 + Math.random() * 0.2)];
     return {
       x: l.centro.x + Math.cos(angulo) * d, y: l.centro.y + Math.sin(angulo) * d, detras: true, angulo, d,
@@ -1144,46 +1072,51 @@ function hojas(zona, { rueda = null } = {}) {
     ctx.rotate(p.angulo + Math.PI + Math.sin(p.aleteo) * 0.4);
     ctx.scale(Math.cos(p.aleteo * 0.7), 1);
     ctx.globalAlpha = Math.min(1, p.vida * 1.5);
-    const borde = oscuro(p.color);
-    parche(ctx, hoja, p.r, p.color, { borde, coser: false });
-    // El nervio
-    ctx.beginPath();
-    ctx.moveTo(0, -p.r * 0.7);
-    ctx.lineTo(0, p.r * 1.35);
-    ctx.lineWidth = Math.max(1, p.r * 0.12);
-    ctx.strokeStyle = borde;
-    ctx.lineCap = "round";
-    ctx.stroke();
+    hojaCosida(ctx, p.r, p.color);
     ctx.restore();
   }, 4400);
 }
 
-// Una nube de tela (varias bolas: primero el borde de todas, con su canto, y luego el relleno encima, para que
-// no se vean las rayas de dentro), centrada en 0 0 y de ancho ~2,3r
-function nube(ctx, r) {
-  const bolas = [[-0.62, 0.18, 0.52], [0, -0.12, 0.72], [0.6, 0.16, 0.56], [0.2, 0.34, 0.5], [-0.25, 0.36, 0.48]];
-  const trazar = () => {
+// Una nube de tela, cosida por todo su contorno, centrada en 0 0 y de ancho ~2,3r
+const NUBE = [[-0.62, 0.18, 0.52], [0, -0.12, 0.72], [0.6, 0.16, 0.56], [0.2, 0.34, 0.5], [-0.25, 0.36, 0.48]];
+const nube = (ctx, r) => abultado(ctx, NUBE, r, "#ffffff", { borde: "#7f93b0", de: "#7fa6d8" });
+
+// El arcoíris, hasta el ángulo a1: el canto de todo a la vez y cada banda (de fuera a dentro) con su satén y su costura
+function arcoirisDeTela(ctx, x, y, dentro, ancho, a1) {
+  const a0 = Math.PI;
+  const fuera = dentro + ancho * ARCOIRIS.length;
+  const banda = (rFuera, rDentro) => {
     ctx.beginPath();
-    for (const [x, y, k] of bolas) {
-      ctx.moveTo((x + k) * r, y * r);
-      ctx.arc(x * r, y * r, k * r, 0, Math.PI * 2);
-    }
+    ctx.arc(x, y, rFuera, a0, a1);
+    ctx.arc(x, y, rDentro, a1, a0, true);
+    ctx.closePath();
   };
-  trazar();
-  ponerCanto(ctx, r * 0.6);
-  ctx.lineWidth = Math.max(2.4, r * 0.16);
-  ctx.strokeStyle = "#9aa8b8";
-  ctx.stroke();
-  quitarCanto(ctx);
-  trazar();
-  ctx.fillStyle = "#ffffff";
+  banda(fuera, dentro);
+  ponerCanto(ctx, ancho * 2);
+  ctx.fillStyle = ARCOIRIS[0];
   ctx.fill();
+  quitarCanto(ctx);
+  ctx.lineJoin = "round";
+  ARCOIRIS.forEach((color, i) => {
+    const rFuera = fuera - i * ancho;
+    banda(rFuera, rFuera - ancho);
+    ctx.fillStyle = color;
+    ctx.fill();
+    saten(ctx, color);
+    ctx.lineWidth = Math.max(1.4, ancho * 0.13);
+    ctx.strokeStyle = oscuro(color);
+    ctx.stroke();
+    if (a1 - a0 < 0.1) return;
+    ctx.beginPath();
+    ctx.arc(x, y, rFuera - ancho / 2, a0 + 0.03, a1 - 0.03);
+    pespunte(ctx, color, Math.max(9, ancho * 1.55));
+  });
+  return banda;
 }
 
 // Un arcoíris de tela que sale de detrás de la ruleta al caer: se va dibujando de izquierda a derecha por
 // encima de la rueda, con una nube en cada pie (la de la derecha, cuando llega el arcoíris), le pasa un
-// brillo por encima, salen unos destellos y se desvanece. Cada banda, su color con su borde y su
-// costura (2026-12-10: antes, «Luces arcoíris», que solo cambiaba el color de las bombillas y en muchos
+// brillo por encima, salen unos destellos y se desvanece (2026-12-10: antes, «Luces arcoíris», que solo cambiaba el color de las bombillas y en muchos
 // diseños apenas se notaba)
 function arcoiris(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
@@ -1199,7 +1132,7 @@ function arcoiris(zona, { rueda = null } = {}) {
     ...[0.18, 0.42, 0.63, 0.86].map((donde, k) => {
       const a = Math.PI + Math.PI * donde;
       const d = dentro + ancho * (1 + ((k * 2.3) % 4));
-      return { destello: true, t: 0, x: l.centro.x + Math.cos(a) * d, y: l.centro.y + Math.sin(a) * d, r: Math.max(6, ancho * 1.3), sale: 1.15 + k * 0.14, color: ["#ffffff", "#fff38a", "#ffffff", "#9fe4ff"][k] };
+      return { destello: true, t: 0, x: l.centro.x + Math.cos(a) * d, y: l.centro.y + Math.sin(a) * d, r: Math.max(9, ancho * 1.5), sale: 1.15 + k * 0.14, color: ["#ffffff", "#fff38a", "#ffffff", "#9fe4ff"][k] };
     })
   ];
   const queda = (t) => Math.max(0, Math.min(1, (DURA - t) / 0.6));
@@ -1216,7 +1149,7 @@ function arcoiris(zona, { rueda = null } = {}) {
         ctx.translate(p.x, p.y);
         ctx.rotate(k * 1.4);
         ctx.scale(Math.sin(k * Math.PI), Math.sin(k * Math.PI));
-        parche(ctx, destello, p.r, p.color, { coser: false });
+        parche(ctx, destello, p.r, p.color, { dentro: 0.6 });
       }
       ctx.restore();
       return;
@@ -1240,37 +1173,7 @@ function arcoiris(zona, { rueda = null } = {}) {
       ctx.restore();
       return;
     }
-    const banda = (rFuera, rDentro) => {
-      ctx.beginPath();
-      ctx.arc(x, y, rFuera, a0, a1);
-      ctx.arc(x, y, rDentro, a1, a0, true);
-      ctx.closePath();
-    };
-    // El canto, de todo el arcoíris a la vez; luego cada banda (de fuera a dentro)
-    banda(fuera, dentro);
-    ponerCanto(ctx, ancho * 2);
-    ctx.fillStyle = ARCOIRIS[0];
-    ctx.fill();
-    quitarCanto(ctx);
-    ctx.lineJoin = "round";
-    ARCOIRIS.forEach((color, i) => {
-      const rFuera = fuera - i * ancho;
-      banda(rFuera, rFuera - ancho);
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = oscuro(color);
-      ctx.stroke();
-      if (ancho >= 7 && a1 - a0 > 0.2) {
-        ctx.beginPath();
-        ctx.arc(x, y, rFuera - ancho / 2, a0 + 0.06, a1 - 0.06);
-        ctx.setLineDash([4, 3]);
-        ctx.lineWidth = 1.1;
-        ctx.strokeStyle = tono(color).claro ? "rgba(0, 0, 0, 0.3)" : "rgba(255, 255, 255, 0.78)";
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    });
+    const banda = arcoirisDeTela(ctx, x, y, dentro, ancho, a1);
     // El brillo: una franja blanca que recorre el arcoíris de izquierda a derecha, solo por encima de él
     const brillo = (p.t - 0.85) / 0.6;
     if (brillo > 0 && brillo < 1) {
@@ -1293,22 +1196,7 @@ function arcoiris(zona, { rueda = null } = {}) {
 // Una palomita: bultos desiguales (primero el borde de todos, con su canto), los pliegues y la cascarilla, abajo
 const BULTOS = [[-0.42, -0.3, 0.6], [0.34, -0.52, 0.5], [0.72, 0.1, 0.38], [0.12, 0.2, 0.56], [-0.72, 0.34, 0.34], [-0.2, 0.62, 0.36]];
 function palomita(ctx, r) {
-  const trazar = () => {
-    ctx.beginPath();
-    for (const [x, y, k] of BULTOS) {
-      ctx.moveTo((x + k) * r, y * r);
-      ctx.arc(x * r, y * r, k * r, 0, Math.PI * 2);
-    }
-  };
-  trazar();
-  ponerCanto(ctx, r);
-  ctx.lineWidth = Math.max(2.2, r * 0.3);
-  ctx.strokeStyle = "#b98a3c";
-  ctx.stroke();
-  quitarCanto(ctx);
-  trazar();
-  ctx.fillStyle = "#fffaec";
-  ctx.fill();
+  abultado(ctx, BULTOS, r, "#fffaec", { borde: "#b98a3c", de: "#d6a04a", filo: Math.max(2.2, r * 0.3) });
   // Un poco de mantequilla en un bulto, los pliegues y la cascarilla
   ctx.beginPath();
   ctx.arc(-r * 0.5, -r * 0.4, r * 0.3, 0, Math.PI * 2);
@@ -1321,10 +1209,7 @@ function palomita(ctx, r) {
   ctx.quadraticCurveTo(r * 0.36, -r * 0.02, r * 0.5, r * 0.28);
   ctx.moveTo(-r * 0.5, r * 0.22);
   ctx.quadraticCurveTo(-r * 0.24, r * 0.24, -r * 0.14, r * 0.46);
-  ctx.lineWidth = Math.max(1, r * 0.13);
-  ctx.strokeStyle = "#cfa052";
-  ctx.lineCap = "round";
-  ctx.stroke();
+  pespunte(ctx, "#fffaec", r, "#c08a34");
   ctx.beginPath();
   ctx.ellipse(r * 0.1, r * 0.5, r * 0.24, r * 0.15, -0.4, 0, Math.PI * 2);
   ctx.fillStyle = "#c9761f";
@@ -1344,9 +1229,9 @@ function grano(ctx, r) {
 // Palomitas: salen los granos de maíz y van reventando por el aire, cada uno con su salto
 function palomitas(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const particulas = Array.from({ length: 72 }, () => ({
+  const particulas = Array.from({ length: 62 }, () => ({
     ...desdeDetras(l, haciaArriba(Math.PI * 1.35), 330 + Math.random() * 400),
-    giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 9, r: 9.5 + Math.random() * 4.5, tam: 14,
+    giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 9, r: 11 + Math.random() * 5, tam: 15,
     revienta: 0.2 + Math.random() * 0.8, vida: 2.4 + Math.random()
   }));
   const cae = caer(760, 0.985);
@@ -1363,7 +1248,7 @@ function palomitas(zona, { rueda = null } = {}) {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.giro);
     ctx.globalAlpha = Math.min(1, p.vida);
-    if (p.revienta > 0) parche(ctx, grano, p.r * 0.55, "#f2a93b", { coser: false });
+    if (p.revienta > 0) parche(ctx, grano, p.r * 0.62, "#f2a93b", { dentro: 0.6 });
     else {
       // Se abre de golpe, pasándose un poco
       const k = Math.min(1, -p.revienta / 0.18);
@@ -1422,15 +1307,41 @@ const naipe = (ctx, r) => {
   ctx.closePath();
 };
 
+const PALOS = [[corazon, "#e0314a"], [rombo, "#e0314a"], [pica, "#2b2a33"], [trebol, "#2b2a33"]];
+// Una carta: con su palo (y uno pequeño en dos esquinas) o, si lleva color de dorso, por detrás
+function carta(ctx, r, [palo, color], dorso = null) {
+  if (dorso) {
+    parche(ctx, naipe, r, dorso, { dentro: 0.76 });
+    ctx.save();
+    parche(ctx, rombo, r * 0.42, "#ffe9a8", { borde: "#a8660a", canto: false, dentro: 0.56 });
+    ctx.restore();
+    return;
+  }
+  parche(ctx, naipe, r, "#fffdf6", { borde: "#8f866f", coser: false });
+  costura(ctx, naipe, r, "#fffdf6", 0.84);
+  ctx.fillStyle = color;
+  palo(ctx, r * 0.42);
+  ctx.fill();
+  saten(ctx, color);
+  for (const lado of [-1, 1]) {
+    ctx.save();
+    ctx.translate(lado * r * 0.36, lado * r * 0.56);
+    if (lado > 0) ctx.rotate(Math.PI);
+    palo(ctx, r * 0.16);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 // Baraja al aire: las cartas salen en abanico y caen planeando y dándose la vuelta (cara y dorso)
 function cartas(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const palos = [[(ctx, r) => corazon(ctx, r), "#e0314a"], [rombo, "#e0314a"], [pica, "#2b2a33"], [trebol, "#2b2a33"]];
   const particulas = Array.from({ length: 34 }, (_, i) => ({
     ...desdeDetras(l, haciaArriba(Math.PI * 1.25), 420 + Math.random() * 430),
     giro: Math.random() * 6, vgiro: (Math.random() - 0.5) * 5, vuelta: Math.random() * 6, vvuelta: 5 + Math.random() * 5,
-    vaiven: Math.random() * 6, palo: palos[i % 4], dorso: i % 2 ? "#3f6fd0" : "#c8343f",
-    r: 14 + Math.random() * 4, tam: 18, vida: 2.8 + Math.random() * 0.8, sale: i * 0.012
+    vaiven: Math.random() * 6, palo: PALOS[i % 4], dorso: i % 2 ? "#3f6fd0" : "#c8343f",
+    r: 17 + Math.random() * 5, tam: 20, vida: 2.8 + Math.random() * 0.8, sale: i * 0.012
   }));
   animar(l, particulas, (p, dt) => {
     if (p.sale > 0) { p.sale -= dt; return true; }
@@ -1450,26 +1361,7 @@ function cartas(zona, { rueda = null } = {}) {
     ctx.rotate(p.giro);
     ctx.scale(Math.max(0.08, Math.abs(c)), 1);
     ctx.globalAlpha = Math.min(1, p.vida * 1.5);
-    if (c > 0) {
-      parche(ctx, naipe, p.r, "#fffdf6", { borde: "#a89f8c", coser: false });
-      const [palo, color] = p.palo;
-      ctx.fillStyle = color;
-      palo(ctx, p.r * 0.46);
-      ctx.fill();
-      for (const lado of [-1, 1]) {
-        ctx.save();
-        ctx.translate(lado * p.r * 0.48, lado * p.r * 0.7);
-        if (lado > 0) ctx.rotate(Math.PI);
-        palo(ctx, p.r * 0.17);
-        ctx.fill();
-        ctx.restore();
-      }
-    } else {
-      parche(ctx, naipe, p.r, p.dorso, { dentro: 0.76 });
-      ctx.fillStyle = "#ffe9a8";
-      rombo(ctx, p.r * 0.36);
-      ctx.fill();
-    }
+    carta(ctx, p.r, p.palo, c > 0 ? null : p.dorso);
     ctx.restore();
   }, 4600);
 }
@@ -1483,7 +1375,7 @@ function serpentinas(zona, { rueda = null } = {}) {
     const p = desdeDetras(l, a, 620 + Math.random() * 380, 0.72);
     return {
       ...p, siempreDetras: true, tira: [{ x: p.x, y: p.y, k: 0 }], k: 0, largo: 46 + Math.floor(Math.random() * 24),
-      color: COLORES[i % COLORES.length], ancho: 4.5 + Math.random() * 1.8, rizo: 12 + Math.random() * 4, cae: 0,
+      color: COLORES[i % COLORES.length], ancho: 6 + Math.random() * 2, rizo: 12 + Math.random() * 4, cae: 0,
       fase: Math.random() * 6, t: 0, vida: 2.9 + Math.random() * 0.6, sale: Math.random() * 0.18
     };
   });
@@ -1533,12 +1425,7 @@ function serpentinas(zona, { rueda = null } = {}) {
     hilo(ctx, trazar, p.color, p.ancho);
     // La costura, por el medio de la cinta
     trazar();
-    ctx.setLineDash([4, 4]);
-    ctx.lineCap = "butt";
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = tono(p.color).claro ? "rgba(0, 0, 0, 0.3)" : "rgba(255, 255, 255, 0.78)";
-    ctx.stroke();
-    ctx.setLineDash([]);
+    pespunte(ctx, p.color, 16);
     ctx.restore();
   }, 4200);
 }
@@ -1556,6 +1443,25 @@ const sabana = (onda) => (ctx, r) => {
   }
   ctx.closePath();
 };
+
+function fantasma(ctx, r, color, onda, susto) {
+  parche(ctx, sabana(onda), r, color, { borde: "#6a5a96", dentro: 0.8 });
+  ctx.fillStyle = "#3a2f5c";
+  for (const lado of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(lado * r * 0.3, -r * 0.28, r * 0.13, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.14, r * (susto ? 0.17 : 0.12), r * (susto ? 0.24 : 0.1), 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ff9dbb";
+  for (const lado of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(lado * r * 0.48, 0, r * 0.12, r * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
 
 // Fantasmas: se asoman de detrás de la rueda, suben haciendo eses y se desvanecen
 function fantasmas(zona, { rueda = null } = {}) {
@@ -1581,23 +1487,7 @@ function fantasmas(zona, { rueda = null } = {}) {
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.sin(p.t * 2.6 + p.fase) * 0.2);
     ctx.globalAlpha = Math.min(1, p.vida * 1.1) * 0.94;
-    parche(ctx, sabana(p.onda), p.r, p.color, { borde: "#6a5a96", dentro: 0.8 });
-    // La cara
-    ctx.fillStyle = "#3a2f5c";
-    for (const lado of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(lado * p.r * 0.3, -p.r * 0.28, p.r * 0.13, p.r * 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.ellipse(0, p.r * 0.14, p.r * (p.susto ? 0.17 : 0.12), p.r * (p.susto ? 0.24 : 0.1), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ff9dbb";
-    for (const lado of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(lado * p.r * 0.52, 0, p.r * 0.13, p.r * 0.08, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    fantasma(ctx, p.r, p.color, p.onda, p.susto);
     ctx.restore();
   }, 5200);
 }
@@ -1614,12 +1504,46 @@ function alaMurcielago(ctx, r) {
   ctx.closePath();
 }
 
+// El murciélago entero (bate: de -1 a 1, cómo lleva las alas)
+function murcielago(ctx, r, color, bate) {
+  for (const lado of [-1, 1]) {
+    ctx.save();
+    ctx.scale(lado * (0.78 + 0.22 * bate), 1);
+    ctx.rotate(bate * 0.5);
+    parche(ctx, alaMurcielago, r, color, { dentro: "filo" });
+    ctx.restore();
+  }
+  // El cuerpo, con sus orejas, y los ojos amarillos
+  parche(ctx, (c) => {
+    c.beginPath();
+    c.moveTo(-r * 0.36, -r * 0.2);
+    c.lineTo(-r * 0.34, -r * 0.78);
+    c.lineTo(-r * 0.08, -r * 0.46);
+    c.lineTo(r * 0.08, -r * 0.46);
+    c.lineTo(r * 0.34, -r * 0.78);
+    c.lineTo(r * 0.36, -r * 0.2);
+    c.bezierCurveTo(r * 0.42, r * 0.35, r * 0.2, r * 0.66, 0, r * 0.7);
+    c.bezierCurveTo(-r * 0.2, r * 0.66, -r * 0.42, r * 0.35, -r * 0.36, -r * 0.2);
+    c.closePath();
+  }, r, color, { coser: false });
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.2, r * 0.12);
+  ctx.quadraticCurveTo(0, r * 0.7, r * 0.2, r * 0.12);
+  pespunte(ctx, color, r);
+  ctx.fillStyle = "#ffe14d";
+  for (const lado of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(lado * r * 0.16, -r * 0.14, Math.max(1, r * 0.1), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 // Murciélagos: una bandada que sale de golpe y se va aleteando, cada uno por su lado
 function murcielagos(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
   const particulas = Array.from({ length: 26 }, (_, i) => {
     const a = alrededor();
-    const r = 12 + Math.random() * 7;
+    const r = 15 + Math.random() * 7;
     return {
       ...desdeDetras(l, a, 0, 0.7), rumbo: a, v: 190 + Math.random() * 150, r, tam: r * 1.7, aleteo: Math.random() * 6,
       tuerce: (Math.random() - 0.5) * 2.4, color: al(["#8a63d2", "#6f5bb8", "#a77dff", "#7a4fc0"]), vida: 2 + Math.random() * 0.9, sale: i * 0.022
@@ -1635,41 +1559,29 @@ function murcielagos(zona, { rueda = null } = {}) {
     return p.vida > 0;
   }, (ctx, p) => {
     if (p.sale > 0) return;
-    const { r } = p;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(Math.cos(p.rumbo) * 0.35);
     ctx.globalAlpha = Math.min(1, p.vida * 1.6);
-    const borde = oscuro(p.color);
-    const bate = Math.sin(p.aleteo);
-    for (const lado of [-1, 1]) {
-      ctx.save();
-      ctx.scale(lado * (0.78 + 0.22 * bate), 1);
-      ctx.rotate(bate * 0.5);
-      parche(ctx, alaMurcielago, r, p.color, { borde, coser: false });
-      ctx.restore();
-    }
-    // El cuerpo, con sus orejas, y los ojos amarillos
-    parche(ctx, (c) => {
-      c.beginPath();
-      c.moveTo(-r * 0.36, -r * 0.2);
-      c.lineTo(-r * 0.34, -r * 0.78);
-      c.lineTo(-r * 0.08, -r * 0.46);
-      c.lineTo(r * 0.08, -r * 0.46);
-      c.lineTo(r * 0.34, -r * 0.78);
-      c.lineTo(r * 0.36, -r * 0.2);
-      c.bezierCurveTo(r * 0.42, r * 0.35, r * 0.2, r * 0.66, 0, r * 0.7);
-      c.bezierCurveTo(-r * 0.2, r * 0.66, -r * 0.42, r * 0.35, -r * 0.36, -r * 0.2);
-      c.closePath();
-    }, r, p.color, { borde, coser: false });
-    ctx.fillStyle = "#ffe14d";
-    for (const lado of [-1, 1]) {
-      ctx.beginPath();
-      ctx.arc(lado * r * 0.16, -r * 0.14, Math.max(1, r * 0.1), 0, Math.PI * 2);
-      ctx.fill();
-    }
+    murcielago(ctx, p.r, p.color, Math.sin(p.aleteo));
     ctx.restore();
   }, 4200);
+}
+
+// Un avión de papel mirando a la derecha: el ala de atrás, la quilla y el ala de delante
+function avion(ctx, r, color) {
+  const pieza = (puntos, suyo, coser) => parche(ctx, (c) => {
+    c.beginPath();
+    puntos.forEach(([x, y]) => c.lineTo(x * r, y * r));
+    c.closePath();
+  }, r * 0.8, suyo, { borde: "#6f7f94", coser, dentro: "filo" });
+  pieza([[1.25, 0.05], [-0.6, 0.02], [-0.5, 0.72]], "#b4c1d0", false);
+  pieza([[1.25, 0.05], [-0.6, 0.02], [-0.95, 0.5]], "#dfe6ee", false);
+  pieza([[1.25, 0.05], [-1.1, -0.95], [-0.6, 0.02]], color, true);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.62, r * 0.26);
+  ctx.lineTo(r * 0.6, r * 0.12);
+  pespunte(ctx, "#dfe6ee", r * 0.8);
 }
 
 // Aviones de papel: salen volando, hacen un rizo en el aire y se van, dejando su estela de puntos
@@ -1678,7 +1590,7 @@ function aviones(zona, { rueda = null } = {}) {
   const particulas = Array.from({ length: 13 }, (_, i) => {
     const a = -Math.PI / 2 + (i / 12 - 0.5) * Math.PI * 1.7 + (Math.random() - 0.5) * 0.2;
     return {
-      ...desdeDetras(l, a, 0, 0.6), rumbo: a, v: 250 + Math.random() * 90, r: 16 + Math.random() * 6, tam: 20, estela: [], d: 0,
+      ...desdeDetras(l, a, 0, 0.6), rumbo: a, v: 250 + Math.random() * 90, r: 19 + Math.random() * 6, tam: 23, estela: [], d: 0,
       color: al(["#ffffff", "#ffffff", "#ffe9a8", "#cfe6ff", "#ffd3e0"]), lado: Math.cos(a) < 0 ? -1 : 1,
       riza: 0.5 + Math.random() * 0.5, t: 0, vida: 3 + Math.random() * 0.4, sale: i * 0.05
     };
@@ -1705,30 +1617,23 @@ function aviones(zona, { rueda = null } = {}) {
     const { r } = p;
     const queda = Math.min(1, p.vida * 1.8);
     ctx.save();
-    p.estela.forEach((punto) => {
-      if (punto.n % 2) return;
+    // La estela, a puntadas
+    p.estela.forEach((punto, i) => {
+      const otro = p.estela[i + 1];
+      if (punto.n % 2 || !otro) return;
       ctx.globalAlpha = queda * Math.min(1, punto.vida * 1.6);
-      ctx.beginPath();
-      ctx.arc(punto.x, punto.y, 1.9, 0, Math.PI * 2);
-      ctx.fillStyle = "#8fb8e6";
-      ctx.fill();
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = "#4f78a6";
-      ctx.stroke();
+      hilo(ctx, () => {
+        ctx.beginPath();
+        ctx.moveTo(punto.x, punto.y);
+        ctx.lineTo(otro.x, otro.y);
+      }, "#a9cbf0", 2.2, { borde: "#4f78a6", canto: false });
     });
     ctx.globalAlpha = queda;
     ctx.translate(p.x, p.y);
     ctx.rotate(p.rumbo);
     // Visto de lado un poco desde arriba: el ala de atrás, la quilla y el ala de delante. Nunca boca abajo
     ctx.scale(1, Math.cos(p.rumbo) < 0 ? -1 : 1);
-    const pieza = (puntos, color) => parche(ctx, (c) => {
-      c.beginPath();
-      puntos.forEach(([x, y]) => c.lineTo(x * r, y * r));
-      c.closePath();
-    }, r, color, { borde: "#6f7f94", coser: false });
-    pieza([[1.25, 0.05], [-0.6, 0.02], [-0.5, 0.72]], "#b4c1d0");
-    pieza([[1.25, 0.05], [-0.6, 0.02], [-0.95, 0.5]], "#dfe6ee");
-    pieza([[1.25, 0.05], [-1.1, -0.95], [-0.6, 0.02]], p.color);
+    avion(ctx, r, p.color);
     ctx.restore();
   }, 4400);
 }
@@ -1752,6 +1657,79 @@ const mancha = (bultos) => (ctx, r) => {
   ctx.closePath();
 };
 
+const unPegote = (azar) => ({
+  forma: mancha(Array.from({ length: 16 }, (_, k) => (k % 2 ? 0.78 + azar() * 0.12 : 1 + azar() ** 2 * 0.75))),
+  gotas: Array.from({ length: 6 }, () => ({ a: azar() * Math.PI * 2, d: 1.35 + azar() * 0.75, r: 0.13 + azar() * 0.13 })),
+  chorros: [-0.42, 0.08, 0.5].map((x) => ({ x, largo: 0.5 + azar() * 1.15, w: 0.13 + azar() * 0.07 }))
+});
+// El pegote estampado: los chorros y la mancha, de una pieza (primero el borde de todo y luego el relleno), con su satén y
+// su costura: por dentro de la mancha y a lo largo de cada chorro. k: cuánto han salido las gotas; baja: los chorros
+function pegote(ctx, r, p, crece, k, baja) {
+  const hondo = (c) => (0.5 + c.largo * baja) * r;
+  const chorros = () => {
+    for (const c of p.chorros) {
+      const largo = hondo(c);
+      ctx.beginPath();
+      ctx.moveTo((c.x - c.w) * r, 0);
+      ctx.lineTo((c.x - c.w * 0.8) * r, largo);
+      ctx.arc(c.x * r, largo, c.w * r * 1.15, Math.PI * 0.95, Math.PI * 0.05, true);
+      ctx.lineTo((c.x + c.w) * r, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    }
+  };
+  const gotas = () => {
+    for (const g of p.gotas) {
+      const d = r * (0.6 + (g.d - 0.6) * k);
+      ctx.beginPath();
+      ctx.arc(Math.cos(g.a) * d, Math.sin(g.a) * d, g.r * r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fill();
+    }
+  };
+  const borde = oscuro(p.color);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = borde;
+  ctx.fillStyle = borde;
+  ponerCanto(ctx, r * 0.5);
+  chorros();
+  gotas();
+  ctx.save();
+  ctx.scale(crece, crece);
+  p.forma(ctx, r);
+  ctx.lineWidth = 3.6;
+  ctx.stroke();
+  ctx.restore();
+  quitarCanto(ctx);
+  ctx.lineWidth = 0.1;
+  ctx.strokeStyle = p.color;
+  ctx.fillStyle = p.color;
+  chorros();
+  gotas();
+  ctx.beginPath();
+  for (const c of p.chorros) {
+    if (hondo(c) < r * 0.9) continue;
+    ctx.moveTo(c.x * r, r * 0.74);
+    ctx.lineTo(c.x * r, hondo(c));
+  }
+  pespunte(ctx, p.color, r * 0.7);
+  ctx.scale(crece, crece);
+  p.forma(ctx, r);
+  ctx.fillStyle = p.color;
+  ctx.fill();
+  saten(ctx, p.color);
+  costura(ctx, p.forma, r, p.color, 0.72);
+  // El brillo de la pintura fresca
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.42, Math.PI * 1.05, Math.PI * 1.5);
+  ctx.lineWidth = Math.max(1.6, r * 0.13);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.stroke();
+}
+
 // Bombas de pintura: salen los pegotes, se estampan alrededor de la rueda salpicando y chorrean
 function pintura(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
@@ -1759,14 +1737,12 @@ function pintura(zona, { rueda = null } = {}) {
   const particulas = Array.from({ length: 20 }, (_, i) => {
     const a = (i / 20) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
     const d = l.radio * (1.22 + Math.random() * 0.42);
-    const r = 15 + Math.random() * 12;
+    const r = 17 + Math.random() * 12;
     return {
       a, r, tam: 8, detras: true, t: -Math.random() * 0.65, color: COLORES[(i * 3) % COLORES.length],
       desde: { x: l.centro.x + Math.cos(a) * l.radio * 0.6, y: l.centro.y + Math.sin(a) * l.radio * 0.6 },
       hasta: { x: l.centro.x + Math.cos(a) * d, y: l.centro.y + Math.sin(a) * d }, x: l.centro.x, y: l.centro.y,
-      forma: mancha(Array.from({ length: 16 }, (_, k) => (k % 2 ? 0.78 + Math.random() * 0.12 : 1 + Math.random() ** 2 * 0.75))),
-      gotas: Array.from({ length: 6 }, () => ({ a: alrededor(), d: 1.35 + Math.random() * 0.75, r: 0.1 + Math.random() * 0.13 })),
-      chorros: [-0.42, 0.08, 0.5].map((x) => ({ x, largo: 0.5 + Math.random() * 1.15, w: 0.12 + Math.random() * 0.07 })), dura: 2.6 + Math.random() * 0.4
+      ...unPegote(Math.random), dura: 2.6 + Math.random() * 0.4
     };
   });
   animar(l, particulas, (p, dt) => {
@@ -1784,7 +1760,7 @@ function pintura(zona, { rueda = null } = {}) {
       // El pegote, estirado hacia donde va
       ctx.rotate(p.a);
       ctx.scale(1.5, 0.85);
-      parche(ctx, circulo, r * 0.45, p.color, { coser: false });
+      parche(ctx, circulo, r * 0.5, p.color, { dentro: 0.6 });
       ctx.restore();
       return;
     }
@@ -1792,124 +1768,60 @@ function pintura(zona, { rueda = null } = {}) {
     const k = Math.min(1, t / 0.16);
     const crece = 0.35 + 0.65 * k + Math.sin(k * Math.PI) * 0.22;
     ctx.globalAlpha = Math.min(1, (p.dura - p.t) * 2);
-    // Los chorros y la mancha, de una pieza: primero el borde de todo, y luego el relleno
-    const baja = 1 - (1 - Math.min(1, Math.max(0, t - 0.15) / 1.5)) ** 2;
-    const chorros = () => {
-      for (const c of p.chorros) {
-        const largo = (0.5 + c.largo * baja) * r;
-        ctx.beginPath();
-        ctx.moveTo((c.x - c.w) * r, 0);
-        ctx.lineTo((c.x - c.w * 0.8) * r, largo);
-        ctx.arc(c.x * r, largo, c.w * r * 1.15, Math.PI * 0.95, Math.PI * 0.05, true);
-        ctx.lineTo((c.x + c.w) * r, 0);
-        ctx.closePath();
-        ctx.stroke();
-        ctx.fill();
-      }
-    };
-    const gotas = () => {
-      for (const g of p.gotas) {
-        const d = r * (0.6 + (g.d - 0.6) * k);
-        ctx.beginPath();
-        ctx.arc(Math.cos(g.a) * d, Math.sin(g.a) * d, g.r * r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fill();
-      }
-    };
-    const borde = oscuro(p.color);
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3.2;
-    ctx.strokeStyle = borde;
-    ctx.fillStyle = borde;
-    ponerCanto(ctx, r * 0.5);
-    chorros();
-    gotas();
-    ctx.save();
-    ctx.scale(crece, crece);
-    p.forma(ctx, r);
-    ctx.lineWidth = 3.6;
-    ctx.stroke();
-    ctx.restore();
-    quitarCanto(ctx);
-    ctx.lineWidth = 0.1;
-    ctx.strokeStyle = p.color;
-    ctx.fillStyle = p.color;
-    chorros();
-    gotas();
-    ctx.scale(crece, crece);
-    p.forma(ctx, r);
-    ctx.fill();
-    // El brillo de la pintura fresca
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.52, Math.PI * 1.05, Math.PI * 1.5);
-    ctx.lineWidth = Math.max(1.6, r * 0.13);
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
-    ctx.stroke();
+    pegote(ctx, r, p, crece, k, 1 - (1 - Math.min(1, Math.max(0, t - 0.15) / 1.5)) ** 2);
     ctx.restore();
   }, 4200);
 }
 
 // Un relámpago (de largo r hacia arriba, el pie en 0 0), con sus dientes
 const RELAMPAGO = [[-0.09, 0.06], [-0.015, -0.36], [-0.155, -0.4], [0.01, -0.74], [-0.065, -0.78], [0.07, -1], [0.06, -0.66], [0.13, -0.62], [0.07, -0.3], [0.15, -0.26], [0.11, 0.06]];
+const RELAMPAGO_MEDIO = [[0.01, 0], [0.06, -0.3], [-0.045, -0.375], [0.045, -0.64], [0.05, -0.68], [-0.005, -0.765], [0.05, -0.9]];
 function relampago(ctx, r) {
   ctx.beginPath();
-  for (const [x, y] of RELAMPAGO) ctx.lineTo(x * r, y * r);
+  for (const [x, y] of RELAMPAGO) ctx.lineTo(x * r * 1.35, y * r);
   ctx.closePath();
 }
+// De tela, con su costura en zigzag por el medio
+function rayoCosido(ctx, largo, color, borde) {
+  const gordo = Math.max(12, largo * 0.13);
+  parche(ctx, (c) => relampago(c, largo), gordo, color, { borde, coser: false });
+  ctx.beginPath();
+  for (const [x, y] of RELAMPAGO_MEDIO) ctx.lineTo(x * largo * 1.35, y * largo);
+  ctx.lineJoin = "round";
+  pespunte(ctx, color, gordo * 1.15);
+}
 
-// Relámpagos: salen de detrás de la rueda en tres tandas, de golpe, parpadean y saltan chispas de la punta
+// Relámpagos: salen de detrás de la rueda en tres tandas, de golpe, y parpadean (2026-12-23, pedido: sin las estrellitas
+// que soltaban de la punta, que eso ya lo hace «Destellos shiny»)
 function rayos(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
-  const { x, y } = l.centro;
   const particulas = [];
   for (let tanda = 0; tanda < 3; tanda++) {
     const gira = Math.random() * 2;
     for (let i = 0; i < 7; i++) {
-      const a = gira + (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-      const largo = l.radio * (0.6 + Math.random() * 0.4);
       const azul = i % 3 === 2;
       particulas.push({
-        x, y, detras: true, siempreDetras: true, a, largo, lado: Math.random() < 0.5 ? -1 : 1, t: -tanda * 0.5 - Math.random() * 0.24,
+        x: l.centro.x, y: l.centro.y, detras: true, siempreDetras: true, a: gira + (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.35,
+        largo: l.radio * (0.62 + Math.random() * 0.4), lado: Math.random() < 0.5 ? -1 : 1, t: -tanda * 0.5 - Math.random() * 0.24,
         color: azul ? "#8fd6ff" : "#ffe14d", borde: azul ? "#2f7fb5" : "#b8860b", dura: 0.85
       });
-      const d = l.radio * 0.94 + largo;
-      for (let k = 0; k < 4; k++) {
-        const b = a + (Math.random() - 0.5) * 2.4;
-        const v = 130 + Math.random() * 190;
-        particulas.push({ chispa: true, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(b) * v, vy: Math.sin(b) * v, giro: 0, vgiro: 0, r: 6 + Math.random() * 4, vida: 0.75, espera: tanda * 0.5 + 0.2 + Math.random() * 0.1 });
-      }
     }
   }
-  const cae = caer(420, 0.97);
   animar(l, particulas, (p, dt) => {
-    if (p.chispa) {
-      if (p.espera > 0) { p.espera -= dt; return true; }
-      return cae(p, dt);
-    }
     p.t += dt;
     return p.t < p.dura;
   }, (ctx, p) => {
-    if (p.chispa ? p.espera > 0 : p.t <= 0) return;
+    if (p.t <= 0) return;
     ctx.save();
-    if (p.chispa) {
-      ctx.translate(p.x, p.y);
-      ctx.globalAlpha = Math.min(1, p.vida * 2.5);
-      parche(ctx, destello, p.r, "#fff3a0", { borde: "#b88a10", coser: false });
-      ctx.restore();
-      return;
-    }
     // Un parpadeo suave al llegar y, luego, se va
     ctx.globalAlpha = Math.min(1, (p.dura - p.t) * 3.2) * (0.8 + 0.2 * Math.cos(Math.max(0, p.t - 0.16) * 34));
     ctx.translate(p.x, p.y);
     ctx.rotate(p.a + Math.PI / 2);
     ctx.translate(0, -l.radio * 0.94);
+    ctx.scale(p.lado, 1);
     // Crece de golpe desde la rueda, pasándose un poco
     const k = Math.min(1, p.t / 0.15);
-    const crece = k + Math.sin(k * Math.PI) * 0.18;
-    const forma = (c) => relampago(c, p.largo * crece);
-    ctx.scale(p.lado, 1);
-    parche(ctx, forma, 14, p.color, { borde: p.borde, coser: false });
+    rayoCosido(ctx, p.largo * (k + Math.sin(k * Math.PI) * 0.18), p.color, p.borde);
     ctx.restore();
   }, 3200);
 }
@@ -1934,13 +1846,34 @@ const colaDeFuego = (largo, ancho, onda) => (ctx, r) => {
   ctx.closePath();
 };
 
+// La piedra con su cola de fuego, las dos cosidas (rumbo: hacia dónde va)
+function meteorito(ctx, r, forma, rumbo, onda, giro) {
+  ctx.save();
+  ctx.rotate(rumbo);
+  parche(ctx, colaDeFuego(4.4, 1.12, onda), r, "#e8432a", { dentro: "filo" });
+  parche(ctx, colaDeFuego(3, 0.72, onda + 2), r, "#ff8a2b", { coser: false, canto: false });
+  parche(ctx, colaDeFuego(2, 0.46, onda + 4), r, "#ffd84d", { coser: false, canto: false });
+  ctx.restore();
+  ctx.save();
+  ctx.rotate(giro);
+  parche(ctx, forma, r, "#86644f", { dentro: 0.76, canto: false });
+  // Los cráteres
+  ctx.fillStyle = "#5c4033";
+  for (const [x, y, k] of [[-0.25, -0.2, 0.2], [0.3, 0.05, 0.14], [-0.05, 0.36, 0.12]]) {
+    ctx.beginPath();
+    ctx.arc(x * r, y * r, k * r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 // Meteoritos: piedras ardiendo que salen disparadas hacia arriba, caen en arco con su cola de fuego y revientan
 function meteoritos(zona, { rueda = null } = {}) {
   const l = lienzoSobre(zona, rueda);
   const radios = () => Array.from({ length: 9 }, () => 0.82 + Math.random() * 0.3);
   const particulas = Array.from({ length: 15 }, (_, i) => {
     const a = -Math.PI / 2 + (i / 14 - 0.5) * Math.PI * 1.2 + (Math.random() - 0.5) * 0.2;
-    const r = 10 + Math.random() * 7;
+    const r = 12 + Math.random() * 7;
     return {
       ...desdeDetras(l, a, 400 + Math.random() * 230, 0.6), r, tam: r, forma: piedra(radios()), giro: Math.random() * 6, vgiro: 3 + Math.random() * 4,
       onda: Math.random() * 6, vida: 1.5 + Math.random() * 0.75, sale: i * 0.07
@@ -1961,7 +1894,7 @@ function meteoritos(zona, { rueda = null } = {}) {
     for (let k = 0; k < 6; k++) {
       const b = alrededor();
       const v = 120 + Math.random() * 170;
-      particulas.push({ trozo: true, x: p.x, y: p.y, vx: Math.cos(b) * v, vy: Math.sin(b) * v - 90, r: p.r * (0.24 + Math.random() * 0.2), forma: piedra(radios().slice(0, 6)), giro: 0, vgiro: (Math.random() - 0.5) * 14, vida: 0.75 + Math.random() * 0.3 });
+      particulas.push({ trozo: true, x: p.x, y: p.y, vx: Math.cos(b) * v, vy: Math.sin(b) * v - 90, r: p.r * (0.34 + Math.random() * 0.2), forma: piedra(radios().slice(0, 6)), giro: 0, vgiro: (Math.random() - 0.5) * 14, vida: 0.75 + Math.random() * 0.3 });
     }
     return true;
   }, (ctx, p) => {
@@ -1983,31 +1916,16 @@ function meteoritos(zona, { rueda = null } = {}) {
             c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
           }
           c.closePath();
-        }, r * g, color, { coser: false, canto: g === 1 });
+        }, r * g, color, { coser: g === 1, canto: g === 1, dentro: 0.84 });
       }
       ctx.restore();
       return;
     }
     ctx.globalAlpha = p.trozo ? Math.min(1, p.vida * 3) : 1;
-    if (!p.trozo) {
-      ctx.save();
-      ctx.rotate(Math.atan2(p.vy, p.vx));
-      parche(ctx, colaDeFuego(4.4, 1.12, p.onda), p.r, "#e8432a", { coser: false });
-      parche(ctx, colaDeFuego(3.2, 0.82, p.onda + 2), p.r, "#ff8a2b", { coser: false, canto: false });
-      parche(ctx, colaDeFuego(2, 0.52, p.onda + 4), p.r, "#ffd84d", { coser: false, canto: false });
-      ctx.restore();
-    }
-    ctx.rotate(p.giro);
-    parche(ctx, p.forma, p.r, "#86644f", { coser: p.r >= 9, dentro: 0.74, canto: Boolean(p.trozo) });
-    if (!p.trozo) {
-      // Los cráteres
-      ctx.fillStyle = "#5c4033";
-      for (const [x, y, k] of [[-0.25, -0.2, 0.2], [0.3, 0.05, 0.14], [-0.05, 0.36, 0.12]]) {
-        ctx.beginPath();
-        ctx.arc(x * p.r, y * p.r, k * p.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    if (p.trozo) {
+      ctx.rotate(p.giro);
+      parche(ctx, p.forma, p.r, "#86644f", { dentro: 0.62 });
+    } else meteorito(ctx, p.r, p.forma, Math.atan2(p.vy, p.vx), p.onda, p.giro);
     ctx.restore();
   }, 4600);
 }
@@ -2030,7 +1948,8 @@ export function lanzarEfecto(id, momento, { zona, marco = null, mientras = null 
     "efecto-mariposas": mariposas, "efecto-hojas": hojas, "efecto-palomitas": palomitas, "efecto-cartas": cartas,
     "efecto-serpentinas": serpentinas, "efecto-fantasmas": fantasmas, "efecto-murcielagos": murcielagos, "efecto-aviones": aviones,
     "efecto-pintura": pintura, "efecto-rayos": rayos, "efecto-meteoritos": meteoritos };
-  if (EFECTOS[id]) EFECTOS[id](zona, { rueda });
+  const lanza = EFECTOS[id] || (MAS[id] && MAS[id].lanza);
+  if (lanza) lanza(zona, { rueda });
 }
 
 // Una muestra para la Tienda (en su tarjeta, sobre «zona»)
@@ -2057,12 +1976,24 @@ export const DISENOS_RULETA = [
   { id: "ruleta-pastel", es: "Pastel", en: "Pastel", precio: 400,
     colores: ["#ffb3ba", "#ffdfba", "#ffffba", "#baffc9", "#bae1ff", "#d7baff"], aro: "#fffaf2", filo: "#94689c", luces: "#ff8fb4", puntero: "#ffb3ba",
     forma: { aro: "feston", luz: "corazon", radioLuz: 91.2, tamanoLuz: 0.94 } },
+  { id: "ruleta-sandia", es: "Sandía", en: "Watermelon", precio: 400,
+    colores: ["#f2505c", "#ffd9d4", "#4fae4c", "#ff8a86", "#f0fad0", "#2f8a40"], aro: "#4fae4c", filo: "#f0fad0", luces: "#fff0b0" , puntero: "#f2505c",
+    forma: { aro: "sandia", luz: "pepita", radioLuz: 93.4, tamanoLuz: 0.8, sinLuz: [[34, 86]] } },
   { id: "ruleta-caramelo", es: "Bastón de caramelo", en: "Candy cane", precio: 450,
     colores: ["#e8304a", "#ffffff", "#6fd0a0", "#ffffff", "#ff7a8a", "#ffffff"], aro: "#ffffff", filo: "#e0283e", luces: "#3fbf90" , puntero: "#e8304a",
     forma: { aro: "caramelo", luz: "caramelo" } },
+  { id: "ruleta-arcoiris", es: "Arcoíris", en: "Rainbow", precio: 450,
+    colores: ["#f2505a", "#ff9a3c", "#ffd84a", "#6cc85a", "#4ab8e8", "#a468d8"], aro: "#5a78dc", filo: "#ffffff", luces: "#fffbe0" , puntero: "#ffd84a",
+    forma: { aro: "arcoiris", luz: "estrella", radioLuz: 91.6, tamanoLuz: 0.9, sinLuz: [[104, 256], [284, 312]] } },
+  { id: "ruleta-costura", es: "Costurero", en: "Sewing box", precio: 550,
+    colores: ["#ff9ac0", "#fff0d8", "#6accd0", "#ffd866", "#a890f0", "#ffb890"], aro: "#ffd866", filo: "#ffd8e8", luces: "#ffeef6" , puntero: "#e8434c",
+    forma: { aro: "costura", luz: "boton", radioLuz: 91.4, tamanoLuz: 0.86, sinLuz: [[125, 294], [304, 325], [20, 54]] } },
   { id: "ruleta-pizza", es: "Pizza", en: "Pizza", precio: 550,
     colores: ["#ffd25e", "#e8553a", "#fff0c0", "#6fb04a", "#ffb13a", "#c93a2a"], aro: "#dd9c46", filo: "#ffd668", luces: "#ff5a45" , puntero: "#e8553a",
     forma: { aro: "pizza", luz: "pepperoni", radioLuz: 91.6 } },
+  { id: "ruleta-ficha", es: "Ficha de casino", en: "Casino chip", precio: 600,
+    colores: ["#d02a3a", "#fff6e4", "#2a2430", "#f2b83a", "#2f7a48", "#fff6e4"], aro: "#d02a3a", filo: "#ffe08a", luces: "#ffe48a" , puntero: "#f2b83a",
+    forma: { aro: "ficha", luz: "bola", radioLuz: 92.4, tamanoLuz: 0.8, sinLuz: [[43, 47], [88, 92], [133, 137], [178, 182], [223, 227], [268, 272], [313, 317]] } },
   { id: "ruleta-donut", es: "Dónut", en: "Donut", precio: 600,
     colores: ["#ff8fb8", "#fff0d6", "#8fd8ff", "#ffe27a", "#c89bff", "#ffb07a"], aro: "#d9a066", filo: "#ff8fb8", luces: "#fff3a8" , puntero: "#ff8fb8",
     forma: { aro: "donut", luz: "estrella", radioLuz: 91, tamanoLuz: 0.9 } },
@@ -2071,7 +2002,7 @@ export const DISENOS_RULETA = [
     forma: { aro: "pixel", luz: "pixel", radioLuz: 92.6, tamanoLuz: 0.42 } },
   { id: "ruleta-noche", es: "Noche estrellada", en: "Starry night", precio: 600,
     colores: ["#1f3f8f", "#f2c53d", "#3f74c8", "#16285f", "#8fc0ea", "#e8962c"], aro: "#16285f", filo: "#f2c53d", luces: "#fff6a8" , puntero: "#f2c53d",
-    forma: { aro: "nocturna", luz: "estrella", tamanoLuz: 0.72 } },
+    forma: { aro: "nocturna", luz: "estrella", tamanoLuz: 0.72, sinLuz: [[102, 142], [222, 294], [306, 342]] } },
   { id: "ruleta-reloj", es: "Reloj antiguo", en: "Antique clock", precio: 600,
     colores: ["#f3e6c8", "#1f2f4d", "#c9962f", "#7a2030", "#e0cfa4", "#34507a"], aro: "#c08c30", filo: "#e8c060", luces: "#e09a24" , puntero: "#34507a",
     forma: { aro: "reloj", luz: "rombo" } },
@@ -2080,7 +2011,10 @@ export const DISENOS_RULETA = [
     forma: { aro: "fosil", luz: "ambar", radioLuz: 99.6, tamanoLuz: 0.75, sinLuz: [[27, 47]] } },
   { id: "ruleta-neon", es: "Neón", en: "Neon", precio: 700,
     colores: ["#ff3fc0", "#2a1a5e", "#1fe8ff", "#3a1a6e", "#ffe23a", "#1c2a6e"], aro: "#140b2a", filo: "#1fe8ff", luces: "#ffffff" , puntero: "#ff3fc0",
-    forma: { aro: "neon", luz: "rombo", tamanoLuz: 0.62, sinLuz: [[36, 54], [126, 144], [216, 234], [306, 324]] } },
+    forma: { aro: "neon", luz: "rombo", tamanoLuz: 0.62 } },
+  { id: "ruleta-kecleon", es: "Kecleon escondido", en: "Hidden Kecleon", precio: 700,
+    colores: ["#a4e06a", "#fff4b8", "#e0567c", "#6fb04a", "#ffd75a", "#d8f8a8"], aro: "#a4e06a", filo: "#d8f8a8", luces: "#fff0a8" , puntero: "#e0567c",
+    forma: { aro: "kecleon", luz: "rombo", radioLuz: 88.4, tamanoLuz: 0.54, sinLuz: [[274, 292], [298, 334], [338, 356], [96, 114], [156, 174]] } },
   { id: "ruleta-circo", es: "Circo", en: "Circus", precio: 750,
     colores: ["#e0313f", "#fff4dc", "#2f6fd0", "#ffd23f", "#b81c2c", "#ffe9b8"], aro: "#e0313f", filo: "#ffd23f", luces: "#fff3a0" , puntero: "#2f6fd0",
     forma: { aro: "circo", luz: "bola" } },
@@ -2096,9 +2030,15 @@ export const DISENOS_RULETA = [
   { id: "ruleta-sakura", es: "Sakura", en: "Sakura", precio: 800,
     colores: ["#ffc4d8", "#fff0f5", "#ff9fbf", "#fde2ea", "#f78fb3", "#ffe4ec"], aro: "#5a3a30", filo: "#ffc4d8", luces: "#fff0f5" , puntero: "#f78fb3",
     forma: { aro: "sakura", luz: "flor", radioLuz: 90.4, tamanoLuz: 0.8, sinLuz: [[276, 338], [40, 70], [105, 145], [198, 220], [232, 250]] } },
+  { id: "ruleta-farolillos", es: "Noche de farolillos", en: "Lantern night", precio: 800,
+    colores: ["#e8402f", "#2a1f5e", "#ffb03a", "#4a2a80", "#ff8ab0", "#fff0c4"], aro: "#a81e34", filo: "#ffcf5a", luces: "#ffe9a0" , puntero: "#ffb03a",
+    forma: { aro: "farolillos", luz: "bola", radioLuz: 92.2, tamanoLuz: 0.72 } },
   { id: "ruleta-gatito", es: "Gatito", en: "Kitten", precio: 900,
     colores: ["#f4a552", "#fff5e8", "#ff9fa6", "#ffd98a", "#c96a20", "#ffe3cc"], aro: "#f4a552", filo: "#ffe0b8", luces: "#fff5e8" , puntero: "#ff7f9c",
     forma: { aro: "gatito", luz: "huella", radioLuz: 93, tamanoLuz: 0.9, sinLuz: [[155, 179], [186, 210]] } },
+  { id: "ruleta-meowstic", es: "Dúo Meowstic", en: "Meowstic duo", precio: 900,
+    colores: ["#3f62b4", "#fbfaff", "#f06ac0", "#8a6cf0", "#8ae0f8", "#4a2f90"], aro: "#33206a", filo: "#ff9ae0", luces: "#ffffff" , puntero: "#ff6ac8",
+    forma: { aro: "meowstic", luz: "rombo", radioLuz: 92.1, tamanoLuz: 0.66 } },
   { id: "ruleta-perrito", es: "Perrito", en: "Puppy", precio: 900,
     colores: ["#e8434c", "#fff3df", "#b8713a", "#ffd36a", "#8fd0ee", "#f2d9b0"], aro: "#fff3df", filo: "#ffe8c8", luces: "#ffd36a" , puntero: "#e8434c",
     forma: { aro: "perrito", luz: "hueso", radioLuz: 92.6, tamanoLuz: 0.8, sinLuz: [[18, 72], [147, 171], [191, 215], [288, 342]] } },
@@ -2116,7 +2056,7 @@ export const DISENOS_RULETA = [
     forma: { aro: "colmena", luz: "celda" } },
   { id: "ruleta-koi", es: "Estanque de koi", en: "Koi pond", precio: 900,
     colores: ["#2f9a94", "#fff4e4", "#ff7a3a", "#1f6a78", "#ffd9b8", "#7cc4a8"], aro: "#1f7a86", filo: "#bfeee6", luces: "#ffb3cc" , puntero: "#ff7a3a",
-    forma: { aro: "koi", luz: "loto", radioLuz: 97, tamanoLuz: 0.85 } },
+    forma: { aro: "koi", luz: "loto", radioLuz: 97, tamanoLuz: 0.85, sinLuz: [[194, 222]] } },
   { id: "ruleta-dragon", es: "Dragón", en: "Dragon", precio: 900,
     colores: ["#1f8f70", "#ffc23a", "#0f5a48", "#e8604a", "#5fd0a4", "#fff0c4"], aro: "#0c4a3c", filo: "#ffc23a", luces: "#ffe08a" , puntero: "#ff8a3a",
     forma: { aro: "dragon", luz: "llama" } },
@@ -2128,7 +2068,7 @@ export const DISENOS_RULETA = [
     forma: { aro: "timon", luz: "bola", radioLuz: 92, tamanoLuz: 0.7, sinLuz: [[35, 55], [86, 106], [154, 174], [186, 214], [238, 268], [290, 312]] } },
   { id: "ruleta-tren", es: "Trenecito", en: "Little train", precio: 900,
     colores: ["#d8303c", "#ffe6b8", "#2f8fd0", "#f2b02c", "#4fa83a", "#fff4dc"], aro: "#8a5228", filo: "#f2c25a", luces: "#ffe680" , puntero: "#d8303c",
-    forma: { aro: "tren", luz: "farol" } },
+    forma: { aro: "tren", luz: "farol", sinLuz: [[26, 68]] } },
   { id: "ruleta-espectral", es: "Espectral", en: "Spectral", precio: 900,
     colores: ["#8a4fe0", "#5fff9a", "#c08aff", "#2a1a40", "#4a2a78", "#1a0d2e"], aro: "#1a0d2e", filo: "#5fff9a", luces: "#d8fff0" , puntero: "#8a4fe0",
     forma: { aro: "espectral", luz: "fantasma" } },
@@ -2161,11 +2101,6 @@ export function datosDeDiseno(id) {
 // Una ruleta pequeña como la de «Ruleta» (casillas, aro, bombillas, flecha y el centro), con su diseño y, si lo
 // hay, el efecto dibujado alrededor, quieto. En SVG, casi cuadrada, para que no se deforme.
 
-const ANCHO = 120;
-const ALTO = 100;
-const CX = 60;
-const CY = 54;
-const RADIO = 30;
 const ARCOIRIS = ["#ff5a5a", "#ffb84d", "#ffe14d", "#5fd068", "#4db8ff", "#a77dff"];
 
 // Siempre los mismos «al azar» para cada efecto (así la miniatura no cambia al repintar)
@@ -2180,8 +2115,6 @@ function azarFijo(semilla) {
 
 const f = (n) => n.toFixed(1);
 
-// La ruleta de verdad (sus medidas: js/comun/formas-ruleta.js), a escala
-const ESCALA = 0.36;
 const CASILLAS_REAL = 84;
 const pt = (grados, radio) => {
   const rad = (grados * Math.PI) / 180;
@@ -2220,295 +2153,136 @@ function ruedaSVG(diseno) {
     </g>`;
 }
 
-// En las miniaturas, cada cosa también de tela: su borde más oscuro (y una costura en las grandes)
-const bordeSVG = (color, ancho = 0.7) => `stroke="${oscuro(color)}" stroke-width="${ancho}" stroke-linejoin="round"`;
-const COSTURA_SVG = `fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="0.35" stroke-dasharray="0.9 0.7"`;
+// Lo de alrededor de la rueda, según el efecto: sus mismas piezas, dibujadas con el lápiz de SVG (2026-12-23: antes era
+// una copia aparte de cada una, sin coser). pinta(i): la de cada sitio; van a mitad de tamaño
+const SITIOS = [[16, 19], [104, 18], [12, 54], [108, 56], [19, 87], [101, 86], [42, 9], [80, 8]];
+const MINIS = {
+  "efecto-confeti": (c, pon, azar, fuera) => {
+    for (let i = 0; i < 22; i++) pon(...fuera(), 0.5, azar() * 3, () => papelito(c, 13 + azar() * 5, 9, 9, COLORES[i % 7]));
+  },
+  "efecto-estrellas": (c, pon, azar) => {
+    SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() - 0.5, () => parche(c, estrella, i > 5 ? 11 : 17, i % 2 ? "#ffd23f" : "#ffb84d", { dentro: 0.6 })));
+  },
+  "efecto-pokeballs": (c, pon, azar) => SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() * 2 - 1, () => pokeball(c, i > 5 ? 11 : 16))),
+  "efecto-burbujas": (c, pon) => [...SITIOS, [27, 35], [94, 34], [30, 76], [92, 74]].forEach(([x, y], i) => pon(x, y, 0.5, 0, () => burbuja(c, i > 7 ? 7 : i > 5 ? 11 : 15))),
+  "efecto-monedas": (c, pon, azar) => SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() - 0.5, () => moneda(c, i > 5 ? 12 : 16, [0.3, 0.9, 1.2, 0.2, 0.7, 0.1, 0.4, 1][i]))),
+  "efecto-chispas": (c, pon, azar) => {
+    pon(CX, CY, 0.4, 0, () => hilvanCaliente(c, 92, 0.7, 0.2));
+    // El chorro, desde arriba hacia la derecha, y las ramitas del final
+    for (let i = 0; i < 15; i++) {
+      const a = -0.95 + i * 0.105;
+      const d = 9 + ((i * 7) % 5) * 7.5;
+      const [x, y] = [CX + 5 + Math.cos(a) * d * 1.25, CY - 39 + Math.sin(a) * d * 0.75 + (d * d) / 190];
+      if (Math.hypot(x - CX, y - CY) < 40 || y < 4) continue;
+      pon(x, y, 0.5, a + d / 70, () => (d > 32 ? ramitas(c, 13, 0.9, "#ffa52e") : puntadaCaliente(c, 15 + azar() * 6, 3.4, CALIENTES[Math.min(3, Math.floor(d / 11))])));
+    }
+    for (const g of [100, 135, 170, 205, 240, 275, 310, 340]) {
+      const q = (g * Math.PI) / 180;
+      pon(CX + Math.sin(q) * 44, CY - Math.cos(q) * 44, 0.5, q - 0.35, () => puntadaCaliente(c, 15, 3.2, CALIENTES[(g / 5) % 4 | 0]));
+    }
+  },
+  "efecto-arcoiris": (c, pon) => {
+    pon(CX, CY, 0.4, 0, () => arcoirisDeTela(c, 0, 0, 92, 6.2, Math.PI * 2));
+    for (const lado of [-1, 1]) pon(CX + lado * 44, CY + 3, 0.5, 0, () => nube(c, 14));
+  },
+  "efecto-petalos": (c, pon, azar) => {
+    SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() * 6, () => (i === 0 || i === 3 || i === 4 ? florDeCerezo(c, 19, "#ffb4cc") : parche(c, petalo, 13, i % 2 ? "#ffc8d8" : "#ff9fbf", { borde: "#c4507a", dentro: 0.58 }))));
+    for (const [x, y] of [[29, 33], [92, 35], [32, 80], [90, 76]]) pon(x, y, 0.5, azar() * 6, () => parche(c, petalo, 11, "#ffb4cc", { borde: "#c4507a", dentro: 0.58 }));
+  },
+  "efecto-corazones": (c, pon, azar) => SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() - 0.5, () => parche(c, corazon, i > 5 ? 10 : 15, i % 2 ? "#ff4d7a" : "#ff7aa8", { dentro: 0.6 }))),
+  "efecto-nieve": (c, pon, azar) => [...SITIOS, [27, 35], [94, 34], [30, 76], [92, 74]].forEach(([x, y], i) => pon(x, y, 0.5, azar(), () => copoCosido(c, i > 7 ? 7 : i > 5 ? 10 : 15))),
+  "efecto-huevos": (c, pon) => {
+    [[17, 24, 18, -0.2, 0], [103, 22, 17, 0.2, 1], [15, 80, 17, 0.15, 1], [105, 80, 18, -0.1, 0]].forEach(([x, y, r, giro, grieta]) => pon(x, y, 0.5, giro, () => huevoEntero(c, r, grieta)));
+    [[78, 9], [88, 5], [42, 8]].forEach(([x, y], i) => pon(x, y, 0.5, i, () => parche(c, estrella, 8, ["#ffd23f", "#8fd8ff", "#ff9fbf"][i], { dentro: 0.6 })));
+  },
+  "efecto-notas": (c, pon) => SITIOS.forEach(([x, y], i) => pon(x - (i % 2 ? 4 : 1), y + 6, 0.5, (i % 3) * 0.2 - 0.2, () => nota(c, i > 5 ? 7 : 10, i % 2 === 1, COLORES[(i * 2) % 7]))),
+  "efecto-shiny": (c, pon, azar) => SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() * 0.6, () => parche(c, destello, i > 5 ? 12 : 20, ["#fff38a", "#9fe4ff", "#ffb3e6"][i % 3], { dentro: 0.6 }))),
+  "efecto-onda": (c, pon) => pon(CX, CY, 0.4, 0, () => ["#ff7ad9", "#a77dff", "#4db8ff"].forEach((color, i) => anillo(c, 138 - i * 19, 7 + i * 2.4, color))),
+  "efecto-globos": (c, pon) => [[16, 16], [104, 15], [11, 52], [109, 53], [24, 76], [97, 76]].forEach(([x, y], i) => pon(x, y, 0.5, (i % 2 ? 1 : -1) * 0.12, () => globoConCuerda(c, i > 3 ? 13 : 16, COLORES[(i * 2) % 7], i))),
+  "efecto-mariposas": (c, pon) => SITIOS.slice(0, 7).forEach(([x, y], i) => pon(x, y, 0.5, (i % 2 ? 1 : -1) * 0.35, () => mariposa(c, i > 5 ? 12 : 17, ["#ffb84d", "#4db8ff", "#ff7ad9", "#a77dff"][i % 4], 1))),
+  "efecto-hojas": (c, pon) => {
+    // El remolino: hojas dando la vuelta alrededor de la rueda, cada vez más lejos
+    for (let i = 0; i < 13; i++) {
+      const a = -Math.PI / 2 + i * 0.5;
+      const d = RADIO + 11 + i * 0.75;
+      pon(CX + Math.cos(a) * d, CY + Math.sin(a) * d, 0.5, a + Math.PI, () => hojaCosida(c, 10 + (i % 3), ["#e8662a", "#f2a531", "#c8402a", "#9bc53d", "#e0891e"][i % 5]));
+    }
+  },
+  "efecto-palomitas": (c, pon, azar) => {
+    SITIOS.forEach(([x, y], i) => pon(x, y, 0.5, azar() * 6, () => palomita(c, i > 5 ? 9 : 13)));
+    for (const [x, y] of [[29, 33], [92, 35], [32, 80], [90, 76]]) pon(x, y, 0.5, azar() * 6, () => parche(c, grano, 8, "#f2a93b", { dentro: 0.6 }));
+  },
+  "efecto-cartas": (c, pon) => [[17, 22, -0.4], [40, 10, -0.15], [82, 10, 0.2], [104, 24, 0.5], [12, 60, 0.2], [108, 62, -0.28], [23, 87, 0.5], [98, 87, -0.5]]
+    .forEach(([x, y, giro], i) => pon(x, y, 0.5, giro, () => carta(c, i === 1 || i === 2 ? 14 : 18, PALOS[i % 4], [1, 4, 7].includes(i) ? (i === 4 ? "#3f6fd0" : "#c8343f") : null))),
+  "efecto-serpentinas": (c, pon) => [-76, -48, -18, 14, 44, 74, 112, -114].forEach((g, i) => pon(CX, CY, 0.5, 0, () => {
+    // Las cintas, saliendo de detrás de la rueda, rizadas
+    const a = ((g - 90) * Math.PI) / 180;
+    const trazar = () => {
+      c.beginPath();
+      for (let k = 0; k < 34; k++) {
+        const d = 78 + k * (Math.abs(g) > 100 ? 1 : 1.24) + Math.cos(k * 0.62 + i) * 6;
+        const onda = Math.sin(k * 0.62 + i) * 6;
+        c.lineTo(Math.cos(a) * d - Math.sin(a) * onda, Math.sin(a) * d + Math.cos(a) * onda);
+      }
+    };
+    hilo(c, trazar, COLORES[i % 7], 4.6);
+    trazar();
+    pespunte(c, COLORES[i % 7], 13);
+  })),
+  "efecto-fantasmas": (c, pon) => [[17, 20, 20, -0.17, "#f6f2ff"], [103, 19, 21, 0.17, "#dccbff"], [12, 55, 14, 0.1, "#ffd9ec"], [108, 55, 14, -0.1, "#c9f4e4"], [21, 86, 18, 0.14, "#c9f4e4"], [100, 86, 19, -0.14, "#ffd9ec"]].forEach(([x, y, r, giro, color], i) => pon(x, y, 0.5, giro, () => fantasma(c, r, color, i, i % 3 === 0))),
+  "efecto-murcielagos": (c, pon) => [[18, 20, 14, -0.2], [102, 18, 14, 0.24], [13, 56, 10, 0.17], [108, 55, 10, -0.17], [20, 86, 13, 0.14], [100, 87, 13, -0.2]].forEach(([x, y, r, giro], i) => pon(x, y, 0.5, giro, () => murcielago(c, r, ["#8a63d2", "#a77dff", "#6f5bb8"][i % 3], 0.5))),
+  "efecto-aviones": (c, pon) => {
+    [["M27 29C18 22 10 30 14 36C19 43 28 32 22 22", 18, 14, -2, -1, "#ffffff"], ["M92 27C98 17 108 22 105 29C101 37 92 25 99 14", 102, 11, -0.9, 1, "#ffe9a8"], ["M29 72C22 76 20 80 18 83", 15, 88, 2.2, -1, "#ffd3e0"], ["M91 74C97 77 100 80 103 82", 107, 87, 0.7, 1, "#cfe6ff"]].forEach(([estela, x, y, giro, lado, color]) => {
+      const puntos = estela.match(/-?[\d.]+/g).map(Number);
+      pon(0, 0, 1, 0, () => hilo(c, () => {
+        c.beginPath();
+        c.moveTo(puntos[0], puntos[1]);
+        for (let i = 2; i < puntos.length; i += 6) c.bezierCurveTo(...puntos.slice(i, i + 6));
+      }, "#a9cbf0", 1, { borde: "#4f78a6", canto: false, raya: [1.6, 2.2] }));
+      pon(x, y, 0.5, giro, () => { c.scale(1, lado); avion(c, 15, color); });
+    });
+  },
+  "efecto-pintura": (c, pon, azar) => [[17, 20, 15], [44, 8, 8], [102, 18, 16], [109, 54, 11], [11, 58, 11], [23, 84, 14], [98, 82, 15]].forEach(([x, y, r], i) => pon(x, y, 0.5, 0, () => pegote(c, r, { ...unPegote(azar), color: COLORES[(i * 3) % 7] }, 1, 1, 0.75))),
+  "efecto-rayos": (c, pon) => [-128, -82, -46, -14, 22, 52, 86, 130].forEach((g, i) => pon(CX, CY, 0.5, (g * Math.PI) / 180, () => {
+    const azul = i % 3 === 2;
+    c.translate(0, -72);
+    rayoCosido(c, [38, 44, 42, 32, 33, 44, 44, 38][i], azul ? "#8fd6ff" : "#ffe14d", azul ? "#2f7fb5" : "#b8860b");
+  })),
+  "efecto-meteoritos": (c, pon) => [[18, 26, 12, -2.2], [102, 23, 13, -0.9], [14, 80, 11, 2.1], [106, 82, 12, 1.1]].forEach(([x, y, r, rumbo], i) => pon(x, y, 0.5, 0, () => meteorito(c, r, piedra([1, 0.86, 1.06, 0.9, 1.02, 0.84, 1.05, 0.92, 0.98]), rumbo, i, i))),
+  "efecto-fuegos": (c, pon) => [[17, 19, ["#ff7ad9", "#ffffff"]], [103, 18, ["#4db8ff", "#ffe14d"]], [104, 84, ["#ffb84d", "#ff5a5a"]], [16, 84, ["#5fd068", "#ffe14d"]]].forEach(([x, y, colores]) => pon(x, y, 0.4, 0, () => florDeFuego(c, 42, 0.16, 0.92, colores)))
+};
 
-function estrellaSVG(x, y, r, color) {
-  const puntas = Array.from({ length: 10 }, (_, i) => {
-    const radio = i % 2 ? r * 0.48 : r;
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    return `${f(x + Math.cos(a) * radio)},${f(y + Math.sin(a) * radio)}`;
-  }).join(" ");
-  return `<polygon points="${puntas}" fill="${color}" ${bordeSVG(color)}/>`;
-}
-
-function pokeballSVG(x, y, r, giro) {
-  return `
-    <g transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})">
-      <path d="M${-r} 0A${r} ${r} 0 0 1 ${r} 0Z" fill="#e3350d"/>
-      <path d="M${-r} 0A${r} ${r} 0 0 0 ${r} 0Z" fill="#f4f4f4"/>
-      <circle r="${r}" fill="none" stroke="#1c1a19" stroke-width="${f(r * 0.18)}"/>
-      <path d="M${-r} 0H${r}" stroke="#1c1a19" stroke-width="${f(r * 0.18)}"/>
-      <circle r="${f(r * 0.32)}" fill="#f4f4f4" stroke="#1c1a19" stroke-width="${f(r * 0.16)}"/>
-    </g>`;
-}
-
-// Lo de alrededor de la rueda, según el efecto
 function decoradoSVG(id) {
+  const c = lapizSVG();
   const azar = azarFijo(id);
   const fuera = () => {
     // Un punto que no caiga encima de la rueda
     for (let intento = 0; intento < 200; intento++) {
       const x = 5 + azar() * (ANCHO - 10);
       const y = 5 + azar() * (ALTO - 10);
-      if (Math.hypot(x - CX, y - CY) > RADIO + 10) return [x, y];
+      if (Math.hypot(x - CX, y - CY) > RADIO + 12) return [x, y];
     }
     return [6, 6];
   };
-  if (id === "efecto-confeti") {
-    return Array.from({ length: 22 }, () => {
-      const [x, y] = fuera();
-      const color = COLORES[Math.floor(azar() * COLORES.length)];
-      return `<rect x="${f(x)}" y="${f(y)}" width="${f(3.5 + azar() * 3)}" height="${f(2 + azar() * 1.6)}" fill="${color}" ${bordeSVG(color, 0.5)} transform="rotate(${f(azar() * 180)} ${f(x)} ${f(y)})"/>`;
-    }).join("");
-  }
-  if (id === "efecto-estrellas") {
-    return Array.from({ length: 12 }, () => {
-      const [x, y] = fuera();
-      return estrellaSVG(x, y, 2.8 + azar() * 3, azar() > 0.5 ? "#ffd23f" : "#ffb84d");
-    }).join("");
-  }
-  if (id === "efecto-pokeballs") {
-    return Array.from({ length: 7 }, () => {
-      const [x, y] = fuera();
-      return pokeballSVG(x, y, 3.5 + azar() * 2.5, azar() * 360);
-    }).join("");
-  }
-  if (id === "efecto-burbujas") {
-    return Array.from({ length: 11 }, () => {
-      const [x, y] = fuera();
-      const r = 2.5 + azar() * 4;
-      return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${BURBUJA}" stroke="${BURBUJA_BORDE}" stroke-width="0.7"/>
-        <path d="M${f(x - r * 0.6)} ${f(y - r * 0.1)}A${f(r * 0.6)} ${f(r * 0.6)} 0 0 1 ${f(x - r * 0.1)} ${f(y - r * 0.6)}" fill="none" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>`;
-    }).join("");
-  }
-  if (id === "efecto-monedas") {
-    return Array.from({ length: 9 }, () => {
-      const [x, y] = fuera();
-      const r = 3.2 + azar() * 2;
-      const ancho = 0.35 + azar() * 0.65;
-      return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(ancho)} 1)">
-        <circle r="${f(r)}" fill="${MONEDA}" stroke="#9a6a00" stroke-width="0.7"/>
-        <circle r="${f(r * 0.7)}" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="0.35" stroke-dasharray="0.9 0.7"/>
-        <path d="M${f(-r * 0.22)} ${f(-r * 0.32)}V${f(r * 0.32)}M${f(r * 0.22)} ${f(-r * 0.32)}V${f(r * 0.32)}" stroke="#c48a0a" stroke-width="${f(r * 0.16)}"/></g>`;
-    }).join("");
-  }
-  if (id === "efecto-chispas") {
-    return Array.from({ length: 16 }, () => {
-      const a = -Math.PI / 2 + (azar() - 0.5) * 2.6;
-      const desde = RADIO + 8 + azar() * 3;
-      const largo = 5 + azar() * 10;
-      const d = `M${f(CX + Math.cos(a) * desde)} ${f(CY + Math.sin(a) * desde)}L${f(CX + Math.cos(a) * (desde + largo))} ${f(CY + Math.sin(a) * (desde + largo))}`;
-      return `<path d="${d}" stroke="#a8560a" stroke-width="2.4" stroke-linecap="round"/><path d="${d}" stroke="${azar() > 0.5 ? "#ffe14d" : "#ffb84d"}" stroke-width="1.3" stroke-linecap="round"/>`;
-    }).join("");
-  }
-  if (id === "efecto-arcoiris") {
-    // El arcoíris por encima de la rueda, con una nube en cada pie
-    const ancho = 2.1;
-    const bandas = ARCOIRIS.map((color, i) => {
-      const [fuera, dentro] = [50 - i * ancho, 50 - (i + 1) * ancho];
-      return `<path d="M${f(CX - fuera)} ${CY}A${f(fuera)} ${f(fuera)} 0 0 1 ${f(CX + fuera)} ${CY}L${f(CX + dentro)} ${CY}A${f(dentro)} ${f(dentro)} 0 0 0 ${f(CX - dentro)} ${CY}Z" fill="${color}" ${bordeSVG(color, 0.4)}/>`;
-    }).join("");
-    const nubes = [-1, 1].map((lado) => {
-      const bolas = [[-0.62, 0.18, 0.52], [0, -0.12, 0.72], [0.6, 0.16, 0.56], [0.2, 0.34, 0.5], [-0.25, 0.36, 0.48]]
-        .map(([x, y, k]) => [CX + lado * 43.6 + x * 6, CY + 1.5 + y * 6, k * 6]);
-      return bolas.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="none" stroke="#9aa8b8" stroke-width="1.4"/>`).join("")
-        + bolas.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#ffffff"/>`).join("");
-    }).join("");
-    return bandas + nubes;
-  }
-  if (id === "efecto-petalos") {
-    return Array.from({ length: 14 }, () => {
-      const [x, y] = fuera();
-      return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="1.7" ry="2.9" fill="${azar() > 0.4 ? "#ffb4cc" : "#ffe0ea"}" stroke="#c4507a" stroke-width="0.5" transform="rotate(${f(azar() * 180)} ${f(x)} ${f(y)})"/>`;
-    }).join("");
-  }
-  if (id === "efecto-corazones") {
-    return Array.from({ length: 10 }, () => {
-      const [x, y] = fuera();
-      const r = 2.8 + azar() * 2;
-      const color = azar() > 0.5 ? "#ff4d7a" : "#f2608e";
-      const d = (k) => `M${f(x)} ${f(y + r * k)}C${f(x - r * 1.6 * k)} ${f(y - r * 0.1 * k)} ${f(x - r * 0.7 * k)} ${f(y - r * 1.3 * k)} ${f(x)} ${f(y - r * 0.45 * k)}C${f(x + r * 0.7 * k)} ${f(y - r * 1.3 * k)} ${f(x + r * 1.6 * k)} ${f(y - r * 0.1 * k)} ${f(x)} ${f(y + r * k)}Z`;
-      return `<path d="${d(1)}" fill="${color}" ${bordeSVG(color)}/>${r > 4 ? `<path d="${d(0.6)}" ${COSTURA_SVG}/>` : ""}`;
-    }).join("");
-  }
-  if (id === "efecto-nieve") {
-    return Array.from({ length: 12 }, () => {
-      const [x, y] = fuera();
-      const r = 2 + azar() * 2.5;
-      const brazos = [0, 60, 120].map((g) => {
-        const a = (g * Math.PI) / 180;
-        return `M${f(x - Math.cos(a) * r)} ${f(y - Math.sin(a) * r)}L${f(x + Math.cos(a) * r)} ${f(y + Math.sin(a) * r)}`;
-      }).join("");
-      return `<path d="${brazos}" stroke="#6f9cc4" stroke-width="1.7" stroke-linecap="round"/><path d="${brazos}" stroke="#ffffff" stroke-width="0.8" stroke-linecap="round"/>`;
-    }).join("");
-  }
-  if (id === "efecto-huevos") {
-    return [[18, 30, 5, -12], [100, 26, 4.6, 10], [16, 80, 4.4, 8], [104, 78, 5.2, -6]].map(([x, y, r, giro], k) => {
-      const huevo = `M0 ${f(-r * 1.2)}C${f(r * 0.98)} ${f(-r * 1.18)} ${f(r * 1.08)} ${f(r * 0.98)} 0 ${f(r)}C${f(-r * 1.08)} ${f(r * 0.98)} ${f(-r * 0.98)} ${f(-r * 1.18)} 0 ${f(-r * 1.2)}Z`;
-      const motas = MOTAS.slice(0, 3).map(([mx, my, t]) => `<circle cx="${f(mx * r)}" cy="${f(my * r)}" r="${f(t * r)}" fill="#6fcf7f" stroke="#2f7a3e" stroke-width="0.4"/>`).join("");
-      const grieta = k % 2 ? `<polyline points="${GRIETA.map(([gx, gy]) => `${f(gx * r)},${f(gy * r)}`).join(" ")}" fill="none" stroke="#5a4a2a" stroke-width="0.6" stroke-linejoin="round"/>` : "";
-      return `<g transform="translate(${x} ${y}) rotate(${giro})"><path d="${huevo}" fill="${HUEVO}" stroke="#a88f55" stroke-width="0.7"/>${motas}${grieta}</g>`;
-    }).join("") + [[100, 14], [108, 19], [92, 17]].map(([x, y]) => estrellaSVG(x, y, 1.8, "#ffd23f")).join("");
-  }
-  if (id === "efecto-notas") {
-    return Array.from({ length: 8 }, () => {
-      const [x, y] = fuera();
-      const color = COLORES[Math.floor(azar() * COLORES.length)];
-      const palo = `M${f(x + 1.7)} ${f(y - 0.3)}V${f(y - 7)}Q${f(x + 5)} ${f(y - 5)} ${f(x + 4)} ${f(y - 3)}`;
-      return `<path d="${palo}" fill="none" stroke="${oscuro(color)}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="2" ry="1.4" transform="rotate(-25 ${f(x)} ${f(y)})" fill="${color}" ${bordeSVG(color)}/><path d="${palo}" fill="none" stroke="${color}" stroke-width="0.9" stroke-linecap="round"/>`;
-    }).join("");
-  }
-  if (id === "efecto-shiny") {
-    return Array.from({ length: 9 }, () => {
-      const [x, y] = fuera();
-      const r = 2.8 + azar() * 4;
-      const color = azar() > 0.5 ? "#fff38a" : "#9fe4ff";
-      const puntos = Array.from({ length: 8 }, (_, i) => {
-        const radio = i % 2 ? r * 0.34 : r;
-        const a = (Math.PI / 4) * i - Math.PI / 2;
-        return `${f(x + Math.cos(a) * radio)},${f(y + Math.sin(a) * radio)}`;
-      }).join(" ");
-      return `<polygon points="${puntos}" fill="${color}" ${bordeSVG(color)}/>`;
-    }).join("");
-  }
-  if (id === "efecto-onda") {
-    return ["#4db8ff", "#a77dff", "#ff7ad9"].map((color, i) => {
-      const r = RADIO + 8 + i * 7;
-      const ancho = 3 - i * 0.7;
-      return `<circle cx="${CX}" cy="${CY}" r="${r}" fill="none" stroke="${oscuro(color)}" stroke-width="${f(ancho + 1.2)}"/>
-        <circle cx="${CX}" cy="${CY}" r="${r}" fill="none" stroke="${color}" stroke-width="${f(ancho)}"/>
-        ${i ? "" : `<circle cx="${CX}" cy="${CY}" r="${r}" ${COSTURA_SVG}/>`}`;
-    }).join("");
-  }
-  if (id === "efecto-globos") {
-    return Array.from({ length: 6 }, () => {
-      const [x, y] = fuera();
-      const r = 3.8 + azar() * 2;
-      const color = COLORES[Math.floor(azar() * COLORES.length)];
-      return `<path d="M${f(x)} ${f(y + r * 1.1)}q2 3 0 6" fill="none" stroke="#6a6a6a" stroke-width="0.6"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r * 0.85)}" ry="${f(r * 1.05)}" fill="${color}" ${bordeSVG(color)}/>${r > 4.6 ? `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(r * 0.6)}" ry="${f(r * 0.74)}" ${COSTURA_SVG}/>` : ""}`;
-    }).join("");
-  }
-  if (id === "efecto-mariposas") {
-    return Array.from({ length: 6 }, () => {
-      const [x, y] = fuera();
-      const r = 3.2 + azar() * 1.5;
-      const color = ["#ffb84d", "#4db8ff", "#ff7ad9", "#a77dff"][Math.floor(azar() * 4)];
-      const ala = (cx, cy, rx, ry) => `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${color}" ${bordeSVG(color, 0.5)}/>`;
-      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(azar() * 60 - 30)})">${ala(-r * 0.4, r * 0.35, r * 0.38, r * 0.3)}${ala(r * 0.4, r * 0.35, r * 0.38, r * 0.3)}${ala(-r * 0.55, -r * 0.3, r * 0.6, r * 0.45)}${ala(r * 0.55, -r * 0.3, r * 0.6, r * 0.45)}<ellipse rx="${f(r * 0.12)}" ry="${f(r * 0.58)}" fill="#2a1a1a"/></g>`;
-    }).join("");
-  }
-  if (id === "efecto-hojas") {
-    // El remolino: hojas dando la vuelta alrededor de la rueda, cada vez más lejos
-    return Array.from({ length: 12 }, (_, i) => {
-      const a = -Math.PI / 2 + i * 0.52;
-      const d = RADIO + 7 + i * 0.9;
-      const [x, y] = [CX + Math.cos(a) * d, CY + Math.sin(a) * d];
-      const r = 2.6 + azar() * 1.2;
-      const color = ["#e8662a", "#f2a531", "#c8402a", "#9bc53d", "#e0891e"][i % 5];
-      const hoja = `M0 ${f(-r)}C${f(r * 0.75)} ${f(-r * 0.55)} ${f(r * 0.7)} ${f(r * 0.5)} 0 ${f(r)}C${f(-r * 0.7)} ${f(r * 0.5)} ${f(-r * 0.75)} ${f(-r * 0.55)} 0 ${f(-r)}Z`;
-      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f((a * 180) / Math.PI + 180)})"><path d="${hoja}" fill="${color}" ${bordeSVG(color, 0.5)}/><path d="M0 ${f(-r * 0.7)}V${f(r * 1.35)}" stroke="${oscuro(color)}" stroke-width="0.45" stroke-linecap="round"/></g>`;
-    }).join("");
-  }
-  // ----- Los nueve de 2026-12-16 -----
-  if (id === "efecto-palomitas") {
-    return Array.from({ length: 12 }, (_, i) => {
-      const [x, y] = fuera();
-      if (i % 4 === 3) return `<path transform="translate(${f(x)} ${f(y)}) rotate(${f(azar() * 360)})" d="M0 2C-1 1 -2.1 -.2 -1.4 -1.3C-.8 -2 .8 -2 1.4 -1.3C2.1 -.2 1 1 0 2Z" fill="#f2a93b" ${bordeSVG("#f2a93b", 0.5)}/>`;
-      const r = 3.1 + azar() * 1.4;
-      const bultos = (extra) => BULTOS.map(([bx, by, k]) => `<circle cx="${f(bx * r)}" cy="${f(by * r)}" r="${f(k * r + extra)}"/>`).join("");
-      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(azar() * 360)})"><g fill="#b98a3c">${bultos(0.6)}</g><g fill="#fffaec">${bultos(0)}</g><circle cx="${f(-r * 0.5)}" cy="${f(-r * 0.4)}" r="${f(r * 0.28)}" fill="#ffe58f"/><path d="M0 ${f(-r * 0.5)}Q${f(r * 0.16)} ${f(-r * 0.16)} ${f(-r * 0.16)} 0M${f(r * 0.62)} ${f(-r * 0.16)}Q${f(r * 0.36)} 0 ${f(r * 0.5)} ${f(r * 0.28)}" fill="none" stroke="#cfa052" stroke-width="0.5" stroke-linecap="round"/><ellipse cx="${f(r * 0.1)}" cy="${f(r * 0.5)}" rx="${f(r * 0.26)}" ry="${f(r * 0.16)}" fill="#c9761f"/></g>`;
-    }).join("");
-  }
-  if (id === "efecto-cartas") {
-    return [[17, 26, -24, 0], [34, 10, -8, 1], [88, 11, 14, 2], [104, 30, 28, 3], [12, 60, 12, 1], [108, 62, -16, 0], [22, 88, 30, 2], [98, 88, -28, 4]].map(([x, y, giro, cual]) => {
-      const dorso = cual === 4 || cual === 1;
-      const color = dorso ? (cual === 1 ? "#3f6fd0" : "#c8343f") : "#fffdf6";
-      const palo = cual === 2 ? `<path d="M0 -2.6L1.9 0L0 2.6L-1.9 0Z" fill="#e0314a"/>`
-        : cual === 3 ? `<path d="M0 -2.6C1.2 -1 2.6 -.1 1.9 1.1C1.4 1.9 .6 1.6 .3 1L.8 2.5H-.8L-.3 1C-.6 1.6 -1.4 1.9 -1.9 1.1C-2.6 -.1 -1.2 -1 0 -2.6Z" fill="#2b2a33"/>`
-          : `<path d="M0 2.4C-3.8 -.2 -1.8 -3 0 -1.1C1.8 -3 3.8 -.2 0 2.4Z" fill="#e0314a"/>`;
-      return `<g transform="translate(${x} ${y}) rotate(${giro})"><rect x="-4" y="-5.6" width="8" height="11.2" rx="1.1" fill="${color}" stroke="${dorso ? oscuro(color) : "#a89f8c"}" stroke-width="0.7"/>${dorso ? `<rect x="-2.9" y="-4.5" width="5.8" height="9" rx="0.6" ${COSTURA_SVG}/><path d="M0 -2L1.4 0L0 2L-1.4 0Z" fill="#ffe9a8"/>` : palo}</g>`;
-    }).join("");
-  }
-  if (id === "efecto-serpentinas") {
-    // Las cintas, saliendo de detrás de la rueda, rizadas
-    return [-76, -48, -18, 14, 44, 74, 112, -114].map((g, i) => {
-      const a = ((g - 90) * Math.PI) / 180;
-      const color = COLORES[i % COLORES.length];
-      const puntos = Array.from({ length: 34 }, (_, k) => {
-        const d = RADIO + 9 + k * (Math.abs(g) > 100 ? 0.5 : 0.62) + Math.cos(k * 0.62 + i) * 2.6;
-        const onda = Math.sin(k * 0.62 + i) * 2.6;
-        return `${f(CX + Math.cos(a) * d - Math.sin(a) * onda)},${f(CY + Math.sin(a) * d + Math.cos(a) * onda)}`;
-      }).join(" ");
-      return `<polyline points="${puntos}" fill="none" stroke="${oscuro(color)}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${puntos}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }).join("");
-  }
-  if (id === "efecto-fantasmas") {
-    return [[17, 24, 7, -10, "#f6f2ff"], [103, 22, 7.6, 10, "#dccbff"], [13, 72, 6, 8, "#c9f4e4"], [107, 74, 6.6, -8, "#ffd9ec"], [60, 7, 5, 0, "#f6f2ff"]].map(([x, y, r, giro, color]) =>
-      `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${f(r / 10)})"><path d="M-8 8C-9.5 -2 -8.5 -10 0 -10C8.5 -10 9.5 -2 8 8Q6 13 4 8.6Q2 6 0 8.6Q-2 13 -4 8.6Q-6 6 -8 8Z" fill="${color}" stroke="#6a5a96" stroke-width="1.3" stroke-linejoin="round"/>
-        <g fill="#3a2f5c"><ellipse cx="-3" cy="-2.8" rx="1.4" ry="2.1"/><ellipse cx="3" cy="-2.8" rx="1.4" ry="2.1"/><ellipse cy="1.8" rx="1.4" ry="1.5"/></g><g fill="#ff9dbb"><ellipse cx="-5.4" cy="0.4" rx="1.3" ry="0.9"/><ellipse cx="5.4" cy="0.4" rx="1.3" ry="0.9"/></g></g>`).join("");
-  }
-  if (id === "efecto-murcielagos") {
-    return [[17, 20, 5.4, -12], [101, 17, 5.8, 14], [40, 8, 3.6, 6], [11, 54, 4, 10], [109, 52, 4.2, -10], [20, 86, 5, 8], [100, 87, 5.2, -12]].map(([x, y, r, giro], i) => {
-      const color = ["#8a63d2", "#a77dff", "#6f5bb8"][i % 3];
-      const ala = "M1 -1.5Q6 -7.5 11.5 -6.2Q16.5 -3.5 17.5 3.5Q14 -.2 11.2 4.2Q8.6 0 5.6 5Q4 1.6 .8 3.6Z";
-      return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${f(r / 10)})" fill="${color}" stroke="${oscuro(color)}" stroke-width="1.4" stroke-linejoin="round"><path d="${ala}"/><path d="${ala}" transform="scale(-1 1)"/><path d="M-3.6 -2L-3.4 -7.8L-.8 -4.6H.8L3.4 -7.8L3.6 -2C4.2 3.5 2 6.6 0 7C-2 6.6 -4.2 3.5 -3.6 -2Z"/><g fill="#ffe14d" stroke="none"><circle cx="-1.6" cy="-1.4" r="1.1"/><circle cx="1.6" cy="-1.4" r="1.1"/></g></g>`;
-    }).join("");
-  }
-  if (id === "efecto-aviones") {
-    const avion = (x, y, r, giro, color, lado) => `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${f(r / 10)} ${f((lado * r) / 10)})" stroke="#6f7f94" stroke-width="1.2" stroke-linejoin="round"><path d="M12.5 .5L-6 .2L-5 7.2Z" fill="#b4c1d0"/><path d="M12.5 .5L-6 .2L-9.5 5Z" fill="#dfe6ee"/><path d="M12.5 .5L-11 -9.5L-6 .2Z" fill="${color}"/></g>`;
-    const estela = (d) => `<path d="${d}" fill="none" stroke="#4f78a6" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0 3"/><path d="${d}" fill="none" stroke="#a9cbf0" stroke-width="0.9" stroke-linecap="round" stroke-dasharray="0 3"/>`;
-    return estela("M27 29C18 22 10 30 14 36C19 43 28 32 22 22") + avion(19, 14, 6.4, -112, "#ffffff", -1)
-      + estela("M92 27C98 17 108 22 105 29C101 37 92 25 99 14") + avion(103, 9, 6, -52, "#ffe9a8", 1)
-      + estela("M27 76C20 80 18 82 16 86") + avion(12, 92, 5.2, 126, "#ffd3e0", -1)
-      + estela("M93 78C99 80 102 82 105 85") + avion(110, 90, 5.4, 42, "#cfe6ff", 1);
-  }
-  if (id === "efecto-pintura") {
-    return [[18, 22, 7.4, 0], [44, 8, 4.4, 4], [102, 20, 8, 1], [109, 56, 5, 2], [11, 60, 5.4, 3], [24, 86, 6.6, 5], [98, 84, 7.2, 6]].map(([x, y, r, c]) => {
-      const color = COLORES[c];
-      const bultos = Array.from({ length: 14 }, (_, k) => (k % 2 ? 0.8 : 1 + azar() ** 2 * 0.7));
-      const punto = (i) => {
-        const a = (i / 14) * Math.PI * 2;
-        return [Math.cos(a) * r * bultos[i % 14], Math.sin(a) * r * bultos[i % 14]];
-      };
-      const medio = (i) => punto(i).map((v, j) => (v + punto(i + 1)[j]) / 2);
-      const d = `M${medio(13).map(f).join(" ")}${bultos.map((_, i) => `Q${punto(i).map(f).join(" ")} ${medio(i).map(f).join(" ")}`).join("")}Z`;
-      const gotas = [0.7, 2.4, 4.1, 5.5].map((a) => `<circle cx="${f(Math.cos(a) * r * 1.45)}" cy="${f(Math.sin(a) * r * 1.3)}" r="${f(r * (0.1 + azar() * 0.1))}"/>`).join("");
-      const chorros = `<path d="M${f(-r * 0.35)} 0V${f(r * 1.2)}M${f(r * 0.3)} 0V${f(r * 1.5)}" stroke-linecap="round"`;
-      return `<g transform="translate(${x} ${y})"><g fill="${oscuro(color)}" stroke="${oscuro(color)}" stroke-width="1.3" stroke-linejoin="round">${chorros} stroke-width="${f(r * 0.3 + 1.2)}"/><path d="${d}"/>${gotas}</g><g fill="${color}">${chorros} stroke="${color}" stroke-width="${f(r * 0.3)}"/><path d="${d}"/>${gotas}</g><path d="M${f(-r * 0.5)} ${f(-r * 0.08)}A${f(r * 0.52)} ${f(r * 0.52)} 0 0 1 ${f(-r * 0.05)} ${f(-r * 0.5)}" fill="none" stroke="#ffffff" stroke-width="${f(r * 0.14)}" stroke-linecap="round" opacity="0.75"/></g>`;
-    }).join("");
-  }
-  if (id === "efecto-rayos") {
-    return [-128, -82, -46, -14, 22, 52, 86, 130].map((g, i) => {
-      const color = i % 3 === 2 ? "#8fd6ff" : "#ffe14d";
-      const borde = i % 3 === 2 ? "#2f7fb5" : "#b8860b";
-      const largo = [17, 21, 20, 15, 16, 21, 21, 17][i];
-      const base = `M-1.7 0L-.3 ${f(-largo * 0.36)}L-3 ${f(-largo * 0.4)}L.2 ${f(-largo * 0.74)}L-1.3 ${f(-largo * 0.78)}L1.4 ${-largo}L1.2 ${f(-largo * 0.66)}L2.6 ${f(-largo * 0.62)}L1.4 ${f(-largo * 0.3)}L3 ${f(-largo * 0.26)}L2 0Z`;
-      return `<path transform="translate(${CX} ${CY}) rotate(${g}) translate(0 ${-(RADIO + 7)})" d="${base}" fill="${color}" stroke="${borde}" stroke-width="0.8" stroke-linejoin="round"/>`;
-    }).join("");
-  }
-  if (id === "efecto-meteoritos") {
-    return [[17, 26, 4.4, -125], [103, 22, 5, -50], [60, 5.5, 3.2, -8], [13, 82, 4.2, 118], [107, 84, 4.6, 62]].map(([x, y, r, giro]) => {
-      const cola = (largo, ancho, color) => `<path d="M${f(r * 0.4)} ${f(-r * ancho)}Q${f(-r * largo * 0.45)} ${f(-r * ancho * 1.2)} ${f(-r * largo * 0.82)} ${f(-r * ancho * 0.7)}Q${f(-r * largo * 0.6)} ${f(-r * ancho * 0.3)} ${f(-r * largo)} 0Q${f(-r * largo * 0.6)} ${f(r * ancho * 0.3)} ${f(-r * largo * 0.74)} ${f(r * ancho * 0.8)}Q${f(-r * largo * 0.4)} ${f(r * ancho * 1.2)} ${f(r * 0.4)} ${f(r * ancho)}Z" fill="${color}" ${bordeSVG(color, 0.6)}/>`;
-      const borde = [1, 0.86, 1.06, 0.9, 1.02, 0.84, 1.05, 0.92, 0.98].map((k, i) => `${f(Math.cos((i / 9) * Math.PI * 2) * r * k)},${f(Math.sin((i / 9) * Math.PI * 2) * r * k)}`).join(" ");
-      return `<g transform="translate(${x} ${y}) rotate(${giro})">${cola(3.6, 1.1, "#e8432a")}${cola(2.6, 0.8, "#ff8a2b")}${cola(1.7, 0.5, "#ffd84d")}<polygon points="${borde}" fill="#86644f" ${bordeSVG("#86644f", 0.8)}/><g fill="#5c4033"><circle cx="${f(-r * 0.25)}" cy="${f(-r * 0.2)}" r="${f(r * 0.2)}"/><circle cx="${f(r * 0.32)}" cy="${f(r * 0.1)}" r="${f(r * 0.14)}"/></g></g>`;
-    }).join("");
-  }
-  if (id === "efecto-fuegos") {
-    return [[16, 18, "#ff7ad9"], [104, 16, "#4db8ff"], [106, 86, "#ffe14d"], [14, 84, "#5fd068"]].map(([x, y, color]) =>
-      Array.from({ length: 10 }, (_, i) => {
-        const a = (i / 10) * Math.PI * 2;
-        return `<circle cx="${f(x + Math.cos(a) * 5)}" cy="${f(y + Math.sin(a) * 5)}" r="0.9" fill="${color}" ${bordeSVG(color, 0.4)}/><circle cx="${f(x + Math.cos(a) * 9.5)}" cy="${f(y + Math.sin(a) * 9.5)}" r="1.3" fill="${color}" ${bordeSVG(color, 0.5)}/>`;
-      }).join("")).join("");
-  }
-  return "";
+  // Algo en su sitio, a su tamaño y girado
+  const pon = (x, y, escala, giro, pinta) => {
+    c.save();
+    c.translate(x, y);
+    c.rotate(giro);
+    c.scale(escala, escala);
+    pinta();
+    c.restore();
+  };
+  pon.dentro = (x, y, giro, pinta) => pon(x, y, 1, giro, pinta);
+  const mini = MINIS[id] || (MAS[id] && MAS[id].mini);
+  if (mini) mini(c, pon, azar, fuera);
+  return c.svg();
 }
 
 // diseno: id de DISENOS_RULETA ("" la clásica); efecto: id de EFECTOS_RULETA ("" ninguno)
 export function miniaturaRuleta(diseno = "", efecto = "") {
-  // El arcoíris, detrás de la rueda (de ahí sale); lo demás, delante
-  const detras = efecto === "efecto-arcoiris";
+  // Lo que sale de detrás de la rueda y se queda pegado a ella, detrás; lo demás, delante
+  const detras = ["efecto-arcoiris", "efecto-chispas", "efecto-meteoritos"].includes(efecto) || Boolean(MAS[efecto] && MAS[efecto].detras);
   return `<svg class="efecto-miniatura" viewBox="0 0 ${ANCHO} ${ALTO}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     ${detras ? decoradoSVG(efecto) : ""}
     ${ruedaSVG(datosDeDiseno(diseno))}

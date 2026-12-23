@@ -5,9 +5,10 @@
 // 200: aro hasta 99, filo en 86.5, bombillas en 92.7, casillas hasta 84). La miniatura usa lo mismo, a escala.
 //
 //   forma.aro:    liso, doble, feston, otono, cristal, llamas, bolas, nocturna, neon, rayos, enredadera, olas, caramelo,
-//                 espectral, sakura, pixel, colmena, donut, galaxia (2026-12-10), dragon, navidad, reloj, pizza, fosil, circo, halloween, koi, tren (2026-12-16), gatito, perrito, timon (2026-12-17)
+//                 espectral, sakura, pixel, colmena, donut, galaxia (2026-12-10), dragon, navidad, reloj, pizza, fosil, circo, halloween, koi, tren (2026-12-16), gatito, perrito, timon (2026-12-17),
+//                 sandia, arcoiris, costura, ficha, kecleon, farolillos, meowstic (2026-12-23)
 //   forma.luz:    bola, estrella, corazon, copo, llama, rombo, bellota, rayo, hoja, burbuja, caramelo, fantasma, flor,
-//                 pixel, celda, ambar, maiz, loto, farol, pepperoni, huella, hueso
+//                 pixel, celda, ambar, maiz, loto, farol, pepperoni, huella, hueso, pepita, boton
 //   el centro: siempre el logo de la web, con los colores de cada diseño (CENTROS, abajo)
 //
 // Lo que se mueve
@@ -85,6 +86,12 @@ export function aroSVG(diseno, { quieto = false } = {}) {
     }).join("");
     return `M${f(q[0][0])} ${f(q[0][1])}${tramos}${cierra ? "Z" : ""}`;
   };
+  // Un dibujo calcado (sus piezas, al final del archivo: [trazado, color, borde, ancho]), con el hilo por encima de todo él
+  const calcado = (piezas, tono) => `${piezas.map(([d, color, orilla, ancho]) => `<path d="${d}" fill="${color}"${orilla ? ` stroke="${orilla}" stroke-width="${ancho}" stroke-linejoin="round"` : ""}/>`).join("")}<path d="${piezas[0][0]}" fill="${hilo(45, tono)}"/>`;
+  // Un trazo grueso con su borde (tallos, cuerdas, hebras)
+  const cuerda = (d, color, oscuro, ancho, orilla = 1.4) => `<path d="${d}" fill="none" stroke="${oscuro}" stroke-width="${ancho + orilla * 2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Un arco del aro, de a a b grados (b > a), a un radio
+  const tramo = (a, b, r) => `M${p(a, r)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${p(b, r)}`;
   if (forma === "doble") {
     return `${liso}<circle r="95.6" fill="none" stroke="${filo}" stroke-width="1.1" opacity="0.8"/>
       <circle r="89.6" fill="none" stroke="${filo}" stroke-width="1.1" opacity="0.8"/>${filoDentro}`;
@@ -868,43 +875,55 @@ export function aroSVG(diseno, { quieto = false } = {}) {
     }).join("");
     const minutos = (cada, r0, ancho) => `<path d="${Array.from({ length: 360 / cada }, (_, i) => `M${p(i * cada, r0)}L${p(i * cada, 96.6)}`).join("")}" stroke="#4a3010" stroke-width="${ancho}"/>`;
     const aguja = `<polygon points="${p(0, 97.4)} ${p(2.2, 91)} ${p(0, 86.6)} ${p(-2.2, 91)}" fill="#e03c34" stroke="#5a0f0c" stroke-width="0.8" stroke-linejoin="round"/>`;
-    // Los engranajes, metidos detrás del bisel (2026-12-16, pedido: antes, sueltos en las esquinas): en cada diagonal, uno
-    // grande del que asoma la mitad y, a cada lado, uno chico que engrana con él. Todos con el mismo tamaño de
-    // diente y girando a la vez (cuantos más dientes, más despacio; los chicos, al revés): los dientes encajan siempre
+    // Los engranajes, metidos detrás del bisel (2026-12-23, pedido: tres trenes de ruedas de latón, cobre y acero que asoman por distintos sitios;
+    // antes, el mismo trío en cada diagonal). En cada tren, todas engranan con la siguiente: el mismo tamaño de diente, girando a la vez (cuantos más
+    // dientes, más despacio) y cada una al revés que la de antes. De cada una se dan sus dientes, su metal y a qué distancia va del centro (la que
+    // quepa sin salirse del dibujo); el sitio sale solo
     const DIENTE = 1.48;          // radio por cada diente
     const CENTRO = 0.3;           // dónde cae el medio del diente, en su paso
-    const engranaje = (dientes, color) => {
+    const METALES = { laton: ["#e8b04a", "#4a2a12", "#fff0b8"], cobre: ["#d8794a", "#5a2010", "#ffd8b8"], acero: ["#9ab0c0", "#2e3e4c", "#eef6fc"] };
+    const engranaje = (dientes, metal) => {
+      const [color, oscuro, claro] = METALES[metal];
       const r = dientes * DIENTE;
       const paso = 360 / dientes;
       const d = Array.from({ length: dientes }, (_, i) => `${i ? "L" : "M"}${p(i * paso, r - 1.8)}L${p((i + 0.14) * paso, r + 1.6)}L${p((i + 0.46) * paso, r + 1.6)}L${p((i + 0.6) * paso, r - 1.8)}`).join("");
-      const agujeros = dientes > 8 ? [0, 60, 120, 180, 240, 300].map((a) => enAngulo(a, r * 0.46)).map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.15)}" fill="#4a3010"/>`).join("") : "";
-      return `${tela(`${d}Z`, color, "#4a3010", { ancho: 1.2 })}
-        <circle r="${f(r * 0.74)}" stroke="#fff0c0" ${PUNTADAS}/>${agujeros}
-        <circle r="${f(Math.max(2, r * 0.16))}" fill="#4a3010"/>`;
+      const agujeros = dientes > 8 ? [0, 72, 144, 216, 288].map((a) => enAngulo(a, r * 0.5)).map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.17)}" fill="${oscuro}"/>`).join("") : "";
+      return `${tela(`${d}Z`, color, oscuro, { ancho: 1.5 })}<circle r="${f(r - 4)}" stroke="${claro}" ${PUNTADAS}/>${agujeros}<circle r="${f(Math.max(2.2, r * 0.24))}" fill="${claro}" stroke="${oscuro}" stroke-width="1.3"/>`;
     };
-    const engranajes = [[45, 14, 1], [135, 15, -1], [225, 14, 1], [315, 13, -1]].map(([grados, dientes, hacia], k) => {
-      const [LATON, COBRE] = k % 2 ? ["#b8763a", "#d8a440"] : ["#d8a440", "#b8763a"];
-      const pone = ([x, y], giro, n, color, sentido) => {
-        const rueda = engranaje(n, color);
-        return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})">${quieto ? rueda : `<g class="ruleta-viento" style="animation-duration: ${f(n * 1.3)}s${sentido < 0 ? "; animation-direction: reverse" : ""}">${rueda}</g>`}</g>`;
-      };
-      const LEJOS = 103;
-      const CERCA = 99;
-      const CHICO = 6;
-      const grande = enAngulo(grados, LEJOS);
-      const entreCentros = (dientes + CHICO) * DIENTE;
-      const abre = (Math.acos((LEJOS ** 2 + CERCA ** 2 - entreCentros ** 2) / (2 * LEJOS * CERCA)) * 180) / Math.PI;
-      const chicos = [-1, 1].map((lado) => {
-        const centro = enAngulo(grados + lado * abre, CERCA);
-        // Hacia dónde mira el chico desde el grande y, ahí, por dónde va el diente del grande: el hueco del chico, justo enfrente
-        const hacia1 = (Math.atan2(centro[0] - grande[0], grande[1] - centro[1]) * 180) / Math.PI;
-        const diente = (hacia1 * dientes) / 360 - CENTRO;
-        return pone(centro, hacia1 + 180 - (360 / CHICO) * (CENTRO + 0.5 - diente), CHICO, COBRE, -hacia);
-      }).join("");
-      return chicos + pone(grande, 0, dientes, LATON, hacia);
-    }).join("");
-    // La sombra del bisel sobre ellos (solo ahí)
-    const sombra = [45, 135, 225, 315].map((a) => `M${p(a - 23, 100)}A100 100 0 0 1 ${p(a + 23, 100)}`).join("");
+    const tren = (desde, ruedas) => {
+      let antes = null;
+      return ruedas.map(([dientes, metal, tope], k) => {
+        const r = dientes * DIENTE;
+        let grados = desde;
+        // Lo más lejos que cabe en ese ángulo (y, con él, el ángulo que la deja justo engranada con la de antes: se afina en unas vueltas)
+        const lejos = (g) => Math.min(tope, (108.6 - r - 1.6) / Math.max(Math.abs(Math.sin((g * Math.PI) / 180)), Math.abs(Math.cos((g * Math.PI) / 180))));
+        let radio = lejos(grados);
+        if (antes) {
+          const entre = r + antes.r;
+          grados = antes.grados;
+          for (let i = 0; i < 40; i++) {
+            radio = lejos(grados);
+            const coseno = (antes.radio ** 2 + radio ** 2 - entre ** 2) / (2 * antes.radio * radio);
+            grados += (antes.grados + (Math.acos(Math.max(-1, Math.min(1, coseno))) * 180) / Math.PI - grados) * 0.6;
+          }
+        }
+        const [x, y] = enAngulo(grados, radio);
+        let giro = 0;
+        if (antes) {
+          // Hacia dónde mira esta desde la de antes y, ahí, por dónde va el diente de la otra: el hueco de esta, justo enfrente
+          const hacia = (Math.atan2(x - antes.x, antes.y - y) * 180) / Math.PI;
+          const diente = ((hacia - antes.giro) * antes.dientes) / 360 - CENTRO;
+          giro = hacia + 180 - (360 / dientes) * (CENTRO + 0.5 - diente);
+        }
+        antes = { r, radio, grados, x, y, giro, dientes };
+        const rueda = engranaje(dientes, metal);
+        return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})">${quieto ? rueda : `<g class="ruleta-viento" style="animation-duration: ${f(dientes * 1.3)}s${k % 2 ? "; animation-direction: reverse" : ""}">${rueda}</g>`}</g>`;
+      }).reverse().join("");
+    };
+    const engranajes = tren(208, [[9, "acero", 99], [15, "laton", 106], [7, "cobre", 101], [13, "acero", 92], [8, "laton", 98], [16, "cobre", 108], [7, "acero", 100]])
+      + tren(32, [[8, "cobre", 101], [13, "laton", 112], [9, "acero", 99]]) + tren(112, [[7, "laton", 97], [11, "cobre", 101], [14, "acero", 110], [8, "laton", 99]]);
+    // La sombra del bisel sobre ellos (2026-12-23: por donde asoman)
+    const sombra = [[203, 335], [26, 74], [106, 164]].map(([a, b]) => `M${p(a, 100)}A100 100 0 0 1 ${p(b, 100)}`).join("");
     return `${engranajes}<path d="${sombra}" fill="none" stroke="#1a0f04" stroke-width="3.4" opacity="0.35"/><circle r="99.6" fill="#4a3010"/><circle r="98.8" fill="${aro}"/>${saten(97.7, 2.2, "#fff0c0", 0.7)}
       <circle r="96.6" fill="#f9f0da" stroke="#4a3010" stroke-width="1"/>${saten(91.6, 9.4, "#c9a468", 0.34)}
       ${minutos(6, 95.3, 0.6)}${minutos(30, 95.2, 1.1)}
@@ -1060,8 +1079,7 @@ export function aroSVG(diseno, { quieto = false } = {}) {
   }
   if (forma === "koi") {
     // Estanque koi: el aro es el agua (del tamaño de los demás: 2026-12-16, se había ido de ancho), con sus piedras en la
-    // orilla de fuera; las carpas dan la vuelta nadando, con su sombra en el fondo, y los nenúfares flotan entre las piedras.
-    // Por detrás, en las esquinas, juncos
+    // orilla de fuera; las carpas dan la vuelta nadando, con su sombra en el fondo, y los nenúfares flotan entre las piedras
     const azar = azarFijo(8.1);
     const piedra = (g, radio, rx, ry, k) => enAro(g, radio, `<ellipse rx="${f(rx)}" ry="${f(ry)}" fill="${["#a9b2b4", "#c6ccca", "#8d989c", "#b8b4a4", "#9aa69a"][Math.floor(azar(k + 120) * 5)]}" stroke="#4a5458" stroke-width="1"/><path d="M${f(-rx * 0.66)} 0H${f(rx * 0.66)}" stroke="#f2f6f2" ${PUNTADAS}/>`);
     const piedras = Array.from({ length: 52 }, (_, i) => piedra((i * 360) / 52 + 1.6 * azar(i + 30), 98.7 + 0.5 * azar(i + 200), 4.8 + 1.5 * azar(i), 1.7 + 0.5 * azar(i + 60), i)).join("");
@@ -1080,19 +1098,32 @@ export function aroSVG(diseno, { quieto = false } = {}) {
     const peces = [[20, BLANCA], [72, NARANJA], [118, ORO], [176, BLANCA], [226, NARANJA], [270, BLANCA], [322, ORO]].map(([g, color], k) => enAro(g, 91.6 + (k % 2 ? 0.7 : -0.5), carpa(...color, f(-k * 0.23)))).join("");
     const hoja = (giro, e) => `<g transform="rotate(${giro}) scale(${e})">${tela("M0 0L2.6 -2.9A3.9 3.9 0 1 1 -0.8 -3.8Z", "#5fb04a", "#1f5a24", { giro: 20, ancho: 1 })}<path d="M0 0L-3 1.2M0 0L0.6 3M0 0L3 1.2" stroke="#d8f5b0" stroke-width="0.7" stroke-dasharray="1.2 0.8" stroke-linecap="round"/></g>`;
     const nenufares = [[8, 95.6, 0.95], [67, 95.8, 0.9], [112, 95.6, 1], [172, 95.8, 0.85], [203, 95.6, 1], [248, 95.8, 0.9], [308, 95.6, 1]].map(([g, r, e], k) => enAro(g, r, hoja(k * 77, e))).join("");
-    const juncos = [-51, -45, -38, 39, 45, 52].map((g, k) => {
-      const alto = [14, 20, 15, 16, 21, 14][k];
-      const junco = `<path d="M0 2V${-alto}" stroke="#1f4a1c" stroke-width="2.2" stroke-linecap="round"/><path d="M0 2V${-alto}" stroke="#6fa83e" stroke-width="1.1" stroke-linecap="round"/><rect x="-1.8" y="${-alto - 1}" width="3.6" height="8.6" rx="1.8" fill="#8a5228" stroke="#3e2008" stroke-width="1"/><path d="M0 ${-alto + 0.4}V${-alto + 6.4}" stroke="#e0a870" ${PUNTADAS}/><path d="M0 0Q${k % 2 ? 6 : -6} -6 ${k % 2 ? 7 : -7} -13" fill="none" stroke="#1f4a1c" stroke-width="2"/><path d="M0 0Q${k % 2 ? 6 : -6} -6 ${k % 2 ? 7 : -7} -13" fill="none" stroke="#8cc455" stroke-width="1"/>`;
-      return enAro(g, 97, quieto ? junco : `<g class="ruleta-cuelga" style="animation-delay: ${f(-k * 0.8)}s">${junco}</g>`);
+    // Alrededor del estanque, cada cosa en su orilla (2026-12-23: antes, tres juncos a cada lado, iguales): un juncal alto a la izquierda, con su
+    // libélula; un puente rojo que cruza por la derecha; y, abajo, un loto grande abierto entre sus hojas
+    const juncos = [[-65, 11], [-60.5, 18], [-56, 25], [-51.6, 34], [-47, 27], [-43, 36], [-38.5, 22], [-34, 15], [-30, 9]].map(([g, alto], k) => {
+      const s = k % 2 ? 1 : -1;
+      const hojaLarga = (x, h) => `M${s * 1.4} 3Q${s * (x * 0.3)} ${f(-h * 0.7)} ${s * x} ${f(-h)}`;
+      const junco = `${[hojaLarga(8, alto * 0.72), hojaLarga(-7, alto * 0.5)].map((d) => cuerda(d, "#8cc455", "#1f4a1c", 1.2, 0.7)).join("")}${cuerda(`M0 3V${-alto}`, "#6fa83e", "#1f4a1c", 1.3, 0.7)}<path d="M0 ${-alto - 5}V${-alto}" stroke="#3e2008" stroke-width="1.3" stroke-linecap="round"/><rect x="-2.3" y="${-alto - 1}" width="4.6" height="11" rx="2.3" fill="#8a5228" stroke="#3e2008" stroke-width="1.1"/><path d="M0 ${-alto + 1}V${-alto + 8}" stroke="#e0a870" ${PUNTADAS}/>`;
+      return enAro(g, 95, vivo("ruleta-cuelga", junco, 3.2, k * 0.6));
     }).join("");
-    return `${juncos}<circle r="99.4" fill="#5a6468"/><circle r="98" fill="${aro}"/><circle r="92" fill="none" stroke="#2b96a0" stroke-width="6.4"/>${saten(92, 11, "#bfeee6", 0.28)}
+    const ala = (g, l) => `<ellipse cx="${l / 2}" rx="${l / 2}" ry="2" transform="rotate(${g})" fill="#d8f8ff" stroke="#2a6a80" stroke-width="0.7" opacity="0.92"/>`;
+    const libelula = enXY(...enAngulo(-20.6, 94).map(f), vivo("ruleta-levita", `<g transform="rotate(24)">${ala(-62, 11)}${ala(-118, 11)}${ala(-30, 10)}${ala(-150, 10)}<path d="M0 -3V11" stroke="#123a5a" stroke-width="3.4" stroke-linecap="round"/><path d="M0 -3V11" stroke="#3a9ae0" stroke-width="1.8" stroke-linecap="round"/><path d="M-1 1.6H1M-1 4.6H1M-1 7.6H1" stroke="#123a5a" stroke-width="0.8"/><circle cy="-4.4" r="2.3" fill="#ff6a4a" stroke="#6a1c10" stroke-width="0.9"/></g>`, 2.4), 0.95, 40);
+    // El puente: el tablero en arco, los postes con su remate y la barandilla
+    const arcoPuente = (sube, a = 21, b = 72) => { const n = 12; return curva(Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return enAngulo(a + (b - a) * t, 96 + sube + 19 * Math.sin(Math.PI * t) ** 0.9); })); };
+    const postes = Array.from({ length: 7 }, (_, i) => { const t = (i + 0.5) / 7; return enAro(21 + 51 * t, 96 + 19 * Math.sin(Math.PI * t) ** 0.9, `<path d="M0 1V-11" stroke="#5e1010" stroke-width="4.2" stroke-linecap="round"/><path d="M0 1V-11" stroke="#e2442c" stroke-width="2.4" stroke-linecap="round"/><path d="M-1.6 -11.6H1.6L1 -14.2H-1Z" fill="#ffd65a" stroke="#6a4208" stroke-width="0.8" stroke-linejoin="round"/>`); }).join("");
+    const puente = `${cuerda(arcoPuente(8.4, 24, 69), "#e2442c", "#5e1010", 2, 1)}${cuerda(arcoPuente(4.6, 24, 69), "#e2442c", "#5e1010", 1.2, 0.8)}${postes}${cuerda(arcoPuente(-0.6), "#c8361f", "#5e1010", 5, 1.3)}${torcido(arcoPuente(-0.6), 5, 0.3)}<path d="${arcoPuente(-0.6)}" stroke="#ffc8a8" ${PUNTADAS}/>`;
+    // El loto: dos coronas de pétalos y el corazón, sobre tres hojas
+    const petalos = (n, largo, ancho, color, oscuro, desde) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${f(desde + (i * 360) / n)})">${tela(`M0 0C${-ancho} ${f(-largo * 0.3)} ${f(-ancho * 0.9)} ${f(-largo * 0.72)} 0 ${-largo}C${f(ancho * 0.9)} ${f(-largo * 0.72)} ${ancho} ${f(-largo * 0.3)} 0 0Z`, color, oscuro, { giro: 90, ancho: 1 })}</g>`).join("");
+    const loto = `${enAro(219, 107, hoja(200, 2.6))}${enAro(196, 101, hoja(30, 2))}${enAro(212, 118, hoja(110, 1.9))}${enAro(208, 104, vivo("ruleta-florece-poco", `${petalos(9, 13.4, 4.6, "#ff9fc4", "#a03a6a", 0)}${petalos(7, 9, 3.6, "#ffd3e4", "#b85a88", 20)}<circle r="3" fill="#ffd65a" stroke="#8a5a08" stroke-width="0.9"/><circle r="1.7" stroke="#8a5a08" ${PUNTADAS}/>`, 4))}`;
+    return `${juncos}${puente}<circle r="99.4" fill="#5a6468"/><circle r="98" fill="${aro}"/><circle r="92" fill="none" stroke="#2b96a0" stroke-width="6.4"/>${saten(92, 11, "#bfeee6", 0.28)}
       <g stroke="#a8f0e8" ${PUNTADAS}><path d="${ondas(95.4, 8, 0)}"/><path d="${ondas(89, 9, 20)}"/></g>
-      ${quieto ? peces : `<g class="ruleta-viento" style="animation-duration: 34s">${peces}</g>`}${piedras}${nenufares}
+      ${quieto ? peces : `<g class="ruleta-viento" style="animation-duration: 34s">${peces}</g>`}${piedras}${nenufares}${loto}${libelula}
       ${borde(86.4, "#123f48")}${defsHilo()}`;
   }
   if (forma === "tren") {
     // Tren: la vía da la vuelta al aro, con su cielo, sus lomas y sus nubes; una locomotora con sus vagones la recorre
-    // echando humo y pasa por dos túneles. Por fuera, en las esquinas, abetos, una casa, un molino y la estación
+    // echando humo. Por fuera (2026-12-23: antes, una casa o un molino en cada esquina), un pueblo con su estación en una loma, una montaña
+    // que la vía atraviesa por un túnel y un globo
     const cielo = `<circle r="99" fill="${aro}" stroke="#2a1a10" stroke-width="1.4"/><circle r="97.4" fill="#aee2f6"/>${saten(94.6, 5.6, "#ffffff", 0.4)}`;
     const lomas = [...Array.from({ length: 180 }, (_, i) => p(i * 2, 92.2 + 1.6 * Math.sin(i * 0.28) + 1.1 * Math.sin(i * 0.63)))].join(" ");
     const nubes = [20, 64, 112, 158, 206, 244, 296, 340].map((g, k) => enAro(g, 95.2, `<path transform="scale(${k % 2 ? 0.8 : 1})" d="M-3.6 0.9C-5 0.6 -4.6 -1 -3.2 -0.8C-2.8 -2.3 -0.6 -2.3 -0.2 -1.2C0.8 -2.2 2.8 -1.6 2.6 -0.4C4.2 -0.5 4.2 0.9 3 0.9Z" fill="#ffffff" stroke="#5f9cb8" stroke-width="0.8"/><path transform="scale(${k % 2 ? 0.8 : 1})" d="M-3 0H2.4" stroke="#8fc4dc" ${PUNTADAS}/>`)).join("");
@@ -1115,27 +1146,34 @@ export function aroSVG(diseno, { quieto = false } = {}) {
     ];
     const CADA = 10.4;
     const tren = enAro(0, 89.8, locomotora) + VAGONES.map((v, k) => enAro(-(k + 1) * CADA, 89.8, v)).join("");
-    // Los túneles: un monte con su nieve que tapa la vía, y una boca de piedra a cada lado
-    const tunel = [90, 270].map((g) => {
-      const monte = [[-10, 88.4], [-9, 92], [-6.4, 93.4], [-4, 96.6], [-1.4, 96], [1.6, 98.8], [4, 96.4], [6.6, 94.4], [9, 92.4], [10, 88.4]];
-      return `${tela(`M${monte.map(([a, r]) => p(g + a, r)).join("L")}Z`, "#8a7a6a", "#3a2e24", { giro: 30 })}
-        <polygon points="${[[-0.4, 96.7], [1.6, 98.8], [3.4, 97], [2.6, 96.2], [1.4, 96.9], [0.6, 95.9]].map(([a, r]) => p(g + a, r)).join(" ")}" fill="#ffffff" stroke="#9ab4c4" stroke-width="0.5" stroke-linejoin="round"/>
-        <path d="M${p(g - 5.6, 92)}L${p(g - 4.2, 93.4)}M${p(g + 3.6, 93.2)}L${p(g + 5.4, 92)}M${p(g - 1, 92.6)}L${p(g + 0.8, 94)}" stroke="#e0d0b8" ${PUNTADAS}/>
-        ${[-10, 10].map((a) => enAro(g + a, 88.4, `<rect x="-1.5" y="-9" width="3" height="10" rx="1.2" fill="#c8bca8" stroke="#3a2e24" stroke-width="0.8"/><path d="M-1.4 -6H1.4M-1.4 -3H1.4" stroke="#3a2e24" stroke-width="0.5"/>`)).join("")}`;
-    }).join("");
+    // La montaña: grande, arriba a la derecha, con dos cumbres nevadas; la vía la atraviesa por un túnel
+    const enPolar = (lista, g0) => `M${lista.map(([a, r]) => p(g0 + a, r)).join("L")}Z`;
+    const MONTE = 47;
+    const monte = [[-21, 86.6], [-21, 94], [-18.6, 97.4], [-16, 103], [-13.4, 109], [-11.4, 117], [-9.4, 111], [-7.4, 107.6], [-5, 115], [-2.6, 124], [-0.4, 135], [1.6, 127], [4, 119], [6.4, 109], [8.4, 107.6], [10.4, 112], [12, 116.4], [13.6, 109], [16, 102], [19, 97.4], [21, 94], [21, 86.6]];
+    const nieve = [[[-3.7, 120], [-2.6, 124], [-0.4, 135], [1.6, 127], [3.4, 121], [2, 122.4], [0.8, 118], [-0.6, 122.6], [-2.2, 117.4]], [[-12.8, 111.4], [-11.4, 117], [-9.8, 112.4], [-10.8, 110.6], [-11.8, 112.4]], [[10.6, 112.4], [12, 116.4], [13.1, 111.4], [12, 112.6]]];
+    const tunel = `${tela(enPolar(monte, MONTE), "#8a7a6a", "#3a2e24", { giro: 30, ancho: 1.6 })}<path d="${enPolar([[-0.4, 135], [1.6, 127], [4, 119], [6.4, 109], [8.4, 107.6], [10.4, 112], [12, 116.4], [13.6, 109], [16, 102], [19, 97.4], [21, 94], [21, 86.6], [12, 86.6], [10.4, 96], [7.6, 103], [4.6, 98], [2.6, 108], [1, 116]], MONTE)}" fill="#5e5046" opacity="0.5"/>
+      ${nieve.map((n) => tela(enPolar(n, MONTE), "#ffffff", "#8aa8bc", { giro: 30, ancho: 1, tono: "#9ab4c4" })).join("")}<path d="M${p(MONTE - 15, 94)}L${p(MONTE - 11.6, 101)}M${p(MONTE - 9, 96)}L${p(MONTE - 6.4, 108)}M${p(MONTE - 4, 92)}L${p(MONTE - 1.6, 104)}M${p(MONTE + 9, 94)}L${p(MONTE + 8, 104)}M${p(MONTE + 14, 91)}L${p(MONTE + 12.4, 98)}" stroke="#e0d0b8" ${PUNTADAS}/>
+      ${[-20.6, 20.6].map((a) => enAro(MONTE + a, 88.4, `<rect x="-1.8" y="-10" width="3.6" height="11" rx="1.4" fill="#c8bca8" stroke="#3a2e24" stroke-width="0.9"/><path d="M-1.6 -6.6H1.6M-1.6 -3.2H1.6" stroke="#3a2e24" stroke-width="0.6"/>`)).join("")}`;
     const abeto = (x, e) => `<g transform="translate(${x} 1) scale(${e})"><path d="M0 1V-4" stroke="#5a3410" stroke-width="2.2"/>${[[-3, 6], [-7.4, 5], [-11.2, 3.8]].map(([y, w]) => tela(`M${-w} ${y}L0 ${y - 7}L${w} ${y}Z`, "#3f9a4e", "#14461f", { giro: 60, ancho: 1.1, dentro: `M${-w + 2.2} ${y - 1.4}H${w - 2.2}`, clara: "#b8f0b0" })).join("")}</g>`;
-    const casa = `${tela("M-6 1V-8H6V1Z", "#ffe6b8", "#6a4420", { tono: "#d8a868" })}${tela("M-8 -7.4L0 -14.4L8 -7.4Z", "#d8504a", "#6a1814", { giro: 90, dentro: "M-4.8 -8.8H4.8" })}<rect x="-1.6" y="-4.6" width="3.4" height="5.6" fill="#8a5228" stroke="#4a2408" stroke-width="0.6"/><rect x="-4.8" y="-5.6" width="2.2" height="2.2" fill="#9fdcf6" stroke="#6a4420" stroke-width="0.5"/>`;
+    const casa = (tejado, oscuro) => `${tela("M-6 1V-8H6V1Z", "#ffe6b8", "#6a4420", { tono: "#d8a868" })}${tela("M-8 -7.4L0 -14.4L8 -7.4Z", tejado, oscuro, { giro: 90, dentro: "M-4.8 -8.8H4.8" })}<rect x="-1.6" y="-4.6" width="3.4" height="5.6" fill="#8a5228" stroke="#4a2408" stroke-width="0.6"/><rect x="-4.8" y="-5.6" width="2.2" height="2.2" fill="#9fdcf6" stroke="#6a4420" stroke-width="0.5"/>`;
     const aspas = `<path d="M-0.9 0L-1.6 -10H1.6L0.9 0ZM0 -0.9L10 -1.6V1.6L0 0.9ZM-0.9 0L-1.6 10H1.6L0.9 0ZM0 -0.9L-10 -1.6V1.6L0 0.9Z" fill="#fffaf0" stroke="#6a5a40" stroke-width="0.7" stroke-linejoin="round"/><circle r="1.3" fill="#ffd23f" stroke="#6a4a08" stroke-width="0.6"/>`;
     const molino = `${tela("M-5 1L-3 -13H3L5 1Z", "#f2e2c4", "#6a4a20", { tono: "#c9a468", dentro: "M-3.2 -1.4H3.2M-2.6 -6H2.6", clara: "#b88a4a" })}${tela("M-4 -12.6Q0 -18 4 -12.6Z", "#b8503a", "#5a1c10", { giro: 90 })}<g transform="translate(0 -12.4)">${quieto ? `<g transform="rotate(25)">${aspas}</g>` : `<g class="ruleta-viento" style="animation-duration: 7s">${aspas}</g>`}</g>`;
     const estacion = `${tela("M-9 1V-6.4H9V1Z", "#f6d8a0", "#6a4420", { tono: "#c98f48" })}${tela("M-11 -6H11L8.4 -10H-8.4Z", "#3f7fb8", "#14385a", { giro: 90, dentro: "M-8 -7.6H8" })}<path d="M-3.4 -9.6V-15H3.4V-9.6Z" fill="#ffe6b8" stroke="#6a4420" stroke-width="0.8"/><path d="M-4.6 -14.6L0 -18.4L4.6 -14.6Z" fill="#d8504a" stroke="#6a1814" stroke-width="0.8" stroke-linejoin="round"/><circle cy="-12.2" r="1.9" fill="#ffffff" stroke="#4a2c10" stroke-width="0.6"/><path d="M0 -13.3V-12.2H0.9" fill="none" stroke="#4a2c10" stroke-width="0.5"/><rect x="-6.6" y="-4.4" width="3" height="5.2" fill="#8a5228"/><rect x="3" y="-4.4" width="3.6" height="2.6" fill="#9fdcf6" stroke="#6a4420" stroke-width="0.5"/>`;
-    const pueblo = [[36, abeto(-3, 0.95) + abeto(5, 0.75)], [47, casa], [57, abeto(0, 0.85)], [128, abeto(0, 0.9)], [138, molino], [148, abeto(0, 0.75)], [215, abeto(0, 0.8)], [226, casa], [237, abeto(0, 0.9)], [306, abeto(0, 0.85)], [317, estacion], [328, abeto(1, 0.8)]]
-      .map(([g, dibujo]) => enAro(g, 98, dibujo)).join("");
-    return `${pueblo}${cielo}<polygon points="${lomas}" fill="#86cc6a" stroke="#3f8a34" stroke-width="1" stroke-linejoin="round"/>${saten(91.4, 3.4, "#e8ffd0", 0.4)}${nubes}
+    // El pueblo, todo junto en su loma, arriba a la izquierda: detrás, el molino y unas casas; delante, la estación
+    const a = (e, dibujo) => `<g transform="scale(${e})">${dibujo}</g>`;
+    const [ROJA, AZUL, OCRE] = [casa("#d8504a", "#6a1814"), casa("#3f7fb8", "#14385a"), casa("#d88a3a", "#6a3a08")];
+    const loma = tela(`${curva([[-31, 96], [-26, 100.6], [-19, 106], [-10, 111.6], [0, 114], [9, 110.4], [17, 103.6], [23, 99.4], [27, 96]].map(([g, r]) => enAngulo(314 + g, r)))}Z`, "#6fbc58", "#2f7030", { giro: 45, ancho: 1.5, dentro: curva([[-22, 101], [-10, 108], [0, 110.4], [9, 107], [18, 101]].map(([g, r]) => enAngulo(314 + g, r))), clara: "#d8f8b8" });
+    const pueblo = `${[[312, 111, a(1.45, molino)], [301, 107, a(1.05, AZUL)], [323, 106, a(1.05, OCRE)]].map(([g, r, d]) => enAro(g, r, d)).join("")}${loma}${[[289, a(0.9, OCRE)], [296.4, abeto(0, 0.95)], [308, a(1.3, estacion)], [320.6, a(1.02, ROJA)], [328.6, abeto(0, 1)], [335, abeto(0, 0.7)], [282.6, abeto(0, 0.68)]].map(([g, dibujo]) => enAro(g, 98, dibujo)).join("")}`;
+    // Fuera del pueblo, unos abetos sueltos, y un globo que pasa
+    const abetos = [[74, 0.62], [79.4, 0.86], [104, 0.6], [163, 0.62], [204, 0.72], [210, 1.15], [217, 0.86], [246, 0.62]].map(([g, e]) => enAro(g, 98, abeto(0, e))).join("");
+    const tela_ = (x0, x1, color) => tela(`M0 -13C${x0 * 1.34} -13 ${x0 * 1.34} 1 ${x0 * 0.32} 8H${x1 * 0.32}C${x1 * 1.34} 1 ${x1 * 1.34} -13 0 -13Z`, color, "#6a1814", { giro: 0, ancho: 1 });
+    const globo = enXY(84, 80, vivo("ruleta-levita", `<path d="M-3.6 7L-2.6 14.4M3.6 7L2.6 14.4" stroke="#6a4420" stroke-width="0.9"/>${tela_(-11, 11, "#d8303c")}${tela_(-7, 7, "#ffd23f")}${tela_(-2.8, 2.8, "#d8303c")}<path d="M-10.6 -4H10.6" stroke="#fff4dc" ${PUNTADAS}/>${tela("M-3.4 14H3.4L2.8 19H-2.8Z", "#b8803c", "#5a3410", { giro: 0, ancho: 1 })}`, 4.4), 1.12);
+    return `${globo}${abetos}${pueblo}${cielo}<polygon points="${lomas}" fill="#86cc6a" stroke="#3f8a34" stroke-width="1" stroke-linejoin="round"/>${saten(91.4, 3.4, "#e8ffd0", 0.4)}${nubes}
       <circle r="89.6" fill="#b89a6a" stroke="#6a5030" stroke-width="0.8"/>${saten(88.4, 2.4, "#fff0cc", 0.3)}${traviesas}<circle r="89.7" fill="none" stroke="#3c4250" stroke-width="1.3"/>${cosido(89.7, "#d8e0ec")}
       ${quieto ? `<g transform="rotate(38)">${tren}</g>` : `<g class="ruleta-viento" style="animation-duration: 22s">${tren}</g>`}${tunel}
       ${borde(86.4, "#2a1a10")}${defsHilo()}`;
   }
-  // Un borde que se hincha con suavidad en las cuatro esquinas, de una sola pieza con el aro (Poké Ball y Neón; 2026-12-17: los
+  // Un borde que se hincha con suavidad en las cuatro esquinas, de una sola pieza con el aro (Poké Ball; 2026-12-17: los
   // adornos de las esquinas, integrados y no pegados). El cuadrante k (0 = arriba a la derecha), a ese radio y con ese alto
   const hinchado = (d, alto, ancho, caida) => alto * Math.exp(-((Math.abs(d) / ancho) ** caida));
   const cuadrante = (k, radio, alto, { ancho = 12.4, caida = 2, margen = 0 } = {}) => {
@@ -1174,8 +1212,8 @@ export function aroSVG(diseno, { quieto = false } = {}) {
   }
   if (forma === "nocturna") {
     // Noche estrellada (rehecha 2026-12-17: antes, estrellitas sueltas en un aro liso): el cuadro de Van Gogh. El cielo son
-    // pinceladas que corren alrededor, cada fila a su paso, con remolinos y estrellas que giran; en las esquinas, el
-    // pueblo con sus cipreses y las ventanas encendidas, la luna, el lucero y un remolino
+    // pinceladas que corren alrededor, cada fila a su paso, con sus estrellas y dos remolinos que se salen; arriba, la luna; por
+    // debajo, la loma con el pueblo y las ventanas encendidas, y, por delante, el ciprés (2026-12-23: antes, una cosa en cada esquina)
     const pincelada = (r, color, grueso, trozos, dura, alReves) => {
       const aro = `<circle r="${r}" fill="none" stroke="${color}" stroke-width="${grueso}" stroke-linecap="round" stroke-dasharray="${trozos}"/>`;
       return quieto ? aro : `<g class="ruleta-viento" style="animation-duration: ${dura}s${alReves ? "; animation-direction: reverse" : ""}">${aro}</g>`;
@@ -1185,57 +1223,247 @@ export function aroSVG(diseno, { quieto = false } = {}) {
     const astro = (r, centro, anillos) => anillos.map(([k, color, grueso, n], i) => gira(14 + i * 7, `<circle r="${f(r * k)}" fill="none" stroke="${color}" stroke-width="${f(r * grueso)}" stroke-linecap="round" stroke-dasharray="${f(((2 * Math.PI * r * k) / n) * 0.6)} ${f(((2 * Math.PI * r * k) / n) * 0.4)}"/>`, i % 2)).join("") + centro;
     const enXY = (x, y, dibujo) => `<g transform="translate(${f(x)} ${f(y)})">${dibujo}</g>`;
     const estrella = (g, radio, r) => enXY(...enAngulo(g, radio), `<circle r="${f(r * 1.5)}" fill="#2f5fb8"/>${astro(r, `<circle r="${f(r * 0.52)}" fill="#fff6c8" stroke="#e8a02c" stroke-width="${f(r * 0.16)}"/><circle r="${f(r * 0.5)}" fill="${hilo(45, "#e8a02c")}"/>`, [[0.94, "#ffd84a", 0.3, 8], [1.36, "#f6e6a0", 0.22, 11]])}`);
-    const remolino = (g, r, lado) => enXY(...enAngulo(g, 93), `<g transform="rotate(${g}) scale(${lado} 1)">${[["#0f1c4e", 3.4], ["#bfe0f8", 1.7]].map(([color, grueso]) => `<path d="M${f(-r * 2.3)} ${f(r * 0.5)}C${f(-r * 1.4)} ${f(-r * 0.2)} ${f(-r)} ${f(-r * 0.95)} 0 ${f(-r * 0.95)}C${f(r * 1.2)} ${f(-r * 0.95)} ${f(r * 1.2)} ${f(r * 0.85)} 0 ${f(r * 0.85)}C${f(-r * 0.85)} ${f(r * 0.85)} ${f(-r * 0.8)} ${f(-r * 0.35)} ${f(r * 0.05)} ${f(-r * 0.3)}C${f(r * 0.5)} ${f(-r * 0.25)} ${f(r * 0.4)} ${f(r * 0.25)} ${f(r * 0.05)} ${f(r * 0.2)}" fill="none" stroke="${color}" stroke-width="${grueso}" stroke-linecap="round"/>`).join("")}</g>`);
     const cielo = (r) => `<circle r="${r}" fill="#2f5fb8" stroke="#0f1c4e" stroke-width="1.4"/><circle r="${r}" fill="${hilo(-45)}"/>`;
-    const luna = enXY(74, -74, `${cielo(20)}${astro(11, "", [[1.6, "#8fc0ea", 0.16, 13], [1.34, "#f6e6a0", 0.2, 12], [1.08, "#ffd84a", 0.22, 10]])}<circle r="10" fill="#ffe26a"/><circle r="10" fill="${hilo(45)}"/><path d="M3.6 -9.2A9.8 9.8 0 1 0 8.8 4.4A7.8 7.8 0 1 1 3.6 -9.2Z" fill="#f2922a" stroke="#8a4a08" stroke-width="1" stroke-linejoin="round"/><path d="M-6.6 -2.4A7.4 7.4 0 0 0 -2 6.2" fill="none" stroke="#fff0b8" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="2.4 1.8"/>`);
-    const lucero = enXY(-75, 75, `${cielo(17)}${astro(9.6, `<circle r="5.4" fill="#fffbe0" stroke="#e8a02c" stroke-width="1.4"/>`, [[1.46, "#8fc0ea", 0.18, 12], [1.14, "#f6e6a0", 0.22, 11], [0.82, "#ffd84a", 0.22, 9]])}`);
-    // El remolino grande: dos brazos que se enroscan, girando despacio
-    const BRAZO = "M0 0C3.4 -3.6 8.6 -1.6 7.8 3.4C6.8 9.6 -2.6 11.4 -8 6.6C-14.6 0.6 -11.4 -10.6 -3 -13.6";
-    const brazos = [0, 180].map((g) => `<g transform="rotate(${g})">${[["#0f1c4e", 4.4], [g ? "#8fc0ea" : "#f6e6a0", 2.6]].map(([color, grueso]) => `<path d="${BRAZO}" fill="none" stroke="${color}" stroke-width="${grueso}" stroke-linecap="round"/>`).join("")}</g>`).join("");
-    const galaxia = enXY(75, 75, `${cielo(18)}${gira(26, brazos, true)}<circle r="2.6" fill="#fffbe0" stroke="#e8a02c" stroke-width="1"/>`);
+    const luna = enXY(76, -76, `${cielo(30)}${astro(14, "", [[1.96, "#5f9fe0", 0.13, 17], [1.72, "#8fc0ea", 0.15, 15], [1.44, "#f6e6a0", 0.18, 13], [1.14, "#ffd84a", 0.2, 11]])}<circle r="13" fill="#ffe26a"/><circle r="13" fill="${hilo(45)}"/><g transform="scale(1.3)"><path d="M3.6 -9.2A9.8 9.8 0 1 0 8.8 4.4A7.8 7.8 0 1 1 3.6 -9.2Z" fill="#f2922a" stroke="#8a4a08" stroke-width="0.9" stroke-linejoin="round"/><path d="M-6.6 -2.4A7.4 7.4 0 0 0 -2 6.2" fill="none" stroke="#fff0b8" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2.4 1.8"/></g>`);
+    // Los dos remolinos del cielo, enlazados, que se salen del aro: tres pinceladas que se enroscan juntas, girando despacio
+    const voluta = (g, radio, r, dura, alReves) => enXY(...enAngulo(g, radio), `<circle r="${f(r * 1.12)}" fill="#2f5fb8" stroke="#0f1c4e" stroke-width="1.4"/><circle r="${f(r * 1.12)}" fill="${hilo(-45)}"/>${gira(dura, `<g transform="scale(${alReves ? -1 : 1} 1)">${[["#0f1c4e", 3, 0], ["#bfe0f8", 1.8, 0], ["#8fc0ea", 1.5, 2.1], ["#f6e6a0", 1.5, 4.2]].map(([color, grueso, giro]) => `<path d="${curva(Array.from({ length: 22 }, (_, i) => { const t = i / 21; const k = r * (0.96 - 0.88 * t); return [k * Math.cos(giro + t * 8.4), k * Math.sin(giro + t * 8.4)]; }))}" fill="none" stroke="${color}" stroke-width="${f((grueso * r) / 13)}" stroke-linecap="round"${color === "#0f1c4e" ? "" : ` stroke-dasharray="${f(r * 0.6)} ${f(r * 0.2)}"`}/>`).join("")}</g>`, alReves)}`);
+    const remolinos = voluta(314, 101, 15.6, 30, false) + voluta(332.6, 96, 10.4, 22, true);
     const ventana = (x, y, k, alta = 2.6) => `<rect x="${x}" y="${y}" width="2.4" height="${alta}" fill="#8a6a2a"/><rect${quieto ? "" : ` class="ruleta-ventana" style="animation-delay: ${f(-k * 1.3)}s"`} x="${x}" y="${y}" width="2.4" height="${alta}" fill="#ffe26a"/>`;
-    const casa = (x, y, ancho, alto, tejado, k) => `${tela(`M${x} ${y}V${y - alto}H${x + ancho}V${y}Z`, "#4a6fb8", "#0a1234")}${tela(`M${x - 1.4} ${y - alto + 0.4}L${x + ancho / 2} ${y - alto - 5.4}L${x + ancho + 1.4} ${y - alto + 0.4}Z`, tejado, "#0a1234", { giro: 90 })}${ventana(x + 1.5, y - alto + 2, k)}${ventana(x + ancho - 3.9, y - alto + 2, k + 2)}`;
-    // El pueblo, en su loma, con la torre de la iglesia y los cipreses: crece hacia fuera, como todo lo demás
-    const cipres = (x, e) => `<g transform="translate(${x} 1) scale(${e})"><path d="M-6 2C-9 -4 -6 -9 -6 -14C-5 -20 -4 -25 -0.6 -33C1 -27 3 -23 3 -18C6 -13 5 -9 7 -5C8 -1 7 1 6 2Z" fill="#2a6a44" stroke="#08180f" stroke-width="1.3" stroke-linejoin="round"/><path d="M-3 0C-4 -7 -2 -12 -2 -18M2 0C3 -6 0 -11 0 -24" fill="none" stroke="#7abf5e" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 2.4"/></g>`;
-    const pueblo = enAro(315, 98, `${tela("M-36 5C-28 -2 -16 -6 0 -6C16 -6 28 -2 36 5Z", "#2a5a8a", "#0a1234", { giro: 20, dentro: "M-28 1.6C-20 -2.4 -12 -4 0 -4C12 -4 20 -2.4 28 1.6", clara: "#8fc0ea" })}${cipres(-17, 0.78)}${tela("M-4 -3V-18H4V-3Z", "#5a82c8", "#0a1234")}${tela("M-5.2 -17.4L0 -33L5.2 -17.4Z", "#27407e", "#0a1234", { giro: 90, dentro: "M0 -19V-28", clara: "#8fa8e0" })}${ventana(-1.2, -14.6, 0, 3.6)}
-      ${casa(-13, -1, 9.6, 8, "#d8783a", 1)}${casa(5, -1, 10, 8, "#b8603a", 4)}${cipres(21, 0.5)}`);
-    return `${lucero}${luna}${galaxia}${pueblo}<circle r="99" fill="#16285f"/>${saten(92.6, 12.8, "#6a8ee0", 0.3)}${canto(98.6, 1.8, "#0a1234")}
+    const casa = (x, y, ancho, alto, tejado, k) => `${tela(`M${x} ${y}V${y - alto}H${x + ancho}V${y}Z`, "#4a6fb8", "#0a1234")}${tela(`M${x - 1.4} ${y - alto + 0.4}L${x + ancho / 2} ${y - alto - 6}L${x + ancho + 1.4} ${y - alto + 0.4}Z`, tejado, "#0a1234", { giro: 90 })}${ventana(x + 1.5, y - alto + 2, k)}${ventana(x + ancho - 3.9, y - alto + 2, k + 2)}`;
+    // El paisaje, de pie, como en el cuadro: la loma nace de detrás del aro, y sus pinceladas siguen las del cielo, ya en verdes; a la derecha,
+    // el pueblo con la torre de la iglesia
+    const lomas = tela(`${curva([[80, 40], [94, 46], [103, 58], [107.4, 74], [106.6, 92], [97, 104], [74, 108], [36, 108.4], [0, 108.4], [-40, 108.4], [-76, 108], [-98, 104], [-107, 90], [-105, 70], [-94, 54], [-80, 44]])}Z`, "#24507e", "#0a1234", { giro: 20, ancho: 1.6 });
+    const surcos = `<g fill="none" stroke-linecap="round">${[[101.8, 118, 238, "#8fc0ea", 1.7, "7 3.6 11 4"], [104.8, 121, 236, "#4f9a8c", 1.8, "10 3.6 5 3.4"], [110, 123, 159, "#5fae7a", 1.9, "8 4 12 3.6"], [110, 201, 236, "#5fae7a", 1.9, "8 4 12 3.6"], [115.4, 125, 153.6, "#8fc0ea", 1.7, "6 4 10 4"], [115.4, 206.4, 234, "#8fc0ea", 1.7, "6 4 10 4"], [120.8, 127, 149.6, "#3f8a6c", 1.9, "9 4"], [126.2, 129, 146, "#a8c85a", 1.7, "6 5"], [131.6, 132, 142.6, "#5fae7a", 1.8, "7 4"]].map(([r, a0, a1, color, w, trozos]) => `<path d="M${p(a0, r)}A${r} ${r} 0 0 1 ${p(a1, r)}" stroke="${color}" stroke-width="${w}" stroke-dasharray="${trozos}"/>`).join("")}</g>`;
+    const torre = `${tela("M80 78V50H91V78Z", "#5a82c8", "#0a1234")}${tela("M78.4 50.8L85.5 21L92.6 50.8Z", "#27407e", "#0a1234", { giro: 90, dentro: "M85.5 46V30", clara: "#8fa8e0" })}${ventana(84.3, 55, 0, 5)}`;
+    const pueblo = `${torre}${casa(94, 80, 11, 9, "#d8783a", 5)}${casa(68, 87, 11, 9, "#b8603a", 1)}${casa(81, 88, 12, 10, "#d8783a", 3)}${casa(53, 95, 11, 8, "#d8783a", 4)}${casa(66, 100, 11, 8, "#b8603a", 2)}${casa(94, 95, 10, 8, "#b8603a", 6)}`;
+    // El ciprés, por delante del aro, desde la loma hasta casi arriba, con sus pinceladas de verde
+    const llama = (q) => curva(q, true);
+    const cipres = `${tela(llama([[-73, 104], [-68, 92], [-73, 80], [-70, 68], [-78, 56], [-77, 44], [-84.6, 32], [-83.6, 18], [-90, 6], [-89, -8], [-95, -24], [-97.4, -44], [-100, -24], [-104, -8], [-102, 6], [-107, 20], [-103.6, 34], [-108, 50], [-103.4, 64], [-107.6, 80], [-101, 92], [-100, 104]]), "#1f5a3a", "#06140c", { giro: 80, ancho: 1.8 })}
+      <g fill="none" stroke-linecap="round" stroke-width="2"><path d="M-79 100C-74 88 -82 76 -79 62C-80 50 -88 44 -88 30C-90 16 -95 8 -95 -8" stroke="#5fae5e" stroke-dasharray="9 4"/><path d="M-94 102C-98 88 -92 78 -97 64C-98 50 -92 42 -97 26C-99 12 -96 0 -98 -22" stroke="#3f8a4c" stroke-dasharray="11 4"/><path d="M-86 103C-88 90 -86 76 -89 62C-90 50 -94 40 -93 24" stroke="#a8c85a" stroke-dasharray="6 6"/><path d="M-102 82C-103 72 -100 62 -102 50" stroke="#c98a3a" stroke-width="1.5" stroke-dasharray="5 4"/></g>`;
+    const chico = tela(llama([[-58, 105], [-54, 96], [-57, 86], [-60, 73], [-64, 86], [-67, 96], [-66, 105]]), "#2a6a44", "#06140c", { giro: 80, ancho: 1.5, dentro: "M-60.6 80C-59 88 -62 94 -60.6 102", clara: "#7abf5e" });
+    return `${luna}${lomas}${surcos}<circle r="99" fill="#16285f"/>${saten(92.6, 12.8, "#6a8ee0", 0.3)}${canto(98.6, 1.8, "#0a1234")}
       ${pincelada(97, "#3a6fc8", 2, "9 3.2 5 3 13 3.4", 90)}${pincelada(94.4, "#8fc0ea", 1.7, "6 4 11 4.4 4 3.6", 70)}${pincelada(91.9, "#2f5fb8", 2, "12 3.4 6 3", 110, true)}${pincelada(89.4, "#5f9fe0", 1.7, "5 3.6 9 4 7 3.4", 80)}
-      ${remolino(285, 4.6, 1)}${remolino(75, 4.6, -1)}${remolino(195, 4.2, 1)}
-      ${[[0, 93, 3.6], [30, 92.6, 3.4], [105, 93, 4], [165, 92.6, 4], [255, 93, 4], [330, 92.6, 3.6]].map((d) => estrella(...d)).join("")}
-      ${borde(86.4, "#0a1234", "#f2c53d")}${defsHilo()}`;
+      ${remolinos}${[[0, 93, 3.6], [30, 92.6, 3.4], [75, 93, 4.6], [150, 92.6, 3.6], [180, 92.4, 4.4], [205, 92.6, 3.2]].map((d) => estrella(...d)).join("")}
+      ${borde(86.4, "#0a1234", "#f2c53d")}${pueblo}${chico}${cipres}${defsHilo()}`;
   }
   if (forma === "neon") {
-    // Neón (rehecha 2026-12-17): un letrero de una pieza. El propio aro se hincha en las esquinas y el tubo cian de fuera lo sigue;
-    // dentro de cada curva, entre los dos tubos, un dibujo de neón que parpadea a su aire, y la luz corre por todo el borde
+    // Neón (rehecha 2026-12-23: antes, un marco cuadrado con un dibujo en cada esquina): un letrero de playa, con dos discos que asoman por detrás
+    // del aro: arriba, el sol, a rayas; abajo, la palmera y el mar, a rayas también. La luz corre por el aro y las rayas se encienden de una en una
     const [ROSA, CIAN, LIMA, SOL, VIOLETA, MANDARINA] = ["#ff3fc0", "#1fe8ff", "#8dff4a", "#ffe23a", "#a06cff", "#ff8a2a"];
+    const [TABLERO, NEGRO] = ["#1a0f36", "#0a0618"];
     const tubo = (d, color, w = 1.7) => [[3.4, 0.18, color], [2.1, 0.4, color], [1, 1, color], [0.36, 1, "#ffffff"]]
       .map(([k, opaco, tono]) => `<path d="${d}" fill="none" stroke="${tono}" stroke-width="${f(w * k)}" stroke-linecap="round" stroke-linejoin="round"${opaco < 1 ? ` opacity="${opaco}"` : ""}/>`).join("");
     const arcoA = (r, a0, a1) => `M${p(a0, r)}A${r} ${r} 0 0 1 ${p(a1, r)}`;
-    // Un dibujo de neón, derecho, en el hueco de su esquina
-    const rotulo = (x, y, k, dibujo) => `<g transform="translate(${x} ${y}) scale(0.85)">${quieto ? dibujo : `<g class="ruleta-rotulo" style="animation-delay: ${f(-k * 1.7)}s; animation-duration: ${f(6 + k * 1.1)}s">${dibujo}</g>`}</g>`;
-    const pokeball = tubo("M-11.4 0A11.4 11.4 0 0 1 11.4 0", ROSA) + tubo("M-11.4 2.6A11.4 11.4 0 0 0 11.4 2.6", "#e8f0ff") + tubo("M-11 1.3H-4.6M4.6 1.3H11", CIAN, 1.5) + tubo("M-3.6 1.3A3.6 3.6 0 1 1 3.6 1.3A3.6 3.6 0 1 1 -3.6 1.3", CIAN, 1.5);
-    const rayo = tubo("M3.6 -13L-7.6 1.6H-0.8L-3.8 12.6L8 -2.8H1.2Z", SOL, 1.9);
-    const palmera = tubo("M-1.6 12.6C0.6 6 1 1 -0.6 -4", MANDARINA, 2) + tubo("M-0.6 -4C-4 -9.4 -10 -8.6 -12.4 -3.2M-0.6 -4C-5 -5 -9 -1.4 -9.6 3.6M-0.6 -4C3 -10.4 9 -9.8 12 -4.4M-0.6 -4C4.4 -5.4 8.6 -1.8 9.2 3.2M-0.6 -4C-1 -8.4 1 -11.4 4 -12.6", LIMA, 1.5) + tubo("M-8.6 13H8.6", CIAN, 1.4);
-    const fantasma = tubo("M-8.6 11.4V-2A8.6 9.4 0 0 1 8.6 -2V11.4L5.7 8.4L2.9 11.4L0 8.4L-2.9 11.4L-5.7 8.4Z", VIOLETA, 1.8) + tubo("M-3.2 -3.4V-0.6M3.2 -3.4V-0.6", "#ffffff", 1.8) + tubo("M-2.6 3.6Q0 5.8 2.6 3.6", ROSA, 1.2);
-    const CURVA = { ancho: 13.6, caida: 3 };
     // La luz que corre por un tubo: dos trozos que avanzan por el propio trazo (css/ruleta.css: .ruleta-recorre)
     const rafaga = (d, color, largo, dura, alReves) => (quieto ? "" : [[5, color, 0.4], [2.2, "#ffffff", 1]].map(([grueso, tono, opaco]) => `<path class="ruleta-recorre" d="${d}" pathLength="100" fill="none" stroke="${tono}" stroke-width="${grueso}" stroke-linecap="round" stroke-dasharray="${largo} ${50 - largo}" opacity="${opaco}" style="animation-duration: ${dura}s${alReves ? "; animation-direction: reverse" : ""}"/>`).join(""));
     const aroEntero = (r) => `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${r} ${r} 0 0 1 0 ${-r}`;
-    const casquillo = (g, r) => enAro(g, r, `<rect x="-0.9" y="-1.6" width="1.8" height="3.2" rx="0.5" fill="#d8d0f0" stroke="#0a0618" stroke-width="0.5"/>`);
+    const casquillo = (g, r) => enAro(g, r, `<rect x="-0.9" y="-1.6" width="1.8" height="3.2" rx="0.5" fill="#d8d0f0" stroke="${NEGRO}" stroke-width="0.5"/>`);
     // Los tubos del aro, partidos en tramos con sus casquillos, como los de verdad
     const tramos = (r, color, partes, giro) => Array.from({ length: partes }, (_, i) => {
       const [a0, a1] = [giro + (i * 360) / partes + 1.6, giro + ((i + 1) * 360) / partes - 1.6];
       return tubo(arcoA(r, a0, a1), color, 1.8) + [a0, a1].map((g) => casquillo(g, r)).join("");
     }).join("");
-    const flechas = [90, 270].map((g) => enAro(g, 92.8, [[2.4, MANDARINA], [-1, SOL]].map(([y, color], k) => (quieto ? tubo(`M-2.8 ${y - 1.4}L0 ${y + 1.4}L2.8 ${y - 1.4}`, color, 1.1) : `<g class="ruleta-ventana" style="animation-duration: 1.4s; animation-delay: ${f(-k * 0.5)}s">${tubo(`M-2.8 ${y - 1.4}L0 ${y + 1.4}L2.8 ${y - 1.4}`, color, 1.1)}</g>`)).join(""))).join("");
-    const fuera = [0, 1, 2, 3].map((k) => tubo(`M${cuadrante(k, 96.6, 23.6, { ...CURVA, margen: 1.6 })}`, CIAN, 1.8) + [k * 90 + 1.6, k * 90 + 88.4].map((g) => casquillo(g, 96.6)).join("")).join("");
-    const letrero = contorno(99.4, 24, CURVA);
-    return `${tela(letrero, "#1a0f36", "#0a0618", { ancho: 1.8, tono: "#6a4ab8" })}<circle r="92.7" fill="none" stroke="#2a1a52" stroke-width="5.4"/>${saten(92.7, 5.4, "#9a7ae8", 0.34)}
-      ${[0, 1, 2, 3].map((k) => `<path d="M${cuadrante(k, 92.7, 22.4, { ...CURVA, margen: 13 })}" fill="#241548" stroke="#7a5ad0" stroke-width="0.9" stroke-dasharray="2 2" stroke-linecap="round"/>`).join("")}
-      ${fuera}${tramos(88.6, ROSA, 8, 0)}${flechas}${rafaga(contorno(96.6, 23.6, CURVA), CIAN, 4, 6)}${rafaga(aroEntero(88.6), ROSA, 3.4, 7, true)}
-      ${rotulo(-74.4, -75, 0, pokeball)}${rotulo(74, -74, 1, rayo)}${rotulo(74, 73, 2, palmera)}${rotulo(-74.4, 73.4, 3, fantasma)}
-      ${canto(86, 2.2, "#0a0618")}${defsHilo()}`;
+    // Un disco: el tablero, lo de dentro y el tubo de alrededor
+    const [SX, SY, SR] = [67, -67, 35];
+    const disco = (x, y, color, dentro) => `<circle cx="${x}" cy="${y}" r="${SR + 5}" fill="${TABLERO}" stroke="${NEGRO}" stroke-width="1.8"/><circle cx="${x}" cy="${y}" r="${SR + 5}" fill="${hilo(45, "#6a4ab8")}"/>${dentro}${tubo(`M${x} ${y - SR - 1}A${SR + 1} ${SR + 1} 0 0 1 ${x} ${y + SR + 1}A${SR + 1} ${SR + 1} 0 0 1 ${x} ${y - SR - 1}`, color, 1.9)}`;
+    // Una raya, de lado a lado del disco, a la altura y; se encienden por turnos
+    const raya = (x, y, alto, color, w, k) => {
+      const largo = Math.sqrt((SR - 3.4) ** 2 - alto * alto);
+      const d = tubo(`M${f(x - largo)} ${f(y + alto)}H${f(x + largo)}`, color, w);
+      return quieto ? d : `<g class="ruleta-ventana" style="animation-duration: 4.2s; animation-delay: ${f(k * 0.3 - 4.2)}s">${d}</g>`;
+    };
+    // El sol: cada raya, más gruesa y más rosa cuanto más abajo
+    const sol = disco(SX, SY, SOL, [-26, -18.6, -11, -3, 5.4, 14.2, 23.4].map((alto, k) => raya(SX, SY, alto, mezclar(k < 3 ? SOL : MANDARINA, k < 3 ? MANDARINA : ROSA, k < 3 ? k / 3 : (k - 3) / 3), 1.5 + k * 0.24, k)).join(""));
+    // El mar: sus rayas, de cian a violeta, y, delante, la palmera
+    const [PX, PY] = [-89, 66];
+    const TRONCO = `M${PX} ${PY}C${PX - 0.4} ${PY + 11} ${PX + 2.4} ${PY + 22} ${PX + 8} ${PY + 31}`;
+    const hojas = `${[-1, 1].map((s) => `M0 0C${s * 1.6} -5.4 ${s * 6} -8.6 ${s * 10.4} -7M0 0C${s * 4} -3.4 ${s * 9.6} -2.4 ${s * 11.6} 3.4M0 0C${s * 3} 0.2 ${s * 6} 4 ${s * 6} 9.8`).join("")}M0 0C-0.4 -4.4 0.6 -8.6 3 -12`;
+    const palmera = `<path d="${TRONCO}" fill="none" stroke="${TABLERO}" stroke-width="7"/>${tubo(TRONCO, MANDARINA, 1.8)}<g transform="translate(${PX} ${PY})"><path d="${hojas}" fill="none" stroke="${TABLERO}" stroke-width="4" stroke-linecap="round"/>${tubo(hojas, LIMA, 1.25)}${tubo("M-1.5 2.2V2.5M1.7 2.4V2.7", ROSA, 2)}</g>`;
+    const mar = disco(-SX, -SY, CIAN, `${[8, 15, 22, 28.4].map((alto, k) => raya(-SX, -SY, alto, mezclar(CIAN, VIOLETA, k / 3), 1.5 + k * 0.2, 7 + k)).join("")}${palmera}`);
+    const flechas = enAro(270, 92.8, [[2.4, MANDARINA], [-1, SOL]].map(([y, color], k) => { const d = tubo(`M-2.8 ${y - 1.4}L0 ${y + 1.4}L2.8 ${y - 1.4}`, color, 1.1); return quieto ? d : `<g class="ruleta-ventana" style="animation-duration: 1.4s; animation-delay: ${f(-k * 0.5)}s">${d}</g>`; }).join(""));
+    return `${sol}${mar}<circle r="92.7" fill="none" stroke="${NEGRO}" stroke-width="14.6"/><circle r="92.7" fill="none" stroke="${TABLERO}" stroke-width="11.6"/><circle r="92.7" fill="none" stroke="#2a1a52" stroke-width="5.4"/>${saten(92.7, 11.4, "#9a7ae8", 0.3)}
+      ${tramos(96.8, CIAN, 6, 30)}${tramos(88.6, ROSA, 8, 0)}${flechas}${rafaga(aroEntero(96.8), CIAN, 4, 6)}${rafaga(aroEntero(88.6), ROSA, 3.4, 7, true)}
+      ${canto(86, 2.2, NEGRO)}${defsHilo()}`;
+  }
+  // ---- Los del 2026-12-23
+  if (forma === "sandia") {
+    // Sandía: el aro es la raja entera: la cáscara con sus vetas, lo blanco y la pulpa. A la derecha le han dado un mordisco, que gotea; por la
+    // izquierda trepa la mata, por fuera de la cáscara, con sus zarcillos, sus flores, sus hojas y, colgando de ella, una sandía pequeñita
+    const [V, V2, CLARO] = ["#1f6b32", "#164a24", "#4fae4c"];
+    const azar = azarFijo(6.1);
+    const vetas = Array.from({ length: 24 }, (_, k) => {
+      const g = k * 15;
+      const lado = (s) => [98.4, 96, 93.6, 91.2].map((r, i) => enAngulo(g + s * (3.1 - i * 0.62) + (i % 2 ? 1.2 : -1.2) * (0.6 + 0.5 * azar(k)), r));
+      return tela(curva([...lado(1), ...lado(-1).reverse()], true), V, V2, { giro: 90, ancho: 0.6 });
+    }).join("");
+    // El mordisco: cuatro dientes que se llevan la cáscara. Por el borde asoman lo blanco y la pulpa: el mismo mordisco, cada vez menos hondo
+    const [muerde, muerdeBlanco, muerdePulpa, muerdeBorde] = [0, 1.4, 5.6, 6.6].map((menos) => {
+      const id = `mordisco-${++hilosHechos}`;
+      const [c, radio, dientes] = [101 + menos * 0.75, 12.4 - menos * 0.25, [46.5, 55.5, 64.5, 73.5]];
+      const pico = c - Math.sqrt(radio ** 2 - (c * Math.sin(Math.PI / 40)) ** 2);
+      const huecos = dientes.map((g) => { const [x, y] = enAngulo(g, c); return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(radio)}"/>`; }).join("");
+      return [id, `<mask id="${id}" maskUnits="userSpaceOnUse" x="-130" y="-130" width="260" height="260"><rect x="-130" y="-130" width="260" height="260" fill="#fff"/><g fill="#000">${huecos}<path d="M${p(46.5, c)}L${[51, 60, 69].map((g) => p(g, pico + 0.3)).join("L")}L${p(73.5, c)}L${p(60, 120)}Z"/></g></mask>`];
+    });
+    const gotas = [[50, 104, 0, 1.1], [61, 103, 1.5, 0.8], [70, 104, 2.7, 1]].map(([g, r, antes, e]) => { const [x, y] = enAngulo(g, r - 8); return enXY(f(x), f(y), quieto ? "" : `<g class="ruleta-gota" style="--cae: 19px; animation-duration: 4.2s; animation-delay: ${f(-antes)}s"><path d="M0 -3.6C1.6 -1.2 2.4 0 2.4 1.4A2.4 2.4 0 0 1 -2.4 1.4C-2.4 0 -1.6 -1.2 0 -3.6Z" fill="#ff6a74" stroke="#a81c30" stroke-width="0.9"/><path d="M-1 1.2V0" stroke="#ffe0e0" stroke-width="0.9" stroke-linecap="round"/></g>`, e); }).join("");
+    const hoja = (e, claro) => `<g transform="scale(${e})">${tela("M0 0C3 -1 4 -4 8 -3.6C7 -7 10 -9 7.6 -12.4C5 -12 3.6 -16 0 -18.6C-3.6 -16 -5 -12 -7.6 -12.4C-10 -9 -7 -7 -8 -3.6C-4 -4 -3 -1 0 0Z", claro ? "#7ccc56" : "#4aa84a", V2, { giro: 60, ancho: 1.7 / e })}<path d="M0 -1V-14.6M0 -5L4.4 -7.4M0 -5L-4.4 -7.4M0 -9.6L3 -11.4M0 -9.6L-3 -11.4" stroke="#e0f8b8" ${PUNTADAS}/></g>`;
+    // La mata: el tallo, que ondea por fuera de la cáscara de abajo arriba, y lo que le va saliendo
+    const enMata = (g) => enAngulo(g, 99.6 + 3 * Math.sin(((g - 200) * Math.PI) / 17));
+    const tallo = curva(Array.from({ length: 24 }, (_, i) => enMata(200 + i * 5.7)));
+    const HOJAS = [[206, 196, 0.62, 1], [217, 232, 0.96, 0], [226, 188, 0.86, 1], [239, 258, 0.66, 0], [251, 232, 0.52, 1], [262, 292, 0.5, 0], [277, 250, 0.52, 1], [288, 312, 0.62, 0], [299, 282, 0.82, 1], [309, 330, 1.02, 0], [318, 300, 0.92, 1], [326, 352, 0.68, 0]];
+    const hojas = HOJAS.map(([g, giro, e, claro], k) => { const [x, y] = enMata(g); return enXY(f(x), f(y), vivo("ruleta-cuelga", hoja(e, claro), 3 + azar(k) * 1.6, azar(k + 9) * 4), 1, giro); }).join("");
+    const zarcillo = "M0 0C-5 -3 -11 -4 -13 1C-14.4 5 -9 7.6 -7.4 4C-6.6 1.8 -9.4 0.8 -10 2.8";
+    const zarcillos = [[233, 60, 1], [303, 118, 1.1], [322, 96, 0.8]].map(([g, giro, e]) => { const [x, y] = enMata(g); return enXY(f(x), f(y), cuerda(zarcillo, "#8fd05a", V2, 1.3, 0.8), e, giro); }).join("");
+    const flor = `${[0, 72, 144, 216, 288].map((g) => `<path transform="rotate(${g})" d="M0 -1C4 -2 4.4 -6.6 0 -7.6C-4.4 -6.6 -4 -2 0 -1Z" fill="#ffd84a" stroke="#a8660a" stroke-width="1"/>`).join("")}<circle r="2" fill="#f0902a" stroke="#a8660a" stroke-width="0.7"/>`;
+    const flores = [[212, 1], [270, 0.74], [314, 0.94]].map(([g, e], k) => { const [x, y] = enMata(g); return enXY(f(x), f(y), k ? flor : vivo("ruleta-florece-poco", flor, 4), e, k * 30); }).join("");
+    const chiquita = enXY(-84, 78, vivo("ruleta-menea", `${cuerda("M4 -16C1 -10 -1 -6 -1 0", "#8fd05a", V2, 1.6, 0.9)}<ellipse cy="13" rx="15" ry="13" fill="${CLARO}" stroke="${V2}" stroke-width="2"/>${[["M-9 3.4C-14 10 -12 19 -7 23.6C-9 17 -8.4 9 -5 1.6Z"], ["M-1.6 0.4C-4.4 8 -4 18 -1 25.6C2 18 2.4 8 1 0.4Z"], ["M9 3.4C14 10 12 19 7 23.6C9 17 8.4 9 5 1.6Z"]].map(([d]) => `<path d="${d}" fill="${V}"/>`).join("")}<ellipse cy="13" rx="14" ry="12" fill="${hilo(90)}"/><path d="M-10.4 8C-8.4 5 -6 3.8 -3 3.2" stroke="#e8ffd0" ${PUNTADAS}/>${tela("M0 3L-5.6 2.6L-3 0L-4.6 -3L0 -1.6L4.6 -3L3 0L5.6 2.6Z", "#7ccc56", V2, { ancho: 1 })}`, 3.8));
+    return `<defs>${muerde[1]}${muerdeBlanco[1]}${muerdePulpa[1]}${muerdeBorde[1]}</defs>${[[muerdeBorde, "#a81c30"], [muerdePulpa, "#ff6a74"], [muerdeBlanco, "#f0fad0"]].map(([m, color]) => `<g mask="url(#${m[0]})"><path d="${tramo(34, 90, 91.6)}" fill="none" stroke="${color}" stroke-width="15"/></g>`).join("")}
+      <g mask="url(#${muerde[0]})"><circle r="91.6" fill="none" stroke="${V2}" stroke-width="15"/><circle r="93.6" fill="none" stroke="${CLARO}" stroke-width="9.4"/>${saten(93.6, 9.4)}${vetas}<circle r="88.4" fill="none" stroke="#f0fad0" stroke-width="2.4"/>${borde(85.8, "#d8384a", "#ffd0d2")}</g>
+      ${gotas}${zarcillos}<g>${cuerda(tallo, "#6aa844", V2, 2.4, 1)}${torcido(tallo, 2.4, 0.4)}</g>${chiquita}${hojas}${flores}${defsHilo()}`;
+  }
+  if (forma === "arcoiris") {
+    // Arcoíris: el aro es el arcoíris, siete cintas de satén, que sale de un banco de nubes: toda la parte de abajo de la rueda está metida en él.
+    // Arriba, a la derecha, el sol asoma por detrás, y una nube suelta pasa por delante, a la izquierda
+    const N = "#5a7cb4";
+    const CINTAS = ["#f2505a", "#ff9a3c", "#ffd84a", "#6cc85a", "#4ab8e8", "#5a78dc", "#a468d8"];
+    const cintas = CINTAS.map((color, k) => `<circle r="${f(97.2 - k * 1.86)}" fill="none" stroke="${color}" stroke-width="1.96"/>`).join("");
+    // Un montón de nubes: los bordes de todos los copos primero y, encima, los copos: así se ve una sola
+    const nube = (copos, color, sombra) => {
+      const bolas = (extra, tono, dy = 0) => copos.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y + dy)}" r="${f(r + extra)}" fill="${tono}"/>`).join("");
+      return `${bolas(1.6, N)}${bolas(0, sombra)}${copos.map(([x, y, r]) => `<circle cx="${f(x - r * 0.1)}" cy="${f(y - r * 0.18)}" r="${f(r * 0.86)}" fill="${color}"/>`).join("")}${copos.map(([x, y, r]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${hilo(0, "#b8d4f4")}"/>`).join("")}${copos.filter(([, , r]) => r > 6).map(([x, y, r]) => `<path d="M${f(x - r * 0.62)} ${f(y - r * 0.1)}A${f(r * 0.64)} ${f(r * 0.64)} 0 0 1 ${f(x + r * 0.3)} ${f(y - r * 0.58)}" stroke="#8ab0e0" ${PUNTADAS}/>`).join("")}`;
+    };
+    const copo = (g, r, radio) => { const [x, y] = enAngulo(g, r); return [Math.max(radio - 106.6, Math.min(106.6 - radio, x)), Math.min(y, 106.6 - radio), radio]; };
+    const azar = azarFijo(3.7);
+    const detras = [[104, 101, 7], [112, 106, 11], [122, 114, 14], [133, 122, 17], [144, 116, 14], [216, 116, 14], [227, 122, 17], [238, 114, 14], [248, 106, 11], [256, 101, 7]].map((q) => copo(...q));
+    const delante = [[111, 95, 6.4], [118, 97, 9.6], [128, 99, 13], [138, 97, 9], [147, 98, 12.4], [157, 97, 9.4], [166, 99, 12], [175, 95, 8], [184, 99, 12.6], [194, 96, 8.6], [203, 98, 12], [213, 96, 9.4], [223, 99, 13.4], [234, 97, 10.4], [242.6, 95, 7.4], [249, 95, 5.4]].map(([g, r, t]) => copo(g + azar(g), r, t));
+    const rayos = Array.from({ length: 16 }, (_, k) => `<path d="M-2.8 -19.6L0 ${k % 2 ? -25.4 : -29.6}L2.8 -19.6Z" transform="rotate(${f(k * 22.5)})" fill="${k % 2 ? "#ffd84a" : "#ff9a3c"}" stroke="#a8560a" stroke-width="1.4" stroke-linejoin="round"/>`).join("");
+    const sol = enXY(74, -78, `${vivo("ruleta-viento", rayos, 40)}<circle r="18.4" fill="#ffd84a" stroke="#a8560a" stroke-width="2"/><circle r="17.4" fill="${hilo(45)}"/><circle r="15" stroke="#fff6c4" ${PUNTADAS}/><path d="M-1 -5.6C0 -7.4 2.6 -7.4 3.6 -5.6M7 -2C8 -3.8 10.4 -3.6 11.2 -1.8" fill="none" stroke="#a8560a" stroke-width="1.7" stroke-linecap="round"/><path d="M0 1C2 4 6 4.6 8.4 2.6" fill="none" stroke="#a8560a" stroke-width="1.7" stroke-linecap="round"/><ellipse cx="-3.6" cy="-0.6" rx="2.2" ry="1.4" fill="#ff9a7a"/>`);
+    const suelta = enXY(-86, -44, vivo("ruleta-agarra", nube([[-10, 3, 6], [-2.6, -1.6, 7.4], [6.4, 0.6, 6.4], [13, 4, 4.6], [1, 4, 6]], "#ffffff", "#dbe8fa"), 7));
+    const destellos = [[332, 95, 3.6], [8, 91, 3], [300, 90, 3], [66, 94, 3.6], [96, 91, 3]].map(([g, r, t], k) => enXY(...enAngulo(g, r).map(f), vivo("ruleta-destello", `<polygon points="${puntas(4, t, t * 0.22)}" fill="#ffffff"/>`, 4, k * 0.8))).join("");
+    return `${sol}${nube(detras, "#e6effc", "#c4d6f2")}<circle r="91.8" fill="none" stroke="#4a3a78" stroke-width="15"/>${cintas}${saten(91.6, 13.2, "#ffffff", 0.34)}${cosido(97.2, "#ffd0d4")}${cosido(89.8, "#e4d0ff")}${borde(84.9, "#4a3a78", "#e4d0ff")}${destellos}${nube(delante, "#ffffff", "#dbe8fa")}${suelta}${defsHilo()}`;
+  }
+  if (forma === "costura") {
+    // Costurero: el aro es un bastidor de bordar, con sus dos aros de madera y el tornillo que lo aprieta, arriba a la derecha. A la izquierda lleva
+    // hebras enrolladas y, de la última, sale el hilo hasta la aguja, que está clavada; por abajo lo rodea la cinta métrica, que acaba en su rollo
+    const N = "#5a3018";
+    const azar = azarFijo(4.4);
+    const vetas = Array.from({ length: 34 }, (_, k) => { const [a, r] = [azar(k) * 360, k % 2 ? 94 + 3.4 * azar(k + 50) : 87 + 3 * azar(k + 50)]; return tramo(a, a + 8 + 16 * azar(k + 9), f(r)); }).join("");
+    const madera = `<circle r="92" fill="none" stroke="${N}" stroke-width="15.4"/><circle r="95.6" fill="none" stroke="#d89850" stroke-width="6"/><circle r="88" fill="none" stroke="#f0c484" stroke-width="5.4"/>${saten(92, 13, "#ffffff", 0.16)}<path d="${vetas}" fill="none" stroke="#9a5a28" stroke-width="0.8" stroke-linecap="round" opacity="0.7"/><circle r="91.6" fill="none" stroke="${N}" stroke-width="1.5"/><circle r="97.6" fill="none" stroke="#ffe0b0" stroke-width="0.8" opacity="0.8"/>`;
+    const LATON = ["#ffd052", "#7a4a08"];
+    const pieza = (x, y, w, h, r) => tela(`M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`, ...LATON, { ancho: 1.7 });
+    const tornillo = enAro(36, 99, `<path d="M-2.6 -1.4H2.6V6.4H-2.6Z" fill="#2c1608"/>${pieza(-17, -8.4, 36, 4.2, 1.4)}<path d="M-1.4 -8L-0.4 -4.6M0.6 -8L1.6 -4.6M12 -8L13 -4.6M14 -8L15 -4.6" stroke="${LATON[1]}" stroke-width="1"/>${pieza(-10.6, -12, 8, 19, 2.4)}${pieza(2.6, -12, 8, 19, 2.4)}${[-6.6, 6.6].map((x) => `<circle cx="${x}" cy="3" r="1.5" fill="${LATON[1]}"/>`).join("")}${pieza(17, -14.4, 8.4, 16, 2.8)}<path d="M19.4 -12.2V-0.6M21.2 -12.2V-0.6M23 -12.2V-0.6" stroke="${LATON[1]}" stroke-width="0.9"/>${pieza(-20.6, -10.4, 5, 8.2, 1.6)}`);
+    // Las hebras: vueltas de hilo que abrazan el bastidor
+    const enrollado = (a, b, color, oscuro) => { const vueltas = Array.from({ length: Math.round((b - a) / 2) + 1 }, (_, i) => `M${p(a + i * 2, 84.2)}L${p(a + i * 2 + 2.6, 100)}`).join(""); return `<path d="${vueltas}" stroke="${oscuro}" stroke-width="4.4" stroke-linecap="round"/><path d="${vueltas}" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/><path d="${vueltas}" stroke="#ffffff" stroke-width="0.7" stroke-dasharray="1.4 1.6" opacity="0.6"/>`; };
+    const hebras = enrollado(232, 246, "#5accd0", "#17606a") + enrollado(254, 262, "#a88cf4", "#40307c") + enrollado(270, 290, "#ff6aa8", "#8a1e50");
+    // La aguja, clavada en el bastidor (entra por un lado y sale por el otro), y su hilo
+    const aguja = (d, ancho) => `<path d="${d}" stroke="#46506a" stroke-width="${ancho + 1.8}" stroke-linecap="round"/><path d="${d}" stroke="#e6eef8" stroke-width="${ancho}" stroke-linecap="round"/>`;
+    const enhebrado = curva([enAngulo(291, 99.6), [-101, -48], [-106, -62], [-97, -72], [-88, -80], [-94, -92], [-103, -98.4]]);
+    const clavada = `<ellipse cx="-68.6" cy="-62.8" rx="3.4" ry="2.2" transform="rotate(45 -68.6 -62.8)" fill="#2c1608"/>${aguja("M-103.4 -98.6L-69.4 -63.6", 3)}<path d="M-105.4 -100.8L-100.6 -95.8" stroke="#46506a" stroke-width="1.5" stroke-linecap="round"/>`;
+    const cola = curva([[-103, -98.4], [-96, -104], [-84, -103], [-78, -95], [-70, -98], [-62, -106]]);
+    const hilillo = (d) => `${cuerda(d, "#ff6aa8", "#8a1e50", 1.7, 0.9)}`;
+    // La cinta métrica: por encima del bastidor, con sus rayas y sus números, y el rollo en la esquina
+    const [A, B] = [134, 214];
+    const cinta = `<path d="${tramo(A, B, 92)}" fill="none" stroke="#7a5a08" stroke-width="13.4"/><path d="${tramo(A, B + 0.6, 92)}" fill="none" stroke="#ffd84a" stroke-width="10.6"/>${torcido(tramo(A, B, 92), 10.6, 0.3)}<path d="${Array.from({ length: Math.floor((B - A) / 2.5) }, (_, k) => `M${p(A + 2.5 + k * 2.5, 97)}L${p(A + 2.5 + k * 2.5, k % 4 === 3 ? 93.4 : 95)}`).join("")}" stroke="${N}" stroke-width="0.8"/>${Array.from({ length: 7 }, (_, k) => enAro(A + 12.5 + k * 10, 90.4, `<g transform="rotate(180)"><text text-anchor="middle" y="1.6" font-size="5.6" font-weight="800" font-family="Nunito, sans-serif" fill="${N}">${7 - k}</text></g>`)).join("")}<path d="M${p(B + 0.6, 85.6)}L${p(B + 0.6, 98.4)}L${p(B + 4.4, 98.4)}L${p(B + 4.4, 85.6)}Z" fill="#dfe6f0" stroke="#46506a" stroke-width="1.4" stroke-linejoin="round"/>`;
+    const espiral = curva(Array.from({ length: 30 }, (_, i) => { const [an, r] = [i * 0.62, 16.4 - i * 0.46]; return [Math.cos(an) * r, Math.sin(an) * r]; }));
+    const rollo = enXY(84, 84, `<circle r="19.4" fill="#ffd84a" stroke="#7a5a08" stroke-width="2.2"/><circle r="18.4" fill="${hilo(30)}"/><path d="${espiral}" fill="none" stroke="#7a5a08" stroke-width="1.5" stroke-linecap="round"/><path d="${espiral}" stroke="#fff4b8" transform="scale(0.93)" ${PUNTADAS}/><circle r="3" fill="#e8434c" stroke="#7a141e" stroke-width="1.2"/>`);
+    return `${rollo}${hilillo(cola)}${madera}${borde(84.6, "#c2457c", "#ffd8e8")}${tornillo}${hebras}${cinta}${hilillo(enhebrado)}${clavada}${defsHilo()}`;
+  }
+  if (forma === "ficha") {
+    // Ficha de casino: la rueda es la ficha de arriba de un montón (por debajo asoman las otras, cada una de su color) y, por detrás, a la izquierda,
+    // se abre en abanico una escalera real de corazones
+    const N = "#3a0a14";
+    const [ROJO, CREMA] = ["#d02a3a", "#fff6e4"];
+    const tacos = (r, ancho, giro, color) => `<circle r="${r}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-dasharray="${f((r * Math.PI * 2) / 32)} ${f((r * Math.PI * 2 * 3) / 32)}" transform="rotate(${f(giro)})"/>`;
+    const otras = [["#3fa864", 14], ["#f2b83a", 33], ["#3f74d8", 5]].map(([color, giro], k) => { const y = (3 - k) * 3.1; return `<g transform="translate(0 ${f(y)})"><circle r="98.2" fill="${color}" stroke="${N}" stroke-width="1"/>${tacos(95.4, 4.8, giro, CREMA)}</g>`; }).join("");
+    const PALO = `<path d="M0 5C-8.4 -0.8 -4.8 -7 0 -2.8C4.8 -7 8.4 -0.8 0 5Z" fill="#d8283a"/>`;
+    const PALOS = [
+      `<path d="M0 3.6C-6 -0.6 -3.4 -5 0 -2C3.4 -5 6 -0.6 0 3.6Z" fill="${ROJO}"/>`,
+      `<path d="M0 -4.4C5.8 -0.4 4 3 0.8 1.6L1.7 4.2H-1.7L-0.8 1.6C-4 3 -5.8 -0.4 0 -4.4Z" fill="#2a2430"/>`,
+      `<path d="M0 -4.6L3.4 0L0 4.6L-3.4 0Z" fill="${ROJO}"/>`,
+      `<path d="M0 0.4L1.6 4.2H-1.6Z" fill="#2a2430"/><circle cy="-2.2" r="2.05" fill="#2a2430"/><circle cx="-2.2" cy="0.9" r="2.05" fill="#2a2430"/><circle cx="2.2" cy="0.9" r="2.05" fill="#2a2430"/>`
+    ];
+    // La cara de la ficha: ocho tacos con su palo y, entre ellos, su raya de diamantes
+    const cara = Array.from({ length: 8 }, (_, k) => {
+      const [a, b] = [k * 45 - 5.2, k * 45 + 5.2];
+      return `${tela(`M${p(a, 98)}A98 98 0 0 1 ${p(b, 98)}L${p(b, 87)}A87 87 0 0 0 ${p(a, 87)}Z`, CREMA, N, { giro: k * 45, ancho: 1.1, tono: "#d8c4a0" })}${enAro(k * 45, 92.6, PALOS[k % 4])}`;
+    }).join("");
+    // Las cartas: nacen todas del mismo punto, detrás de la rueda, y se abren un poco más y un poco menos
+    const cartas = ["10", "J", "Q", "K", "A"].map((letra, k) => `<g transform="translate(-42.4 -42.8) rotate(${-83 + k * 19.4})">${vivo("ruleta-agarra", `${tela("M-13 -62Q-13 -65 -10 -65H10Q13 -65 13 -62V-26H-13Z", "#fffaf0", N, { ancho: 1.8, tono: "#e8d8c0" })}<path d="M-10.4 -28V-62.4H10.4V-28" stroke="#e88a90" ${PUNTADAS}/><text x="-5.4" y="-52" text-anchor="middle" font-size="${letra === "10" ? 9 : 10.6}" font-weight="900" font-family="Nunito, sans-serif" fill="#d8283a"${letra === "10" ? ' letter-spacing="-0.8"' : ""}>${letra}</text><g transform="translate(-5.4 -45.4) scale(0.72)">${PALO}</g><g transform="translate(4.4 -45) scale(1.1)">${PALO}</g>`, 5, k * 0.35)}</g>`).join("");
+    const brillos = [[52, 104, 5], [60, 113, 3], [139, 110, 4]].map(([g, r, t], k) => enXY(...enAngulo(g, r).map(f), vivo("ruleta-destello", `<polygon points="${puntas(4, t, t * 0.2)}" fill="#ffe08a"/>`, 3.4, k * 1.1))).join("");
+    return `${cartas}${otras}<circle r="99" fill="${N}"/><circle r="92.4" fill="none" stroke="${ROJO}" stroke-width="11.2"/>${saten(92.4, 11.2)}${cosido(96.2, "#ffc0b8")}${cosido(88.8, "#ffc0b8")}${cara}
+      ${borde(85.2, "#a8761a", "#fff0b0")}${brillos}${defsHilo()}`;
+  }
+  if (forma === "kecleon") {
+    // Kecleon escondido: el aro es él: su piel, con sus escamas, y su raya roja en zigzag; arriba a la izquierda asoma la cabeza y, abajo a la
+    // derecha, la cola enroscada. Cada poco se camufla: se vuelve transparente y solo se le sigue viendo la raya, como en los juegos
+    const [PIEL, PIEL2, SOMBRA, RAYA, RAYA2] = ["#a4e06a", "#2c4a1c", "#7fbf4e", "#e0567c", "#7a1c3c"];
+    const escamas = [0, 1].map((fila) => Array.from({ length: 60 }, (_, k) => { const [g, r] = [k * 6 + fila * 3, fila ? 88.6 : 96.4]; return `M${p(g - 2.3, r + 1)}Q${p(g, r - 2.6)} ${p(g + 2.3, r + 1)}`; }).join("")).join("");
+    const zigzag = `M${Array.from({ length: 48 }, (_, k) => p(k * 7.5, k % 2 ? 96.4 : 87.8)).join("L")}Z`;
+    // Una manita: el brazo sale de detrás y los tres dedos, con su uña, agarran el aro
+    const mano = (g, e, antes) => enAro(g, 99, `<g transform="scale(${e})">${vivo("ruleta-amasa", `${[-30, 30, 0].map((giro) => `<g transform="rotate(${giro})">${tela("M-2.7 -2C-3.2 5 -2.7 10.6 0 11C2.7 10.6 3.2 5 2.7 -2Z", PIEL, PIEL2, { ancho: 1.4 })}<path d="M-2 8.6C-1.8 11.4 -0.8 12.6 0 13.4C0.8 12.6 1.8 11.4 2 8.6Q0 7.4 -2 8.6Z" fill="#ffe27a" stroke="${PIEL2}" stroke-width="0.9"/></g>`).join("")}${`<path d="M-5.6 1.4C-6.6 -4.6 -4 -7 0 -7C4 -7 6.6 -4.6 5.6 1.4C3 3.6 -3 3.6 -5.6 1.4Z" fill="${PIEL}"/><path d="M-5.6 1.4C-6.6 -4.6 -4 -7 0 -7C4 -7 6.6 -4.6 5.6 1.4" fill="none" stroke="${PIEL2}" stroke-width="1.5" stroke-linecap="round"/><path d="M-3 -4.4C-1.4 -5.4 1.4 -5.4 3 -4.4" stroke="#d8f8a8" ${PUNTADAS}/>`}`, 4.6, antes)}</g>`);
+    const cabeza = enXY(-79, -80, vivo("ruleta-agarra", calcado(KECLEON), 5));
+    // La cola, calcada: sale de detrás del aro y se enrosca en la esquina
+    const cola = enXY(82, 82, vivo("ruleta-agarra", `<g transform="rotate(66)">${calcado(COLA_KECLEON)}</g>`, 6));
+    const cuerpo = `${cola}<circle r="91.6" fill="none" stroke="${PIEL2}" stroke-width="15.4"/><circle r="91.8" fill="none" stroke="${PIEL}" stroke-width="12"/><circle r="87.4" fill="none" stroke="${SOMBRA}" stroke-width="3"/>${saten(91.8, 12)}<path d="${escamas}" fill="none" stroke="${SOMBRA}" stroke-width="1.1" stroke-linecap="round"/>`;
+    const encima = `${cabeza}${mano(283, 1.15, 0)}${mano(347, 1.15, 1.4)}${mano(105, 1.15, 2.2)}${mano(165, 1.15, 3.2)}`;
+    const camufla = (dibujo) => (quieto ? dibujo : `<g class="ruleta-camufla">${dibujo}</g>`);
+    // Lo que queda cuando se camufla: el contorno, en puntadas, y la raya
+    const rastro = `<g fill="none" stroke="#c8f09a" stroke-width="0.9" stroke-dasharray="2 2.6" stroke-linecap="round" opacity="0.55"><circle r="98.4"/><path d="${KECLEON[0][0]}" transform="translate(-79 -80)"/><path d="${COLA_KECLEON[0][0].split("L")[0]}" transform="translate(82 82) rotate(66)"/></g>`;
+    return `<circle r="91.6" fill="none" stroke="#1c2e18" stroke-width="15" opacity="0.62"/>${rastro}${camufla(cuerpo)}
+      <path d="${zigzag}" fill="none" stroke="${RAYA2}" stroke-width="6.2" stroke-linejoin="miter"/><path d="${zigzag}" fill="none" stroke="${RAYA}" stroke-width="3.9" stroke-linejoin="miter"/>${torcido(zigzag, 3.9, 0.3)}${borde(84.8, PIEL2, "#d8f8a8")}${camufla(encima)}${defsHilo()}`;
+  }
+  if (forma === "farolillos") {
+    // Noche de farolillos: el aro lacado, con sus nubes de hilo de oro; en cada esquina, una cuerda de la que cuelgan farolillos de papel
+    // encendidos, que se mecen, y las chispas que suben
+    const N = "#3a0c1c";
+    const nube = (g) => enAro(g, 92, `<path d="M-5.6 1.8H3C6.4 1.8 6 -2 3.2 -1.6C3 -4.4 -1.6 -4.2 -1.6 -1.4C-4 -2.4 -5.4 0.4 -3.2 1.2" fill="none" stroke="#ffcf5a" stroke-width="1.1" stroke-linecap="round"/>`);
+    const farol = (color, oscuro, claro, e) => `<g transform="scale(${e})"><path d="M0 0V4" stroke="#2a1430" stroke-width="1.4"/>${tela("M-5 5.4C-11.6 8 -11.6 18 -5 20.6H5C11.6 18 11.6 8 5 5.4Z", color, oscuro, { giro: 0, ancho: 1.6, tono: "#fff0b0" })}<ellipse cy="13" rx="4.6" ry="5.4" fill="${claro}" opacity="0.75"/><path d="M-8.8 9.6H8.8M-9.8 13H9.8M-8.8 16.4H8.8" stroke="${oscuro}" stroke-width="0.6" opacity="0.7"/><rect x="-5.6" y="3" width="11.2" height="3" rx="1" fill="#3a2048" stroke="#1c0c28" stroke-width="0.8"/><rect x="-5.6" y="20" width="11.2" height="3" rx="1" fill="#3a2048" stroke="#1c0c28" stroke-width="0.8"/><path d="M0 23V28M-1.8 23.4V27M1.8 23.4V27" stroke="#ffcf5a" stroke-width="1.1" stroke-linecap="round"/></g>`;
+    const ROJO = ["#f0503c", "#7a1420", "#ffe08a"];
+    const AMBAR = ["#ffb03a", "#8a4a0a", "#fff6c4"];
+    const VERDE = ["#4ac0a0", "#125a4c", "#e4ffd0"];
+    const ROSA = ["#ff8ab0", "#8a2450", "#fff0c4"];
+    // [cuerda de, hasta, comba; y los farolillos: por dónde de la cuerda, colores y tamaño]
+    const cuerdas = [
+      [[18, 100], [72, 100], [72, -104], [[0.3, ROJO, 0.86], [0.56, AMBAR, 1.06], [0.83, VERDE, 0.8]]],
+      [[288, 100], [342, 100], [-72, -104], [[0.17, ROSA, 0.8], [0.44, ROJO, 1.06], [0.7, AMBAR, 0.86]]],
+      [[104, 99], [162, 99], [74, 60], [[0.24, AMBAR, 0.8], [0.52, ROJO, 0.96], [0.8, ROSA, 0.74]]],
+      [[198, 99], [256, 99], [-74, 60], [[0.2, VERDE, 0.74], [0.48, AMBAR, 0.96], [0.76, ROJO, 0.8]]]
+    ].map(([a, b, [cx, cy], faroles], n) => {
+      const [[x0, y0], [x1, y1]] = [enAngulo(...a), enAngulo(...b)];
+      const d = `M${f(x0)} ${f(y0)}Q${cx} ${cy} ${f(x1)} ${f(y1)}`;
+      const en = (q) => [(1 - q) ** 2 * x0 + 2 * q * (1 - q) * cx + q * q * x1, (1 - q) ** 2 * y0 + 2 * q * (1 - q) * cy + q * q * y1];
+      return `<path d="${d}" fill="none" stroke="#2a1430" stroke-width="2.8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#e8b45a" stroke-width="1.2" stroke-dasharray="2 1.2"/>${faroles.map(([q, tonos, e], k) => enXY(...en(q).map(f), vivo("ruleta-cuelga", farol(...tonos, e), 3 + k * 0.5, n + k * 0.8))).join("")}`;
+    });
+    const chispas = [[30, 112], [60, 116], [300, 113], [331, 114], [122, 118], [238, 118]].map(([g, r], k) => enXY(...enAngulo(g, r).map(f), vivo("ruleta-brasa", `<circle r="1.5" fill="#ffe08a" stroke="#d8761a" stroke-width="0.7"/>`, 3 + (k % 3), k * 0.9))).join("");
+    return `<circle r="91.6" fill="none" stroke="${N}" stroke-width="15"/><circle r="92.4" fill="none" stroke="#a81e34" stroke-width="11"/>${saten(92.4, 11)}${cosido(96.8, "#ffcf5a")}${Array.from({ length: 24 }, (_, k) => nube(k * 15)).join("")}
+      ${borde(85.2, "#2a1450", "#ffcf5a")}${chispas}${cuerdas.join("")}${defsHilo()}`;
+  }
+  if (forma === "meowstic") {
+    // Dúo Meowstic (rehecha 2026-12-23: antes, baldosas y notas de música): el aro es su energía psíquica: dos hilos, el de ella (rosa) y el de él
+    // (azul), que se trenzan y forman ojos como los de sus orejas. Los dos asoman por detrás, agarrados al borde, y, mientras están
+    // asomados, sueltan sus ondas; las colas salen también de detrás. Alrededor, piedras que levitan
+    const [AZUL, AZUL2, BLANCO, ROSA, CIAN, N] = ["#3a6cc4", "#0c2250", "#fdfcff", "#ff7ad0", "#6ad8ff", "#1a0c3c"];
+    // Las colas, calcadas: salen de detrás del aro y se mecen (la de él, desde donde nace)
+    const colaElla = enXY(-85, 80, `<g transform="scale(-1 1)">${vivo("ruleta-menea", calcado(COLAS_HEMBRA, "#c4c8e8"), 3, 0)}</g>`, 1, -16);
+    const colaEl = enXY(65, 65, vivo("ruleta-menea", `<g transform="translate(11.6 11.6) rotate(45) scale(-1 1)">${calcado(COLAS_MACHO, "#a8c4ff")}</g>`, 3, 1));
+    // Los dos, de detrás del aro: el cuello, la cabeza (calcada: al final del archivo)
+    const asoma = (g, piezas, tono, cuello, giro, antes) => enAro(g, 86, vivo("ruleta-asoma", `${cuello}<g transform="translate(0 -30.2) rotate(${giro}) scale(0.84)">${calcado(piezas, tono)}</g>`, 7, antes));
+    const cuelloElla = `<path d="M-15 6C-17 -6 -13 -14 0 -14C13 -14 17 -6 15 6Z" fill="${AZUL}" stroke="${AZUL2}" stroke-width="1.8"/>`;
+    const cuelloEl = `<path d="M-15 6C-17 -6 -13 -14 0 -14C13 -14 17 -6 15 6Z" fill="${BLANCO}" stroke="${AZUL2}" stroke-width="1.8"/>`;
+    const pareja = asoma(-45, HEMBRA, "#c4c8e8", cuelloElla, 21, 0) + asoma(45, MACHO, "#a8c4ff", cuelloEl, -21, 3.1);
+    // Las ondas de su poder, que salen de detrás de cada cabeza: tres por cada vez que se asoma, y ninguna mientras se esconde (van al paso de
+    // ruleta-asoma: mismos 7 s y mismo adelanto; aquí, en qué segundo de su vuelta sale cada una)
+    const ondas = [[-45, ROSA, 0], [45, CIAN, 3.1]].map(([g, color, antes]) => enXY(...enAngulo(g, 110).map(f), [0.4, 1.7, -0.9].map((sale, k) => (quieto && k ? "" : vivo("ruleta-onda", `<circle r="26" fill="none" stroke="${color}" stroke-width="2.2"/><circle r="26" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-dasharray="5 4"/>`, 7, 7 + antes - sale))).join(""))).join("");
+    // La trenza: cada 15°, los hilos se cruzan; entre cruce y cruce, un ojo (la pupila es la bombilla)
+    const hilera = (s, a = 0, b = 360) => Array.from({ length: (b - a) / 2.5 + 1 }, (_, i) => a + i * 2.5).map((g) => enAngulo(g, 92.1 + s * 4.7 * Math.sin((g * 12 * Math.PI) / 180)));
+    const ojos = Array.from({ length: 24 }, (_, k) => `<path d="${curva(hilera(1, k * 15, k * 15 + 15))}L${curva(hilera(-1, k * 15, k * 15 + 15).reverse()).slice(1)}Z" fill="${k % 2 ? "#5a3ab4" : "#8a3a9c"}"/>`).join("");
+    const trenza = [[1, ROSA, "#a02a7a"], [-1, CIAN, "#1f6aa8"]].map(([s, color, oscuro]) => {
+      const d = `${curva(hilera(s).slice(0, -1), true)}`;
+      return `${cuerda(d, color, oscuro, 1.9, 0.8)}${quieto ? "" : `<path class="ruleta-recorre" d="${d}" pathLength="100" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="3 9.5" style="animation-duration: 9s${s < 0 ? "; animation-direction: reverse" : ""}"/>`}`;
+    }).join("");
+    // Las piedras, con el halo de quien las mueve
+    const piedras = [[-13, 105.4, 0.8, ROSA], [14, 105.4, 0.9, CIAN], [79, 105, 1, CIAN], [94, 104.6, 0.7, CIAN], [101, 105.6, 0.55, CIAN], [-76, 105, 0.9, ROSA], [262, 104.6, 0.65, ROSA], [255, 105, 0.5, ROSA]].map(([g, r, e, color], k) => enXY(...enAngulo(g, r).map(f), vivo("ruleta-levita", `<path d="M-4 1.6L-3 -2.6L0.6 -3.8L4 -1.4L3.4 2.4L-0.4 3.8Z" fill="${color}" stroke="${color}" stroke-width="4.4" stroke-linejoin="round" opacity="0.4"/>${tela("M-4 1.6L-3 -2.6L0.6 -3.8L4 -1.4L3.4 2.4L-0.4 3.8Z", "#a99ccc", "#3a2a6a", { ancho: 1 })}<path d="M-3 -2.6L0.2 -0.6L4 -1.4M0.2 -0.6L-0.4 3.8" fill="none" stroke="#5a4a8c" stroke-width="0.7"/>`, 2.6 + (k % 3) * 0.5, k * 0.7), e, k * 37)).join("");
+    return `${ondas}${colaElla}${colaEl}${pareja}<circle r="91.8" fill="none" stroke="${N}" stroke-width="15"/>${canto(98.2, 2, "#4a2a8c")}<circle r="92" fill="none" stroke="#2c1660" stroke-width="10.4"/>${ojos}${saten(92, 10.4, "#d8b8ff", 0.24)}${trenza}
+      ${borde(84.9, N, "#ff9ae0")}${piedras}${defsHilo()}`;
   }
   return `${liso}${filoDentro}`;
 }
@@ -1314,6 +1542,13 @@ function formaLuz(forma, r) {
     const petalo = (g, largo) => `<ellipse cy="${f(-r * largo)}" rx="${f(r * 0.36)}" ry="${f(r * 0.62)}" transform="rotate(${g})"/>`;
     return `${[0, 60, 120, 180, 240, 300].map((g) => petalo(g, 0.62)).join("")}<circle r="${f(r * 0.36)}" fill="#ffd23f"/>`;
   }
+  // Una pepita de sandía, con la punta hacia la rueda
+  if (forma === "pepita") return `<path d="M0 ${f(r * 1.5)}C${f(-r * 0.5)} ${f(r * 0.7)} ${f(-r)} ${f(r * 0.2)} ${f(-r)} ${f(-r * 0.4)}C${f(-r)} ${f(-r * 1.5)} ${f(r)} ${f(-r * 1.5)} ${f(r)} ${f(-r * 0.4)}C${f(r)} ${f(r * 0.2)} ${f(r * 0.5)} ${f(r * 0.7)} 0 ${f(r * 1.5)}Z" stroke="#3a1c10" stroke-width="0.7"/>`;
+  if (forma === "boton") {
+    // Un botón, con su reborde y sus cuatro agujeros
+    return `<circle r="${f(r * 1.4)}" stroke="#7a2a50" stroke-width="${f(r * 0.3)}"/><circle r="${f(r * 1.02)}" fill="none" stroke="#7a2a50" stroke-width="${f(r * 0.12)}" opacity="0.6"/>
+      <g fill="#7a2a50">${[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => `<circle cx="${f(x * r * 0.36)}" cy="${f(y * r * 0.36)}" r="${f(r * 0.2)}"/>`).join("")}</g>`;
+  }
   // (pegado al borde de fuera: por debajo pasa el tren)
   if (forma === "farol") return `<circle cy="${f(-r * 2.15)}" r="${f(r * 0.5)}"/>`;
   return `<circle r="${f(r)}"/>`;
@@ -1329,7 +1564,7 @@ export function lucesSVG(diseno, { cuantas = 24, radio = diseno?.forma?.radioLuz
   const huecos = diseno?.forma?.sinLuz || [];
   return Array.from({ length: cuantas }, (_, i) => {
     const grados = (i + 0.5) * (360 / cuantas);
-    // (donde el dibujo del aro no las quiere: la calavera del Fósil, los rótulos de Neón...)
+    // (donde el dibujo del aro no las quiere: la calavera del Fósil, la montaña del Trenecito...)
     if (huecos.some(([desde, hasta]) => grados > desde && grados < hasta)) return "";
     const [x, y] = forma === "pixel" ? enAngulo(grados, radio).map(enRejilla) : enAngulo(grados, radio);
     const relleno = color ? ` fill="${color(i)}"` : "";
@@ -1460,6 +1695,34 @@ const CENTROS = {
   "ruleta-tren": {
     fondo: "radial-gradient(circle at 40% 35%, #e0484f, #b01e2c 70%, #7a101c)", borde: "#3a0a10", relleno: "#b8242f",
     arriba: ["#ffd23f", "#f2a51c"], abajo: ["#fff2d0", "#f0d8a0"], cruz: "#3a3540"
+  },
+  "ruleta-sandia": {
+    fondo: "radial-gradient(circle at 40% 35%, #ff7a80, #ee4a58 70%, #b8283a)", borde: "#5a101c", relleno: "#ee4a58",
+    arriba: ["#6cc85a", "#2f8a40"], abajo: "#f0fad0", cruz: "#3a1418"
+  },
+  "ruleta-arcoiris": {
+    fondo: "radial-gradient(circle at 40% 35%, #ffffff, #eaf2ff 70%, #c4d8f4)", borde: "#4a3a78", relleno: "#eaf2ff",
+    arriba: ["#f2505a", "#ffb03c"], abajo: ["#4ab8e8", "#a468d8"], cruz: ["#ffd84a", "#6cc85a"]
+  },
+  "ruleta-costura": {
+    fondo: "radial-gradient(circle at 40% 35%, #fff4e0, #f4dcb8 70%, #d8b080)", borde: "#7a3c20", relleno: "#f4dcb8",
+    arriba: ["#ff7ab0", "#d8488a"], abajo: ["#5cc8d0", "#2f8f9c"], cruz: "#8a70e0"
+  },
+  "ruleta-ficha": {
+    fondo: "radial-gradient(circle at 40% 35%, #e84a56, #c01e30 70%, #7a101e)", borde: "#3a0810", relleno: "#c01e30",
+    arriba: ["#ffe08a", "#f0b030"], abajo: "#fff6e4", cruz: "#2a2430"
+  },
+  "ruleta-kecleon": {
+    fondo: "radial-gradient(circle at 40% 35%, #c8f494, #a4e06a 70%, #76b444)", borde: "#2c4a1c", relleno: "#a4e06a",
+    arriba: ["#e0567c", "#b0345a"], abajo: ["#fff0a8", "#ffd75a"], cruz: "#2c4a1c"
+  },
+  "ruleta-farolillos": {
+    fondo: "radial-gradient(circle at 40% 35%, #4a2a80, #2a1450 70%, #170a30)", borde: "#12082a", relleno: "#2a1450",
+    arriba: ["#ff8a4a", "#e8402f"], abajo: ["#ffe08a", "#ffb03a"], cruz: "#fff6d0"
+  },
+  "ruleta-meowstic": {
+    fondo: "radial-gradient(circle at 40% 35%, #6a3ab0, #341a70 70%, #1a0c3c)", borde: "#1a0c3c", relleno: "#341a70",
+    arriba: ["#ffa0e0", "#e85ab8"], abajo: ["#8ae4ff", "#3a8ad8"], cruz: "#ffffff"
   },
   "ruleta-trueno": {
     fondo: "radial-gradient(circle at 40% 35%, #3b4256, #1c1e2b 70%, #121420)", borde: "#0c0d16", relleno: "#262a38",
@@ -1638,3 +1901,51 @@ export function extrasDeDiseno(diseno) {
       <div class="ruleta-orbita-x"><div class="ruleta-orbita-y">${enOrbita(que)}</div></div>
     </div>`).join("")}</div>`;
 }
+
+// ---------- Dibujos calcados ----------
+//
+// Meowstic (macho y hembra) y Kecleon, calcados de sus imágenes oficiales (2026-12-23): cada pieza, [trazado, color, borde, ancho del borde], de
+// atrás adelante; la primera es la silueta. Centrados en 0 0 y a su tamaño en la ruleta. Los pinta calcado(), arriba
+
+const MACHO = [
+  ["M-24.9 -21.9C-25.3 -21.9 -25.7 -21.5 -25.9 -21.2C-26.5 -20.4 -26.6 -19.3 -26.8 -18.3C-27 -17.1 -27.1 -15.8 -27 -14.6C-26.9 -13.6 -26.7 -12.6 -26.4 -11.7C-25.5 -9 -24.3 -6.5 -22.8 -4.1C-22 -2.8 -21 -1.7 -20 -0.6C-18.8 0.7 -16.9 1.5 -16.2 3C-15.2 5 -15.9 7.4 -15.4 9.5C-15.2 10.5 -14.8 11.4 -14.4 12.4C-14 13.2 -13.5 14.1 -12.8 14.9C-11.1 16.7 -9.1 18.5 -6.8 19.6C-3.3 21.2 0.8 21.8 4.7 21.8C6.4 21.8 9.7 20.7 9.7 20.7L8.9 19C8.9 19 12.1 17.1 13.4 15.8C14.4 14.6 15.3 13.3 15.8 11.8C16.6 9.8 15.6 7.2 16.8 5.4C17.4 4.4 18.7 4.2 19.6 3.4C20.6 2.5 21.7 1.5 22.5 0.3C23.8 -1.6 24.9 -3.9 25.7 -6.1C26.3 -7.9 26.7 -9.7 27 -11.5C27.1 -12.6 27.1 -13.8 27 -14.9C26.8 -16.3 26.6 -17.6 26.1 -18.9C25.8 -19.6 25.6 -20.4 25 -21C24.6 -21.4 24.2 -21.7 23.7 -21.7C23.2 -21.7 22.8 -21.4 22.4 -21.2C20.7 -20.3 19.2 -19 17.8 -17.8C15.6 -16.1 14.3 -13.2 11.7 -12.4C10.5 -12 9.2 -13 8.1 -12.7C6.7 -12.3 6.1 -10.4 4.7 -10.2C3.9 -10.1 3.1 -10.9 2.3 -11C1.7 -11.1 1 -11 0.4 -10.8C-0.4 -10.5 -1 -10.1 -1.6 -9.6C-2.6 -8.8 -2.9 -7.2 -4.1 -7C-4.7 -6.9 -5.2 -7.4 -5.7 -7.7C-10.4 -10.5 -14 -14.7 -18.3 -18C-19.8 -19.1 -21.3 -20.3 -23 -21.2C-23.6 -21.5 -24.2 -22.1 -24.9 -21.9Z", "#3a6cc4", "#0c2250", 1.8],
+  ["M-19.6 -18.3C-20.6 -18.4 -22.5 -17.2 -22.5 -17.2C-22.5 -17.2 -19.6 -15.2 -18.4 -14C-16.8 -12.4 -14.2 -8.6 -14.2 -8.6L-12.7 -9.4L-14.4 -13.1C-14.4 -13.1 -9.3 -10.2 -8 -7.7C-7.6 -6.9 -7.6 -5.9 -7.9 -5C-8.2 -4.1 -9.5 -3.8 -9.8 -2.9C-10.5 -0.5 -10 2.4 -8.7 4.5C-8.5 4.7 -8.3 4.8 -8.1 4.8C-7 4.8 -6 3.9 -5.5 3C-4.8 1.5 -5.7 -0.3 -5.4 -2C-5.2 -3.6 -3.6 -5.1 -4 -6.7C-5.5 -11.3 -11.4 -13 -15.4 -15.8C-16.7 -16.7 -17.9 -18.2 -19.6 -18.3Z M18.8 -18.2C17.9 -17.9 17.1 -17.2 16.3 -16.6C14.6 -15.2 12 -14.2 11.6 -12C11.4 -11.2 12.6 -9.5 12.6 -9.5L14.7 -11.8L15.3 -11.3C15.3 -11.3 9.4 -2.4 10.5 2.3C10.9 4 13.2 4.5 14.2 5.9C14.8 6.8 15.5 7.8 15.4 8.9C15.4 10.7 14.4 12.4 13.3 13.7C12.6 14.4 11.7 15 10.8 15.2C10.1 15.4 8.6 15.2 8.6 15.2C8.6 15.2 8.7 16.1 8.4 16.4C7.7 17.2 6.3 17 5.2 17.1C3 17.2 0.6 17.3 -1.4 16.5C-1.6 16.4 -1.9 16.1 -1.9 16.1L-1.6 15.1C-1.6 15.1 -2.3 15.5 -2.7 15.6C-3.7 15.7 -4.8 15.5 -5.7 15.1C-6.6 14.8 -7.5 14.5 -8.1 13.8C-8.7 13.1 -8.4 11.7 -9.1 11.1C-9.4 10.9 -9.8 11.2 -10 11.1C-10.4 10.9 -10.5 10.4 -10.6 10C-10.8 9.6 -10.9 9.1 -10.9 8.6C-10.7 7.7 -9.7 6.1 -9.7 6.1L-15.6 3.5C-15.6 3.5 -16 4.5 -16 5C-16.1 7.1 -15.6 9.2 -14.9 11.1C-14.5 12.4 -13.8 13.6 -12.9 14.7C-12.4 15.4 -11.8 16 -11.1 16.5C-9.8 17.6 -8.3 18.5 -6.6 19C-3.9 19.9 -0.9 20 2 20C3.7 20 5.6 18.9 7.2 19.5C7.8 19.7 7.8 20.7 8.4 20.9C8.9 21.1 9.8 20.6 9.8 20.6L8.9 19C8.9 19 12.5 16.8 13.8 15.3C14.7 14.3 15.3 13 15.8 11.8C16.1 11.1 16.2 10.4 16.3 9.7C16.5 8.5 16.6 6.1 16.6 6.1C16.6 6.1 15.5 5.9 15.2 5.5C14.9 5.2 14.8 4.7 14.6 4.3C14 1.8 13.3 -0.9 13.9 -3.4C14 -3.8 14.2 -4.2 14.5 -4.4C15.2 -4.8 16.4 -4.1 17 -4.7C17.5 -5.1 17.7 -5.9 17.6 -6.5C17.5 -6.7 17.3 -7 17 -7.1C16.4 -7.3 15.1 -7.1 15.1 -7.1L15 -8.1C15 -8.1 15.7 -8.6 16.1 -8.7C17 -8.9 17.9 -8.2 18.7 -8.6C20.4 -9.6 20.4 -12.3 21.6 -13.8C22.3 -14.7 24 -16.2 24 -16.2C24 -16.2 25.3 -15.4 25.7 -14.8C26.4 -13.4 26.1 -10.1 26.1 -10.1C26.1 -10.1 26.6 -10.2 26.8 -10.4C27.6 -11.7 27.3 -13.6 27 -15.1C26.9 -15.6 26.6 -16.2 26.2 -16.5C25.3 -17.3 24.1 -17.7 23 -18C21.6 -18.3 20.2 -18.5 18.8 -18.2Z M-24.4 -16.7C-25.2 -16.7 -25.9 -16 -26.4 -15.3C-26.7 -14.9 -26.9 -14.3 -26.9 -13.8C-26.9 -11.6 -25.7 -9.4 -24.6 -7.4C-23.8 -5.7 -21.3 -2.7 -21.3 -2.7C-21.3 -2.7 -20.4 -3.7 -20.3 -4.3C-20.2 -6.9 -22.9 -8.7 -23.7 -11.1C-24 -12.2 -24.3 -13.3 -24.3 -14.4C-24.3 -15.1 -23.9 -16.5 -23.9 -16.5C-23.9 -16.5 -24.2 -16.8 -24.4 -16.7Z M-12.6 -6.9C-12.6 -6.9 -12.5 -5.3 -12 -4.8C-11.7 -4.6 -10.9 -4.7 -10.9 -4.7C-10.9 -4.7 -10.9 -6 -11.3 -6.5C-11.6 -6.8 -12.6 -6.9 -12.6 -6.9Z M-19 -2.2L-19.9 -0.7L-18.3 0.7L-17.5 -0.7L-19 -2.2Z", "#2c539e"],
+  ["M-24.9 -21.9C-25.3 -21.9 -25.6 -21.6 -25.8 -21.4C-26.1 -21 -26.3 -20.4 -26.4 -19.9C-26.8 -18.7 -27.1 -17.3 -27 -16C-27 -15.7 -26.7 -15.3 -26.7 -15.3C-26.7 -15.3 -24.5 -16.9 -23.3 -17.4C-22.2 -18 -19.7 -18.5 -19.7 -18.5C-19.7 -18.5 -19.7 -18.9 -19.8 -19C-20.4 -19.9 -21.5 -20.4 -22.4 -20.9C-23.2 -21.3 -24 -22 -24.9 -21.9Z M23.1 -21.6C21.5 -21.1 19 -18.5 19 -18.5C19 -18.5 21.7 -18.3 23 -18C24.2 -17.7 26.4 -16.7 26.4 -16.7C26.4 -16.7 26.4 -17.9 26.2 -18.5C26 -19.3 25.7 -20.2 25.1 -20.8C24.9 -21.1 24.6 -21.4 24.2 -21.6C23.9 -21.7 23.5 -21.7 23.1 -21.6Z M8.3 -12.8C7.8 -12.7 7.4 -12.5 7 -12.2C6.1 -11.7 5.7 -10.4 4.7 -10.2C3.7 -10 2.8 -11.1 1.8 -11.1C0.8 -11 -0.1 -10.6 -0.9 -10.1C-1.7 -9.6 -2.3 -8.9 -2.9 -8.1C-3.6 -7.1 -4.2 -6 -4.7 -4.9C-5.2 -3.4 -5.6 -1.9 -5.6 -0.4C-5.7 1.4 -5.8 3.2 -5.2 4.8C-5.1 5 -5 5.2 -4.8 5.3C-4.7 5.4 -4.5 5.3 -4.3 5.2C-2.6 4.6 0.1 2.1 0.1 2.1C0.1 2.1 -1 7.1 -0.6 9.5C-0.6 9.7 -0.4 10.1 -0.4 10.1C-0.4 10.1 1.6 9.7 2.5 9.3C4 8.7 5.4 8 6.7 7C7.7 6.2 8.5 5.1 9.2 4.1C9.8 3.2 10.4 2.2 10.8 1.2C11.5 -0.4 12.1 -2.1 12.3 -3.8C12.6 -5.8 12.7 -7.9 12.2 -9.9C12 -10.8 11.6 -11.7 10.9 -12.3C10.6 -12.6 10.1 -12.7 9.7 -12.8C9.2 -12.9 8.7 -12.9 8.3 -12.8Z M-13.1 -8.7C-14 -8.6 -14.8 -8 -15.6 -7.6C-16.9 -6.8 -18.2 -5.9 -19.3 -4.9C-19.9 -4.2 -20.8 -3.6 -21.1 -2.7C-21.2 -2.3 -21.1 -1.8 -20.8 -1.5C-20.6 -1.4 -20.1 -1.3 -20.1 -1.3C-20.1 -1.3 -19.2 -2.7 -18.7 -3.3C-18.1 -3.9 -17.4 -4.4 -16.7 -4.9C-15.2 -5.9 -11.9 -7.4 -11.9 -7.4C-11.9 -7.4 -11.8 -8 -12 -8.3C-12.3 -8.6 -12.7 -8.7 -13.1 -8.7Z M16 -8.7C15.6 -8.6 15.2 -8.4 15.1 -8.1C14.9 -7.8 15.1 -7.2 15.1 -7.2C15.1 -7.2 16.8 -7.3 17.6 -7.2C18.3 -7.1 19 -6.8 19.7 -6.5C20.7 -6.1 21.8 -5.6 22.6 -4.9C23.2 -4.4 24 -2.9 24 -2.9L24.4 -3.1C24.4 -3.1 24.6 -4.3 24.4 -4.9C24 -5.8 23.1 -6.4 22.2 -6.9C21.2 -7.6 20 -8.1 18.8 -8.4C17.9 -8.6 16.9 -8.9 16 -8.7Z M-10.9 -4.5C-10.9 -4.5 -13.8 -3.2 -15.1 -2.4C-16 -1.7 -16.8 -1.1 -17.5 -0.2C-17.8 0.2 -18.1 1.1 -18.1 1.1C-18.1 1.1 -15.8 3.3 -14.4 4.1C-12.8 5 -9.3 5.9 -9.3 5.9C-9.3 5.9 -9 5.6 -8.9 5.4C-8.4 3.9 -8.8 2.4 -9 0.9C-9.1 -0.6 -9.2 -2.3 -10 -3.6C-10.2 -4 -10.9 -4.5 -10.9 -4.5Z M15.1 -4.5C14.6 -4.4 14.1 -4.1 13.9 -3.6C13.3 -2.4 13.8 -0.9 13.9 0.5C14 1.9 14.2 3.2 14.7 4.5C14.9 4.9 15.6 5.7 15.6 5.7C15.6 5.7 18.3 4.5 19.4 3.6C20.7 2.5 22.3 1.4 22.6 -0.2C22.7 -0.6 22.5 -1.1 22.2 -1.5C21.8 -2.1 21.1 -2.6 20.5 -3.1C19.8 -3.5 19.2 -3.8 18.5 -4C17.4 -4.4 16.2 -4.8 15.1 -4.5Z M-7 19.1C-7 19.1 -5.9 19.7 -5.3 19.9C-2.1 20.9 1.2 21.8 4.5 21.8C5.5 21.8 6.6 21.8 7.5 21.2C7.8 21.1 8.1 20.6 8.1 20.6C8.1 20.6 7.6 19.7 7.2 19.5C5.6 18.8 3.7 20 2 20C-1 20 -7 19.1 -7 19.1Z", "#ffffff", "#0c2250", 1.1],
+  ["M-24.9 -21.9C-24.9 -21.9 -26.1 -20.7 -26.4 -19.9C-27 -18.5 -26.7 -15.3 -26.7 -15.3C-26.7 -15.3 -25.6 -16.1 -25.3 -16.7C-24.7 -17.7 -24.6 -20 -24.6 -20C-24.6 -20 -22.7 -18.4 -21.5 -18.2C-20.9 -18.1 -19.7 -18.5 -19.7 -18.5C-19.7 -18.5 -21.4 -20.2 -22.4 -20.9C-23.2 -21.3 -24.9 -21.9 -24.9 -21.9Z M23.1 -21.6C21.5 -21.2 19.2 -18.3 19.2 -18.3C19.2 -18.3 21 -17.9 21.9 -18.1C23 -18.2 23.8 -19.4 24.9 -19.4C25.2 -19.4 25.7 -19.1 25.7 -19.1C25.7 -19.1 25.5 -20.6 24.9 -21.1C24.5 -21.5 23.8 -21.7 23.1 -21.6Z M8.3 -12.8C6.8 -12.4 6.1 -10.5 4.7 -10.2C3.5 -10 2.4 -11.2 1.3 -11C-0.1 -10.8 -1.3 -9.9 -2.2 -9C-3.6 -7.6 -4.4 -5.7 -5 -3.8C-5.4 -2.6 -5.6 -1.4 -5.7 -0.2C-5.7 1 -5.2 3.4 -5.2 3.4C-5.2 3.4 -4.6 -1 -3.8 -3.1C-3.2 -4.6 -2.4 -6 -1.3 -7.2C-0.3 -8.2 0.9 -9.6 2.3 -9.6C3.3 -9.6 3.7 -8.1 4.7 -7.9C5.2 -7.7 5.8 -7.9 6.3 -8.1C7.4 -8.7 8 -10.1 9.1 -10.7C9.9 -11.1 11.5 -11.3 11.5 -11.3C11.5 -11.3 10.9 -12.3 10.4 -12.6C9.8 -12.9 8.9 -13 8.3 -12.8Z M16 -8.7C15.6 -8.6 15.2 -8.4 15.1 -8.1C14.9 -7.8 15.1 -7.2 15.1 -7.2C15.1 -7.2 16.5 -7.1 17 -7.5C17.3 -7.7 17.4 -8.5 17.4 -8.5C17.4 -8.5 16.4 -8.8 16 -8.7Z M15.1 -4.5C15.1 -4.5 14.1 -3.8 13.9 -3.3C13.4 -2 13.7 -0.5 13.9 0.9C14.1 2 14.9 4.2 14.9 4.2C14.9 4.2 16.9 -1.1 16.1 -3.6C15.9 -4 15.1 -4.5 15.1 -4.5Z M-20.6 -3.1L-21.2 -2.2L-20.3 -1.2L-19.6 -2.5L-20.6 -3.1Z M1.3 0C1.3 0 0.3 1 0.1 1.6C-0.5 3.5 0 7.5 0 7.5C0 7.5 1.6 3.7 1.9 1.8C2 1.2 1.9 0.2 1.9 0.2L1.3 0Z M-17.6 0.3C-17.6 0.3 -18.1 1 -17.9 1.4C-17.7 2.3 -16.6 2.7 -15.8 3.2C-14.6 3.9 -11.9 4.8 -11.9 4.8L-17.6 0.3Z M-7 19.1C-7 19.1 0.3 21.6 4.1 21.7C5.3 21.8 6.5 21.8 7.5 21.2C7.8 21.1 8.1 20.6 8.1 20.6C8.1 20.6 7.6 19.7 7.2 19.5C5.6 18.8 3.7 20 2 20C-1 20 -7 19.1 -7 19.1Z", "#d4dcf0"],
+  ["M12.6 8.6C12.1 8.7 11.7 8.9 11.3 9.1C10.9 9.4 10.6 9.8 10.4 10.2C9.8 11.1 9.5 12.1 9.1 13.1C8.9 13.6 8.7 14.1 8.7 14.7C8.7 14.9 8.8 15.1 9 15.2C9.4 15.5 9.9 15.4 10.4 15.3C10.7 15.3 10.9 15.2 11.1 15.1C11.7 14.8 12.3 14.6 12.8 14.1C13.1 13.8 13.4 13.5 13.7 13.1C14 12.6 14.3 12 14.4 11.5C14.5 11.1 14.5 10.7 14.4 10.4C14.3 9.9 14.1 9.3 13.7 8.9C13.6 8.8 13.3 8.6 13.1 8.6C12.9 8.5 12.7 8.5 12.6 8.6Z M-6.6 8.8C-7.1 8.8 -7.5 9 -7.8 9.3C-8.3 9.7 -8.6 10.2 -8.8 10.7C-9 11.1 -9.1 11.5 -9 11.8C-9 12.5 -8.7 13.1 -8.3 13.6C-8 13.9 -7.7 14.2 -7.4 14.4C-6.7 14.7 -6.1 15 -5.4 15.3C-5 15.4 -4.7 15.5 -4.3 15.5C-3.6 15.6 -2.8 15.8 -2.2 15.4C-1.9 15.3 -1.8 15 -1.7 14.7C-1.6 14.2 -1.6 13.7 -1.7 13.3C-1.8 12.6 -2 12 -2.3 11.5C-2.5 11 -2.7 10.6 -3 10.2C-3.5 9.7 -4 9.2 -4.7 8.9C-5.3 8.7 -6 8.6 -6.6 8.8Z", "#8ae4f6", "#0c2250", 0.9],
+  ["M-6.3 8.9C-6.7 9.2 -7 9.7 -7.2 10.2C-7.5 10.9 -7.6 11.7 -7.4 12.4C-7.4 12.5 -7.2 12.7 -7.2 12.7C-7.2 12.7 -6.8 12.5 -6.6 12.5C-6.4 12.5 -6.2 12.5 -6.1 12.7C-5.9 12.9 -5.9 13.4 -5.9 13.4L-6.8 14C-6.8 14 -6.5 14.4 -6.3 14.5C-6.1 14.6 -5.8 14.6 -5.6 14.6C-5.3 14.5 -5.2 14.4 -5 14.2C-4.8 14 -4.7 13.7 -4.6 13.4C-4.4 12.7 -4.3 12 -4.4 11.3C-4.5 10.6 -4.7 10 -5 9.4C-5.2 9.2 -5.3 9 -5.6 8.9C-5.8 8.8 -6.1 8.8 -6.3 8.9Z M11.1 9.5C10.8 9.6 10.6 9.9 10.4 10.2C10 10.8 9.8 11.6 9.8 12.4C9.8 12.5 9.8 12.6 9.9 12.7C10.1 12.9 10.4 12.7 10.6 12.9C10.7 13 10.8 13.3 10.8 13.3L9.8 14.3L10.2 15C10.2 15 10.9 14.9 11.1 14.7C11.4 14.5 11.6 14.2 11.7 14C12.1 13.2 12.4 12.3 12.5 11.5C12.5 11 12.3 10.5 12.1 10C11.9 9.8 11.7 9.6 11.5 9.5C11.4 9.4 11.2 9.4 11.1 9.5Z", "#12a04c"],
+  ["M2.6 14.6H3.8M1.8 16.6C2.6 16.2 3.8 16.2 4.6 16.6", "none", "#0c2250", 0.9]
+];
+const HEMBRA = [
+  ["M23.5 -22.6C22.4 -22.1 21.7 -21 20.8 -20.1C16.3 -15.4 8 -5.4 8 -5.4C8 -5.4 5.8 -7 4.6 -7.5C3.3 -8.1 1.9 -8.4 0.5 -8.6C-0.7 -8.6 -1.9 -8.5 -3.1 -8.3C-4.7 -7.9 -7.8 -6.6 -7.8 -6.6C-7.8 -6.6 -8.6 -7.4 -8.8 -7.9C-9.3 -9.6 -8.8 -13.3 -8.8 -13.3C-8.8 -13.3 -10.3 -11.4 -11.3 -11C-11.5 -11 -11.7 -11 -11.9 -11C-14 -12 -15.2 -14.2 -16.7 -16C-18.1 -17.8 -18.8 -20.3 -20.7 -21.7C-21 -21.8 -21.3 -22 -21.7 -21.9C-22.3 -21.8 -22.8 -21.2 -23.2 -20.7C-24.2 -19.3 -24.8 -17.6 -25.4 -16C-26.1 -14.3 -26.7 -12.5 -27 -10.7C-27.1 -9.5 -27.1 -8.2 -27 -7C-26.8 -5.4 -26.5 -3.8 -26 -2.3C-25.6 -0.8 -25.1 0.6 -24.3 1.9C-23.7 2.8 -23.1 3.8 -22.2 4.6C-20.5 6 -17.3 5.8 -16.1 7.7C-15.4 8.7 -16.1 10.1 -15.9 11.2C-15.7 12.3 -15.4 13.4 -14.9 14.4C-14.1 16.1 -11.7 17.2 -11.6 19.1C-11.5 19.9 -12.6 20.5 -12.7 21.4C-12.8 21.7 -12.5 22.5 -12.5 22.5C-12.5 22.5 1.5 23.6 8.3 22.8C9.5 22.6 11.6 21.9 11.6 21.9L10.3 20C10.3 20 13.6 17 14.8 15.2C15.5 14 15.9 12.7 16.2 11.4C16.6 10.1 16.3 8.7 16.8 7.5C17.9 5.1 20.5 3.8 22 1.7C23.2 0.1 24.1 -1.6 24.8 -3.4C25.5 -4.8 26 -6.2 26.4 -7.7C26.7 -9.1 26.9 -10.4 27 -11.8C27.1 -13.9 27 -16 26.6 -18C26.3 -19.3 25.8 -20.6 25.1 -21.8C24.9 -22.1 24.7 -22.5 24.3 -22.6C24 -22.7 23.8 -22.7 23.5 -22.6Z", "#fdfcff", "#33406e", 1.8],
+  ["M24.3 -22.5C24.3 -22.5 24.4 -16.7 23.9 -13.9C23.1 -9.6 21.9 -5.3 20 -1.3C19.1 0.5 17.9 2.3 16.4 3.7C16 4.1 15.1 4.6 15.1 4.6C15.1 4.6 15.8 1.9 15.5 0.5C15.4 -0.2 14.3 -1.5 14.3 -1.5C14.3 -1.5 13.8 2.5 12.9 4.3C12.2 5.6 11.3 6.9 10 7.6C9.6 7.9 9 8 8.5 7.9C8.2 7.8 7.8 7.6 7.6 7.3C7 6.6 6.7 4.8 6.7 4.8C6.7 4.8 5.7 5.1 5.5 5.4C5.2 5.7 5.2 6.2 5.3 6.5C5.4 8.5 5.5 10.9 7 12.3C7.6 12.8 8.7 12.1 9.3 12.7C9.6 12.9 9.6 13.4 9.6 13.9C9.5 14.9 9.1 16 8.3 16.7C7.5 17.5 6.2 18 5 18.1C4.4 18.1 3.8 17.9 3.2 17.6C2.5 17.2 1.2 16.1 1.2 16.1C1.2 16.1 0.8 16.6 0.5 16.8C-0.5 17.3 -1.6 17.3 -2.7 17.2C-4.7 17.1 -8.5 15.6 -8.5 15.6C-8.5 15.6 -9 16.7 -9.5 17C-9.8 17.3 -10.2 17.5 -10.6 17.5C-11.6 17.4 -12.5 16.7 -13.1 15.9C-13.9 14.9 -14.3 12.4 -14.3 12.4C-14.3 12.4 -13.5 12.1 -13.3 11.8C-12.8 11 -13.5 9.9 -13.2 9C-12.7 7.8 -10.8 6.2 -10.8 6.2C-10.8 6.2 -12.4 4.8 -12.8 3.9C-14 1.8 -14.5 -0.6 -14.6 -3C-14.7 -3.7 -14.5 -4.4 -14.3 -5.1C-13.8 -7.1 -11.5 -8.7 -11.8 -10.7C-12.2 -13.1 -15.3 -14.2 -16.8 -16.1C-18 -17.7 -18.7 -19.8 -20.2 -21.1C-20.5 -21.4 -21.5 -21.8 -21.5 -21.8C-21.5 -21.8 -19.4 -15.6 -18.8 -12.4C-18.3 -9.9 -19 -7.2 -18.1 -4.9C-17.7 -3.9 -16.7 -3.4 -16.3 -2.5C-15.7 -1.3 -15.2 -0.1 -15.1 1.1C-15 1.9 -15 2.8 -15.4 3.5C-15.7 4.3 -16.1 5.3 -17 5.6C-18.1 5.9 -19.3 5.1 -20.3 4.6C-21.1 4.2 -21.8 3.6 -22.4 3C-22.9 2.4 -23.4 1.6 -23.7 0.9C-24.7 -1 -26.1 -5.1 -26.1 -5.1C-26.1 -5.1 -26.3 -3.7 -26.1 -3C-25.9 -1.4 -25.3 0.1 -24.5 1.5C-23.9 2.5 -23.3 3.6 -22.4 4.4C-20.6 5.9 -17.5 5.7 -16.1 7.7C-14.7 9.5 -15.8 12.3 -14.9 14.4C-14.2 16.1 -13.4 18 -11.7 18.8C-10.1 19.6 -8.2 18.2 -6.5 18.5C-5.8 18.6 -5.2 18.9 -4.7 19.3C-3.9 19.9 -3.7 21.3 -2.7 21.8C-0.6 22.8 1.9 22.3 4.2 22C5.9 21.8 7.6 21.5 9.1 20.7C10.8 19.9 12.2 18.5 13.4 17.1C14.4 15.9 15.2 14.5 15.7 13.1C16.4 11.3 16 9.2 16.8 7.5C18 5.2 20.5 3.8 22 1.7C23.2 0.1 24.1 -1.6 24.8 -3.4C25.5 -4.8 26 -6.2 26.4 -7.7C26.7 -9 26.9 -10.3 27 -11.6C27.1 -13.3 27 -14.9 26.8 -16.5C26.5 -18 26.3 -19.5 25.6 -20.8C25.3 -21.5 24.3 -22.5 24.3 -22.5Z M18.1 -16.3C18.1 -16.3 9.2 -10.1 8.1 -5.3C7.8 -3.9 9.2 -1.1 9.2 -1.1C9.2 -1.1 11 -1.6 11.3 -2.3C11.5 -2.6 11.1 -3 11.2 -3.4C11.5 -5.2 12.6 -6.7 13.4 -8.3C14 -9.5 14.5 -10.9 15.3 -12C16 -13.2 17.4 -14 17.9 -15.2C18.1 -15.6 18.1 -16.3 18.1 -16.3Z", "#d6d8ea"],
+  ["M-9.1 -13.4C-9.1 -13.4 -11.7 -10.5 -12.7 -8.8C-13.4 -7.6 -14 -6.3 -14.4 -4.9C-14.6 -4 -14.7 -3.1 -14.6 -2.3C-14.4 -1.1 -13.7 -0.2 -13.3 0.9C-13 2 -13.3 3.3 -12.7 4.3C-11.8 5.6 -10.3 6.3 -8.9 7C-7.4 7.6 -5.8 8.1 -4.2 8.2C-2.2 8.3 -0.2 7.9 1.8 7.3C2.8 7 3.9 6.6 4.8 6C5.5 5.5 6.1 5 6.6 4.3C7.7 2.7 8.7 0.9 9 -1C9.1 -2 8.7 -3 8.3 -3.9C8.1 -4.5 7.8 -5 7.5 -5.5C7.1 -5.9 6.8 -6.4 6.3 -6.8C5.8 -7.1 5.2 -7.3 4.6 -7.5C3 -8.1 1.4 -8.5 -0.3 -8.6C-1.6 -8.6 -3 -8.4 -4.2 -8C-5.8 -7.5 -8.7 -5.8 -8.7 -5.8C-8.7 -5.8 -7.9 -10.6 -8.6 -12.8C-8.7 -13 -9.1 -13.4 -9.1 -13.4Z M-8.3 18.4C-9.1 18.4 -9.8 18.6 -10.4 18.9C-11 19.2 -11.7 19.6 -12.1 20.2C-12.5 20.7 -12.9 21.3 -12.7 21.9C-12.6 22.3 -12.3 22.6 -11.9 22.8C-5.6 25.4 1.8 23.5 8.5 22.8C9.4 22.7 10.4 22.6 11.2 22.2C11.4 22.1 11.7 21.7 11.7 21.7C11.7 21.7 10.6 20.6 9.8 20.5C8 20.2 6.3 21.8 4.4 22C2.4 22.3 0.3 22.3 -1.8 22C-2.2 21.9 -2.7 21.8 -3.1 21.6C-3.9 21 -4.1 19.7 -5 19.1C-6 18.5 -7.2 18.3 -8.3 18.4Z", "#3a6cc4", "#0c2250", 1.1],
+  ["M-8.9 -13.3C-8.9 -13.3 -9.3 -13.1 -9.5 -12.9C-10.8 -10.4 -10.8 -7.5 -11 -4.7C-11.1 -3.3 -11.6 -1.7 -10.8 -0.6C-10.6 -0.4 -10.3 -0.2 -10 -0.2C-9.2 -0.2 -8.5 -0.6 -7.8 -1C-6.6 -1.6 -5.6 -2.6 -4.8 -3.6C-4.3 -4.1 -4.3 -5 -3.7 -5.4C-2.9 -5.9 -1.9 -5.9 -1 -5.8C-0.5 -5.7 0 -5.6 0.5 -5.3C1 -4.9 1.5 -4.4 1.8 -3.8C2.2 -3 2.2 -2.2 2.2 -1.3C2.2 0.2 1.4 3 1.4 3C1.4 3 2.3 2.9 2.7 2.7C3.7 2.1 5 0.2 5 0.2C5 0.2 5.2 0.8 5.2 1.1C5 2.3 4 3.3 3.1 4.2C1.7 5.4 -0.1 6.4 -2 6.8C-2.7 7 -4.3 6.7 -4.3 6.7L-2.5 5.1C-2.5 5.1 -5.7 5.5 -7.2 5.3C-8.1 5.2 -9.1 5 -9.8 4.5C-10.8 3.8 -11.5 2.8 -12.1 1.9C-12.7 0.9 -13 -0.1 -13.2 -1.1C-13.5 -2.4 -13.5 -3.6 -13.4 -4.9C-13.3 -6.2 -12.5 -8.8 -12.5 -8.8C-12.5 -8.8 -13.9 -6.4 -14.3 -5.1C-14.6 -4.4 -14.7 -3.6 -14.6 -2.8C-14.4 -0.4 -14.1 2.3 -12.7 4.3C-11.8 5.6 -10.3 6.3 -8.9 7C-7.4 7.6 -5.8 8.1 -4.2 8.2C-2.2 8.3 -0.2 7.9 1.8 7.3C2.8 7 3.9 6.6 4.8 6C5.5 5.5 6.1 5 6.6 4.3C7.7 2.7 8.9 1 9 -1C9 -2.5 8.4 -4.2 7.5 -5.5C6.8 -6.4 5.7 -7.1 4.6 -7.5C3.1 -8.2 1.4 -8.5 -0.3 -8.6C-1.6 -8.6 -3 -8.4 -4.2 -8C-5.8 -7.5 -8.7 -5.8 -8.7 -5.8L-8.9 -13.3Z M-8.3 18.4C-9 18.4 -10.2 19.2 -10.2 19.2C-10.2 19.2 -7.6 19 -6.5 19.6C-6 19.8 -5.6 20.3 -5.5 20.8C-5.4 21.4 -5.9 22.7 -5.9 22.7C-5.9 22.7 3.8 23.5 8.5 22.8C9.6 22.6 11.7 21.7 11.7 21.7C11.7 21.7 10.6 20.6 9.8 20.5C8 20.2 6.3 21.8 4.4 22C2.4 22.3 0.3 22.3 -1.8 22C-2.2 21.9 -2.7 21.8 -3.1 21.6C-3.9 21 -4.1 19.7 -5 19.1C-6 18.5 -7.2 18.2 -8.3 18.4Z M-11.7 20C-11.7 20 -12.7 20.9 -12.7 21.5C-12.7 22 -12.1 22.7 -12.1 22.7L-11.6 22.5L-11.7 20Z", "#2c539e"],
+  ["M-14.2 11.9C-14.2 11.9 -14.4 12.2 -14.4 12.4C-14.5 12.8 -14.3 13.2 -14.2 13.7C-13.9 14.6 -13.4 15.4 -12.8 16.2C-12.6 16.5 -12.4 16.7 -12.1 16.9C-11.7 17.1 -11.4 17.4 -11 17.5C-10.7 17.5 -10.5 17.5 -10.2 17.5C-9.9 17.4 -9.6 17.3 -9.4 17C-9.1 16.7 -9 16.2 -8.8 15.7C-8.7 15.2 -8.6 14.7 -8.6 14.2C-8.6 14 -8.7 13.8 -8.8 13.7C-10.2 12.4 -14.2 11.9 -14.2 11.9Z M8.2 12.5C5.9 12.8 3.4 12.7 1.4 13.7C1.3 13.8 1.1 13.9 1.1 14C1 14.3 1.1 14.5 1.1 14.8C1.3 15.4 1.4 16 1.7 16.5C2 16.9 2.5 17.2 2.9 17.5C3.4 17.8 4 18 4.6 18.1C5.2 18.1 5.7 18 6.3 17.8C6.9 17.6 7.6 17.4 8.2 16.9C8.6 16.5 8.9 15.9 9.1 15.4C9.3 14.9 9.5 14.5 9.6 14C9.6 13.6 9.7 13.1 9.5 12.7C9.4 12.6 9.2 12.5 9.1 12.5C8.8 12.4 8.5 12.5 8.2 12.5Z", "#ffce2a", "#33406e", 0.9],
+  ["M-11.7 12.9C-11.7 12.9 -11.9 13.1 -11.9 13.3C-12 14.1 -11.6 14.9 -11.2 15.5C-11 15.8 -10.8 16 -10.6 16.1C-10.4 16.3 -9.8 16.3 -9.8 16.3C-9.8 16.3 -9.5 15.8 -9.4 15.5C-9.2 14.9 -9.2 14.2 -9.4 13.7C-9.5 13.5 -9.7 13.4 -9.8 13.3C-10.4 13 -11.7 12.9 -11.7 12.9Z M6.3 13.1C5.7 13.1 5.1 13.1 4.6 13.4C4.4 13.5 4.2 13.7 4.1 13.9C3.9 14.5 4.2 15.1 4.4 15.7C4.5 16 4.6 16.3 4.8 16.5C4.9 16.7 5.1 16.9 5.3 16.9C5.6 16.9 5.9 16.8 6.1 16.7C6.3 16.6 6.5 16.4 6.7 16.2C7 15.8 7.2 15.3 7.3 14.8C7.4 14.3 7.2 13.2 7.2 13.2C7.2 13.2 6.6 13.1 6.3 13.1Z", "#e8485a"],
+  ["M-3.4 14.8H-2.4M-4.2 16.8C-3.4 16.4 -2.4 16.4 -1.6 16.8", "none", "#33406e", 0.9]
+];
+const COLAS_MACHO = [
+  ["M-4.7 -26.2C-6.1 -26.1 -7.5 -26.2 -8.8 -25.8C-11.7 -24.9 -14.7 -23.6 -17 -21.7C-18.7 -20.4 -20 -18.6 -20.9 -16.8C-22.2 -13.9 -23.1 -10.7 -23 -7.6C-22.8 -4.4 -21.6 -1.3 -20 1.4C-19.5 2.3 -18 3.7 -18 3.7L-17 2.7C-17 2.7 -14.8 4.6 -14.4 5.9C-13.7 7.7 -14.8 9.8 -14.5 11.6C-14 14.6 -13.1 17.6 -11.4 20C-9.8 22.3 -7.5 24.1 -5.1 25.6C-4.1 26.2 -3 27.1 -1.8 26.8C-1.6 26.8 -1.5 26.6 -1.4 26.4C-1.1 24.7 -3.5 21.7 -3.5 21.7C-3.5 21.7 -2 22.7 -1.2 22.9C0.9 23.7 3.3 24.2 5.5 24C6.9 23.8 9.5 22.5 9.5 22.5C9.5 22.5 5.6 20.8 4.1 19.4C3.4 18.8 2.8 18 2.4 17.2C2 16.1 1.7 14.8 2 13.7C2.3 12.8 2.9 12 3.7 11.4C4.5 10.8 5.7 10.6 6.7 10.4C8 10.1 9.3 10 10.6 10.2C12.8 10.4 15.4 10.4 17 11.8C17.6 12.3 17.8 13.9 17.8 13.9C17.8 13.9 20.5 12.7 21.9 12.7C22.1 12.7 22.4 12.9 22.4 12.9L22.5 13.9C22.5 13.9 22.8 11.4 22.8 10.2C22.7 6.6 24 2.2 21.7 -0.6C18.7 -4.2 12.2 -2.2 8.4 -4.9C8 -5.1 7.7 -5.5 7.5 -5.9C6.9 -7.5 7.1 -10.8 7.1 -10.8C7.1 -10.8 14 -12.3 16.4 -14.7C16.6 -14.9 16.7 -15.5 16.7 -15.5C16.7 -15.5 13 -18.8 11 -20.3C9.1 -21.7 7.3 -23.1 5.1 -24.1C2.7 -25.2 0.1 -25.9 -2.5 -26.2C-3.2 -26.3 -4 -26.2 -4.7 -26.2Z", "#3a6cc4", "#0c2250", 1.8],
+  ["M-2.5 -26C-3.2 -25.9 -3.8 -25.3 -4.3 -24.7C-4.9 -24 -5.3 -21.9 -5.3 -21.9C-5.3 -21.9 -0.1 -22.1 2.5 -21.5C4.6 -21 6.5 -19.9 8.4 -18.8C10.4 -17.7 14.1 -15 14.1 -15L15.1 -15.9C15.1 -15.9 12.7 -18.9 11.2 -20.1C9.6 -21.5 7.7 -22.9 5.7 -23.8C3.2 -25 0.3 -26.4 -2.5 -26Z M-8.8 -25.8C-9.5 -25.7 -10.1 -25.4 -10.6 -24.9C-11.1 -24.5 -11.5 -23.9 -11.7 -23.3C-12.1 -22.1 -12.1 -19.4 -12.1 -19.4C-12.1 -19.4 -9.9 -19.8 -9.2 -20.6C-7.9 -21.8 -7.1 -25.6 -7.1 -25.6C-7.1 -25.6 -8.2 -25.9 -8.8 -25.8Z M-2.7 -8.4C-3.9 -8.4 -6.5 -7.8 -6.5 -7.8L-3.3 -1.4C-3.3 -1.4 -0.5 -2.5 1 -2.7C3.7 -3.1 6.5 -3.2 9.2 -2.5C11.5 -2 13.8 -0.9 15.7 0.6C17.4 1.9 19 3.6 19.9 5.5C20.2 6.1 20.5 6.9 20.3 7.6C20 8.1 19.4 8.5 18.8 8.7C15.7 9.5 12.4 7.4 9.2 7.6C7.4 7.7 3.9 8.9 3.9 8.9C3.9 8.9 4.2 10.3 4.7 10.6C6.7 11.8 9.5 10.1 11.9 10.4C13.6 10.6 15.7 10.7 17 11.8C17.5 12.2 17.8 13.4 17.8 13.4C17.8 13.4 21.6 11.1 22.3 9.2C23.5 6.2 21.7 -0.6 21.7 -0.6C21.7 -0.6 20.4 0.6 19.6 0.6C17.6 0.5 16.5 -2 14.7 -2.9C12.7 -3.9 10.3 -3.7 8.4 -4.9C7.9 -5.2 7.7 -5.9 7.2 -6.2C4.2 -7.8 0.7 -8.3 -2.7 -8.4Z M-8.8 -7.4L-9.9 -6.1C-9.9 -6.1 -8.8 -4.4 -8 -3.9C-7.6 -3.6 -6.5 -3.5 -6.5 -3.5C-6.5 -3.5 -6.2 -4.2 -6.3 -4.5C-6.6 -5.8 -8.8 -7.4 -8.8 -7.4Z M-8.6 -1.7L-10.2 -0.2L-8.4 1.1L-6.8 -0.2L-8.6 -1.7Z", "#2c539e"],
+  ["M-4.7 -26.2C-5.4 -26.1 -6.2 -25.9 -6.7 -25.6C-7.3 -25.2 -7.8 -24.6 -8.1 -23.9C-9 -22.1 -9.2 -19.9 -9.3 -17.8C-9.5 -15.1 -9.3 -12.4 -8.8 -9.8C-8.6 -8.9 -8.4 -8 -8 -7.1C-7.5 -6.1 -6.3 -5.4 -6.2 -4.3C-6.1 -4.1 -6.2 -3.8 -6.3 -3.7C-6.6 -3.4 -7 -3.4 -7.4 -3.5C-7.9 -3.6 -8.2 -4.1 -8.6 -4.5C-9.2 -5.2 -9.8 -5.9 -10.2 -6.8C-10.9 -7.8 -11.4 -8.9 -11.7 -10C-12.5 -13.1 -12.7 -16.3 -12.6 -19.4C-12.5 -21.1 -11.7 -24.3 -11.7 -24.3C-11.7 -24.3 -15.3 -23.1 -16.8 -21.9C-18.4 -20.7 -19.7 -19 -20.6 -17.2C-22.1 -14.2 -23.1 -10.9 -23 -7.6C-22.9 -4.4 -21.6 -1.3 -20 1.4C-19.5 2.3 -18.9 3.3 -18 3.7C-17.8 3.8 -17.6 3.8 -17.4 3.7C-17.1 3.5 -17 2.7 -17 2.7C-17 2.7 -14.8 4.6 -14.4 5.9C-13.7 7.7 -14.8 9.8 -14.5 11.6C-14 14.6 -13.1 17.6 -11.4 20C-9.8 22.3 -7.5 24.1 -5.1 25.6C-4.1 26.2 -3 27.1 -1.8 26.8C-1.6 26.8 -1.4 26.4 -1.4 26.4C-1.4 26.4 -2.3 25 -2.7 24.3C-3 23.5 -3.5 21.7 -3.5 21.7C-3.5 21.7 -2 22.7 -1.2 22.9C0.9 23.7 3.3 24.1 5.5 24C6.7 23.9 7.9 23.5 8.9 22.9C9.1 22.7 9.5 22.3 9.5 22.3C9.5 22.3 5.1 20.6 3.6 19C2.8 18.1 2.2 16.8 2 15.5C1.8 14.1 3.1 12.6 2.6 11.2C0.6 5.9 -10.2 -0.1 -10.2 -0.1C-10.2 -0.1 -9.7 -1.2 -9.2 -1.4C-8.8 -1.6 -8.4 -1.7 -8 -1.5C-6.6 -1 -5.7 0.5 -4.7 1.6C-1.9 4.5 -0.2 8.4 3.1 10.8C3.3 11 3.6 11.2 3.9 11.1C4.1 11.1 4.4 10.6 4.4 10.6C4.4 10.6 -2.8 2 -4.7 -3.1C-4.9 -3.5 -4.8 -4 -4.9 -4.5C-5.3 -5.8 -6.4 -6.9 -6.8 -8.2C-7.3 -10.2 -7.3 -12.3 -7.3 -14.3C-7.2 -16 -6.9 -17.8 -6.6 -19.4C-6.3 -20.5 -6 -21.7 -5.5 -22.7C-4.9 -23.9 -3.2 -26 -3.2 -26C-3.2 -26 -4.2 -26.2 -4.7 -26.2Z M15.9 -15.8C15.6 -15.8 14.9 -15.5 14.9 -15.5L14.9 -14.7C14.9 -14.7 15.4 -14.5 15.7 -14.5C16.1 -14.5 16.5 -14.6 16.7 -14.9C16.8 -15.1 16.7 -15.5 16.7 -15.5C16.7 -15.5 16.2 -15.7 15.9 -15.8Z", "#ffffff", "#0c2250", 1.1],
+  ["M-4.7 -26.2C-5.5 -26.1 -6.4 -25.9 -7 -25.4C-7.6 -24.8 -8.2 -23.2 -8.2 -23.2C-8.2 -23.2 -6 -23.2 -5.1 -23.7C-4.3 -24.2 -3.2 -26 -3.2 -26C-3.2 -26 -4.2 -26.3 -4.7 -26.2Z M-12.3 -24.2C-13.9 -23.8 -15.5 -23 -16.8 -21.9C-18.7 -20.4 -20.1 -18.3 -21.1 -16.2C-22.3 -13.4 -23.2 -10.4 -23 -7.4C-22.8 -4.2 -19.6 1.7 -19.6 1.7C-19.6 1.7 -21.1 -2.7 -20.7 -4.9C-20.5 -6.4 -18.8 -7.3 -18.7 -8.8C-18.6 -9.8 -19.7 -11.7 -19.7 -11.7L-18.2 -12.8L-17 -11.6L-15.8 -12.3L-15.9 -13.1L-18.2 -13.1C-18.2 -13.1 -18.5 -13.8 -18.4 -14.1C-18.2 -15.4 -17.4 -16.5 -16.6 -17.5C-15.4 -18.8 -13.3 -19.2 -12.3 -20.7C-11.7 -21.7 -11.4 -24.1 -11.4 -24.1C-11.4 -24.1 -12 -24.2 -12.3 -24.2Z M-12.5 -13.9C-12.5 -13.9 -14.6 -13 -15.5 -12.2C-16.6 -11.4 -17.7 -10.3 -18.3 -9C-19 -7.3 -19 -5.3 -18.9 -3.5C-18.7 -1.6 -17.3 2 -17.3 2L-18.6 2.9L-17.6 3.8L-17 2.7C-17 2.7 -14.8 4.6 -14.4 5.9C-13.7 7.7 -14.8 9.8 -14.5 11.6C-14.1 14.5 -13.1 17.5 -11.4 19.9C-10.1 21.8 -6.1 24.3 -6.1 24.3C-6.1 24.3 -9.2 21.6 -10.2 19.9C-11.7 17.4 -12.4 14.5 -12.7 11.6C-12.9 9.7 -12.9 7.8 -12.3 5.9C-11.8 4.1 -9.6 0.8 -9.6 0.8L-10.8 0.3L-13.7 4C-13.7 4 -15.5 1.6 -15.9 0.2C-16.5 -1.9 -16.5 -4.2 -16 -6.3C-15.4 -8.8 -12.7 -10.4 -12.3 -12.8C-12.2 -13.2 -12.5 -13.9 -12.5 -13.9Z M-7 -6.6L-6.2 -3.9C-6.2 -3.9 -6.8 -3.5 -7.2 -3.5C-8.1 -3.5 -9.7 -4.5 -9.7 -4.5C-9.7 -4.5 -10.7 -3.5 -10.8 -2.9C-10.9 -2.3 -10.2 -1.3 -10.2 -1.3C-10.2 -1.3 -9 -1.8 -8.4 -1.7C-7.8 -1.6 -7.4 -0.8 -6.7 -0.8C-5.9 -0.8 -4.5 -2.1 -4.5 -2.1C-4.5 -2.1 -4.7 -3.9 -5 -4.7C-5.3 -5.4 -5.5 -6.1 -6.1 -6.5C-6.4 -6.6 -7 -6.6 -7 -6.6Z M-5.7 6.1C-5.7 6.1 -7.4 9.4 -7.6 11.2C-7.9 13.4 -7.4 15.7 -6.7 17.8C-6.1 19.5 -3.9 22.4 -3.9 22.4L-3.3 21.7C-3.3 21.7 -2 22.6 -1.2 22.9C0.1 23.3 3.1 23.3 3.1 23.3C3.1 23.3 0.5 22.8 -0.6 22.1C-2.4 21 -4 19.4 -5.1 17.6C-6.1 15.9 -6.6 13.8 -6.6 11.8C-6.6 10.1 -5 8.6 -5.2 6.9C-5.3 6.6 -5.7 6.1 -5.7 6.1Z", "#d4dcf0"]
+];
+const COLAS_HEMBRA = [
+  ["M2.8 -22.7C-0.1 -22.4 -2.9 -21.8 -5.6 -20.8C-7.4 -20.2 -9.1 -19.2 -10.7 -18.3C-12.3 -17.3 -13.9 -16.3 -15.3 -15C-18.1 -12.6 -21.8 -10.4 -22.9 -6.9C-24.3 -2 -23.3 4.2 -20.1 8.2C-19.2 9.4 -16.9 8.8 -15.9 10C-15 11.1 -15.6 12.9 -15 14.2C-14.3 15.9 -13 17.4 -11.6 18.6C-10.2 19.8 -8.5 20.7 -6.8 21.5C-5.4 22.1 -3.8 22.6 -2.3 22.7C0.2 22.9 2.7 22.5 5.2 21.9C6.7 21.5 8.1 20.9 9.5 20.1C10.5 19.5 11.4 18.7 12.1 17.8C12.9 16.9 13.6 15.8 14 14.7C14.7 13.1 15.3 11.4 15.3 9.7C15.3 8.8 15.1 7.9 14.8 7C14.2 5.3 12.4 2.2 12.4 2.2C12.4 2.2 15 0.8 16.2 -0.2C17.7 -1.3 19.2 -2.5 20.3 -4C21.1 -5.1 21.7 -6.3 22.2 -7.6C22.6 -8.6 23 -9.6 23 -10.7C23 -12.5 22.6 -14.3 21.8 -16C21.5 -16.8 21 -17.5 20.4 -18.1C19.6 -18.9 18.8 -19.6 17.8 -20.1C15.3 -21.5 12.4 -22.3 9.5 -22.7C7.3 -23 5 -23 2.8 -22.7Z", "#fdfcff", "#33406e", 1.8],
+  ["M2.8 -22.7C-0.3 -22.3 -3.5 -21.9 -6.3 -20.5C-7.1 -20.2 -8.3 -19 -8.3 -19C-8.3 -19 -2.3 -21 0.8 -21.4C2.7 -21.6 4.7 -21.5 6.6 -21.3C8.5 -21.1 10.4 -20.8 12.1 -20.1C13.1 -19.6 14.1 -18.9 14.8 -18.1C15.4 -17.5 15.9 -16.8 16.2 -16C16.4 -15 16.4 -13.9 16.1 -12.9C15.6 -10.9 14.6 -8.9 13.3 -7.4C11.5 -5.3 9.3 -3 6.6 -2.6C2.7 -1.9 -1.6 -3.5 -4.7 -5.9C-5 -6.2 -5.2 -6.5 -5.2 -6.9C-5.3 -7.6 -4.8 -8.2 -4.4 -8.9C-3.8 -9.9 -2.9 -10.7 -2 -11.5C-0.9 -12.4 1.6 -13.8 1.6 -13.8C1.6 -13.8 -0.4 -14.4 -1.3 -14.1C-3.9 -13.6 -6.8 -12.3 -8.2 -10C-8.9 -8.7 -8.3 -5.7 -8.3 -5.7L-13.4 -5C-13.4 -5 -9.8 -5.3 -8 -5.2C-6 -5 -4 -4.6 -2 -4C0.2 -3.3 2.4 -2.4 4.4 -1.1C5.8 -0.3 7.1 0.7 8.1 2C9.1 3.3 9.8 4.8 10.2 6.3C10.4 7.2 10.4 8.1 10.2 8.9C9.9 10.3 9.2 11.6 8.4 12.8C7.9 13.6 7.1 14.3 6.3 14.9C5.3 15.8 4.3 16.7 3 17.1C1.1 17.8 -1 17.9 -3 17.9C-4.8 17.8 -6.6 17.7 -8.3 17.1C-9 16.9 -9.8 16.5 -10.4 15.9C-11.8 14.8 -13.1 13.5 -13.8 11.8C-14.3 10.6 -14.4 9.3 -14.2 8C-14.1 7 -13.7 6 -13.1 5.2C-11.6 3.5 -7.4 1.8 -7.4 1.8C-7.4 1.8 -9 1.2 -9.9 1.3C-11.7 1.4 -15 3.2 -15 3.2L-16.7 -0.7C-16.7 -0.7 -17.6 -0.2 -18.1 -0.3C-19.4 -0.6 -19.9 -2.4 -21.2 -2.7C-21.5 -2.8 -22.1 -2.6 -22.1 -2.6C-22.1 -2.6 -22.3 0.9 -21.2 2C-20.1 3.2 -16.5 3.2 -16.5 3.2L-18.5 8C-18.5 8 -16.3 9.1 -15.8 10.1C-15.4 10.9 -15.9 11.9 -15.6 12.8C-15.3 13.9 -14.7 15 -14 15.9C-12.9 17.4 -11.5 18.8 -9.9 19.8C-7.6 21.2 -5 22.3 -2.3 22.7C0.2 23 2.7 22.5 5.2 21.9C6.7 21.5 8.1 20.9 9.5 20.1C10.5 19.5 11.4 18.7 12.1 17.8C12.9 16.9 13.6 15.8 14 14.7C14.7 13.1 15.4 11.4 15.3 9.7C15.2 7 12.4 2.2 12.4 2.2C12.4 2.2 18.3 -1.3 20.3 -4C21.8 -5.9 22.8 -8.3 23 -10.7C23.1 -12.5 22.7 -14.4 21.8 -16C20.9 -17.7 19.5 -19.1 17.8 -20.1C15.4 -21.7 12.4 -22.3 9.5 -22.7C7.3 -23 5 -23 2.8 -22.7Z M-20.5 0.1C-20.5 0.1 -18.5 -0.2 -17.6 0.2C-17.2 0.4 -16.7 1.3 -16.7 1.3C-16.7 1.3 -17.2 1.9 -17.6 1.9C-18.7 1.9 -20.5 0.1 -20.5 0.1Z", "#d6d8ea"],
+  ["M-12.1 -16.5C-13.2 -16.4 -14.3 -15.8 -15.2 -15.1C-18.2 -13 -21.7 -10.6 -22.8 -7.1C-23.1 -6 -22.8 -4.7 -22.2 -3.8C-21.3 -2.2 -18.1 -0.4 -18.1 -0.4C-18.1 -0.4 -16.3 -1.6 -15.6 -2.3C-14.7 -3.2 -14.4 -4.7 -13.3 -5.3C-11.9 -6.1 -10 -5.1 -8.5 -5.8C-8.2 -5.9 -7.9 -6.1 -7.8 -6.4C-7.6 -7.2 -7.9 -8 -8.2 -8.8C-8.6 -9.7 -9.8 -10.2 -10 -11.2C-10.1 -11.9 -9.3 -12.6 -9.2 -13.3C-9.1 -13.8 -9.2 -14.3 -9.4 -14.8C-9.6 -15.3 -10.1 -15.8 -10.7 -16.2C-11.1 -16.4 -11.6 -16.5 -12.1 -16.5Z M-20.5 2.4C-20.8 2.6 -21 3 -21.1 3.4C-21.4 4.9 -20.9 6.4 -20.3 7.7C-20.2 8 -20 8.3 -19.8 8.5C-19.4 8.7 -18.6 8.8 -18.6 8.8C-18.6 8.8 -18.6 7.9 -18.5 7.5C-18.2 6.8 -17.4 6.3 -17.1 5.6C-16.8 4.8 -16.3 4 -16.6 3.2C-16.7 2.9 -17.1 2.7 -17.4 2.6C-18.3 2.3 -19.6 1.9 -20.5 2.4Z", "#3a6cc4", "#0c2250", 1.1],
+  ["M12.6 2.5C10 -1 5 -4.4 -1 -4.6C-3 -4.6 -4.6 -4.2 -6 -3.4", "none", "#33406e", 1.3]
+];
+const KECLEON = [
+  ["M-6.6 -25.6L-9.1 -21.1L-13.2 -24.4C-13.2 -24.4 -14.1 -24.1 -14.4 -23.7C-15.6 -22 -15.2 -19.6 -15.4 -17.5C-15.7 -14 -14.4 -10.2 -15.6 -6.9C-16.3 -5 -18.3 -3.9 -19.5 -2.3C-20.3 -1.2 -21 0 -21.6 1.2C-22.6 3.1 -23.4 5.1 -24.1 7.1C-24.8 9.2 -26.1 11.3 -25.9 13.5C-25.8 14.5 -25.2 15.4 -24.5 16.1C-22.7 18 -20.2 19 -17.8 20.1C-13.9 21.8 -9.6 22.3 -5.6 23.7C-4.2 24.2 -2.9 25 -1.5 25.4C-0.2 25.7 1.1 26 2.4 25.9C5.9 25.6 9.6 25 12.5 23.1C12.8 22.9 13.1 22.3 13.1 22.3L11.2 20.5C11.2 20.5 14.5 18.1 15.9 16.6C16.9 15.5 17.8 14.2 18.5 12.9C19.2 11.6 19.7 10.2 20 8.8C20.5 5.7 19.2 2.3 20.1 -0.7C21.2 -3.9 25.5 -5.6 25.9 -9C25.9 -9.3 25.7 -9.7 25.5 -9.9C24.8 -10.4 23.7 -10 22.9 -10.4C22.7 -10.5 22.4 -10.8 22.4 -11C21.9 -13.4 24.5 -17.9 24.5 -17.9C24.5 -17.9 23.1 -18.1 22.4 -18C20.9 -17.8 18 -16.8 18 -16.8C18 -16.8 18.8 -20.7 18.2 -22.5C18.1 -22.8 17.6 -23.3 17.6 -23.3L11.2 -19.6C11.2 -19.6 11 -22.9 10.3 -24.4C10.2 -24.6 9.8 -25 9.8 -25C9.8 -25 7 -20.5 4.7 -20C4.4 -20 4 -20.2 3.8 -20.4C3 -21.2 3.2 -22.6 2.5 -23.5C2.3 -23.7 2.1 -24 1.7 -24.1C1.4 -24.1 1.1 -23.9 0.8 -23.7C0 -23.1 -0.3 -22 -1 -21.3C-1.5 -20.8 -2.6 -20.1 -2.6 -20.1C-2.6 -20.1 -4.2 -23.8 -5.6 -25.2C-5.9 -25.4 -6.6 -25.6 -6.6 -25.6Z", "#a4e06a", "#2c4a1c", 1.9],
+  ["M9.1 -14.3C7.5 -14.1 5.9 -13.1 4.8 -11.9C3.6 -10.8 2.3 -7.8 2.3 -7.8C2.3 -7.8 2.9 -7 3.3 -6.8C5.8 -5.8 8.6 -7.6 11.2 -6.9C12.6 -6.5 13.9 -5.7 14.9 -4.6C15.5 -3.9 15.8 -3 15.9 -2.1C16.2 -0.8 16.1 0.6 15.8 1.9C15.7 2.7 15.1 3.3 14.9 4.2C14.6 5.7 15.1 7.4 14.7 9C14.3 10.5 13.5 12 12.5 13.2C11.1 15.1 9.3 16.8 7.2 18C5.3 19.1 3 19.5 0.8 19.9C-2.7 20.5 -6.3 20.8 -9.8 20.5C-11.9 20.4 -14 19.8 -16 19.1C-17 18.8 -17.9 18 -19 17.7C-19.7 17.5 -21.3 17.5 -21.3 17.5C-21.3 17.5 -21.4 18 -21.2 18.2C-20.4 19.5 -18.6 19.8 -17.1 20.4C-11.4 22.7 -5.6 26.4 0.6 25.8C2.1 25.7 3.2 23.7 4.7 23.6C5.3 23.6 5.7 24.3 6.3 24.3C7 24.3 7.5 23.6 8.2 23.4C8.9 23.3 9.7 23.7 10.5 23.6C11.4 23.5 13 22.8 13 22.8L11.3 20.3C11.3 20.3 15.1 17.7 16.5 15.9C18 14 19.2 11.8 19.8 9.4C20.6 6.1 20.4 2.5 20 -0.9C19.8 -2.6 19.4 -4.2 18.8 -5.7C18.2 -7.1 17.5 -8.5 16.5 -9.6C15.4 -11 14.1 -12.3 12.5 -13.1C11.5 -13.7 10.3 -14.4 9.1 -14.3Z M-6.8 -13.8C-9.8 -14 -13.5 -12.8 -15.3 -10.4C-15.8 -9.7 -15.5 -7.8 -15.5 -7.8C-15.5 -7.8 -14.6 -7.4 -14.2 -7.5C-12.9 -7.7 -12.2 -9 -11.2 -9.7C-9.6 -10.6 -7.4 -10.7 -6.1 -12C-5.8 -12.3 -5.5 -13.1 -5.5 -13.1C-5.5 -13.1 -6.3 -13.8 -6.8 -13.8Z", "#7fbf4e"],
+  ["M9.3 -24.9C7.3 -23.7 4.5 -20 4.5 -20C4.5 -20 4 -20.2 3.8 -20.4C3 -21.2 3 -22.6 2.2 -23.5C2 -23.7 1.8 -23.9 1.5 -24C1.3 -24 1 -23.9 0.8 -23.7C0.1 -23.2 -0.2 -22.4 -0.7 -21.6C-2 -19.4 -3 -17 -4.1 -14.7C-5.5 -11.5 -5.7 -7.5 -8.1 -5C-10.1 -3.1 -13.3 -3 -15.8 -1.6C-17.4 -0.7 -18.6 1 -20.4 1.6C-20.7 1.8 -21.2 1.5 -21.5 1.7C-21.7 1.7 -21.9 1.9 -22 2.1C-24.1 5.2 -25.4 8.9 -25.9 12.7C-26 13 -25.9 13.3 -25.8 13.6C-25.5 14.5 -25.1 15.4 -24.5 16.1C-23.9 16.7 -23 17.1 -22.2 17.4C-15.9 19.4 -9.1 20 -2.4 20.1C-1.3 20.2 -0.1 20.2 1 19.8C1.5 19.7 1.9 19.5 2.2 19.1C2.3 18.9 2.5 18.7 2.4 18.4C2.4 18.1 2.2 17.7 2 17.5C1.4 17 0.6 16.7 -0.1 16.5C-3.4 15.4 -6.8 15.1 -10.2 14.5C-13.8 13.9 -17.4 13.9 -20.8 13C-21.7 12.7 -22.8 12.7 -23.3 12C-23.5 11.7 -23.5 11.4 -23.4 11.1C-23.2 9.9 -22.6 8.8 -22 7.8C-21.1 6.4 -20 5.1 -18.8 4.1C-17.6 3 -16.2 2.3 -14.8 1.6C-13.3 0.8 -11.7 -0.7 -10 -0.4C-9.7 -0.3 -9.4 0 -9.2 0.2C-8.4 1.7 -8.9 3.7 -8.5 5.3C-8.2 6.5 -7.7 7.7 -7.1 8.8C-6.5 9.8 -5.7 10.9 -4.8 11.7C-4 12.6 -3.1 13.3 -2.2 13.8C-0.7 14.7 0.8 15.5 2.4 15.9C3.6 16.2 4.9 16.3 6.1 16.2C7.6 16.1 9.1 15.7 10.5 15C11.4 14.5 12.2 13.7 12.8 12.9C13.4 12.1 13.8 11.3 14.2 10.4C14.5 9.5 14.8 8.6 14.9 7.6C15.1 6.3 15 5 14.8 3.7C14.6 2.7 14.1 1.7 13.7 0.8C13.4 0.2 13 -0.4 12.6 -0.9C12 -1.6 11.4 -2.3 10.7 -2.9C9.9 -3.5 9.1 -4.2 8.2 -4.6C6.4 -5.5 4.5 -6 2.6 -6.4C1.8 -6.5 1 -6.6 0.1 -6.5C-0.6 -6.5 -1.3 -6 -2 -6.1C-2.2 -6.2 -2.4 -6.2 -2.6 -6.4C-2.8 -6.7 -2.7 -7.2 -2.6 -7.6C-2.3 -9.7 -1.5 -11.8 -0.2 -13.6C0.2 -14 0.7 -14.5 1.3 -14.7C2.5 -15.2 3.9 -15.1 5.2 -15.1C6.7 -15 8.3 -14.7 9.8 -14.3C10.7 -14 11.7 -13.6 12.5 -13.1C13.2 -12.7 13.9 -12.3 14.5 -11.7C15.5 -10.8 16.4 -9.8 17.2 -8.7C17.8 -7.8 18.3 -6.8 18.8 -5.7C19.3 -4.4 20.1 -1.7 20.1 -1.7C20.1 -1.7 21.1 -2.5 21.5 -3C22.9 -4.5 24.2 -6.1 25.2 -7.8C25.5 -8.2 25.9 -8.7 25.9 -9.2C25.9 -9.5 25.7 -9.8 25.4 -9.9C24.8 -10.4 23.8 -10 23.1 -10.3C22.8 -10.5 22.4 -10.7 22.4 -11C21.9 -13.1 24.2 -14.9 24.5 -17C24.6 -17.3 24.5 -18 24.5 -18C24.5 -18 23.1 -18.1 22.4 -18C21.2 -17.8 20 -16.9 18.8 -16.7C18.5 -16.7 18.2 -16.6 18 -16.8C17.8 -16.9 17.8 -17.2 17.7 -17.5C17.5 -19.1 18.7 -20.9 18.2 -22.5C18.1 -22.8 17.6 -23.3 17.6 -23.3C17.6 -23.3 14 -20.4 11.8 -19.7C11.6 -19.6 11.2 -19.6 11.2 -19.6C11.2 -19.6 11 -23.1 10.2 -24.6C10.1 -24.8 10 -25 9.8 -25C9.6 -25.1 9.5 -25 9.3 -24.9Z M-0.7 -2.7C0.3 -2.9 1.2 -2.9 2.2 -2.8C3.4 -2.7 4.7 -2.3 5.9 -1.8C6.8 -1.5 7.6 -1 8.4 -0.5C9 0 9.6 0.6 10.1 1.2C10.7 1.9 11.3 2.8 11.6 3.7C11.9 4.4 12.1 5.2 12.2 6C12.3 7 12.4 8 12.1 9C11.8 9.7 11.3 10.3 10.7 10.8C10.1 11.5 9.3 12 8.4 12.3C7.3 12.7 6.1 12.9 4.9 12.8C3.7 12.7 2.6 12.2 1.5 11.5C0.1 10.7 -1.2 9.6 -2.2 8.4C-3 7.3 -3.6 6.1 -4.1 4.8C-4.5 3.7 -4.9 2.6 -4.8 1.4C-4.7 0.4 -4.3 -0.6 -3.7 -1.4C-3.3 -1.8 -2.7 -2.1 -2.2 -2.3C-1.7 -2.6 -1.2 -2.7 -0.7 -2.7Z M3.8 4.6C3.8 4.6 3.5 5.4 3.6 5.8C3.6 6 3.8 6.2 4 6.3C4.2 6.3 4.5 6.3 4.5 6.3L4.7 5L3.8 4.6Z", "#ffe27a", "#2c4a1c", 1],
+  ["M9.8 -24C9.8 -24 9 -22.1 8.3 -21.4C7.4 -20.5 6.4 -19.2 5.2 -19.2C4.7 -19.2 4.3 -19.6 4 -20C3.3 -20.8 3.5 -22.2 2.6 -22.9C2.4 -23.1 1.7 -23.2 1.7 -23.2C1.7 -23.2 1 -22.2 0.8 -21.6C0.5 -20.7 0.8 -19.6 0.6 -18.6C-0.1 -15.4 -2.5 -9.2 -2.5 -9.2C-2.5 -9.2 -1.1 -12.5 0 -13.8C0.3 -14.1 0.6 -14.5 1 -14.6C2.4 -15.2 3.9 -15.1 5.4 -15C7.1 -15 8.9 -14.6 10.5 -14.1C11.7 -13.6 12.9 -13 13.9 -12.2C15 -11.4 15.9 -10.5 16.7 -9.5C18.3 -7.1 20.4 -1.7 20.4 -1.7C20.4 -1.7 25.5 -5.9 25.9 -9C25.9 -9.3 25.7 -9.6 25.5 -9.9C24.7 -10.6 22.4 -11 22.4 -11L24.5 -17.9L18.1 -16.7L17.9 -22.5C17.9 -22.5 16.6 -21.3 15.9 -20.9C14.5 -20.2 11.3 -19.5 11.3 -19.5C11.3 -19.5 11.2 -22.4 10.5 -23.5C10.3 -23.7 9.8 -24 9.8 -24Z M7.2 -4.9C7.2 -4.9 6.9 -4.6 6.9 -4.4C6.8 -3 7.9 -1.8 8.6 -0.7C9.5 0.9 11 2 11.6 3.7C12.2 5.2 12.6 7 12.2 8.5C11.8 9.7 10.8 10.8 9.8 11.5C8.7 12.4 7 12.3 5.9 13.2C5.1 13.8 4.1 15.4 4.1 15.4C4.1 15.4 4.6 16.1 4.9 16.2C5.9 16.6 7 16.2 7.9 15.9C9.1 15.6 10.3 15.2 11.2 14.5C12.1 13.9 12.8 13.1 13.3 12.2C14.1 10.9 14.7 9.4 14.9 7.8C15.2 6.5 15.1 5 14.8 3.7C14.5 2.4 14 1.1 13.3 0C12.4 -1.3 11.3 -2.6 10 -3.5C9.2 -4.1 7.2 -4.9 7.2 -4.9Z M-13.9 -2.5C-17.1 -2.3 -20.1 -0.1 -22.1 2.3C-24.5 5.1 -26 9 -25.9 12.7C-25.9 13.8 -25.4 15 -24.7 15.9C-24.2 16.5 -23.4 17 -22.6 17.3C-21.1 17.8 -19.4 17.9 -17.8 18C-16.5 18.1 -15.1 17.9 -13.7 18.1C-9.9 18.5 -6.2 20 -2.4 20.1C-1 20.2 0.6 20.3 1.7 19.5C2.1 19.3 2.4 18.4 2.4 18.4L1.5 17.2C1.5 17.2 0.7 18.1 0.1 18.4C-0.7 18.8 -1.7 18.9 -2.6 18.9C-6.3 19.1 -9.9 18.6 -13.5 18.1C-15.3 17.8 -17.3 17.7 -19 16.9C-19.4 16.7 -20 16.1 -20 16.1C-20 16.1 -19.3 15.8 -19 15.8C-14.2 15.5 -9.5 19 -4.7 18.1C-4.5 18 -4.1 17.7 -4.1 17.7C-4.1 17.7 -15.5 17.4 -20.1 14.6C-20.8 14.2 -20.9 13.4 -21.5 12.9C-22 12.5 -23.3 12 -23.3 12C-23.3 12 -22.6 8.8 -21.8 7.4C-19.7 3.9 -15.3 2 -13.4 -1.6C-13.3 -1.8 -13.3 -2.3 -13.3 -2.3C-13.3 -2.3 -13.7 -2.5 -13.9 -2.5Z M3.8 4.6L3.6 5.8L4.5 6.3L4.7 5L3.8 4.6Z", "#ecc255"],
+  ["M3.6 1.4C3.2 1.4 2.9 1.6 2.6 1.8C2.4 2 2.1 2.2 1.9 2.5C1.5 3.3 1.2 4.2 1.2 5.1C1.1 5.8 1.4 6.5 1.7 7.1C1.9 7.6 2.1 8 2.4 8.3C2.6 8.6 3 8.8 3.3 9C3.6 9.2 3.9 9.3 4.3 9.3C4.6 9.3 4.9 9.2 5.2 9C5.5 8.8 5.9 8.6 6.1 8.3C6.6 7.8 6.9 7.1 7.1 6.5C7.2 6 7.2 5.5 7.1 5.1C7.1 4.5 6.9 4 6.6 3.5C6.4 3.1 6.2 2.6 5.9 2.3C5.5 2 5.1 1.8 4.7 1.6C4.4 1.4 4 1.3 3.6 1.4Z M3.8 4.4C3.9 4.3 4.1 4.3 4.3 4.4C4.5 4.4 4.6 4.6 4.7 4.8C4.9 5.2 4.9 5.6 4.8 6C4.8 6.2 4.7 6.4 4.5 6.5C4.3 6.5 4.1 6.5 4 6.5C3.8 6.3 3.6 6 3.5 5.8C3.4 5.5 3.4 5.1 3.5 4.8C3.5 4.7 3.6 4.5 3.8 4.4Z", "#1a1a22"],
+  ["M4.2 3.5C5.6 3.5 5.6 7.3 4.2 7.3C2.8 7.3 2.8 3.5 4.2 3.5Z", "#ffffff"]
+];
+const COLA_KECLEON = [
+  ["M-12 22.2C-9.8 23 -7.5 23.6 -5.1 23.9C-3.6 24.1 -2.1 24.1 -0.6 24C1.5 23.8 3.6 23.5 5.7 23C7.3 22.7 8.8 22.2 10.3 21.6C12 20.9 13.7 20.1 15.1 19.1C16.4 18.2 17.6 17 18.6 15.8C19.8 14.4 20.9 12.7 21.7 11C22.7 9.1 23.5 7.1 24 5C24.5 3.4 24.8 1.8 24.9 0.1C25 -1.9 24.7 -3.9 24.3 -5.9C23.9 -7.7 23.3 -9.6 22.6 -11.3C21.8 -13 20.9 -14.6 19.7 -16.1C19 -17.1 18.1 -18.1 17.1 -18.9C15.1 -20.5 12.9 -21.8 10.6 -22.8C9.1 -23.4 7.6 -23.8 6 -24C4.2 -24.2 2.4 -24.1 0.6 -23.9C-0.9 -23.7 -2.4 -23.4 -3.7 -22.9C-5.2 -22.3 -6.5 -21.4 -7.8 -20.4C-10.4 -18.6 -13 -16 -14.6 -12.8C-16.4 -9.2 -17.2 -5.4 -17 -1.4C-16.9 1.6 -16.2 4.2 -14.8 6.8L-23 1.4L-26 14L-18 19.6Z", "#a4e06a", "#2c4a1c", 1.9],
+  ["M15.4 -19.9C15.4 -19.9 15.3 -19.3 15.4 -19C16 -17 18.2 -15.9 19.3 -14.1C20 -13 20.7 -11.7 21.2 -10.4C22.3 -7.4 23.1 -4.2 23.2 -1C23.3 0.4 23 1.9 22.7 3.3C22.2 4.9 21.6 6.4 20.9 7.9C20.2 9.3 19.5 10.8 18.6 12.1C17.7 13.4 16.7 14.6 15.5 15.6C12.9 17.6 9.9 19.1 6.9 20.3C4.9 21 2.9 21.6 0.9 21.9C-0.7 22.1 -2.4 22.3 -4 22.2C-5.8 22.1 -7.7 21.7 -9.4 21.1C-10.5 20.7 -11.6 20.2 -12.6 19.6C-13.7 18.9 -14.6 18.2 -15.5 17.3C-16.9 15.8 -17.3 13.1 -19.3 12.4C-20.8 11.9 -23.9 13.6 -23.9 13.6C-23.9 13.6 -23.8 14.9 -23.4 15.4C-21.7 17.8 -18.6 19.1 -16 20.5C-14.4 21.4 -12.6 22 -10.9 22.6C-8.9 23.2 -6.9 23.8 -4.9 24C-1.3 24.2 2.2 23.7 5.7 23C7.3 22.7 8.8 22.2 10.3 21.6C12.1 20.9 13.9 20 15.4 18.8C16.6 18 17.6 17 18.6 15.8C19.9 14.3 21 12.5 21.9 10.7C22.8 8.9 23.5 7 24 5C24.5 3.3 24.8 1.6 24.9 -0.1C25 -2.1 24.7 -4 24.3 -5.9C23.9 -7.9 23.2 -9.9 22.3 -11.9C21.6 -13.5 20.7 -15.1 19.5 -16.4C18.4 -17.8 15.4 -19.9 15.4 -19.9Z M0.3 -16.7C-1.1 -16.5 -2.4 -15.5 -3.4 -14.6C-5 -13.2 -6.3 -11.5 -7.2 -9.6C-7.7 -8.2 -7.8 -6.7 -7.8 -5.3C-7.8 -4.3 -7.7 -3.3 -7.4 -2.4C-7.1 -1.4 -6.7 -0.4 -6.1 0.4C-5.5 1.3 -4.8 2.2 -3.9 2.7C-2.8 3.4 -1.4 3.7 0 3.9C1.3 4 2.7 3.9 4 3.5C5 3.2 5.9 2.6 6.6 1.9C7.3 1.1 7.8 0 8 -1C8.4 -2.4 8.3 -3.9 8.1 -5.3C8 -5.9 7.8 -6.5 7.5 -7C7.1 -7.5 6.6 -7.9 6 -8.2C4.8 -8.8 3.3 -9.4 2 -9C0.8 -8.7 -0.2 -7.6 -0.6 -6.4C-0.9 -5.9 -0.6 -4.6 -0.6 -4.6C-0.6 -4.6 2 -6.3 3.4 -6.4C4 -6.4 4.6 -6.2 5.1 -5.9C5.5 -5.6 5.9 -5.2 6 -4.7C6.3 -3.5 6.3 -2.1 5.7 -1C4.9 0.4 3.3 1.2 1.7 1.6C0.9 1.8 0 1.6 -0.9 1.3C-2.1 0.9 -3.3 0.2 -4.3 -0.6C-4.9 -1.2 -5.4 -1.9 -5.8 -2.7C-6.1 -3.4 -6.3 -4.2 -6.3 -5C-6.3 -6.4 -6 -7.8 -5.4 -9C-4.9 -10 -4 -10.9 -3.1 -11.7C-2.1 -12.5 -1 -13.2 0.3 -13.6C1.6 -14 3 -14.2 4.3 -14C6.4 -13.6 8.4 -12.4 10 -11C11.1 -10.1 12 -8.9 12.6 -7.6C13.3 -6.2 13.8 -4.6 13.9 -3C13.9 -1.3 13.6 0.4 12.9 1.9C11.9 3.9 10.4 5.8 8.6 7.1C6.6 8.4 4.1 9.2 1.7 9.4C-0.8 9.6 -3.3 8.9 -5.7 8.2C-6.6 7.9 -7.5 7.5 -8.3 7C-11.6 4.8 -14.6 0.6 -16.6 -5.4C-17.2 0 -15.8 7.2 -10.7 10.1C-8.1 12.2 -4.2 11.8 -0.9 12C1.7 12.1 4.4 12.1 6.9 11.3C8.3 10.9 9.8 10.1 10.9 9.1C12.3 7.7 13.2 5.7 14 3.9C14.6 2.5 15 1 15.2 -0.4C15.4 -1.8 15.6 -3.3 15.3 -4.7C14.7 -7.2 13.4 -9.5 12.1 -11.6C11.4 -12.6 10.6 -13.5 9.7 -14.2C8.9 -14.9 7.9 -15.5 6.9 -15.9C4.8 -16.6 2.5 -17.2 0.3 -16.7Z", "#6cab40"]
+];

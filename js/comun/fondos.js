@@ -55,15 +55,26 @@ export const FONDOS_TIENDA = [
   { id: "tienda-bayas", nombre: t("Huerto de bayas"), nivel: "sencillo" },
   { id: "tienda-cueva", nombre: t("Cueva"), nivel: "sencillo" },
   { id: "tienda-desierto", nombre: t("Desierto"), nivel: "sencillo" },
+  { id: "tienda-bambu", nombre: t("Bosque de bambú"), nivel: "sencillo" },
   { id: "tienda-noche", nombre: t("Noche estrellada"), nivel: "sencillo" },
   { id: "tienda-cuaderno", nombre: t("Cuaderno"), nivel: "sencillo" },
+  // De Pokémon y de comer
   // Detallados
   { id: "tienda-atardecer", nombre: t("Atardecer"), nivel: "detallado" },
   { id: "tienda-tesoro", nombre: t("Mapa del tesoro"), nivel: "detallado" },
+  // De Pokémon
+  { id: "tienda-pokedex", nombre: t("Pokédex"), nivel: "detallado" },
+  { id: "tienda-safari", nombre: t("Zona Safari"), nivel: "detallado" },
+  { id: "tienda-ruinas", nombre: t("Ruinas Alfa"), nivel: "detallado" },
+  { id: "tienda-vidriera", nombre: t("Vidriera"), nivel: "detallado" },
+  { id: "tienda-estadio", nombre: t("Final de la Liga"), nivel: "detallado" },
+  // Por dentro
+  { id: "tienda-biblioteca", nombre: t("Biblioteca encantada"), nivel: "detallado" },
   // Animados. Mar y agua
   { id: "tienda-olas", nombre: t("Surf"), nivel: "animado" },
   { id: "tienda-playa", nombre: t("Playa tropical"), nivel: "animado" },
   { id: "tienda-marino", nombre: t("Fondo marino"), nivel: "animado" },
+  { id: "tienda-naufragio", nombre: t("Barco hundido"), nivel: "animado" },
   { id: "tienda-koi", nombre: t("Estanque de koi"), nivel: "animado" },
   // Cielo
   { id: "tienda-pompas", nombre: t("Pompas de jabón"), nivel: "animado" },
@@ -73,29 +84,38 @@ export const FONDOS_TIENDA = [
   { id: "tienda-aurora", nombre: t("Aurora"), nivel: "animado" },
   // Tiempo
   { id: "tienda-nieve", nombre: t("Nevada"), nivel: "animado" },
+  { id: "tienda-weavile", nombre: t("Garras en la nieve"), nivel: "animado" },
   { id: "tienda-lluvia", nombre: t("Día de lluvia"), nivel: "animado" },
   { id: "tienda-sol", nombre: t("Baño de sol"), nivel: "animado" },
+  { id: "tienda-whimsicott", nombre: t("Viento de algodón"), nivel: "animado" },
   // Campo de noche y flores
   { id: "tienda-luciernagas", nombre: t("Luciérnagas"), nivel: "animado" },
+  { id: "tienda-farolillos", nombre: t("Noche de farolillos"), nivel: "animado" },
+  { id: "tienda-faro", nombre: t("Faro en la noche"), nivel: "animado" },
   { id: "tienda-cerezos", nombre: t("Cerezos en flor"), nivel: "animado" },
   { id: "tienda-girasoles", nombre: t("Girasoles"), nivel: "animado" },
+  { id: "tienda-shaymin", nombre: t("Campo de gracídeas"), nivel: "animado" },
   // Fuego
   { id: "tienda-magma", nombre: t("Magma"), nivel: "animado" },
   // Pokémon
   { id: "tienda-eevee", nombre: t("Eeveelutions"), nivel: "animado" },
+  { id: "tienda-medallas", nombre: t("Medallas de gimnasio"), nivel: "animado" },
+  { id: "tienda-togepi", nombre: t("Guardería"), nivel: "animado" },
   { id: "tienda-centro", nombre: t("Centro Pokémon"), nivel: "animado" },
+  { id: "tienda-tiendapoke", nombre: t("Tienda Pokémon"), nivel: "animado" },
   { id: "tienda-laboratorio", nombre: t("Laboratorio"), nivel: "animado" },
   { id: "tienda-rocket", nombre: t("Guarida Rocket"), nivel: "animado" },
   { id: "tienda-cementerio", nombre: t("Cementerio"), nivel: "animado" },
+  { id: "tienda-distorsion", nombre: t("Mundo Distorsión"), nivel: "animado" },
   // Ciudad y ocio
   { id: "tienda-neon", nombre: t("Ciudad de neón"), nivel: "animado" },
   { id: "tienda-casino", nombre: t("Casino"), nivel: "animado" },
   { id: "tienda-tormenta", nombre: t("Feria"), nivel: "animado" }, // el id es el de antes («Tormenta»): lo guardan las compras
   { id: "tienda-plataformas", nombre: t("Plataformas"), nivel: "animado" },
   { id: "tienda-vapor", nombre: t("Tren de vapor"), nivel: "animado" },
+  { id: "tienda-relojeria", nombre: t("Relojería"), nivel: "animado" },
   // De comer
-  { id: "tienda-sushi", nombre: t("Barra de sushi"), nivel: "animado" },
-  { id: "tienda-pasteleria", nombre: t("Pastelería"), nivel: "animado" }
+  { id: "tienda-sushi", nombre: t("Barra de sushi"), nivel: "animado" }
 ].map((fondo) => ({ ...fondo, precio: PRECIO_FONDO[fondo.nivel] }));
 
 // Los de región: uno por generación, con el logro de completarla en la colección de huevos de

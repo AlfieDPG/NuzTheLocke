@@ -3,5 +3,5 @@
   <path d="M3.5 28.5 V14 C3.5 6.6, 8.4 2, 15 2 C21.6 2, 26.5 6.6, 26.5 14 V28.5 L22.6 24.8 L18.8 28.5 L15 24.8 L11.2 28.5 L7.4 24.8 Z"
         fill="#efe5ff" stroke="#4a2c86" stroke-width="2.1" stroke-linejoin="round"/>
   <path d="M8.4 11.2 L13 13.4 C12.8 16, 8.8 15.6, 8.4 11.2 Z M21.6 11.2 L17 13.4 C17.2 16, 21.2 15.6, 21.6 11.2 Z" fill="#2a1240"/>
-  <path d="M11 19 C13 21.4, 17 21.4, 19 19" fill="none" stroke="#2a1240" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M11 19 C13 21.4, 17 21.4, 19 19" fill="none" stroke="#2a1240" stroke-width="1.7" stroke-linecap="round"/><g data-hilo=""><path d="M6.1 7.6l2.9 -2.9M4.4 14.8l11.3 -11.3M4.5 20.2l5.5 -5.5M11.8 12.9l8.6 -8.6M4.5 25.7l5.9 -5.9M11.8 18.4l11.5 -11.5M10.2 25.5l4 -4M16 19.7l9 -9M16.5 24.7l9 -9M23 23.7l2.5 -2.5" fill="none" stroke="#848dcd" stroke-opacity="0.4" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/><path d="M17.6 22.4L18.4 23.2L19.1 23.2L22.7 20.6L23 19.6L22.9 13.7L22.2 10.2L20.7 7.9L18.2 6.2L15.6 5.8L12.4 6.1L9.9 7.3L8.2 9.4L7.4 11.7L6.9 16.2L7 20.3L10.8 23.1L11.5 23.1L12.3 22.4" fill="none" stroke="#7782c7" stroke-width="1.84" stroke-linecap="butt" stroke-dasharray="4.1 2.73"/></g>
 </svg>

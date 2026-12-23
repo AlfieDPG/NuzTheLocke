@@ -9,7 +9,7 @@
     @media (prefers-reduced-motion: reduce) { .p { animation: none; opacity: 1; } } #quieto:target .p { animation: none; opacity: 1; }
   </style>
   <path d="M8 1.5 H28 C30.8 1.5 32.5 3.2 32.5 6 V12.5 C32.5 15.3 30.8 17 28 17 H11 L3 22.5 L6.2 16.4 C4.4 15.8 3.5 14.4 3.5 12.5 V6 C3.5 3.2 5.2 1.5 8 1.5 Z"
-        fill="#ffffff" stroke="#1a1f27" stroke-width="2" stroke-linejoin="round"/>
+        fill="#ffffff" stroke="#1a1f27" stroke-width="2" stroke-linejoin="round"/><g data-hilo=""><path d="M29.1 2.9l2.1 4.6M24.6 2.4l5.9 12.6M20.4 2.4l6.2 13.5M16.1 2.4l6.2 13.5M11.8 2.4l6.2 13.5M7.5 2.4l6.2 13.5M4.8 5.7l5 10.8" fill="none" stroke="#949ecc" stroke-opacity="0.4" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/><path d="M8.4 5L7.6 5.5L7.2 6.4L7.2 11.5L7.5 12.9L8.5 13.8L11.7 13.4L27.4 13.4L28.7 12.6L28.8 6.4L28 5.1L8.4 5" fill="none" stroke="#8792c6" stroke-width="1.84" stroke-linecap="butt" stroke-dasharray="4.34 2.89"/></g>
   <g fill="#1a1f27">
     <circle class="p" cx="11" cy="9.3" r="2"/>
     <circle class="p p2" cx="18" cy="9.3" r="2"/>

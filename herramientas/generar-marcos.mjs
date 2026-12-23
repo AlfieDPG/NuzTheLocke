@@ -1,5 +1,4 @@
-// Dibuja los marcos de la foto que llevan un dibujo: los animados Jungla (una corona de hojas con
-// lianas que cuelgan), Celestial (dos alas), Llamarada (un anillo de fuego, en cuatro fotogramas) y
+// Dibuja los marcos de la foto que llevan un dibujo: los animados Celestial (dos alas), Llamarada (un anillo de fuego, en cuatro fotogramas) y
 // Escarcha (cristales de hielo y una tira de nieve), y los 18 de tipo de la Tienda (burbujas, llamas,
 // una herradura...). Los guarda en img/marcos/<id>.svg (y <id>-delante.svg, lo que va encima de la
 // foto). El CSS de los animados está a mano en css/juegos.css; el de los de tipo lo escribe este
@@ -10,8 +9,7 @@
 // Cada marco es una lista de formas (elipses, polígonos y trazos) en un lienzo donde la foto es un
 // círculo de radio 50. Con esa misma lista se escribe el SVG y, con una carpeta, unas muestras en PNG
 // (con una foto gris encima y el aro del CSS debajo, como en la web) para mirarlos sin navegador.
-// Todo dibujado por código: nada de imágenes de otros ni de IA (salvo la Miltank de Abducción, calcada de su
-// ilustración oficial: pedida por el usuario y acreditada en legal.html).
+// Todo dibujado por código: nada de imágenes de otros ni de IA.
 //
 // ESTILO DE TODOS (el de Celestial): colores lisos, sin brillos, sombras ni dos tonos para dar volumen;
 // cada pieza con su borde del mismo color pero más oscuro.
@@ -128,46 +126,6 @@ function demoniaco() {
   return { id: "demoniaco", ancho, alto, cx, cy, formas: [...ala, ...espejo(ala, ancho)] };
 }
 
-// ---------- Jungla: una corona de hojas arriba y lianas que cuelgan por los lados ----------
-
-function jungla() {
-  const [ancho, alto, cx, cy] = [150, 150, 75, 65];
-  const formas = [];
-  const enAro = (grados, r = 50) => [cx + Math.cos((grados * Math.PI) / 180) * r, cy + Math.sin((grados * Math.PI) / 180) * r];
-  // Las lianas: de un punto del aro hacia abajo, ondulando y apartándose un poco
-  const lianas = [[194, 132, -1], [210, 120, -1], [330, 124, 1], [346, 136, 1]];
-  for (const [grados, hasta, lado] of lianas) {
-    const [x0, y0] = enAro(grados, 50);
-    const puntos = [];
-    for (let y = y0; y <= hasta; y += 3) {
-      const t = (y - y0) / (hasta - y0);
-      puntos.push([x0 + lado * 8 * t + Math.sin(t * 7 + grados) * 2.5, y]);
-    }
-    formas.push(trazo(puntos, "#5e6e2a", 2.6));
-    puntos.forEach(([x, y], i) => {
-      if (i % 3 !== 1) return;
-      const izquierda = (i / 3) % 2 < 1;
-      formas.push(elipse(x + (izquierda ? -3 : 3), y, 2.6, 5.5, izquierda ? 40 : -40, "#4a9a40", "#24581f", 1));
-    });
-    const [xf, yf] = puntos[puntos.length - 1];
-    formas.push(elipse(xf, yf + 2, 2.6, 5, 0, "#5fb04a", "#24581f", 1));
-  }
-  // La corona: hojas a lo largo de la mitad de arriba del aro, una más afuera y otra más adentro, y unas
-  // flores; todo por DELANTE de la foto (pisa su borde: si fuera detrás, la foto taparía media hoja)
-  const corona = [];
-  for (let grados = 186, i = 0; grados <= 354; grados += 11, i++) {
-    const [x, y] = enAro(grados, i % 2 ? 51 : 55);
-    corona.push(elipse(x, y, 5, 9.5, grados + (i % 2 ? 12 : -12), i % 2 ? "#3f8f3a" : "#5fb04a", "#24581f", 1.2));
-  }
-  for (const grados of [236, 304]) {
-    const [x, y] = enAro(grados, 55);
-    corona.push(elipse(x, y, 3.6, 3.6, 0, "#ff6a8a", "#b8304a", 1));
-    corona.push(elipse(x, y, 1.4, 1.4, 0, "#ffe060", "#c9a020", 0.5));
-  }
-  formas.push(...alante(corona));
-  return { id: "jungla", ancho, alto, cx, cy, formas };
-}
-
 // ---------- Llamarada: un anillo de fuego con lenguas grandes que bailan ----------
 //
 // Cuatro fotogramas, en una tira uno al lado del otro (el CSS los va pasando): lenguas alrededor de
@@ -256,36 +214,7 @@ function escarcha() {
 }
 
 
-// ---------- Los cinco de 2026-12-10: Corona real, Sakura, Órbita, Espectro y Arcano ----------
-
-// Corona real: un aro de oro con piedras engastadas y, arriba, por DELANTE de la foto, una corona de
-// oro ladeada con sus perlas y sus gemas (el CSS la mece y hace brillar el aro)
-function corona() {
-  const [ancho, alto, cx, cy] = [150, 150, 75, 88];
-  const c = [cx, cy];
-  const formas = [arco(c, 53, 0, 360, "#8a6a12", 8.5), arco(c, 53, 0, 360, "#f2c230", 5.5)];
-  const piedras = [["#e0294a", "#7a0a1e"], ["#2f6fe0", "#123a80"], ["#2fbf6a", "#126a34"]];
-  [30, 90, 150, 210, 330].forEach((g, k) => {
-    const [relleno, borde] = piedras[k % 3];
-    formas.push(poligono(enAro(c, 53, g, [[0, -5.5], [4.2, 0], [0, 5.5], [-4.2, 0]]), relleno, borde, 1.2));
-  });
-  // La corona (dibujada recta, con la base en 0 0, y luego ladeada y puesta arriba)
-  const sitio = ([x, y]) => {
-    const [gx, gy] = girar([[x, y]], -10)[0];
-    return [cx + 4 + gx, cy - 40 + gy];
-  };
-  const pieza = (puntos, relleno, borde, grueso = 1.4) => poligono(puntos.map(sitio), relleno, borde, grueso);
-  const corona = [
-    pieza([[-30, 0], [-34, -30], [-17, -15], [0, -38], [17, -15], [34, -30], [30, 0]], "#f6cf3a", "#8a6200", 1.6),
-    pieza([[-31, 2], [31, 2], [31, -8], [-31, -8]], "#e0a818", "#7a5400", 1.4),
-    ...[[-34, -30], [0, -38], [34, -30]].map(([x, y]) => circulo(sitio([x, y - 3]), 3.4, "#fff8ec", "#b8a68a", 1.1)),
-    circulo(sitio([0, -3]), 3.4, "#e0294a", "#7a0a1e", 1.1),
-    circulo(sitio([-17, -3]), 2.6, "#2f6fe0", "#123a80", 1),
-    circulo(sitio([17, -3]), 2.6, "#2fbf6a", "#126a34", 1)
-  ];
-  formas.push(...alante(corona));
-  return { id: "corona", ancho, alto, cx, cy, formas };
-}
+// ---------- Los de 2026-12-10: Sakura, Órbita (rehecha), Espectro y Arcano ----------
 
 // Sakura: una rama de cerezo en flor que abraza la foto por arriba y la izquierda (algunas flores, por
 // delante) y, aparte, una tira de pétalos (sakura-petalos.svg) que el CSS hace caer, como la nieve de Escarcha
@@ -318,28 +247,84 @@ function sakura() {
   return { id: "sakura", ancho, alto, cx, cy, formas, nieve: { ancho, alto: tira, formas: petalos } };
 }
 
-// Órbita: el aro de noche con estrellitas y, alrededor, una órbita de puntos con tres planetas (uno con
-// anillo, otro rojo y otro azul con su luna) que el CSS hace girar alrededor de la foto
+// Órbita (rehecha 2026-12-23, pedido: en pequeño, los planetas eran puntitos y solo se veía un aro morado): el aro es un
+// cielo de noche con nebulosas y estrellas que titilan, y tres planetas grandes (el dorado con su anillo, la Tierra con su
+// luna y el rojo) dan la vuelta a la foto por una órbita inclinada: por delante, más grandes, y por detrás, más pequeños.
+// Va entero por delante de la foto. Lo que pasa «por detrás» es otra copia de cada planeta, recortada por el borde del
+// aro (tras); las dos copias se turnan en las puntas de la órbita, donde el planeta no toca el aro: no se nota el cambio
 function orbita() {
-  const [ancho, alto, cx, cy] = [180, 180, 90, 90];
+  const [ancho, alto, cx, cy] = [180, 156, 90, 78];
   const c = [cx, cy];
-  const formas = [arco(c, 53, 0, 360, "#14183a", 8.5), arco(c, 53, 0, 360, "#4b3d8f", 5.5)];
-  const orbita = [];
-  for (let g = 0; g <= 360; g += 4) orbita.push(polar(c, 72, g));
-  formas.push({ ...trazo(orbita, "#c9c9ff", 1), discontinuo: true });
-  // El de anillo (a la derecha)
-  const p1 = polar(c, 72, 0);
-  formas.push(
-    elipse(p1[0], p1[1], 15, 4.2, -20, "#e0b060", "#8a6420", 1.4),
-    circulo(p1, 9, "#f4d27a", "#a07a28", 1.4),
-    poligono([...curva(polar(p1, 15, 160), polar(p1, 15, 340), polar(p1, 4, 250), 10), ...curva(polar(p1, 15, 340), polar(p1, 15, 160), polar(p1, 9, 250), 10)], "#e0b060", "#8a6420", 1.2)
-  );
-  // El rojo (abajo a la izquierda) y el azul con su luna (arriba a la izquierda)
-  formas.push(circulo(polar(c, 72, 125), 7.5, "#e0604a", "#8a2a1a", 1.4));
-  const p3 = polar(c, 72, 240);
-  formas.push(circulo(p3, 8.5, "#4a9ae0", "#1a4a8a", 1.4), circulo(polar(p3, 13, 300), 3.2, "#e8e8f0", "#8a8aa0", 1));
-  for (const g of [40, 80, 170, 200, 290, 330]) formas.push(poligono(enAro(c, 62, g, estrella4(0, 3.6, 1.3)), "#fff6a8", "#c9a020", 0.8));
-  return { id: "orbita", ancho, alto, cx, cy, formas };
+  const [TINTA, NOCHE] = ["#14183a", "#4b3d8f"];
+  const [LARGO, CORTO, INCLINA, DURA] = [71.5, 45, -37, 18];
+  // Un punto de la órbita (t: 0, la punta de arriba a la derecha; hasta 0,5 va por delante) y lo grande que se ve ahí
+  const lugar = (t) => {
+    const g = rad(t * 360);
+    const [x, y] = girar([[LARGO * Math.cos(g), CORTO * Math.sin(g)]], INCLINA)[0];
+    return [cx + x, cy + y, 1 + 0.18 * Math.sin(g)];
+  };
+  const pon = (t) => { const [x, y, e] = lugar(t); return `transform: translate(${redondo(x)}px, ${redondo(y)}px) scale(${Math.round(e * 100) / 100})`; };
+  // El cielo del aro: unas nebulosas y las estrellas
+  const nebulosa = (g, largo, color, r = 52, grueso = 5.4) => quieta(arco(c, r, g, g + largo, color, grueso));
+  const cielo = [
+    arco(c, 52, 0, 360, TINTA, 12.6), { ...arco(c, 52, 0, 360, NOCHE, 9.6), bordado: { giro: 45, costura: null, hilo: "#ffffff" } },
+    nebulosa(196, 60, "#7d4fc4"), nebulosa(212, 28, "#c070d8", 52.6, 2.6), nebulosa(14, 56, "#2f62b8"), nebulosa(26, 28, "#5fa8e8", 51.4, 2.6), nebulosa(108, 44, "#7d4fc4"), nebulosa(306, 32, "#2f62b8")
+  ];
+  const estrella = (g, r, k) => {
+    const p = polar(c, 52, g);
+    return { clase: "estrella", estilo: `transform-origin: ${redondo(p[0])}px ${redondo(p[1])}px; animation-delay: ${redondo(-k * 0.7)}s`, formas: [quieta(poligono(estrella4(0, r, r * 0.4).map(([x, y]) => [p[0] + x, p[1] + y]), "#fff6a8", TINTA, 0.9))] };
+  };
+  const estrellas = [[4, 5.8], [88, 6.2], [172, 5.8], [186, 3.8], [270, 6.4], [291, 4], [345, 3.8], [101, 3.6]].map(([g, r], k) => estrella(g, r, k));
+  // La órbita, de puntos
+  const camino = (desde, hasta) => ({ ...trazo(Array.from({ length: 31 }, (_, k) => lugar(desde + ((hasta - desde) * k) / 30).slice(0, 2)), "#c9c9ff", 1.3), discontinuo: true });
+  // Los planetas, dibujados en el 0, 0. Una franja del disco, un poco curvada
+  const franja = (r, y0, y1, color) => {
+    const R = r - 0.7;
+    const lado = (y, s) => [s * Math.sqrt(R * R - y * y), y];
+    const orilla = (y, s) => [lado(y, -s), ...curva(lado(y, -s), lado(y, s), [0, y + 3.4], 8)];
+    return quieta(poligono([...orilla(y0, 1), ...orilla(y1, -1)], color, color, 0.2));
+  };
+  const mancha = (puntos, color) => quieta(poligono(suave(puntos, 2), color, color, 0.2));
+  const anillo = (desde, hasta) => {
+    const puntos = girar(Array.from({ length: 25 }, (_, k) => { const g = rad(desde + ((hasta - desde) * k) / 24); return [22 * Math.cos(g), 6.8 * Math.sin(g)]; }), 24);
+    return [quieta(trazo(puntos, "#7a4a12", 5.4)), quieta(trazo(puntos, "#ffe6a0", 2.8))];
+  };
+  const PLANETAS = [
+    [0.96, [
+      ...anillo(180, 360), circulo([0, 0], 14, "#f0b44a", "#7a4a12", 1.8),
+      franja(14, -8.2, -4.2, "#fbd98a"), franja(14, 1.4, 5, "#d08a2c"), ...anillo(0, 180)
+    ]],
+    [0.96 + 1 / 3, [
+      // (la luna, hacia fuera cuando pasa por delante: por detrás se esconde con ella, y no asoma sola)
+      circulo([0, 0], 13, "#3f94e4", "#12386e", 1.8),
+      mancha([[-10.4, -4.4], [-5.4, -10.2], [1, -10.4], [2.8, -5.4], [-1.6, -1.8], [-4.4, 2.8], [-7.6, 1.6]], "#5cc86a"), mancha([[2.2, 1.6], [7.6, -1.8], [11.2, 1], [9, 7], [4.2, 10.4], [1.8, 6]], "#5cc86a"), mancha([[-7, 7], [-3.2, 6.4], [-2.8, 9.4], [-5.4, 9.8]], "#ffffff"),
+      quieta(circulo([11.6, 12.6], 4.4, "#eef0fa", "#5a6080", 1.4))
+    ]],
+    [0.96 + 2 / 3, [
+      circulo([0, 0], 11.6, "#ee6a4c", "#7a1f14", 1.8),
+      ...[[-4, -4.2, 3], [4.5, 0.7, 2.5], [-2.2, 5.6, 2.1]].map(([x, y, r]) => quieta(circulo([x, y], r, "#b83a28", "#8a2a1a", 0.7)))
+    ]]
+  ];
+  const copia = (t, formas, tras) => {
+    const toca = (t % 1 >= 0.5) === tras; // (la que se ve al estar quieto)
+    return { clase: tras ? "planeta detras" : "planeta", tras, escondido: tras || !toca, muestra: lugar(t).slice(0, 2), estilo: `${pon(t)}; opacity: ${toca ? 1 : 0}; animation-delay: ${redondo(-(t % 1) * DURA)}s`, formas };
+  };
+  const PASOS = 40;
+  const css = `.planeta { animation: vuelta ${DURA}s linear infinite, delante ${DURA}s step-end infinite; }
+    .detras { animation-name: vuelta, detras; }
+    .estrella { animation: titila 2.8s ease-in-out infinite; }
+    @keyframes vuelta { ${Array.from({ length: PASOS + 1 }, (_, k) => `${redondo((k * 100) / PASOS)}% { ${pon(k / PASOS)}; }`).join(" ")} }
+    @keyframes delante { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes detras { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+    @keyframes titila { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.5); } }
+    @media (prefers-reduced-motion: reduce) { .planeta, .estrella { animation: none; } }`;
+  return {
+    id: "orbita", ancho, alto, cx, cy, css, tras: [cx, cy, 58],
+    grupos: [
+      { clase: "camino", tras: true, estilo: "", formas: [camino(0.5, 1)] }, ...PLANETAS.map(([t, formas]) => copia(t, formas, true)),
+      { clase: "cielo", estilo: "", formas: cielo }, ...estrellas, { clase: "camino", estilo: "", formas: [camino(0, 0.5)] }, ...PLANETAS.map(([t, formas]) => copia(t, formas, false))
+    ]
+  };
 }
 
 // Espectro: el aro morado con fuegos fatuos verdes alrededor y tres fantasmitas (a los lados y arriba)
@@ -415,61 +400,11 @@ function arcano() {
   return { id: "arcano", ancho, alto, cx, cy, formas };
 }
 
-// ---------- Los tres de después (2026-12-10): Tormenta, Arrecife y Fuegos artificiales ----------
+// ---------- Arrecife (2026-12-10) ----------
 
 // Un poco de azar que siempre sale igual
 const azarDe = (k, n) => (Math.abs(Math.sin(k * 12.9898 + n * 78.233)) * 43758.5453) % 1;
 const redondo = (v) => Math.round(v * 10) / 10;
-
-// Tormenta: el aro gris azulado, una nube grande arriba, POR DELANTE de la foto y metida un poco en ella
-// (2026-12-10: más arriba no se veía), y otra pequeña abajo a la izquierda, pegada al aro. Aparte, dos rayos que salen de la nube (tormenta-rayos.svg: el CSS los hace destellar a la
-// vez que el aro) y una tira de lluvia que cae detrás de la foto (tormenta-lluvia.svg, como la nieve)
-function tormenta() {
-  const [ancho, alto, cx, cy] = [180, 180, 90, 98];
-  const c = [cx, cy];
-  // Una nube: varias bolas juntas; el contorno, desde su centro, hasta donde acaba la bola más lejana
-  const nube = ([x, y], bolas, relleno, borde) => {
-    const puntos = [];
-    for (let k = 0; k < 120; k++) {
-      const g = k * 3;
-      const [dx, dy] = [Math.cos(rad(g)), Math.sin(rad(g))];
-      let r = 0;
-      for (const [bx, by, br] of bolas) {
-        const b = bx * dx + by * dy;
-        const disc = b * b - (bx * bx + by * by - br * br);
-        if (disc >= 0) r = Math.max(r, b + Math.sqrt(disc));
-      }
-      puntos.push(polar([x, y], r, g));
-    }
-    return poligono(puntos, relleno, borde, 1.6);
-  };
-  const formas = [
-    arco(c, 53, 0, 360, "#1c2240", 8.5), arco(c, 53, 0, 360, "#5a6a9a", 5.5),
-    nube([46, 140], [[-12, 2, 9], [0, -5, 11], [12, 1, 9], [0, 5, 8]], "#4a5070", "#23263e")
-  ];
-  formas.push(...alante([
-    nube([90, 46], [[-38, 6, 11], [-24, -2, 15], [-6, -12, 18], [14, -10, 17], [32, -1, 14], [44, 7, 9], [-12, 8, 13], [14, 8, 13]], "#6a7094", "#2c3050"),
-    nube([84, 38], [[-10, 0, 8], [4, -4, 9], [16, 1, 6]], "#8a90b0", "#4a5070")
-  ]));
-  // Los rayos: un zigzag de rayo, dibujado hacia abajo, girado y puesto bajo la nube
-  const RAYO = [[0, 0], [9, 0], [5, 11], [11, 11], [-3, 32], [1, 17], [-5, 17]];
-  const rayo = ([x, y], giro, escala) => poligono(girar(RAYO.map(([a, b]) => [a * escala, b * escala]), giro).map(([a, b]) => [x + a, y + b]), "#ffe14d", "#a87a00", 1.4);
-  const rayos = [rayo([52, 60], 22, 1.25), rayo([128, 58], -24, 1.1)];
-  // La lluvia: gotas que caen desde la nube, cada una a su ritmo, y se apagan al llegar abajo (2026-12-10:
-  // antes, una tira que se repetía y por fuera se difuminaba)
-  const gotas = Array.from({ length: 22 }, (_, k) => {
-    const [x, y] = [18 + azarDe(k, 1) * 150, 62 + azarDe(k, 2) * 46];
-    return {
-      clase: "gota",
-      estilo: `animation-duration: ${redondo(0.8 + azarDe(k, 3) * 0.5)}s; animation-delay: ${redondo(-azarDe(k, 4) * 1.3)}s`,
-      formas: [elipse(x, y, 1.1, 3.8, 14, "#a8d8ff", "#3a6a9a", 0.7)]
-    };
-  });
-  const css = `.gota { animation: cae 1s linear infinite; }
-    @keyframes cae { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 78% { opacity: 1; } 100% { transform: translate(-14px, 60px); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .gota { animation: none; } }`;
-  return { id: "tormenta", ancho, alto, cx, cy, formas, rayos: { ancho, alto, formas: rayos }, lluvia: { ancho, alto, grupos: gotas, css } };
-}
 
 // Arrecife: el aro turquesa, abajo un banco de arena con corales, algas, una anémona y una estrella de mar;
 // aparte, tres peces (arrecife-peces.svg, que el CSS hace dar vueltas alrededor de la foto, por delante) y
@@ -555,42 +490,7 @@ function arrecife() {
   return { id: "arrecife", ancho, alto, cx, cy, formas, peces: { ancho: 180, alto: 180, cx: 90, cy: 90, formas: peces }, burbujas: { ancho, alto, grupos: burbujas, css } };
 }
 
-// Noche de fuegos: el aro de noche con estrellitas (quieto, fuegos.svg) y cuatro fuegos alrededor (fuegos-
-// estallidos.svg), que se animan por dentro, suaves: el cohete sube, estalla y se abre desde su centro y las
-// chispas caen y se apagan. Los cuatro, a 0,4 s uno de otro (2026-12-10: antes, fotogramas a saltos)
-function fuegos() {
-  const [ancho, alto, cx, cy] = [180, 180, 90, 92];
-  const c = [cx, cy];
-  const base = [arco(c, 53, 0, 360, "#141838", 8.5), arco(c, 53, 0, 360, "#3a3f8f", 5.5)];
-  for (const g of [100, 200, 280, 345, 60]) base.push(poligono(enAro(c, 62, g, estrella4(0, 3.2, 1.2)), "#fff6a8", "#c9a020", 0.8));
-  const FUEGOS = [[230, 74, "#ff5aa8", "#8a1a50"], [312, 75, "#ffd23a", "#a87a00"], [22, 74, "#5ad8ff", "#1a6a9a"], [150, 74, "#8aff6a", "#2a8a1a"]];
-  const linea = (puntos, color, oscuro, grueso) => [trazo(puntos, oscuro, grueso + 1.6), trazo(puntos, color, grueso)];
-  const grupos = FUEGOS.flatMap(([g, r, color, oscuro], k) => {
-    const [x, y] = polar(c, r, g);
-    const estilo = `transform-origin: ${redondo(x)}px ${redondo(y)}px; animation-delay: ${redondo(-k * 0.4)}s`;
-    return [
-      { clase: "cohete", estilo, formas: [...linea([[x, y + 10], [x, y + 2]], color, oscuro, 1.5), circulo([x, y], 1.9, "#fff6d0", oscuro, 0.9)] },
-      {
-        clase: "estallido", estilo,
-        formas: [
-          ...Array.from({ length: 12 }, (_, j) => linea([polar([x, y], 5, j * 30), polar([x, y], 13, j * 30)], color, oscuro, 1.6)).flat(),
-          ...Array.from({ length: 12 }, (_, j) => circulo(polar([x, y], 15.5, j * 30), 1.7, "#fff6d0", oscuro, 0.8))
-        ]
-      },
-      { clase: "chispas", estilo, formas: Array.from({ length: 12 }, (_, j) => circulo(polar([x, y], 17, j * 30 + 15), 1.5, j % 2 ? "#fff6d0" : color, oscuro, 0.7)) }
-    ];
-  });
-  const css = `.cohete { animation: cohete 1.6s linear infinite; }
-    .estallido { animation: estallido 1.6s ease-out infinite; }
-    .chispas { animation: chispas 1.6s ease-in infinite; }
-    @keyframes cohete { 0% { transform: translateY(20px); opacity: 0; } 4% { opacity: 1; } 22% { transform: translateY(0); opacity: 1; } 25%, 100% { transform: translateY(0); opacity: 0; } }
-    @keyframes estallido { 0%, 22% { transform: scale(0.1); opacity: 0; } 26% { transform: scale(0.3); opacity: 1; } 50% { transform: scale(1); opacity: 1; } 62%, 100% { transform: scale(1.12); opacity: 0; } }
-    @keyframes chispas { 0%, 50% { transform: translateY(0); opacity: 0; } 56% { opacity: 1; } 92%, 100% { transform: translateY(8px); opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .cohete, .chispas { display: none; } .estallido { animation: none; } }`;
-  return { id: "fuegos", ancho, alto, cx, cy, formas: base, estallidos: { ancho, alto, grupos, css } };
-}
-
-// ---------- Los cinco de 2026-12-16: Rosquilla y Lacito (quietos) y ¡Atrapado!, Corona navideña y Kraken ----------
+// ---------- Los de 2026-12-16: Lacito (quieto) y ¡Atrapado! y Kraken ----------
 
 // Una estrella de cinco puntas (la de arriba, recta) y un lazo con sus dos colas, puestos donde toque
 const estrella5 = (centro, R, giro = 0) => Array.from({ length: 10 }, (_, k) => polar(centro, k % 2 ? R * 0.46 : R, -90 + giro + k * 36));
@@ -605,41 +505,6 @@ function lazo([x, y], escala, giro, relleno, borde) {
     ...[[[7, -1], [17, -4]], [[7, 2], [16, 3.5]]].flatMap((pliegue) => [trazo(sitio(pliegue), borde, 1.3), trazo(sitio(otro(pliegue)), borde, 1.3)]),
     elipse(x, y, 5.4 * escala, 6.6 * escala, giro, relleno, borde, 1.6)
   ];
-}
-
-// Rosquilla: el marco ES una rosquilla, con su glaseado rosa de borde ondulado, sus fideos de colores y un
-// mordisco arriba a la derecha. 2026-12-16 (pedido: se salía demasiado): más pequeña; a cambio, el glaseado de
-// dentro va por DELANTE, encima del borde de la foto
-function rosquilla() {
-  const [ancho, alto, cx, cy] = [132, 132, 66, 66];
-  const c = [cx, cy];
-  const MORDISCO = [309, 321, 333].map((g) => polar([0, 0], 65.5, g));
-  // Hasta dónde llega el mordisco en ese ángulo: lo más cerca que corta alguna de sus tres dentelladas
-  const hasta = (g, radio, mas) => {
-    const [dx, dy] = polar([0, 0], 1, g);
-    return MORDISCO.reduce((r, [px, py]) => {
-      const b = px * dx + py * dy;
-      const disc = b * b - (px * px + py * py - (7 + mas) ** 2);
-      return b < 0 || disc < 0 ? r : Math.min(r, b - Math.sqrt(disc));
-    }, radio);
-  };
-  const capa = (radio, mas, relleno, borde) => poligono(Array.from({ length: 180 }, (_, k) => polar(c, hasta(k * 2, radio(k * 2), mas), k * 2)), relleno, borde, 1.6);
-  const formas = [
-    capa(() => 64, 0, "#e8b262", "#8a5a20"),
-    capa((g) => 57.8 + 1.5 * Math.sin(rad(g * 9)) + 0.9 * Math.sin(rad(g * 5 + 40)), 1.6, "#ff8fc0", "#b8406e"),
-    ...alante([{ ...arco(c, 44.6, 0, 360, "#b8406e", 2.6), sinBordar: true }, { ...arco(c, 48.6, 0, 360, "#ff8fc0", 6.6), bordado: { giro: 45, costura: null, hilo: "#ffffff" } }])
-  ];
-  const COLORES = [["#ffffff", "#b8406e"], ["#ffe14d", "#a87a00"], ["#6fd0ff", "#1f6a9a"], ["#8be070", "#2f7a2a"], ["#b78aff", "#5a2fa8"]];
-  for (let k = 0; k < 24; k++) {
-    const g = k * 15 + 4;
-    const fuera = k % 2 === 1;
-    if (fuera && g > 296 && g < 346) continue;
-    const [x, y] = polar(c, fuera ? 53.8 : 49, g);
-    const giro = g + 35 + azarDe(k, 3) * 110;
-    const [relleno, borde] = COLORES[(k * 2) % 5];
-    formas.push({ ...capsula(polar([x, y], 1.9, giro), polar([x, y], 1.9, giro + 180), 1.45, relleno, borde, 0.8), sinBordar: true, delante: true });
-  }
-  return { id: "rosquilla", color: "#ff8fc0", oscuro: null, ancho, alto, cx, cy, formas };
 }
 
 // Lacito: un aro rosa con puntilla blanca alrededor y, arriba a la derecha, un lazo grande por DELANTE de la foto
@@ -868,39 +733,6 @@ function vinilo() {
   };
 }
 
-// Corona navideña: una corona de abeto con bolas rojas y doradas, la estrella arriba y un lazo rojo abajo, los dos
-// por delante de la foto; aparte, las luces (navidad-luces.svg), que se encienden por turnos dentro del SVG
-function navidad() {
-  const [ancho, alto, cx, cy] = [170, 170, 85, 88];
-  const c = [cx, cy];
-  const formas = [arco(c, 58, 0, 360, "#0f3d1c", 18)];
-  // Las ramitas: hojas en punta, tumbadas a lo largo del aro, las de detrás hacia fuera y las de delante más juntas
-  const hoja = (g, r, inclina, largo, w, relleno) => {
-    const [x, y] = polar(c, r, g);
-    return poligono(girar([[0, -w], [largo * 0.55, -w * 0.8], [largo, 0], [largo * 0.55, w * 0.8], [0, w]], g + 90 + inclina).map(([a, b]) => [x + a, y + b]), relleno, "#0f3d1c", 1.1);
-  };
-  for (let k = 0; k < 26; k++) formas.push(hoja((k * 360) / 26, 61, -38, 17, 3.4, k % 2 ? "#2a8040" : "#1f6a34"));
-  for (let k = 0; k < 26; k++) formas.push(hoja((k * 360) / 26 + 7, 56, -12, 15, 3.2, k % 2 ? "#46a858" : "#36944a"));
-  [[18, 63], [52, 59], [128, 59], [162, 63], [206, 61], [334, 61]].forEach(([g, r], k) => {
-    formas.push(circulo(polar(c, r, g), 6.2, k % 2 ? "#f6c83c" : "#e2303a", k % 2 ? "#8a6410" : "#760c14", 1.5));
-  });
-  formas.push(...alante([
-    ...lazo(polar(c, 56, 90), 0.72, 0, "#d8232f", "#6a0a12"),
-    poligono(estrella5(polar(c, 60, 270), 14), "#ffdf4a", "#a87a00", 1.8)
-  ]));
-  const LUCES = ["#ffe14d", "#ff6a5a", "#6ad8ff", "#9aff7a"];
-  const OSCUROS = ["#a87a00", "#8a1a14", "#1a6a9a", "#2a8a1a"];
-  const luces = [2, 35, 70, 110, 145, 184, 224, 244, 296, 316, 352].map((g, k) => ({
-    clase: "luz",
-    estilo: `color: ${LUCES[k % 4]}; animation-delay: ${redondo(-(k % 3) * 0.8)}s`,
-    formas: [{ ...circulo(polar(c, k % 2 ? 69 : 56.5, g), 3.1, LUCES[k % 4], OSCUROS[k % 4], 1), sinBordar: true }]
-  }));
-  const css = `.luz { animation: luce 2.4s ease-in-out infinite; }
-    @keyframes luce { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px currentColor); } 50% { opacity: 0.35; filter: none; } }
-    @media (prefers-reduced-motion: reduce) { .luz { animation: none; } }`;
-  return { id: "navidad", ancho, alto, cx, cy, formas, luces: { ancho, alto, grupos: luces, css } };
-}
-
 // Kraken: dos tentáculos grandes que salen de abajo y abrazan la foto por los lados, con la punta enroscada hacia
 // fuera, y dos pequeños que se asoman por delante. Cada uno se mece desde su base, dentro del SVG (kraken.svg y
 // kraken-delante.svg)
@@ -969,27 +801,8 @@ function kraken() {
   };
 }
 
-// ---------- Los nueve del 2026-12-16 (tercera tanda): Sandía, Huevo frito y Panda (quietos) y Dragón, Engranajes,
-// Noria, Bola de nieve, Calabaza y Ovni (enteros por delante de la foto; se mueven por dentro) ----------
-
-// Sandía: la foto, la pulpa: alrededor, la corteza con sus vetas, lo blanco y un aro rojo con sus pepitas
-function sandia() {
-  const [ancho, alto, cx, cy] = [138, 138, 69, 69];
-  const c = [cx, cy];
-  const formas = [arco(c, 59, 0, 360, "#164a1c", 12), arco(c, 59, 0, 360, "#4fae4a", 9.4)];
-  // Las vetas oscuras de la corteza, en zigzag
-  for (let k = 0; k < 14; k++) {
-    const g = (k * 360) / 14;
-    const ancha = k % 2 ? 4.6 : 6.2;
-    formas.push({ ...poligono(alisar([polar(c, 55, g - ancha * 0.7), polar(c, 58, g - ancha), polar(c, 61, g - ancha * 0.5), polar(c, 63.4, g - ancha), polar(c, 63.4, g + ancha * 0.7), polar(c, 60.6, g + ancha), polar(c, 57.6, g + ancha * 0.5), polar(c, 55, g + ancha)], 1), "#267a30", "#1c5f26", 0.6), sinBordar: true });
-  }
-  const pipas = Array.from({ length: 18 }, (_, k) => {
-    const g = k * 20 + 7;
-    return { ...poligono(enAro(c, k % 2 ? 46.2 : 48.6, g, alisar([[0, -3.1], [1.7, 0.6], [0, 2.4], [-1.7, 0.6]], 2)), "#3a1a14", "#1c0a08", 0.5), sinBordar: true };
-  });
-  formas.push(...alante([arco(c, 53.6, 0, 360, "#eef7cf", 3.4), arco(c, 48, 0, 360, "#b0202e", 9.6), { ...arco(c, 48, 0, 360, "#ff5a5f", 8), bordado: { giro: 45, costura: null, hilo: "#ffffff" } }, ...pipas]));
-  return { id: "sandia", color: "#4fae4a", oscuro: null, ancho, alto, cx, cy, formas };
-}
+// ---------- Los del 2026-12-16 (tercera tanda): Huevo frito y Panda (quietos) y Dragón,
+// Bola de nieve y Calabaza (enteros por delante de la foto; se mueven por dentro) ----------
 
 // Huevo frito: la foto es la yema; alrededor, la clara con su puntilla tostada, y una loncha de beicon
 function huevofrito() {
@@ -1165,82 +978,6 @@ function dragonEnroscado() {
   };
 }
 
-// Engranajes: un aro dentado que gira alrededor de la foto y cuatro ruedas pequeñas, en las esquinas, que engranan con él
-// (giran al revés y más deprisa, en la proporción de sus dientes)
-function engranajes() {
-  const [ancho, alto, cx, cy] = [138, 138, 69, 69];
-  const c = [cx, cy];
-  const [DIENTES, CHICOS, R] = [36, 6, 58];
-  const PASO = 360 / DIENTES;
-  const r = (R * CHICOS) / DIENTES; // los radios, en la misma proporción que los dientes
-  // Un diente en el ángulo g: de la base (pie) a la punta, en trapecio; «medio», su medio ancho en grados
-  const diente = (centro, g, pie, cima, medio) => [polar(centro, pie, g - medio), polar(centro, cima, g - medio * 0.5), polar(centro, cima, g + medio * 0.5), polar(centro, pie, g + medio)];
-  const [LATON, LATON_B] = ["#dba63e", "#6a4510"];
-  const aro = [
-    ...Array.from({ length: DIENTES }, (_, k) => ({ ...poligono(diente(c, k * PASO, 54, R + 2.6, PASO * 0.3), LATON, LATON_B, 1.5), sinBordar: true })),
-    arco(c, 51, 0, 360, LATON_B, 10.4), arco(c, 51, 0, 360, LATON, 7.6),
-    ...Array.from({ length: 12 }, (_, k) => ({ ...circulo(polar(c, 51, k * 30 + 15), 1.7, "#ffe9a8", LATON_B, 0.8), sinBordar: true }))
-  ];
-  const ruedas = [[-45, "#cf7440", "#5e2810"], [45, "#b4bcc8", "#454d5a"], [135, "#cf7440", "#5e2810"], [225, "#b4bcc8", "#454d5a"]].map(([g, color, borde], i) => {
-    const centro = polar(c, R + r + 0.4, g);
-    // El diente del aro más cercano al punto donde se tocan (a «de» grados de él): ahí, un hueco de la pequeña
-    const de = Math.round(g / PASO) * PASO - g;
-    const hueco = g + 180 - (de * DIENTES) / CHICOS;
-    const puntos = Array.from({ length: CHICOS }, (_, k) => diente(centro, hueco + (k + 0.5) * (360 / CHICOS), r - 1.6, r + 2.4, (360 / CHICOS) * 0.33)).flat();
-    return {
-      clase: "rueda", estilo: `transform-origin: ${redondo(centro[0])}px ${redondo(centro[1])}px`,
-      formas: [{ ...poligono(puntos, color, borde, 1.5), sinBordar: true }, { ...circulo(centro, 3.6, i % 2 ? "#ffd65a" : "#f0e6d0", borde, 1.3), sinBordar: true }, { ...circulo(centro, 0.9, borde, borde, 0.2), sinBordar: true }]
-    };
-  });
-  const bisel = [{ ...arco(c, 45.8, 0, 360, "#3a2408", 3), sinBordar: true }, { ...arco(c, 45.8, 0, 360, "#f4d27a", 1.2), sinBordar: true }];
-  const css = `.aro { transform-origin: ${cx}px ${cy}px; animation: gira 42s linear infinite; }
-    .rueda { animation: alreves 7s linear infinite; }
-    @keyframes gira { to { transform: rotate(360deg); } }
-    @keyframes alreves { to { transform: rotate(-360deg); } }
-    @media (prefers-reduced-motion: reduce) { .aro, .rueda { animation: none; } }`;
-  return { id: "engranajes", ancho, alto, cx, cy, css, grupos: [...ruedas, { clase: "aro", estilo: "", formas: aro }, { clase: "bisel", estilo: "", formas: bisel }] };
-}
-
-// Noria: la foto es el eje de una noria: el aro con sus bombillas gira y las ocho cabinas dan la vuelta siempre derechas;
-// las patas, abajo
-function noria() {
-  const [ancho, alto, cx, cy] = [148, 152, 74, 76];
-  const c = [cx, cy];
-  const R = 59;
-  const aro = [
-    // (2026-12-17, pedido: sin patas ni suelo; entre cabina y cabina, una estrella)
-    ...Array.from({ length: 8 }, (_, k) => poligono(suave(estrellaEn(polar(c, 60.5, k * 45 + 22.5), 7.4, k * 45 + 112.5, 0.52), 1), "#ffe26a", "#8a6410", 1.3)),
-    ...Array.from({ length: 8 }, (_, k) => ({ ...trazo([polar(c, 54, k * 45), polar(c, R - 1, k * 45)], "#7a1430", 4.4), sinBordar: true })),
-    arco(c, 51.4, 0, 360, "#7a1430", 10.4), arco(c, 51.4, 0, 360, "#f2506a", 7.8)
-  ];
-  const luces = [0, 1].map((par) => ({
-    clase: `luces luz${par}`, estilo: "",
-    formas: Array.from({ length: 12 }, (_, k) => ({ ...circulo(polar(c, 51.4, k * 30 + par * 15 + 7.5), 1.9, "#fff0a0", "#a86a08", 0.8), sinBordar: true }))
-  }));
-  const COLORES = [["#ffd23f", "#8a6410"], ["#4db8ff", "#14558a"], ["#7bd86a", "#2a6a1c"], ["#ff8a3a", "#8a3a08"]];
-  const cabinas = Array.from({ length: 8 }, (_, k) => {
-    const [color, borde] = COLORES[k % 4];
-    const g = (k * 360) / 8;
-    return {
-      clase: "cabina", estilo: `animation-delay: ${redondo(-(g / 360) * 24)}s`, muestra: polar([0, 0], R, g),
-      formas: [
-        poligono([[cx - 6.4, cy + 2.8], [cx + 6.4, cy + 2.8], [cx + 5.2, cy + 9.6], [cx - 5.2, cy + 9.6]], color, borde, 1.3),
-        { ...poligono([[cx - 4.8, cy - 2.4], [cx + 4.8, cy - 2.4], [cx + 4.8, cy + 2.8], [cx - 4.8, cy + 2.8]], "#e8f6ff", borde, 1), sinBordar: true },
-        poligono(alisar([[cx - 7.8, cy - 1.8], [cx - 4.8, cy - 6.4], [cx, cy - 8.2], [cx + 4.8, cy - 6.4], [cx + 7.8, cy - 1.8]], 1), color, borde, 1.3)
-      ]
-    };
-  });
-  const css = `.aro, .luces { transform-origin: ${cx}px ${cy}px; animation: gira 24s linear infinite; }
-    .luz0 { animation: gira 24s linear infinite, luce 1.6s ease-in-out infinite alternate; }
-    .luz1 { animation: gira 24s linear infinite, luce 1.6s ease-in-out -1.6s infinite alternate; }
-    .cabina { transform-origin: ${cx}px ${cy}px; animation: lleva 24s linear infinite; }
-    @keyframes gira { to { transform: rotate(360deg); } }
-    @keyframes luce { from { opacity: 1; } to { opacity: 0.25; } }
-    @keyframes lleva { from { transform: rotate(0deg) translateX(${R}px) rotate(0deg); } to { transform: rotate(360deg) translateX(${R}px) rotate(-360deg); } }
-    @media (prefers-reduced-motion: reduce) { .aro, .luces { animation: none; } .cabina { animation-play-state: paused; } }`;
-  return { id: "noria", ancho, alto, cx, cy, css, grupos: [{ clase: "aro", estilo: "", formas: aro }, ...luces, ...cabinas] };
-}
-
 // Bola de nieve: una bola de cristal que cuelga de su lazo, con la foto dentro, y, en ella, el suelo nevado con una casita y dos
 // abetos, y los copos que caen
 function boladenieve() {
@@ -1376,97 +1113,6 @@ function calabaza() {
       murcielago([cx - 54, cy - 48], 0.86, "m1", -12), murcielago([cx + 55, cy - 45], 0.78, "m2", 12)
     ]
   };
-}
-
-// Ovni: un platillo encima de la foto, con sus luces, que sube y baja; el rayo ilumina la foto y se lleva a una Miltank (pedida por el usuario)
-function ovni() {
-  const [ancho, alto, cx, cy] = [144, 144, 72, 80];
-  const c = [cx, cy];
-  const aro = [
-    arco(c, 51.6, 0, 360, "#14102e", 8.4), arco(c, 51.6, 0, 360, "#3b3478", 5.6),
-    ...[[12, 1.5], [38, 1], [140, 1.2], [172, 1.6], [196, 1], [345, 1.1]].map(([g, r]) => ({ ...circulo(polar(c, 51.6, g), r, "#fff6b0", "#fff6b0", 0.1), sinBordar: true }))
-  ];
-  // El prado: lo de abajo del círculo
-  const loma = Array.from({ length: 47 }, (_, k) => -46 + k * 2).map((x) => [x, 36 + 1.6 * Math.sin(x / 7) + (x * x) / 300]).filter(([x, y]) => Math.hypot(x, y) < 55);
-  const [a0, a1] = [loma[0], loma[loma.length - 1]].map(([x, y]) => (Math.atan2(y, x) * 180) / Math.PI);
-  const prado = loma.map(([x, y]) => [cx + x, cy + y]);
-  for (let g = a1; g < a0; g += 4) prado.push(polar(c, 56.5, g));
-  const suelo = [poligono(prado, "#5cb84a", "#1f5a20", 1.6), ...[-27, -14, 17, 29].map((x, k) => ({ ...trazo([[cx + x - 1.6, cy + 44 + (k % 2) * 3], [cx + x, cy + 41 + (k % 2) * 3], [cx + x + 1.6, cy + 44 + (k % 2) * 3]], "#1f5a20", 1.2), sinBordar: true }))];
-  const rayo = [{ ...poligono([[cx - 15, cy - 44], [cx + 15, cy - 44], [cx + 31, cy + 37], [cx - 31, cy + 37]], "#c8ffb0", "#eaffd8", 0.8), sinBordar: true }];
-  const vaca = miltank(cx, cy + 21, 1.1);
-  const [ox, oy] = [cx, cy - 51];
-  const plato = [
-    poligono(Array.from({ length: 19 }, (_, k) => [ox + 17 * Math.cos(rad(180 + k * 10)), oy - 3 + 18 * Math.sin(rad(180 + k * 10))]), "#a8f0ff", "#1f6a8a", 1.6),
-    // El marciano, dentro de la cúpula
-    { ...elipse(ox, oy - 8.5, 5.4, 6.6, 0, "#7bdc5a", "#2a6a1c", 1.1), sinBordar: true }, ...[-1, 1].map((l) => ({ ...elipse(ox + l * 2.3, oy - 9, 1.3, 2.1, l * 18, "#14200e", "#14200e", 0.1), sinBordar: true })),
-    { ...trazo([[ox - 10, oy - 14], [ox - 12.4, oy - 9]], "#ffffff", 1.8), sinBordar: true },
-    elipse(ox, oy + 5.4, 18, 5, 0, "#6a6f9a", "#23264a", 1.5),
-    elipse(ox, oy, 40, 8.6, 0, "#c3c8e0", "#3c4070", 1.8), { ...elipse(ox, oy - 2.4, 24, 3.6, 0, "#e6e9f6", "#8a90b8", 0.8), sinBordar: true }
-  ];
-  const LUZ = ["#ff5a6e", "#ffe14d", "#5affc8"];
-  const luces = [-31, -20, -8, 8, 20, 31].map((dx, k) => ({
-    clase: "plato luz", estilo: `--t: ${redondo(-k * 0.3)}s`,
-    formas: [{ ...circulo([ox + dx, oy + 4.6 - (dx * dx) / 290], 2.2, LUZ[k % 3], "#23264a", 0.9), sinBordar: true }]
-  }));
-  const css = `.plato { transform-origin: ${redondo(ox)}px ${redondo(oy)}px; animation: flota 3.6s ease-in-out infinite; }
-    .luz { animation: flota 3.6s ease-in-out infinite, luce 0.9s ease-in-out var(--t) infinite alternate; }
-    .rayo { opacity: 0.3; animation: rayo 1.8s ease-in-out infinite alternate; }
-    .vaca { transform-origin: ${cx}px ${cy + 21}px; animation: abduce 7.2s ease-in-out infinite; }
-    @keyframes flota { 0%, 100% { transform: translateY(1.5px) rotate(-2.5deg); } 50% { transform: translateY(-2.5px) rotate(2.5deg); } }
-    @keyframes luce { from { opacity: 1; } to { opacity: 0.3; } }
-    @keyframes rayo { from { opacity: 0.2; } to { opacity: 0.42; } }
-    @keyframes abduce { 0%, 100% { transform: translateY(2px) rotate(-4deg); } 25% { transform: translateY(-3px) rotate(-11deg); } 50% { transform: translateY(-7px) rotate(2deg); } 75% { transform: translateY(-3px) rotate(10deg); } }
-    @media (prefers-reduced-motion: reduce) { .plato, .luz, .rayo, .vaca { animation: none; } }`;
-  return {
-    id: "ovni", ancho, alto, cx, cy, css,
-    grupos: [{ clase: "rayo", estilo: "", formas: rayo, tenue: true }, { clase: "aro", estilo: "", formas: aro }, { clase: "suelo", estilo: "", formas: suelo }, { clase: "vaca", estilo: "", formas: vaca }, { clase: "plato", estilo: "", formas: plato }, ...luces]
-  };
-}
-
-// La Miltank de Abducción: calcada en piezas lisas de su dibujo oficial (PokeAPI/sprites, artwork 241; acreditado en
-// legal.html), con su ribete de parche. (x, y): su centro; e: escala (1: 36 de alto)
-function miltank(x, y, e = 1) {
-  const K = 0.0398 * e;
-  const s = ([px, py]) => [x + (px - 415) * K, y + (py - 490) * K];
-  const [ROSA, ROSA_B, NEGRO, NEGRO_B, CREMA, CREMA_B] = ["#f9a8b2", "#8a3a52", "#45404f", "#1d1824", "#f8e9a6", "#96803a"];
-  const pieza = (puntos, color, borde, vueltas = 2) => ({ puntos: alisar([...puntos, puntos[0]], vueltas).map(s), color, borde });
-  const ovalo = (px, py, rx, ry, giro, color, borde, grueso = 0.5) => { const [a, b] = s([px, py]); return { ...elipse(a, b, rx * K, ry * K, giro, color, borde, grueso), sinBordar: true }; };
-  const cola = alisar([[430, 830], [405, 892], [345, 926], [255, 918], [175, 876], [112, 812]], 3).map(s);
-  const grandes = [
-    pieza([[460, 300], [530, 272], [560, 285], [580, 305], [560, 350], [528, 415], [480, 420]], ROSA, ROSA_B),
-    pieza([[516, 272], [530, 232], [550, 250], [576, 230], [590, 262], [588, 292], [578, 312], [552, 286]], NEGRO, NEGRO_B, 1),
-    pieza([[620, 500], [690, 516], [742, 565], [735, 640], [744, 692], [705, 738], [665, 762], [600, 770], [560, 600]], ROSA, ROSA_B),
-    pieza([[738, 575], [752, 552], [776, 590], [802, 564], [812, 600], [802, 655], [782, 686], [760, 696], [736, 690], [724, 660], [722, 620]], NEGRO, NEGRO_B, 1),
-    pieza([[130, 264], [200, 300], [270, 390], [440, 420], [530, 406], [605, 450], [664, 540], [684, 650], [644, 762], [560, 816], [480, 836], [335, 852], [272, 830], [236, 790], [212, 730], [196, 660], [172, 585], [158, 500], [155, 440], [108, 385], [74, 320]], ROSA, ROSA_B),
-    pieza([[36, 268], [75, 262], [92, 228], [130, 258], [134, 285], [124, 308], [98, 324], [74, 324], [60, 300]], NEGRO, NEGRO_B, 1),
-    pieza([[240, 108], [330, 98], [395, 128], [416, 160], [424, 340], [462, 382], [454, 420], [430, 436], [388, 436], [330, 420], [266, 388], [220, 324], [158, 270], [176, 210], [198, 150]], NEGRO, NEGRO_B),
-    pieza([[76, 62], [95, 52], [152, 58], [200, 76], [246, 106], [228, 138], [198, 160], [148, 142], [106, 110]], NEGRO, NEGRO_B),
-    pieza([[360, 104], [408, 50], [444, 30], [454, 65], [448, 98], [428, 134], [400, 162], [376, 128]], NEGRO, NEGRO_B),
-    pieza([[226, 104], [239, 64], [270, 98], [248, 112]], "#ffffff", "#7a7486", 0),
-    pieza([[334, 102], [359, 66], [376, 100]], "#ffffff", "#7a7486", 0)
-  ];
-  const dentro = [
-    pieza([[346, 582], [368, 500], [410, 456], [480, 430], [548, 434], [602, 456], [654, 510], [678, 570], [686, 625], [670, 708], [638, 762], [566, 810], [500, 816], [430, 800], [400, 700]], CREMA, CREMA_B),
-    pieza([[200, 650], [232, 590], [285, 562], [345, 578], [395, 635], [424, 710], [428, 778], [404, 830], [335, 854], [272, 830], [236, 790], [212, 730]], ROSA, ROSA_B),
-    pieza([[264, 655], [286, 640], [302, 660], [326, 630], [350, 655], [362, 690], [358, 720], [343, 740], [320, 746], [296, 734], [274, 702]], NEGRO, NEGRO_B, 1),
-    pieza([[238, 215], [248, 175], [275, 145], [300, 134], [332, 140], [354, 168], [376, 188], [394, 168], [406, 154], [416, 188], [458, 208], [478, 228], [486, 252], [478, 284], [452, 324], [420, 352], [370, 368], [332, 364], [288, 347], [252, 320], [238, 290]], ROSA, ROSA_B),
-    pieza([[338, 112], [360, 98], [380, 128], [382, 156], [362, 152], [344, 136]], ROSA, ROSA_B, 1),
-    pieza([[112, 100], [150, 99], [190, 122], [162, 140], [122, 118]], CREMA, CREMA_B, 1)
-  ];
-  const aro = (color, grueso) => [{ ...trazo(cola, color, 2.2 * e + grueso), sinBordar: true }, ...grandes.map((p) => ({ ...poligono(p.puntos, color, color, grueso * 2), sinBordar: true })), { ...circulo(s([104, 798]), 54 * K, color, color, grueso * 2), sinBordar: true }];
-  const pinta = (p) => ({ ...poligono(p.puntos, p.color, p.borde, 0.7), bordado: { giro: p.color === ROSA ? 45 : -30, costura: null, hilo: "#ffffff" } });
-  return [
-    ...aro("#8a3a52", 0.75),
-    { ...trazo(cola, CREMA_B, 2.2 * e), sinBordar: true }, { ...trazo(cola, CREMA, 1.2 * e), sinBordar: true },
-    { ...circulo(s([104, 798]), 54 * K, NEGRO, NEGRO_B, 0.7), sinBordar: true },
-    ...grandes.map(pinta), ...dentro.map(pinta),
-    ovalo(461, 499, 24, 45, 0, ROSA, ROSA_B, 0.6), ovalo(520, 600, 27, 44, 14, ROSA, ROSA_B, 0.6), ovalo(626, 468, 26, 42, 14, ROSA, ROSA_B, 0.6), ovalo(662, 592, 23, 40, 52, ROSA, ROSA_B, 0.6),
-    // La cara: el ojo, el morro y la boca abierta
-    ovalo(300, 190, 29, 41, 4, "#ffffff", "#1d1824", 0.5), ovalo(313, 193, 16, 31, 4, "#2f6fb8", "#1d1824", 0.35), ovalo(314, 198, 8, 20, 4, "#1d1824", "#1d1824", 0.1), ovalo(307, 176, 7, 9, 0, "#ffffff", "#ffffff", 0.1),
-    ovalo(432, 209, 29, 20, 6, NEGRO, NEGRO_B, 0.5),
-    { ...poligono(alisar([[328, 264], [365, 280], [405, 280], [440, 266], [428, 308], [402, 342], [370, 348], [344, 328]], 1).map(s), "#a02c3e", "#5a1220", 0.5), sinBordar: true },
-    ovalo(374, 328, 24, 13, 8, "#ff9a90", "#ff9a90", 0.1)
-  ];
 }
 
 // Perrito: el aro de pelo blanco con sus manchas marrones, las orejas caídas (una la levanta de vez en cuando), la cola,
@@ -1694,7 +1340,7 @@ function chispazo() {
   };
 }
 
-// ---------- Noche estrellada, Astronauta, Ranita, Carpas koi, Ditto, Panal, Auriculares y Cactus (2026-12-17) ----------
+// ---------- Noche estrellada, Ranita, Carpas koi, Ditto, Panal, Auriculares y Cactus (2026-12-17) ----------
 
 // Un aro de contorno libre: el radio de fuera (y el de dentro), un número o una función del ángulo. El hilo va en el
 // relleno, los bordes aparte (así no se ve la juntura) y, si se pide, una costura a ese radio
@@ -1805,68 +1451,6 @@ function noche() {
       ...remolino(282, 59, 8.4, -1, 17), ...remolino(257, 57, 12.6, 1, 26),
       ...estrella(221, 57, 7.4, 13), ...luna, ...estrella(350, 57.4, 7.8, 15), ...estrella(15, 56.6, 6, 11),
       { clase: "pueblo", estilo: "", formas: [...pueblo, ...lomas] }, ...ventanas, { clase: "cipres", estilo: "", formas: [...matita, ...cipres] }
-    ]
-  };
-}
-
-// Astronauta: la foto, dentro del casco. El visor con su aro dorado, los auriculares a los lados, la antena que parpadea,
-// el cuello del traje con sus mandos y un cohete que da vueltas alrededor
-function astronauta() {
-  const [ancho, alto, cx, cy] = [156, 156, 78, 78];
-  const c = [cx, cy];
-  const en = (x, y) => [cx + x, cy + y];
-  const [BLANCO, GRIS] = ["#f4f6fb", "#5a6488"];
-  const antena = [quieta(trazo([polar(c, 58, 311), polar(c, 70, 311)], GRIS, 4.6)), quieta(trazo([polar(c, 58, 311), polar(c, 70, 311)], "#b4bfd8", 2))];
-  const oido = (l) => [
-    poligono(suave([[l * 55, -13], [l * 64, -13], [l * 68, -9], [l * 68, 9], [l * 64, 13], [l * 55, 13]].map((p) => en(...p)), 1), "#8e9bc0", "#3a4468", 1.6),
-    circulo(en(l * 61.5, 0), 5, "#ff7a2f", "#8a3208", 1.4)
-  ];
-  const casco = [
-    ...anillo(c, contorno([[0, 61], [45, 61], [90, 60], [135, 61], [180, 61], [225, 62.5], [270, 63], [315, 62.5]]), 46, BLANCO, GRIS, { hilo: "#aab4d0", costura: "#93a0c6", en: 59 }),
-    // Las dos rayas de arriba
-    ...[[261, 267], [273, 279]].map(([a, b]) => poligono([polar(c, 51, a), polar(c, 51, b), polar(c, 62.9, b), polar(c, 62.9, a)], "#ff7a2f", "#8a3208", 1.4)),
-    { ...arco(c, 49, 0, 360, "#7a4e08", 7.4), sinBordar: true }, arco(c, 49, 0, 360, "#f6c244", 4.8)
-  ];
-  const cuello = [];
-  for (let g = 42; g <= 138; g += 4) cuello.push(polar(c, 69, g));
-  for (let g = 138; g >= 42; g -= 4) cuello.push(polar(c, 55.4, g));
-  const traje = [
-    poligono(suave(cuello, 1), "#4a6fd0", "#1c2c68", 1.8),
-    ...[51, 63, 117, 129].map((g) => quieta(trazo([polar(c, 57.6, g), polar(c, 66.8, g)], "#1c2c68", 1.6))),
-    poligono(suave(enAro(c, 62.4, 90, [[-13, -5], [13, -5], [13, 5], [-13, 5]]), 1), "#dfe5f4", "#3a4468", 1.4)
-  ];
-  const MANDOS = [["#ff4a5e", "#7a1020"], ["#ffd23f", "#8a6410"], ["#4be08a", "#12603a"]];
-  const mandos = [80.4, 90, 99.6].map((g, k) => ({ clase: "luz", estilo: `animation-delay: ${redondo(-k * 0.6)}s`, formas: [quieta(circulo(polar(c, 62.4, g), 2.5, ...MANDOS[k], 1))] }));
-  const brillo = [quieta(arco(c, 40.5, 196, 232, "#ffffff", 4.4)), quieta(circulo(polar(c, 40.5, 243), 2.3, "#ffffff", "#ffffff", 0.1))];
-  const lucecitas = [[238, 69.5, 4.6, 0], [204, 70, 3.8, -1.1], [336, 70.5, 4.4, -2], [24, 70.5, 3.6, -0.6]].map(([g, r, t, retraso]) => {
-    const p = polar(c, r, g);
-    return { clase: "estrella", estilo: `${enPunto(p)}; animation-delay: ${retraso}s`, formas: [quieta(poligono(Array.from({ length: 8 }, (_, k) => polar(p, k % 2 ? t * 0.38 : t, k * 45 - 90)), "#fff2a8", "#b8860b", 0.9))] };
-  });
-  // El cohete, volando en el sentido del reloj (la punta, por delante)
-  const cohete = (puntos) => enAro(c, 69.5, 186, puntos);
-  const nave = [
-    ...[[-13, 1.9], [-18.6, 1.5], [-23.4, 1.1]].map(([x, r]) => quieta(circulo(cohete([[x, 0.2]])[0], r, "#ffe8c0", "#e0902a", 0.8))),
-    quieta(poligono(cohete([[-5.5, -2.4], [-9, -2.6], [-8, -0.9], [-12.4, 0], [-8, 0.9], [-9, 2.6], [-5.5, 2.4]]), "#ffb52e", "#b8480c", 1.1)),
-    quieta(poligono(cohete([[-1.5, -3], [-5, -6.4], [-7.4, -6.2], [-5.6, 0], [-7.4, 6.2], [-5, 6.4], [-1.5, 3]]), "#ff4a5e", "#7a1020", 1.2)),
-    quieta(poligono(suave(cohete([[-6, -3.2], [2, -4.4], [8, -2.4], [11.6, 0], [8, 2.4], [2, 4.4], [-6, 3.2]]), 1), "#ffffff", "#4a5478", 1.3)),
-    quieta(poligono(suave(cohete([[5.4, -3.6], [8.4, -2.4], [11.6, 0], [8.4, 2.4], [5.4, 3.6]]), 1), "#ff4a5e", "#7a1020", 1.1)),
-    quieta(circulo(cohete([[1.4, 0]])[0], 1.9, "#5ac8f5", "#1a5a8a", 1))
-  ];
-  const css = `.antena { animation: luz 1.5s steps(1) infinite; }
-    .luz { animation: pulsa 1.8s ease-in-out infinite; }
-    .brillo { opacity: 0.75; }
-    .estrella { animation: titila 2.6s ease-in-out infinite; }
-    .nave { transform-origin: ${cx}px ${cy}px; animation: orbita 16s linear infinite; }
-    @keyframes luz { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-    @keyframes pulsa { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    @keyframes titila { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.45) rotate(45deg); } }
-    @keyframes orbita { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .antena, .luz, .estrella, .nave { animation: none; } }`;
-  return {
-    id: "astronauta", ancho, alto, cx, cy, css,
-    grupos: [
-      ...lucecitas, { clase: "palo", estilo: "", formas: antena }, { clase: "antena", estilo: "", formas: [quieta(circulo(polar(c, 71.4, 311), 4, "#ff4a5e", "#7a1020", 1.3))] },
-      { clase: "casco", estilo: "", formas: [...oido(-1), ...oido(1), ...traje, ...casco] }, ...mandos, { clase: "brillo", estilo: "", formas: brillo }, { clase: "nave", estilo: "", formas: nave }
     ]
   };
 }
@@ -2266,6 +1850,41 @@ function heliolisk() {
       { clase: "disco", estilo: "", formas: disco(NEGRO, NEGRO_B) }, { clase: "disco luz", estilo: "", escondido: true, formas: disco(CLARO, CLARO_B) },
       { clase: "aro", estilo: "", formas: aro }, ...chispas
     ]
+  };
+}
+
+// ---------- Aurora boreal (2026-12-23) ----------
+//
+// Dos cortinas de luz que ondean alrededor de toda la foto, igual por todos lados: la violeta detrás y la verde delante, con sus
+// rayos. Son dos discos de borde ondulado que giran despacio, cada uno hacia un lado: las ondas corren y se cruzan. (Antes, solo por
+// arriba, con un paisaje debajo: no gustó. Con las ondas dobles basta, y cuesta menos que los demás animados)
+// (En la fila de Amigos se ven unas 77 unidades desde el centro: más afuera no hay que poner nada)
+function aurora() {
+  const [ancho, alto, cx, cy] = [160, 160, 80, 80];
+  const c = [cx, cy];
+  // Una cortina: el borde de fuera (en cada ángulo, a cuánto del centro), los rayos y el dobladillo, más claros
+  const borde = (medio, onda, fase) => (g) => medio + onda * (0.62 * Math.sin(rad(g * 7 + fase)) + 0.38 * Math.sin(rad(g * 13 + fase * 2)));
+  const contorno = (r) => Array.from({ length: 180 }, (_, k) => polar(c, r(k * 2), k * 2));
+  const cortina = (r, base, cuantos, [filo, tela, rayo, claro]) => [
+    { ...poligono(contorno(r), tela, filo, 1.2), bordado: { giro: 45, costura: null, hilo: "#ffffff" } },
+    ...Array.from({ length: cuantos }, (_, k) => {
+      const g = (k * 360) / cuantos + 3 * Math.sin(k * 2.1);
+      const punta = base + (r(g) - base) * (0.62 + 0.24 * Math.sin(k * 1.7));
+      return quieta(poligono([polar(c, base - 1, g - 1.9), polar(c, punta, g), polar(c, base - 1, g + 1.9)], rayo, rayo, 0.3));
+    }),
+    quieta(poligono(contorno((g) => base + 1.1 * Math.sin(rad(g * 9))), claro, claro, 0.2))
+  ];
+  const violeta = cortina(borde(71.4, 5.4, 40), 64, 30, ["#43249a", "#9a62f2", "#c79bff", "#c79bff"]);
+  const verde = cortina(borde(63.4, 4.8, 0), 57.4, 36, ["#0b6a58", "#2fd08c", "#8dfab4", "#dcffe6"]);
+  const cielo = [quieta(arco(c, 51.8, 0, 360, "#0d1a48", 9.6)), arco(c, 51.8, 0, 360, "#23428f", 6.8)];
+  const css = `.verde, .violeta { transform-origin: ${cx}px ${cy}px; }
+    .verde { animation: corre 36s linear infinite; }
+    .violeta { animation: corre 48s linear infinite reverse; }
+    @keyframes corre { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .verde, .violeta { animation: none; } }`;
+  return {
+    id: "aurora", ancho, alto, cx, cy, css, tras: [cx, cy, 52],
+    grupos: [{ clase: "violeta", tras: true, estilo: "", formas: violeta }, { clase: "verde", tras: true, estilo: "", formas: verde }, { clase: "cielo", estilo: "", formas: cielo }]
   };
 }
 
@@ -2978,38 +2597,21 @@ const MARCOS_TIPO = Object.entries(TIPOS).map(([tipo, datos]) => {
 
 // Celestial y Demoníaco, bordados también (2026-11-27)
 const bordado = (marco) => ({ ...marco, formas: bordarTodo(marco.formas, [marco.cx, marco.cy]) });
-// Jungla y Llamarada (cada fotograma), también (2026-11-28)
-// Los cinco de 2026-12-10 (Sakura, con su tira de pétalos aparte, como Escarcha)
-const NUEVOS = [bordado(corona()), bordado(orbita()), bordado(espectro()), bordado(arcano())];
+// Los de 2026-12-10 (Sakura, con su tira de pétalos aparte, como Escarcha)
+const NUEVOS = [bordado(espectro()), bordado(arcano())];
 const SAKURA = (() => {
   const marco = sakura();
   return { ...marco, formas: bordarTodo(marco.formas, [marco.cx, marco.cy]), nieve: { ...marco.nieve, formas: bordarTodo(marco.nieve.formas, [marco.cx, marco.cy]) } };
 })();
-// Los tres de después: Tormenta (con sus rayos y su lluvia), Arrecife (con sus peces y sus burbujas) y Fuegos
-// artificiales (en fotogramas, como Llamarada)
-const conPartes = (marco, partes) => {
-  const hecho = bordado(marco);
-  for (const parte of partes) hecho[parte] = { ...marco[parte], formas: bordarTodo(marco[parte].formas, [marco.cx, marco.cy]) };
-  return hecho;
-};
 // (los que se animan por dentro: cada grupo, bordado aparte)
 const bordarGrupos = (parte, centro) => ({ ...parte, grupos: parte.grupos.map((grupo) => ({ ...grupo, formas: bordarTodo(grupo.formas, centro) })) });
-const TORMENTA = (() => {
-  const marco = conPartes(tormenta(), ["rayos"]);
-  return { ...marco, lluvia: bordarGrupos(marco.lluvia, [marco.cx, marco.cy]) };
-})();
 const ARRECIFE = (() => {
   const marco = bordado(arrecife());
   return { ...marco, peces: { ...marco.peces, formas: bordarTodo(marco.peces.formas, [marco.peces.cx, marco.peces.cy]) }, burbujas: bordarGrupos(marco.burbujas, [marco.cx, marco.cy]) };
 })();
-const FUEGOS = (() => {
-  const marco = bordado(fuegos());
-  return { ...marco, estallidos: bordarGrupos(marco.estallidos, [marco.cx, marco.cy]) };
-})();
-// Los de 2026-12-16: Corona navideña (con sus luces) y Kraken y Gatito (dos partes que se animan por dentro); los que
+// Los de 2026-12-16: Kraken y Gatito (dos partes que se animan por dentro); los que
 // van enteros por delante de la foto, en un solo dibujo que se anima por dentro (¡Atrapado!, Ojo de buey y Vinilo); y
 // los quietos, que van con los de tipo (mismo precio y mismo CSS, marcos-dibujo.css)
-const NAVIDAD = bordado(navidad());
 const enDosPartes = (marco) => {
   const centro = [marco.cx, marco.cy];
   return { ...marco, detras: bordarGrupos(marco.detras, centro), delante: bordarGrupos(marco.delante, centro) };
@@ -3018,14 +2620,14 @@ const KRAKEN = enDosPartes(kraken());
 const GATITO = enDosPartes(gatito());
 const PERRITO = enDosPartes(perrito());
 const PANDA = enDosPartes(panda());
-const DELANTEROS = [atrapado(), ojodebuey(), vinilo(), dragonEnroscado(), engranajes(), noria(), boladenieve(), calabaza(), ovni(), arcoiris(), latido(), chispazo(), noche(), astronauta(), ranita(), koi(), ditto(), panal(), auriculares(), heliolisk()].map((marco) => ({ ...bordarGrupos(marco, [marco.cx, marco.cy]), ...(marco.disco && { disco: bordarGrupos(marco.disco, [marco.disco.cx, marco.disco.cy]) }) }));
-const QUIETOS = [bordado(rosquilla()), bordado(lacito()), bordado(girasol()), bordado(sandia()), bordado(huevofrito()), bordado(cactus())];
-// (muestra: lo que mueve el CSS a esos grupos, p. ej. las cabinas de Noria, para verlos en su sitio; tenue: transparente;
+const DELANTEROS = [atrapado(), ojodebuey(), vinilo(), dragonEnroscado(), boladenieve(), calabaza(), arcoiris(), latido(), chispazo(), orbita(), noche(), ranita(), koi(), ditto(), panal(), auriculares(), heliolisk(), aurora()].map((marco) => ({ ...bordarGrupos(marco, [marco.cx, marco.cy]), ...(marco.disco && { disco: bordarGrupos(marco.disco, [marco.disco.cx, marco.disco.cy]) }) }));
+const QUIETOS = [bordado(lacito()), bordado(girasol()), bordado(huevofrito()), bordado(cactus())];
+// (muestra: lo que mueve el CSS a esos grupos, para verlos en su sitio;
 // escondido: solo se ve un momento, p. ej. el párpado de Dragón)
 const todasDe = (parte) => [...(parte.disco ? mover(todasDe(parte.disco), parte.cx - parte.disco.cx, parte.cy - parte.disco.cy) : []), ...deGrupos(parte)];
 const deGrupos = (parte) => parte.grupos.filter((grupo) => !grupo.escondido)
-  .flatMap((grupo) => (grupo.muestra ? mover(grupo.formas, ...grupo.muestra) : grupo.formas).map((forma) => (grupo.tenue ? { ...forma, tenue: true } : forma)));
-const MARCOS = [bordado(jungla()), bordado(celestial()), bordado(demoniaco()), ...NUEVOS, SAKURA, TORMENTA, ARRECIFE, NAVIDAD, ...MARCOS_TIPO, ...QUIETOS];
+  .flatMap((grupo) => (grupo.muestra ? mover(grupo.formas, ...grupo.muestra) : grupo.formas));
+const MARCOS = [bordado(celestial()), bordado(demoniaco()), ...NUEVOS, SAKURA, ARRECIFE, ...MARCOS_TIPO, ...QUIETOS];
 const LLAMARADA = (() => {
   const marco = llamarada();
   return { ...marco, fotogramas: marco.fotogramas.map((formas) => bordarTodo(formas, [marco.cx, marco.cy])) };
@@ -3056,8 +2658,8 @@ function limites(formas) {
   return caja;
 }
 const conFotogramas = (marco, fotogramas) => fotogramas.map((formas) => ({ ...marco, formas }));
-for (const marco of [...MARCOS, ...conFotogramas(LLAMARADA, LLAMARADA.fotogramas), FUEGOS, { ...FUEGOS, formas: todasDe(FUEGOS.estallidos) }, ESCARCHA,
-  { ...TORMENTA, formas: TORMENTA.rayos.formas }, { ...ARRECIFE.peces, id: "arrecife-peces" }, { ...NAVIDAD, formas: todasDe(NAVIDAD.luces) },
+for (const marco of [...MARCOS, ...conFotogramas(LLAMARADA, LLAMARADA.fotogramas), ESCARCHA,
+  { ...ARRECIFE.peces, id: "arrecife-peces" },
   ...[KRAKEN, GATITO, PERRITO, PANDA].map((marco) => ({ ...marco, formas: [...todasDe(marco.detras), ...todasDe(marco.delante)] })), ...DELANTEROS.map((marco) => ({ ...marco, formas: todasDe(marco) }))]) {
   const [x0, y0, x1, y1] = limites(marco.formas);
   if (x0 < 0 || y0 < 0 || x1 > marco.ancho || y1 > marco.alto) console.warn(`¡${marco.id} se sale del lienzo! ${[x0, y0, x1, y1].map((v) => Math.round(v)).join(", ")} (lienzo ${marco.ancho}×${marco.alto})`);
@@ -3126,13 +2728,20 @@ function svg(marco, delante = false) {
   }).join("");
   // Una tira de fotogramas (Llamarada): cada uno en su <g> movido, no con los puntos movidos, para que
   // el hilo quede en el mismo sitio de la pieza en todos (si no, las rayas saltarían al animarse)
-  // Unos grupos que se animan por dentro (con su clase y su style; el CSS, en marco.css): las gotas de
-  // Tormenta, las burbujas de Arrecife y los fuegos de Noche de fuegos (2026-12-10)
+  // Unos grupos que se animan por dentro (con su clase y su style; el CSS, en marco.css): las burbujas
+  // de Arrecife (2026-12-10). Los que pasan por detrás de la foto (tras), recortados: solo se ven por fuera del aro
   const partes = marco.tira
     ? marco.tira.map((formas, k) => `<g transform="translate(${k * marco.anchoFotograma} 0)">${pintar(formas)}</g>`)
     : marco.grupos
-      ? marco.grupos.map((grupo) => `<g class="${grupo.clase}" style="${grupo.estilo}">${pintar(grupo.formas)}</g>`)
+      ? marco.grupos.map((grupo) => {
+        const dibujo = `<g class="${grupo.clase}" style="${grupo.estilo}">${pintar(grupo.formas)}</g>`;
+        return grupo.tras ? `<g clip-path="url(#tras)">${dibujo}</g>` : dibujo;
+      })
       : [pintar(marco.formas)];
+  if (marco.tras) {
+    const [x, y, r] = marco.tras;
+    patrones.set("tras", `<clipPath id="tras"><path clip-rule="evenodd" d="M0 0H${marco.ancho}V${marco.alto}H0ZM${n(x - r)} ${n(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z"/></clipPath>`);
+  }
   const defs = patrones.size ? `<defs>${[...patrones.values()].join("")}</defs>` : "";
   const estilo = marco.css ? `<style>${marco.css}</style>` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${marco.ancho} ${marco.alto}">${estilo}${defs}${partes.join("")}</svg>\n`;
@@ -3150,13 +2759,8 @@ writeFileSync(join(CARPETA, "llamarada.svg"), svg({ ancho: LLAMARADA.ancho * LLA
 writeFileSync(join(CARPETA, "escarcha.svg"), svg(ESCARCHA));
 writeFileSync(join(CARPETA, "escarcha-nieve.svg"), svg(ESCARCHA.nieve));
 writeFileSync(join(CARPETA, "sakura-petalos.svg"), svg(SAKURA.nieve));
-writeFileSync(join(CARPETA, "tormenta-rayos.svg"), svg(TORMENTA.rayos));
-writeFileSync(join(CARPETA, "tormenta-lluvia.svg"), svg(TORMENTA.lluvia));
 writeFileSync(join(CARPETA, "arrecife-peces.svg"), svg(ARRECIFE.peces));
 writeFileSync(join(CARPETA, "arrecife-burbujas.svg"), svg(ARRECIFE.burbujas));
-writeFileSync(join(CARPETA, "fuegos.svg"), svg(FUEGOS));
-writeFileSync(join(CARPETA, "fuegos-estallidos.svg"), svg(FUEGOS.estallidos));
-writeFileSync(join(CARPETA, "navidad-luces.svg"), svg(NAVIDAD.luces));
 for (const marco of [KRAKEN, GATITO, PERRITO, PANDA]) {
   writeFileSync(join(CARPETA, `${marco.id}.svg`), svg(marco.detras));
   writeFileSync(join(CARPETA, `${marco.id}-delante.svg`), svg(marco.delante));
@@ -3166,14 +2770,14 @@ for (const marco of DELANTEROS) {
   if (marco.disco) writeFileSync(join(CARPETA, `${marco.disco.id}.svg`), svg(marco.disco));
 }
 ponerQuietos(CARPETA); // (los animados, también con su versión quieta: «#quieto»)
-for (const marco of [...DELANTEROS, GATITO, PERRITO, PANDA, NAVIDAD, KRAKEN, jungla(), celestial(), demoniaco(), LLAMARADA, ESCARCHA, ...NUEVOS, SAKURA, TORMENTA, ARRECIFE, { ...ARRECIFE.peces, id: "arrecife-peces" }, FUEGOS]) {
+for (const marco of [...DELANTEROS, GATITO, PERRITO, PANDA, KRAKEN, celestial(), demoniaco(), LLAMARADA, ESCARCHA, ...NUEVOS, SAKURA, ARRECIFE, { ...ARRECIFE.peces, id: "arrecife-peces" }]) {
   console.log(`marco-${marco.id}: width ${pct(marco.ancho)}; height ${pct(marco.alto)}; left ${pct(-(marco.cx - 50))}; top ${pct(-(marco.cy - 50))}`);
 }
 
-// El CSS de los de tipo (los de Jungla y Celestial, que se mueven, están a mano en css/juegos.css)
-const css = [`/* Los marcos quietos con dibujo: los de tipo, Rosquilla, Lacito, Girasol, Sandía, Huevo frito y Panda (los de la Tienda; js/comun/fichas.js, MARCOS).
+// El CSS de los de tipo (los animados están a mano en css/juegos.css)
+const css = [`/* Los marcos quietos con dibujo: los de tipo, Lacito, Girasol, Huevo frito y Cactus (los de la Tienda; js/comun/fichas.js, MARCOS).
    GENERADO por herramientas/generar-marcos.mjs: no se toca a mano, se cambia allí y se vuelve a
-   ejecutar. El dibujo (img/marcos/tipo-*.svg) va en un ::after DETRÁS de la foto, como en Jungla y
+   ejecutar. El dibujo (img/marcos/tipo-*.svg) va en un ::after DETRÁS de la foto, como en
    Celestial; la foto deja de recortar y se redondea la imagen. En las fotos que son un <img> suelto
    (chat, barra lateral) no hay ::after: ahí queda el aro del color del tipo. */
 
@@ -3331,16 +2935,16 @@ function posicionEn(puntos, x, y, r, cerrado = false) {
 // sombra, que se pintan DEBAJO del ::after: aquí, con los gruesos de la Tienda, 3px y 2px en una foto
 // de 48px), el dibujo de detrás, la foto y lo de delante
 const ARO_CSS = {
-  jungla: ["#3f8f3a", "#24581f"], celestial: ["#fff3c4", "#d8b04a"], demoniaco: ["#ff6a3d", "#5a0a12"], llamarada: ["#ffb347", "#c2321b"], escarcha: ["#bfefff", "#3a8ab8"],
-  corona: ["#f2c230", "#8a6a12"], sakura: ["#ffc4d8", "#c2547a"], orbita: ["#4b3d8f", "#14183a"], espectro: ["#8a4fe0", "#2a1240"], arcano: ["#6a4ae0", "#2a1a6a"],
-  tormenta: ["#5a6a9a", "#1c2240"], arrecife: ["#2fb8c8", "#0e4a6a"], fuegos: ["#3a3f8f", "#141838"],
-  atrapado: ["#34313c", "#121016"], navidad: ["#2a8040", "#0f3d1c"], kraken: ["#5a3a8a", "#231038"],
+  celestial: ["#fff3c4", "#d8b04a"], demoniaco: ["#ff6a3d", "#5a0a12"], llamarada: ["#ffb347", "#c2321b"], escarcha: ["#bfefff", "#3a8ab8"],
+  sakura: ["#ffc4d8", "#c2547a"], orbita: ["#4b3d8f", "#14183a"], espectro: ["#8a4fe0", "#2a1240"], arcano: ["#6a4ae0", "#2a1a6a"],
+  arrecife: ["#2fb8c8", "#0e4a6a"],
+  atrapado: ["#34313c", "#121016"], kraken: ["#5a3a8a", "#231038"],
   gatito: ["#f4a552", "#8a4514"], perrito: ["#fff3df"], panda: ["#fbf8f2"], ojodebuey: ["#dca640", "#6a4510"], vinilo: ["#26212d", "#0b090d"],
-  dragonoriental: ["#2aa884"], engranajes: ["#6a4510"], noria: ["#f2506a"],
-  boladenieve: ["#cdeeff"], calabaza: ["#ef7d1a"], ovni: ["#3b3478"],
+  dragonoriental: ["#2aa884"],
+  boladenieve: ["#cdeeff"], calabaza: ["#ef7d1a"],
   arcoiris: ["#8ed4ff"], latido: ["#ff5a86"], chispazo: ["#2f3a86"],
-  noche: ["#2450a4"], astronauta: ["#f4f6fb"], ranita: ["#62c04a"], koi: ["#2a93bd"], ditto: ["#c9b0e4"], panal: ["#f2a42a"], auriculares: ["#3a2a78"],
-  heliolisk: ["#55545c"]
+  noche: ["#2450a4"], ranita: ["#62c04a"], koi: ["#2a93bd"], ditto: ["#c9b0e4"], panal: ["#f2a42a"], auriculares: ["#3a2a78"],
+  heliolisk: ["#55545c"], aurora: ["#23428f"]
 };
 const [BORDE_CSS, SOMBRA_CSS] = [6, 4];
 function colorDe(marco, x, y, fondo) {
@@ -3353,7 +2957,7 @@ function colorDe(marco, x, y, fondo) {
   if (r <= 50) color = "#7a7a88"; // la foto, encima
   for (const forma of marco.formas) {
     const pinta = forma.delante && colorEn(forma, x, y);
-    if (pinta) color = forma.tenue ? mezcla(color, pinta, 0.3) : pinta;
+    if (pinta) color = pinta;
   }
   return color;
 }
@@ -3369,12 +2973,9 @@ if (carpetaMuestra) {
     ...MARCOS,
     ...LLAMARADA.fotogramas.map((formas, k) => ({ ...LLAMARADA, id: `llamarada-${k}`, formas })),
     { ...ESCARCHA, formas: [...ESCARCHA.formas, ...ESCARCHA.nieve.formas, ...mover(ESCARCHA.nieve.formas, 0, ESCARCHA.nieve.alto)] },
-    // Tormenta, con la lluvia y los rayos; Arrecife, con las burbujas y los peces (su lienzo, centrado en la foto)
-    { ...TORMENTA, id: "tormenta-con-rayos", formas: [...todasDe(TORMENTA.lluvia), ...TORMENTA.formas, ...TORMENTA.rayos.formas.map((forma) => ({ ...forma, delante: true }))] },
+    // Arrecife, con las burbujas y los peces (su lienzo, centrado en la foto)
     { ...ARRECIFE, id: "arrecife-con-peces", formas: [...ARRECIFE.formas, ...todasDe(ARRECIFE.burbujas), ...mover(ARRECIFE.peces.formas, ARRECIFE.cx - 90, ARRECIFE.cy - 90).map((forma) => ({ ...forma, delante: true }))] },
-    { ...FUEGOS, id: "fuegos-grande", formas: [...FUEGOS.formas, ...FUEGOS.estallidos.grupos.filter((grupo) => grupo.clase === "estallido").flatMap((grupo) => grupo.formas)] },
-    // Corona navideña, con las luces; Kraken y Gatito, enteros; y los que van por delante (el agua de Ojo de buey, opaca)
-    { ...NAVIDAD, id: "navidad-con-luces", formas: [...NAVIDAD.formas, ...todasDe(NAVIDAD.luces)] },
+    // Kraken y Gatito, enteros; y los que van por delante (el agua de Ojo de buey, opaca)
     ...[KRAKEN, GATITO, PERRITO, PANDA].map((marco) => ({ ...marco, formas: [...todasDe(marco.detras), ...alante(todasDe(marco.delante))] })),
     ...DELANTEROS.map((marco) => ({ ...marco, formas: alante(todasDe(marco)) }))
   ];

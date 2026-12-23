@@ -1004,7 +1004,7 @@
 }
 
 /* La clasificación de la columna: compacta y sin desplazamiento propio (algunos marcos de foto
-   —Llamarada, Jungla, Escarcha...— sobresalen unos píxeles y harían salir una barra aunque seáis dos).
+   —Llamarada, Escarcha...— sobresalen unos píxeles y harían salir una barra aunque seáis dos).
    Con muchos amigos, se desplaza la columna entera. */
 .retos-lado .clasificacion-lista {
   gap: 0.2rem;
@@ -2909,6 +2909,9 @@ button.coleccion-casilla:hover {
 .perfil-titulo.titulo-estratega { --placa-fondo: #2c4478; --placa-aro: #142240; --placa-hilo: #bcd2ff; --placa-texto: #eef4ff; }
 .perfil-titulo.titulo-alma { --placa-fondo: #8c2433; --placa-aro: #4a0f18; --placa-hilo: #ffc4cb; --placa-texto: #fff2f2; }
 .perfil-titulo.titulo-pantalon { --placa-fondo: #2b93b4; --placa-aro: #114a5e; --placa-hilo: #c9f3ff; --placa-texto: #f3fdff; }
+.perfil-titulo.titulo-sinprisa { --placa-fondo: #4f8a5b; --placa-aro: #1f4a2c; --placa-hilo: #d2f2c8; --placa-texto: #f6fff2; }
+.perfil-titulo.titulo-unamas { --placa-fondo: #c2457c; --placa-aro: #6c1a40; --placa-hilo: #ffd0e4; --placa-texto: #fff4f9; }
+.perfil-titulo.titulo-dificil { --placa-fondo: #35353d; --placa-aro: #101014; --placa-hilo: #ff7a6a; --placa-texto: #ffe6e0; }
 
 /* (placa-bordada la pone claseTitulo en js/comun/fichas.js a sencillos, detallados y animados) */
 .perfil-titulo.placa-bordada {
@@ -3063,6 +3066,121 @@ button.coleccion-casilla:hover {
 
 /* (fin de Alpinista) */
 
+/* De aficiones (2026-12-23): cada uno, con su tela */
+
+/* Un lienzo a brochazos */
+.perfil-titulo.titulo-pintura {
+  --placa-aro: #5a3010;
+  --placa-hilo: #b07a4a;
+  --placa-texto: #3a1c08;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/pintura.svg") 0 50% / auto 100% repeat-x,
+    #fff8ea;
+  text-shadow: 0 0 0.18em #fff8ea, 0 0 0.18em #fff8ea, 0 0 0.18em #fff8ea, 0 0 0.18em #fff8ea;
+}
+
+/* Un pentagrama que ondea, con sus notas */
+.perfil-titulo.titulo-ritmo {
+  --placa-aro: #3a0a34;
+  --placa-hilo: #ffd0ea;
+  --placa-texto: #fff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/pentagrama.svg") 0 50% / auto 100% repeat-x,
+    linear-gradient(90deg, #7a2a9c, #c8367c 60%, #e8604e);
+  text-shadow: 0 1px 2px #3a0a34, 0 0 0.2em #3a0a34, 0 0 0.2em #3a0a34;
+}
+
+/* Una balda llena de libros */
+.perfil-titulo.titulo-libros {
+  --placa-aro: #2a1410;
+  --placa-hilo: #ffe4a0;
+  --placa-texto: #fff6e0;
+  background:
+    var(--hilo-satin-placa),
+    linear-gradient(rgba(42, 20, 16, 0.3), rgba(42, 20, 16, 0.3)),
+    url("../img/titulos/lomos.svg") 0 100% / auto 100% repeat-x,
+    #3a1a10;
+  text-shadow: 0 1px 2px #1c0a06, 0 0 0.2em #1c0a06, 0 0 0.2em #1c0a06;
+}
+
+/* El mantel, estampado de bayas */
+.perfil-titulo.titulo-bayas {
+  --placa-aro: #8a4a2a;
+  --placa-hilo: #d88a5a;
+  --placa-texto: #4a1e10;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/bayas-tela.svg") 0 0 / 3.33em 1.85em,
+    #ffeccc;
+  text-shadow: 0 0 0.18em #fff4de, 0 0 0.18em #fff4de, 0 0 0.18em #fff4de, 0 0 0.18em #fff4de;
+}
+
+/* El cartón a rayas, con las palomitas que rebosan */
+.perfil-titulo.titulo-palomitas {
+  --placa-aro: #7a0e1c;
+  --placa-hilo: #ffe49a;
+  --placa-texto: #fff8e4;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/palomitas-tela.svg") 0 50% / auto 100% repeat-x,
+    #b8242f;
+  text-shadow: 0 1px 2px #5a0812, 0 0 0.2em #5a0812, 0 0 0.2em #5a0812;
+}
+
+/* La pantalla verde de la consola de siempre */
+.perfil-titulo.titulo-retro {
+  --placa-aro: #2a3010;
+  --placa-hilo: #5c7414;
+  --placa-texto: #1e2a08;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/pantalla-retro.svg") 0 0 / 3.7em 1.85em,
+    #b4cc3a;
+  text-shadow: 0 0 0.18em #c8dc5a, 0 0 0.18em #c8dc5a, 0 0 0.18em #c8dc5a, 0 0 0.18em #c8dc5a;
+}
+
+/* Un cielo de nubes */
+.perfil-titulo.titulo-nubes {
+  --placa-aro: #2a669c;
+  --placa-hilo: #fff;
+  --placa-texto: #fff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/nubes-cosidas.svg") 0 0 / 3.7em 1.85em,
+    linear-gradient(180deg, #5aaee8, #8acdf2);
+  text-shadow: 0 1px 2px #17456e, 0 0 0.2em #17456e, 0 0 0.2em #17456e;
+}
+
+/* La jaqueca de Psyduck, en remolinos y dudas; y, arriba, sus tres pelos (claseTitulo le pone también placa-adornada: le reserva el
+   sitio) */
+.perfil-titulo.titulo-psyduck {
+  --placa-aro: #a86a0c;
+  --placa-hilo: #fff6c8;
+  --placa-texto: #4a2c00;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/jaqueca-psyduck.svg") 0 50% / auto 100% repeat-x,
+    linear-gradient(180deg, #ffdc62, #f9bb35);
+  text-shadow: 0 0 0.18em #ffe488, 0 0 0.18em #ffe488, 0 0 0.18em #ffe488, 0 0 0.18em #ffe488;
+  --adorno-arriba: 0.86em;
+  margin-top: var(--adorno-arriba);
+}
+
+/* (con «.placa-tienda» delante: si no, la regla común de css/titulos-adornos.css, que va después, les quitaría el dibujo) */
+.perfil-titulo.placa-tienda.titulo-psyduck::after {
+  display: none;
+}
+
+.perfil-titulo.placa-tienda.titulo-psyduck::before {
+  bottom: calc(100% - 0.12em);
+  left: calc(50% - 0.62em);
+  width: 1.24em;
+  height: 0.98em;
+  background-image: url("../img/titulos/pelos-psyduck.svg");
+}
+
 /* Animados, sin nada que asome por fuera (2026-12-16): MissingNo. y Siesta de Snorlax */
 
 /* MissingNo.: el bloque de píxeles rotos (más oscuro detrás de las letras) y las letras con el rojo y el azul
@@ -3132,6 +3250,105 @@ button.coleccion-casilla:hover {
 @keyframes placa-siesta-respira {
   0%, 100% { transform: scale(1, 1); }
   45% { transform: scale(1.012, 1.06); }
+}
+
+/* Noctámbulo (2026-12-23): una noche entera en vela: el cielo pasa del ocaso a la noche y al alba mientras la luna lo cruza por detrás de las letras; abajo, la
+   ciudad, con ventanas que se encienden y se apagan, y las letras, de neón, que de vez en cuando parpadean */
+.perfil-titulo.titulo-noctambulo {
+  --placa-aro: #0c0c30;
+  --placa-hilo: #b8b8ff;
+  --placa-texto: #fff6c8;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/ciudad-despierta.svg") 0 100% / auto 100% repeat-x,
+    url("../img/titulos/luna-llena.svg") 50% 20% / 1.9em 1.9em no-repeat,
+    url("../img/titulos/estrellas-noche.svg") 0 0 / auto 100% repeat-x,
+    linear-gradient(180deg, #e8785a, #8a3f8c 16%, #1c1c5a 34%, #14144a 64%, #4a3a94 80%, #f08a7a 94%, #ffc27a) 0 50% / 100% 700%;
+  text-shadow: 0 1px 2px #0c0c30, 0 0 0.2em #0c0c30, 0 0 0.45em #ffb82e, 0 0 0.9em #ff8a2e;
+  animation: placa-noctambulo-cielo 14s linear infinite, placa-noctambulo-neon 7s steps(1) infinite;
+}
+
+.perfil-titulo.placa-tienda.placa-bordada.titulo-noctambulo {
+  padding-inline: 1.15em;
+}
+
+/* (la luna sale y se pone por fuera de la plaquita) */
+@keyframes placa-noctambulo-cielo {
+  0% { background-position: 0 0, 0 100%, -2.2em 90%, 0 0, 0 0; }
+  25% { background-position: 0 0, 0 100%, 20% 8%, 0 0, 0 38%; }
+  50% { background-position: 0 0, 0 100%, 50% -14%, 0 0, 0 54%; }
+  75% { background-position: 0 0, 0 100%, 80% 8%, 0 0, 0 74%; }
+  96%, 100% { background-position: 0 0, 0 100%, calc(100% + 2.2em) 90%, 0 0, 0 100%; }
+}
+
+@keyframes placa-noctambulo-neon {
+  0%, 44%, 47%, 100% { text-shadow: 0 1px 2px #0c0c30, 0 0 0.2em #0c0c30, 0 0 0.45em #ffb82e, 0 0 0.9em #ff8a2e; color: #fff6c8; }
+  42%, 45.5% { text-shadow: 0 1px 2px #0c0c30, 0 0 0.2em #0c0c30; color: #c8b890; }
+}
+
+/* Corazón de hielo (2026-12-23): hielo tallado con la escarcha que crece desde los bordes; dentro late un corazón: a cada latido, el rojo se transparenta por debajo
+   del hielo y la plaquita da un bote, y un reflejo lo cruza */
+.perfil-titulo.titulo-corazonhielo {
+  --placa-aro: #1a4a80;
+  --placa-hilo: #fff;
+  --placa-texto: #fff;
+  background:
+    linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.85) 49%, rgba(255, 255, 255, 0.25) 53%, transparent 58%) 150% 0 / 260% 100% no-repeat,
+    url("../img/titulos/escarcha.svg") 0 50% / auto 100% repeat-x,
+    radial-gradient(ellipse closest-side, rgba(255, 60, 120, 0.95), rgba(255, 70, 130, 0.6) 45%, transparent) 50% 50% / 60% 130% no-repeat,
+    url("../img/titulos/hielo-tallado.svg") 0 50% / auto 100% repeat-x,
+    #4aa6e6;
+  text-shadow: 0 1px 2px #0e2c58, 0 0 0.2em #0e2c58, 0 0 0.2em #0e2c58, 0 0 0.3em #0e2c58;
+  animation: placa-corazonhielo-late 2.4s ease-out infinite, placa-corazonhielo-bote 2.4s ease-out infinite;
+}
+
+.perfil-titulo.placa-tienda.placa-bordada.titulo-corazonhielo {
+  padding-inline: 1.05em;
+}
+
+@keyframes placa-corazonhielo-late {
+  0% { background-size: 260% 100%, auto 100%, 34% 90%, auto 100%, auto; background-position: 150% 0, 0 50%, 50% 50%, 0 50%, 0 0; }
+  9% { background-size: 260% 100%, auto 100%, 105% 250%, auto 100%, auto; }
+  20% { background-size: 260% 100%, auto 100%, 62% 150%, auto 100%, auto; }
+  29% { background-size: 260% 100%, auto 100%, 92% 220%, auto 100%, auto; background-position: 150% 0, 0 50%, 50% 50%, 0 50%, 0 0; }
+  80%, 100% { background-size: 260% 100%, auto 100%, 34% 90%, auto 100%, auto; background-position: -50% 0, 0 50%, 50% 50%, 0 50%, 0 0; }
+}
+
+@keyframes placa-corazonhielo-bote {
+  0%, 20%, 46%, 100% { transform: none; }
+  9% { transform: scale(1.045); }
+  29% { transform: scale(1.025); }
+}
+
+/* Pareja de baile (2026-12-23): las baldosas cambian de luz a cada compás, pasan las notas y la plaquita se
+   balancea */
+.perfil-titulo.titulo-pareja {
+  --placa-aro: #1e0c40;
+  --placa-hilo: #ffe07a;
+  --placa-texto: #fff;
+  background:
+    var(--hilo-satin-placa),
+    url("../img/titulos/notas-baile.svg") 0 0 / 3.9em 1.85em,
+    linear-gradient(rgba(30, 12, 64, 0.38), rgba(30, 12, 64, 0.38)),
+    url("../img/titulos/pista-baile.svg") 0 0 / 3.72em 1.86em,
+    #2a1450;
+  text-shadow: 0 1px 2px #1e0c40, 0 0 0.2em #1e0c40, 0 0 0.2em #1e0c40;
+  transform-origin: 50% 100%;
+  animation:
+    placa-pareja-luces 3.2s steps(4) infinite,
+    placa-pareja-baila 1.6s ease-in-out infinite;
+}
+
+/* (las notas y las baldosas, a la vez: de baldosa en baldosa, y en la cuarta ya están como al empezar) */
+@keyframes placa-pareja-luces {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, -3.9em 0, 0 0, 3.72em 0, 0 0; }
+}
+
+@keyframes placa-pareja-baila {
+  0%, 50%, 100% { transform: none; }
+  25% { transform: rotate(-1.2deg) translateY(-0.05em); }
+  75% { transform: rotate(1.2deg) translateY(-0.05em); }
 }
 
 /* Animados: un brillo que los cruza, o que late */
@@ -3269,63 +3486,26 @@ button.coleccion-casilla:hover {
 }
 
 
-/* ---------- Jungla, Celestial, Llamarada y Escarcha ----------
+/* ---------- Celestial, Llamarada y Escarcha ----------
    El dibujo va en un ::after DETRÁS de la foto (la foto deja de recortar y se redondea
    la imagen), y se ve por fuera. Son SVG de herramientas/generar-marcos.mjs, que también dice qué
    tamaño y sitio les toca. En las fotos que son un <img> suelto (chat, barra lateral) no hay
    ::after: ahí queda el aro del box-shadow. */
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk) {
+.con-marco:is(.marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-arrecife, .marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora) {
   position: relative;
   overflow: visible !important;
   isolation: isolate;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk) > * {
+.con-marco:is(.marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-arrecife, .marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora) > * {
   border-radius: 50%;
 }
 
-.con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk)::after {
+.con-marco:is(.marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-arrecife, .marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora)::after {
   content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
-}
-
-/* Jungla: una corona de hojas y lianas que cuelgan por los lados y se balancean */
-.con-marco.marco-jungla {
-  border-color: #3f8f3a !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #24581f, 0 0 calc(var(--g) * 8) rgba(95, 176, 74, 0.4);
-}
-
-.con-marco.marco-jungla::after {
-  left: -25%;
-  top: -15%;
-  width: 150%;
-  height: 150%;
-  background: url("../img/marcos/jungla.svg") center / 100% 100% no-repeat;
-  transform-origin: 50% 12%;
-  animation: jungla-lianas 3.2s ease-in-out infinite alternate;
-}
-
-/* La corona de hojas, por delante de la foto (jungla-delante.svg), en el mismo sitio y con el mismo vaivén */
-.con-marco.marco-jungla:not(img)::before {
-  content: "";
-  position: absolute;
-  inset: auto;
-  z-index: 1;
-  left: -25%;
-  top: -15%;
-  width: 150%;
-  height: 150%;
-  background: url("../img/marcos/jungla-delante.svg") center / 100% 100% no-repeat;
-  transform-origin: 50% 12%;
-  animation: jungla-lianas 3.2s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-
-@keyframes jungla-lianas {
-  from { transform: rotate(-2.5deg); }
-  to { transform: rotate(2.5deg); }
 }
 
 /* Celestial: dos alas blancas a los lados que aletean, y un halo dorado con un brillo suave.
@@ -3431,47 +3611,9 @@ button.coleccion-casilla:hover {
   to { background-position: 0 100%, center; }
 }
 
-/* ---------- Corona real, Sakura, Órbita, Espectro y Arcano (2026-12-10) ----------
+/* ---------- Sakura, Espectro y Arcano (2026-12-10) ----------
    Como los de arriba: el dibujo (herramientas/generar-marcos.mjs) en el ::after, detrás de la foto, y lo
-   de delante (la corona, unas flores) en el ::before. */
-
-/* Corona real: aro de oro con gemas que brilla y, encima, la corona, que se mece un poco */
-.con-marco.marco-corona {
-  border-color: #f2c230 !important;
-  animation: marco-corona-brillo 2.8s ease-in-out infinite;
-}
-
-.con-marco.marco-corona::after,
-.con-marco.marco-corona:not(img)::before {
-  left: -25%;
-  top: -38%;
-  width: 150%;
-  height: 150%;
-  background: url("../img/marcos/corona.svg") center / 100% 100% no-repeat;
-}
-
-.con-marco.marco-corona:not(img)::before {
-  content: "";
-  position: absolute;
-  inset: auto;
-  z-index: 1;
-  left: -25%;
-  top: -38%;
-  background-image: url("../img/marcos/corona-delante.svg");
-  transform-origin: 52.7% 32%;   /* el medio de la base de la corona */
-  animation: marco-corona-mece 3.2s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes marco-corona-brillo {
-  0%, 100% { box-shadow: 0 0 0 calc(var(--g) * 2) #8a6a12, 0 0 calc(var(--g) * 6) rgba(255, 210, 80, 0.35); }
-  50% { box-shadow: 0 0 0 calc(var(--g) * 2) #b8901a, 0 0 calc(var(--g) * 16) calc(var(--g) * 2) rgba(255, 220, 100, 0.75); }
-}
-
-@keyframes marco-corona-mece {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(3deg); }
-}
+   de delante (unas flores) en el ::before. */
 
 /* Sakura: una rama de cerezo en flor (unas flores, por delante) y pétalos que caen detrás de la foto,
    como la nieve de Escarcha (la tira se repite hacia abajo y por fuera se desvanece) */
@@ -3509,21 +3651,6 @@ button.coleccion-casilla:hover {
 
 @keyframes marco-sakura-petalos {
   to { background-position: 0 100%, center; }
-}
-
-/* Órbita: tres planetas que dan vueltas alrededor de la foto (gira todo el dibujo, que es redondo) */
-.con-marco.marco-orbita {
-  border-color: #4b3d8f !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #14183a, 0 0 calc(var(--g) * 8) rgba(150, 140, 255, 0.45);
-}
-
-.con-marco.marco-orbita::after {
-  left: -40%;
-  top: -40%;
-  width: 180%;
-  height: 180%;
-  background: url("../img/marcos/orbita.svg") center / 100% 100% no-repeat;
-  animation: marco-gira 24s linear infinite;
 }
 
 /* Espectro: fantasmitas y fuegos fatuos que parpadean, con un brillo verde que va y viene */
@@ -3573,61 +3700,14 @@ button.coleccion-casilla:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk),
-  .con-marco:is(.marco-jungla, .marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk)::after,
-  .con-marco.marco-jungla::before,
-  .con-marco.marco-corona::before,
-  .con-marco.marco-tormenta::before,
+  .con-marco:is(.marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-arrecife, .marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora),
+  .con-marco:is(.marco-celestial, .marco-demoniaco, .marco-llamarada, .marco-escarcha, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-arrecife, .marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora)::after,
   .con-marco.marco-arrecife::before {
     animation: none;
   }
 }
 
-/* ---------- Tormenta, Arrecife y Fuegos artificiales (2026-12-10, los de después) ---------- */
-
-/* Tormenta: la nube, por delante, y de vez en cuando dos rayos que destellan (una capa del ::before que
-   se enciende y se apaga cambiando su tamaño: 0 o entera) a la vez que el aro; detrás, la lluvia (cada
-   gota cae y se apaga por su cuenta: se anima dentro del SVG). Sin difuminar el borde, como los demás */
-.con-marco.marco-tormenta {
-  border-color: #5a6a9a !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #1c2240, 0 0 calc(var(--g) * 6) rgba(90, 106, 154, 0.4);
-  animation: marco-tormenta-luz 4s linear infinite;
-}
-
-.con-marco.marco-tormenta::after {
-  left: -40%;
-  top: -48%;
-  width: 180%;
-  height: 180%;
-  background: url("../img/marcos/tormenta-lluvia.svg") center / 100% 100% no-repeat, url("../img/marcos/tormenta.svg") center / 100% 100% no-repeat;
-}
-
-.con-marco.marco-tormenta:not(img)::before {
-  content: "";
-  position: absolute;
-  inset: auto;
-  z-index: 1;
-  left: -40%;
-  top: -48%;
-  width: 180%;
-  height: 180%;
-  background-image: url("../img/marcos/tormenta-delante.svg"), url("../img/marcos/tormenta-rayos.svg");
-  background-size: 100% 100%, 0 0;
-  background-repeat: no-repeat;
-  background-position: center;
-  pointer-events: none;
-  animation: marco-tormenta-rayo 4s linear infinite;
-}
-
-@keyframes marco-tormenta-rayo {
-  0%, 61.9%, 64.1%, 67.9%, 72.1%, 100% { background-size: 100% 100%, 0 0; }
-  62%, 64%, 68%, 72% { background-size: 100% 100%, 100% 100%; }
-}
-
-@keyframes marco-tormenta-luz {
-  0%, 61.9%, 64.1%, 67.9%, 72.1%, 100% { box-shadow: 0 0 0 calc(var(--g) * 2) #1c2240, 0 0 calc(var(--g) * 6) rgba(90, 106, 154, 0.4); }
-  62%, 64%, 68%, 72% { box-shadow: 0 0 0 calc(var(--g) * 2) #ffe14d, 0 0 calc(var(--g) * 18) calc(var(--g) * 3) rgba(255, 240, 150, 0.8); }
-}
+/* ---------- Arrecife (2026-12-10) ---------- */
 
 /* Arrecife: corales, algas, esponjas y anémonas que nacen del aro y lo abrazan, burbujas que suben (cada una sube y se
    deshace por su cuenta: se anima dentro del SVG) y, por delante, la estrella de mar y la concha (arrecife-delante.svg)
@@ -3659,33 +3739,8 @@ button.coleccion-casilla:hover {
   animation: marco-gira 22s linear infinite;
 }
 
-/* Noche de fuegos: el aro y las estrellas, quietos (fuegos.svg), y encima los estallidos (fuegos-
-   estallidos.svg), que se animan dentro del SVG, suaves: cada fuego sube, se abre desde su centro y se
-   deshace en chispas que caen; el aro se ilumina, suave, del color del que estalla */
-.con-marco.marco-fuegos {
-  border-color: #3a3f8f !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 8) rgba(255, 210, 58, 0.4);
-  animation: marco-fuegos-luz 1.6s ease-in-out infinite;
-}
-
-.con-marco.marco-fuegos::after {
-  left: -40%;
-  top: -42%;
-  width: 180%;
-  height: 180%;
-  background: url("../img/marcos/fuegos-estallidos.svg") center / 100% 100% no-repeat, url("../img/marcos/fuegos.svg") center / 100% 100% no-repeat;
-}
-
-@keyframes marco-fuegos-luz {
-  0% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(255, 210, 58, 0.55); }
-  25% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(255, 90, 168, 0.55); }
-  50% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(138, 255, 106, 0.55); }
-  75% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(90, 216, 255, 0.55); }
-  100% { box-shadow: 0 0 0 calc(var(--g) * 2) #141838, 0 0 calc(var(--g) * 10) rgba(255, 210, 58, 0.55); }
-}
-
-/* ---------- Los de 2026-12-16: ¡Atrapado!, Ojo de buey, Vinilo, Gatito, Corona navideña y Kraken ----------
-   (Los otros tres de ese día, Rosquilla, Lacito y Girasol, son quietos: css/marcos-dibujo.css) */
+/* ---------- Los de 2026-12-16: ¡Atrapado!, Ojo de buey, Vinilo, Gatito y Kraken ----------
+   (Los otros dos de ese día, Lacito y Girasol, son quietos: css/marcos-dibujo.css) */
 
 /* ¡Atrapado!, Ojo de buey y Vinilo: van enteros por DELANTE de la foto, comiéndole un poco el borde (así no se salen
    tanto), en un solo dibujo que se anima dentro del SVG: la Poké Ball que se sacude y saca tres estrellas; el agua que
@@ -3705,20 +3760,10 @@ button.coleccion-casilla:hover {
   box-shadow: 0 0 0 calc(var(--g) * 2) #26212d;
 }
 
-/* Dragón, Engranajes, Noria, Bola de nieve, Calabaza y Ovni (2026-12-16): enteros por delante; se mueven dentro del SVG */
+/* Dragón, Bola de nieve y Calabaza (2026-12-16): enteros por delante; se mueven dentro del SVG */
 .con-marco.marco-dragonoriental {
   border-color: #2aa884 !important;
   box-shadow: 0 0 0 calc(var(--g) * 2) #0b4738;
-}
-
-.con-marco.marco-engranajes {
-  border-color: #dba63e !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #6a4510;
-}
-
-.con-marco.marco-noria {
-  border-color: #f2506a !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #7a1430;
 }
 
 .con-marco.marco-boladenieve {
@@ -3729,11 +3774,6 @@ button.coleccion-casilla:hover {
 .con-marco.marco-calabaza {
   border-color: #ef7d1a !important;
   box-shadow: 0 0 0 calc(var(--g) * 2) #8a3a06;
-}
-
-.con-marco.marco-ovni {
-  border-color: #3b3478 !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #14102e;
 }
 
 .con-marco.marco-arcoiris {
@@ -3751,14 +3791,14 @@ button.coleccion-casilla:hover {
   box-shadow: 0 0 0 calc(var(--g) * 2) #14183c;
 }
 
+.con-marco.marco-orbita {
+  border-color: #4b3d8f !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #14183a;
+}
+
 .con-marco.marco-noche {
   border-color: #2450a4 !important;
   box-shadow: 0 0 0 calc(var(--g) * 2) #0f1c4e;
-}
-
-.con-marco.marco-astronauta {
-  border-color: #f4f6fb !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #5a6488;
 }
 
 .con-marco.marco-ranita {
@@ -3791,11 +3831,16 @@ button.coleccion-casilla:hover {
   box-shadow: 0 0 0 calc(var(--g) * 2) #f2892c;
 }
 
-.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk):not(img) {
+.con-marco.marco-aurora {
+  border-color: #23428f !important;
+  box-shadow: 0 0 0 calc(var(--g) * 2) #2fd08c;
+}
+
+.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-orbita, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora):not(img) {
   box-shadow: none;
 }
 
-.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk):not(img)::before {
+.con-marco:is(.marco-atrapado, .marco-ojodebuey, .marco-vinilo, .marco-gatito, .marco-perrito, .marco-panda, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-orbita, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora):not(img)::before {
   content: "";
   position: absolute;
   inset: auto;
@@ -3859,22 +3904,6 @@ button.coleccion-casilla:hover {
   background-image: url("../img/marcos/dragonoriental.svg");
 }
 
-.con-marco.marco-engranajes:not(img)::before {
-  left: -19%;
-  top: -19%;
-  width: 138%;
-  height: 138%;
-  background-image: url("../img/marcos/engranajes.svg");
-}
-
-.con-marco.marco-noria:not(img)::before {
-  left: -24%;
-  top: -26%;
-  width: 148%;
-  height: 152%;
-  background-image: url("../img/marcos/noria.svg");
-}
-
 .con-marco.marco-boladenieve:not(img)::before {
   left: -20%;
   top: -32%;
@@ -3889,14 +3918,6 @@ button.coleccion-casilla:hover {
   width: 150%;
   height: 146%;
   background-image: url("../img/marcos/calabaza.svg");
-}
-
-.con-marco.marco-ovni:not(img)::before {
-  left: -22%;
-  top: -30%;
-  width: 144%;
-  height: 144%;
-  background-image: url("../img/marcos/ovni.svg");
 }
 
 /* Arcoíris, Latido y Chispazo (rehechos 2026-12-16: antes eran aros y máscaras del CSS) */
@@ -3924,21 +3945,23 @@ button.coleccion-casilla:hover {
   background-image: url("../img/marcos/chispazo.svg");
 }
 
-/* Noche estrellada, Astronauta, Ranita, Carpas koi, Ditto, Panal y Auriculares (2026-12-17) */
+/* Órbita (rehecha 2026-12-23): tres planetas grandes que dan la vuelta a la foto, por delante y por detrás. Todo dentro
+   del SVG: lo que pasa por detrás va recortado por el borde del aro */
+.con-marco.marco-orbita:not(img)::before {
+  left: -40%;
+  top: -28%;
+  width: 180%;
+  height: 156%;
+  background-image: url("../img/marcos/orbita.svg");
+}
+
+/* Noche estrellada, Ranita, Carpas koi, Ditto, Panal y Auriculares (2026-12-17) */
 .con-marco.marco-noche:not(img)::before {
   left: -26%;
   top: -24%;
   width: 148%;
   height: 144%;
   background-image: url("../img/marcos/noche.svg");
-}
-
-.con-marco.marco-astronauta:not(img)::before {
-  left: -28%;
-  top: -28%;
-  width: 156%;
-  height: 156%;
-  background-image: url("../img/marcos/astronauta.svg");
 }
 
 .con-marco.marco-ranita:not(img)::before {
@@ -3987,6 +4010,15 @@ button.coleccion-casilla:hover {
   width: 172%;
   height: 172%;
   background-image: url("../img/marcos/heliolisk.svg");
+}
+
+/* Aurora boreal (2026-12-23): dos cortinas de luz que ondean alrededor de toda la foto */
+.con-marco.marco-aurora:not(img)::before {
+  left: -30%;
+  top: -30%;
+  width: 160%;
+  height: 160%;
+  background-image: url("../img/marcos/aurora.svg");
 }
 
 /* Gatito: detrás, la cola y las orejas, que se mueven; delante, el aro de pelo y las patitas, que amasan */
@@ -4055,40 +4087,6 @@ button.coleccion-casilla:hover {
   background-image: url("../img/marcos/panda-delante.svg");
 }
 
-/* Corona navideña: la corona de abeto, quieta, con sus luces (navidad-luces.svg: se encienden por turnos dentro
-   del SVG); la estrella y el lazo, por delante. El aro brilla con ellas, del rojo al verde y al dorado */
-.con-marco.marco-navidad {
-  border-color: #2a8040 !important;
-  box-shadow: 0 0 0 calc(var(--g) * 2) #0f3d1c, 0 0 calc(var(--g) * 8) rgba(255, 210, 90, 0.45);
-  animation: marco-navidad-luz 4.8s ease-in-out infinite;
-}
-
-.con-marco.marco-navidad::after,
-.con-marco.marco-navidad:not(img)::before {
-  left: -35%;
-  top: -38%;
-  width: 170%;
-  height: 170%;
-  background: url("../img/marcos/navidad-luces.svg") center / 100% 100% no-repeat, url("../img/marcos/navidad.svg") center / 100% 100% no-repeat;
-}
-
-.con-marco.marco-navidad:not(img)::before {
-  content: "";
-  position: absolute;
-  inset: auto;
-  z-index: 1;
-  left: -35%;
-  top: -38%;
-  background: url("../img/marcos/navidad-delante.svg") center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-@keyframes marco-navidad-luz {
-  0%, 100% { box-shadow: 0 0 0 calc(var(--g) * 2) #0f3d1c, 0 0 calc(var(--g) * 12) rgba(255, 210, 90, 0.6); }
-  33% { box-shadow: 0 0 0 calc(var(--g) * 2) #0f3d1c, 0 0 calc(var(--g) * 12) rgba(255, 90, 80, 0.55); }
-  66% { box-shadow: 0 0 0 calc(var(--g) * 2) #0f3d1c, 0 0 calc(var(--g) * 12) rgba(130, 255, 130, 0.5); }
-}
-
 /* Kraken: los tentáculos se mecen cada uno por su cuenta (dentro de los SVG). Detrás de la foto, el aro y los que
    asoman por fuera; por delante, los dos grandes que la abrazan y los dos que se enroscan sobre ella */
 .con-marco.marco-kraken {
@@ -4117,7 +4115,7 @@ button.coleccion-casilla:hover {
 }
 
 /* Las fotos que son un <img> suelto (chat, barra lateral...) no tienen ::after donde poner el
-   dibujo, y Latido, Celestial, Jungla, Llamarada, Escarcha y los de tipo con dibujo les quitan el
+   dibujo, y Latido, Celestial, Llamarada, Escarcha y los de tipo con dibujo les quitan el
    recorte (overflow: visible): la imagen se salía del círculo y se veía cuadrada o estirada. Se
    recorta otra vez (más específico que esos, que también llevan !important) y se queda el aro. */
 img.con-marco.con-marco {
@@ -4131,8 +4129,8 @@ img.con-marco.con-marco {
    Con outline (sigue el redondeo y no se mete con los ::before/::after de cada uno). Estelar y Aura,
    sin costura: como eran (2026-11-29). */
 .con-marco:is(.marco-de-tipo,
-  .marco-bronce, .marco-dorado, .marco-plata, .marco-platino, .marco-jungla, .marco-llamarada, .marco-escarcha,
-  .marco-corona, .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-tormenta, .marco-arrecife, .marco-fuegos, .marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk) {
+  .marco-bronce, .marco-dorado, .marco-plata, .marco-platino, .marco-llamarada, .marco-escarcha,
+  .marco-sakura, .marco-orbita, .marco-espectro, .marco-arcano, .marco-arrecife, .marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora) {
   outline: max(1px, var(--g)) dashed var(--costura-aro, rgba(255, 255, 255, 0.85));
   outline-offset: calc(var(--g) * 0.5);
 }
@@ -4145,19 +4143,14 @@ img.con-marco.con-marco {
 .con-marco.marco-dorado { --costura-aro: #f6e08a; }
 .con-marco.marco-plata { --costura-aro: #eef1f6; }
 .con-marco.marco-platino { --costura-aro: #c8f5fc; }
-.con-marco.marco-jungla { --costura-aro: #8fd47a; }
 .con-marco.marco-llamarada { --costura-aro: #ffd040; }
 .con-marco.marco-escarcha { --costura-aro: #e8fbff; }
-.con-marco.marco-corona { --costura-aro: #fff0a0; }
 .con-marco.marco-sakura { --costura-aro: #ffffff; }
 .con-marco.marco-orbita { --costura-aro: #c9c9ff; }
 .con-marco.marco-espectro { --costura-aro: #c8ffe0; }
 .con-marco.marco-arcano { --costura-aro: #9ad8ff; }
-.con-marco.marco-tormenta { --costura-aro: #c8d4f0; }
 .con-marco.marco-arrecife { --costura-aro: #d8f6ff; }
-.con-marco.marco-fuegos { --costura-aro: #fff6a8; }
 .con-marco.marco-atrapado { --costura-aro: #ffffff; }
-.con-marco.marco-navidad { --costura-aro: #ffdf4a; }
 .con-marco.marco-kraken { --costura-aro: #ffc9e6; }
 .con-marco.marco-gatito { --costura-aro: #fff5e8; }
 .con-marco.marco-perrito { --costura-aro: #b8713a; }
@@ -4165,22 +4158,19 @@ img.con-marco.con-marco {
 .con-marco.marco-ojodebuey { --costura-aro: #ffe29a; }
 .con-marco.marco-vinilo { --costura-aro: #8a80a0; }
 .con-marco.marco-dragonoriental { --costura-aro: #ffd98a; }
-.con-marco.marco-engranajes { --costura-aro: #ffe9a8; }
-.con-marco.marco-noria { --costura-aro: #fff0a0; }
 .con-marco.marco-boladenieve { --costura-aro: #ffffff; }
 .con-marco.marco-calabaza { --costura-aro: #ffe14d; }
-.con-marco.marco-ovni { --costura-aro: #b8b0ff; }
 .con-marco.marco-noche { --costura-aro: #8fc0ea; }
-.con-marco.marco-astronauta { --costura-aro: #f6c244; }
 .con-marco.marco-ranita { --costura-aro: #d6f29a; }
 .con-marco.marco-koi { --costura-aro: #ffb52e; }
 .con-marco.marco-ditto { --costura-aro: #ffffff; }
 .con-marco.marco-panal { --costura-aro: #fff0b0; }
 .con-marco.marco-auriculares { --costura-aro: #4be8ff; }
 .con-marco.marco-heliolisk { --costura-aro: #f2892c; }
+.con-marco.marco-aurora { --costura-aro: #7df5ae; }
 
-/* ¡Atrapado!, Corona navideña, Kraken, Gatito, Ojo de buey, Vinilo y los seis de después: la costura ya va en su dibujo; la del aro, solo en un <img> suelto */
-.con-marco:is(.marco-atrapado, .marco-navidad, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-engranajes, .marco-noria, .marco-boladenieve, .marco-calabaza, .marco-ovni, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-noche, .marco-astronauta, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk):not(img) {
+/* ¡Atrapado!, Kraken, Gatito, Ojo de buey, Vinilo y los seis de después: la costura ya va en su dibujo; la del aro, solo en un <img> suelto */
+.con-marco:is(.marco-atrapado, .marco-kraken, .marco-gatito, .marco-perrito, .marco-panda, .marco-ojodebuey, .marco-vinilo, .marco-dragonoriental, .marco-boladenieve, .marco-calabaza, .marco-arcoiris, .marco-latido, .marco-chispazo, .marco-orbita, .marco-noche, .marco-ranita, .marco-koi, .marco-ditto, .marco-panal, .marco-auriculares, .marco-heliolisk, .marco-aurora):not(img) {
   outline: none;
 }
 

@@ -20,5 +20,5 @@
   <polygon points="25.1 15 25.1 8.77 27.9 4.5 28.25 15" fill="#ffffff" opacity="0.45"/>
   <polygon points="28.25 15 27.9 4.5 31.7 8.77 31.7 15" fill="#2a1a5a" opacity="0.14"/>
   <polyline points="27.9 4.5 28.25 15" fill="none" stroke="#2a1a5a" stroke-width="0.6" opacity="0.5"/>
-  <polygon points="25.1 15 25.1 8.77 27.9 4.5 31.7 8.77 31.7 15" fill="none" stroke="#2a1a5a" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="25.1 15 25.1 8.77 27.9 4.5 31.7 8.77 31.7 15" fill="none" stroke="#2a1a5a" stroke-width="1.2" stroke-linejoin="round"/><g data-hilo=""><path d="M9 10.2l3.8 -3.8M10.5 14.2l2.1 -2.1M13.2 11.5l2.9 -2.9" fill="none" stroke="#5f62cf" stroke-opacity="0.48" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/><path d="M26 9.6l1.5 -1.5M28.6 12.6l2.3 -2.3" fill="none" stroke="#b86c2b" stroke-opacity="0.4" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/><path d="M1.5 12.2l2.3 -2.3M4.9 14.4l2.7 -2.7" fill="none" stroke="#3687d1" stroke-opacity="0.48" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/><path d="M18 12.2l3.1 -3.1M21.8 13.9l2.3 -2.3" fill="none" stroke="#a85b79" stroke-opacity="0.48" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/></g>
 </svg>

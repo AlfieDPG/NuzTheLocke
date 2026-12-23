@@ -144,6 +144,10 @@
 /* Los fondos de pixel art, a 2 px por píxel, como la tarjeta de «Amigos»: aquí hay sitio */
 .perfil-ficha.lleva-fondo.fondo-pixel {
   --px: 2px;
+  /* La foto, en el centro y arriba (lo que un fondo pone a su alrededor mide 1,42 fotos: css/amigos.css, la portada) */
+  --foto-lado: 8rem;
+  --foto-x: calc(50% + 5.68rem);
+  --foto-y: -0.18rem;
 }
 
 .perfil-ficha-foto {

@@ -1620,6 +1620,7 @@
   .ruleta-pixel-luz, .ruleta-serpiente, .ruleta-vapor, .ruleta-titila, .ruleta-nieva,
   .ruleta-marco[data-diseno="ruleta-espectral"]::before, .ruleta-marco[data-diseno="ruleta-espectral"]::after { animation: none; }
   .ruleta-destello { opacity: 0.8; }
+  .ruleta-pixel-luz { opacity: 0; }
   .ruleta-chisporrotea.primera { opacity: 1; }
   .ruleta-orbitas, .ruleta-gota { display: none; }
 }
@@ -2424,7 +2425,7 @@
   to { stroke-dashoffset: -50; }
 }
 
-/* Neón: los dibujos de las esquinas, que fallan un instante cada tanto, cada uno a su tiempo */
+/* Neón: las palmeras, que fallan un instante cada tanto, cada una a su tiempo */
 .ruleta-rotulo {
   animation: ruleta-rotulo 6s linear infinite;
 }
@@ -2535,4 +2536,58 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ruleta-burbuja, .ruleta-brasa { animation: none; }
+}
+
+/* Kecleon escondido: cada poco se camufla (se vuelve transparente: queda su raya, que va aparte) y vuelve a aparecer */
+.ruleta-camufla {
+  animation: ruleta-camufla 11s ease-in-out infinite;
+}
+
+@keyframes ruleta-camufla {
+  0%, 52%, 100% { opacity: 1; }
+  62%, 66% { opacity: 0.04; }
+  69% { opacity: 0.4; }
+  72%, 84% { opacity: 0.04; }
+  94% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-camufla { animation: none; }
+}
+
+/* Dúo Meowstic: los dos se asoman por detrás del aro (de vez en cuando se esconden hasta los ojos: nunca se despegan), las ondas de su
+   poder se abren mientras están fuera y las piedras levitan. Trenecito y Estanque de koi: el globo y la libélula, también */
+.ruleta-asoma,
+.ruleta-onda,
+.ruleta-levita {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: ruleta-asoma 7s ease-in-out infinite;
+}
+
+.ruleta-onda { animation-name: ruleta-onda; animation-timing-function: ease-out; }
+.ruleta-levita { animation-name: ruleta-levita; }
+
+@keyframes ruleta-asoma {
+  0%, 60%, 100% { transform: translateY(0) rotate(0deg); }
+  15%, 45% { transform: translateY(0.6px) rotate(-2.4deg); }
+  30% { transform: translateY(0) rotate(2.4deg); }
+  70%, 78% { transform: translateY(11px) rotate(0deg); }
+  86% { transform: translateY(-0.8px) rotate(1.6deg); }
+}
+
+/* (la onda sale y se deshace en el primer tercio de la vuelta; el resto, espera a que la cabeza vuelva a asomarse) */
+@keyframes ruleta-onda {
+  0% { opacity: 0; transform: scale(0.7); }
+  9% { opacity: 0.85; }
+  32%, 100% { opacity: 0; transform: scale(1.18); }
+}
+
+@keyframes ruleta-levita {
+  0%, 100% { transform: translateY(1.5px) rotate(-5deg); }
+  50% { transform: translateY(-1.5px) rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ruleta-asoma, .ruleta-onda, .ruleta-levita { animation: none; }
 }

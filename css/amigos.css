@@ -2724,8 +2724,12 @@ button.cara-equipo.mvp:hover img {
   isolation: isolate;
 }
 
+/* --foto-x y --foto-lado: dónde está el centro de la foto y cuánto mide, para lo que un fondo pone a su alrededor (la lente de la
+   Pokédex). Si no se dicen, los de la fila de la lista (herramientas/generar-fondos-pixel.mjs, sitioDe) */
 .amigo-portada.lleva-fondo.fondo-pixel {
   --px: 2px;
+  --foto-x: 5.7rem;
+  --foto-lado: 8rem;
 }
 
 /* ---------- Segunda vuelta de la rejilla (2026-11-18) ----------
@@ -4410,6 +4414,7 @@ button.cara-equipo.mvp:hover img {
 
 .agregar-tarjeta.lleva-fondo.fondo-pixel {
   --px: 1px;
+  --foto-x: 2.42rem;
 }
 
 #dialogo-agregar-amigo .jugador-foto {

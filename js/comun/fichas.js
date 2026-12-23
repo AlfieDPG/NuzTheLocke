@@ -225,12 +225,14 @@ export async function borrarMisJugadas() {
 //   · De tipo con dibujo: uno por tipo, cada uno con lo suyo alrededor (burbujas, llamas, una
 //     telaraña...) y sin movimiento: css/marcos-dibujo.css, de herramientas/generar-marcos.mjs.
 //     Todos al mismo precio.
-//   · Los animados (con movimiento), todos al mismo precio, más caro.
+//   · Los animados (con movimiento), todos al mismo precio, más caro; menos los sencillos, que solo son un efecto alrededor (la
+//     aurora), a medio camino.
 //   · No se compran (ni salen en la Tienda: solo en «Personalización»): los de tipo lisos (borde y aro del color del tipo con un
 //     brillo suave: css/juegos.css, .marco-de-tipo), que vienen con el logro de ese tipo (como su
 //     fondo), y los de metal. Los lisos se vendían antes: quien compró alguno lo conserva.
 // (2026-12-17, pedido: toda la Tienda, un poco más cara, que los logros dan ahora bastante más; antes 300 y 800)
 const PRECIO_MARCO_DIBUJO = 400;
+const PRECIO_MARCO_SENCILLO = 700;
 const PRECIO_MARCO_ANIMADO = 1100;
 
 const MARCO_DE_TIPO = {
@@ -254,9 +256,7 @@ export const MARCOS = [
   ...Object.entries(MARCO_DIBUJO).map(([tipo, nombre]) => ({ id: `marco-tipo-${tipo}`, nombre: t(nombre), tipo, dibujo: true, precio: PRECIO_MARCO_DIBUJO })),
   ...Object.entries(MARCO_DE_TIPO).map(([tipo, id]) => ({ id, nombre: tiposEs[tipo], tipo, liso: true, logro: `t-${tipo}` })),
   // Con dibujo, de ningún tipo: de comer y de adorno
-  { id: "marco-sandia", nombre: t("Sandía"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
   { id: "marco-huevofrito", nombre: t("Huevo frito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
-  { id: "marco-rosquilla", nombre: t("Rosquilla"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
   { id: "marco-girasol", nombre: t("Girasol"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
   { id: "marco-cactus", nombre: t("Cactus"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
   { id: "marco-lacito", nombre: t("Lacito"), dibujo: true, precio: PRECIO_MARCO_DIBUJO },
@@ -273,11 +273,9 @@ export const MARCOS = [
   { id: "marco-koi", nombre: t("Carpas koi"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-ojodebuey", nombre: t("Ojo de buey"), precio: PRECIO_MARCO_ANIMADO },
   // Plantas
-  { id: "marco-jungla", nombre: t("Jungla"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-sakura", nombre: t("Sakura"), precio: PRECIO_MARCO_ANIMADO },
   // El tiempo
   { id: "marco-arcoiris", nombre: t("Arcoíris"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-tormenta", nombre: t("Tormenta"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-chispazo", nombre: t("Chispazo"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-heliolisk", nombre: t("Heliolisk"), precio: PRECIO_MARCO_ANIMADO },
   // Fuego y hielo
@@ -286,9 +284,8 @@ export const MARCOS = [
   // Espacio
   { id: "marco-estelar", nombre: t("Estelar"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-orbita", nombre: t("Órbita"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-ovni", nombre: t("Abducción"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-astronauta", nombre: t("Astronauta"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-noche", nombre: t("Noche estrellada"), precio: PRECIO_MARCO_ANIMADO },
+  { id: "marco-aurora", nombre: t("Aurora boreal"), precio: PRECIO_MARCO_SENCILLO },
   // Magia
   { id: "marco-aura", nombre: t("Aura"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-arcano", nombre: t("Arcano"), precio: PRECIO_MARCO_ANIMADO },
@@ -297,17 +294,12 @@ export const MARCOS = [
   { id: "marco-demoniaco", nombre: t("Demoníaco"), precio: PRECIO_MARCO_ANIMADO },
   // De todo
   { id: "marco-latido", nombre: t("Latido"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-corona", nombre: t("Corona real"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-atrapado", nombre: t("¡Atrapado!"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-ditto", nombre: t("Ditto"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-vinilo", nombre: t("Vinilo"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-auriculares", nombre: t("Auriculares"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-engranajes", nombre: t("Engranajes"), precio: PRECIO_MARCO_ANIMADO },
   // Fiestas
-  { id: "marco-noria", nombre: t("Noria"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-fuegos", nombre: t("Noche de fuegos"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-calabaza", nombre: t("Calabaza"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-navidad", nombre: t("Corona navideña"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-boladenieve", nombre: t("Bola de nieve"), precio: PRECIO_MARCO_ANIMADO },
   // Los de metal no se compran: vienen con los mismos logros que los fondos de metal
   // (25 logros, 75, 150 y todos: ver LOGROS_PARA_BRONCE, LOGROS_PARA_PLATA y LOGROS_PARA_ORO en logros.js)
@@ -332,6 +324,10 @@ export const TITULOS = [
   { id: "titulo-estratega", nombre: t("Estratega"), nivel: "plata", acabado: "sencillo" },
   { id: "titulo-pantalon", nombre: t("Fan del pantalón corto"), nivel: "bronce", acabado: "sencillo" },
   { id: "titulo-madrugador", nombre: t("Madrugador"), nivel: "bronce", acabado: "sencillo" },
+  // De cómo se juega (2026-12-23)
+  { id: "titulo-sinprisa", nombre: t("Sin prisa"), nivel: "bronce", acabado: "sencillo" },
+  { id: "titulo-unamas", nombre: t("Una más y lo dejo"), nivel: "bronce", acabado: "sencillo" },
+  { id: "titulo-dificil", nombre: t("Modo difícil"), nivel: "plata", acabado: "sencillo" },
   // De los retos
   { id: "titulo-ojo", nombre: t("Ojo de halcón"), nivel: "bronce", acabado: "sencillo" },
   { id: "titulo-detective", nombre: t("Detective Pokémon"), nivel: "bronce", acabado: "sencillo" },
@@ -347,9 +343,22 @@ export const TITULOS = [
   // De suerte
   { id: "titulo-suerte", nombre: t("Suerte de novato"), nivel: "plata", acabado: "detallado" },
   { id: "titulo-casino", nombre: t("Habitual del Casino"), nivel: "plata", acabado: "detallado" },
+  // De aficiones (2026-12-23)
+  { id: "titulo-pintura", nombre: t("Alma de artista"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-ritmo", nombre: t("Ritmo en las venas"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-libros", nombre: t("Rata de biblioteca"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-bayas", nombre: t("Cocina de bayas"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-palomitas", nombre: t("Palomitas y partida"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-retro", nombre: t("De la vieja escuela"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-nubes", nombre: t("Con la cabeza en las nubes"), nivel: "plata", acabado: "detallado" },
+  { id: "titulo-psyduck", nombre: t("Memoria de Psyduck"), nivel: "plata", acabado: "detallado", asoma: true },
   // Animados
   { id: "titulo-siesta", nombre: t("Siesta de Snorlax"), nivel: "oro", acabado: "animado" },
   { id: "titulo-missingno", nombre: t("MissingNo."), nivel: "platino", acabado: "animado" },
+  // (2026-12-23)
+  { id: "titulo-noctambulo", nombre: t("Noctámbulo"), nivel: "oro", acabado: "animado" },
+  { id: "titulo-corazonhielo", nombre: t("Corazón de hielo"), nivel: "oro", acabado: "animado" },
+  { id: "titulo-pareja", nombre: t("Pareja de baile"), nivel: "oro", acabado: "animado" },
   // Con adornos (quien compró alguno de los de antes a 800 lo conserva: se guarda lo que pagó). De suerte, como los de arriba
   { id: "titulo-leyenda", nombre: t("Leyenda del Casino"), nivel: "platino", acabado: "adornado" },
   // Personajes
@@ -373,6 +382,11 @@ export const TITULOS = [
   // Los demás
   { id: "titulo-concurso", nombre: t("Estrella de Concurso"), nivel: "platino", acabado: "adornado" },
   { id: "titulo-almas", nombre: t("Alma gemela"), nivel: "platino", acabado: "adornado" },
+  // (2026-12-23)
+  { id: "titulo-gratitud", nombre: t("Gratitud de Shaymin"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-polvoestrellas", nombre: t("Polvo de estrellas"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-te", nombre: t("Hora del té"), nivel: "platino", acabado: "adornado" },
+  { id: "titulo-vela", nombre: t("A toda vela"), nivel: "platino", acabado: "adornado" },
   // Los de logros (2026-12-16): no se venden, vienen con su logro. Quien compró alguno cuando se vendían ya no lo tiene por
   // eso y se le devuelve lo que pagó (ver gastadas). El logro se llama como su título (2026-12-17, pedido)
   // Los de platino: cada uno lleva el suyo
@@ -453,8 +467,9 @@ export function claseTitulo(titulo) {
   if (!titulo) return "";
   const tienda = titulo.id && titulo.id.startsWith("titulo-");
   // placa-bordada: los de hilo y costura (css/juegos.css, «bordados»)
+  // placa-adornada: los que llevan algo que asoma por fuera, y su hueco (css/titulos-adornos.css); «asoma»: un detallado con algo así
   const bordada = tienda && ["sencillo", "detallado", "animado"].includes(titulo.acabado);
-  return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${bordada ? "placa-bordada" : ""} ${titulo.acabado === "adornado" ? "placa-adornada" : ""}`;
+  return `nivel-${titulo.nivel} ${tienda ? `placa-tienda ${titulo.id}` : ""} ${bordada ? "placa-bordada" : ""} ${titulo.acabado === "adornado" || titulo.asoma ? "placa-adornada" : ""}`;
 }
 
 // Un título: comprado o, los de logro, SOLO con su logro (2026-12-17, pedido: aunque lo compraras cuando se vendían)

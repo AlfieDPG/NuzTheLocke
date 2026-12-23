@@ -14,9 +14,9 @@
   <ellipse cx="12" cy="37.6" rx="10.6" ry="3.3" fill="#d2a94a" stroke="#4a3208" stroke-width="1.9"/>
   <path d="M6.4 37 V20.5 C6.4 17.8, 8.6 17, 12 17 C15.4 17, 17.6 17.8, 17.6 20.5 V37 C15 38.4, 9 38.4, 6.4 37 Z" fill="#f7f0ff" stroke="#3a2560" stroke-width="2" stroke-linejoin="round"/>
   <path d="M6.8 21 C7.6 23.6, 8 27, 8.9 27 C9.9 27, 9.6 23.4, 11 23.4 C12.6 23.4, 12 30.4, 13.6 30.4 C15 30.4, 14.6 24, 17.2 21.6" fill="none" stroke="#b9a3de" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12 18 V14" stroke="#2a1840" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M12 18 V14" stroke="#2a1840" stroke-width="1.7" stroke-linecap="round"/><g data-hilo=""><path d="M7.7 21l6.2 -2.9M11.8 23l4.8 -2.2M7.5 28.7l3.8 -1.8M7.5 32.5l4.8 -2.2M7.5 36.3l9.1 -4.2M14.4 36.9l2.1 -1" fill="none" stroke="#8c94cc" stroke-opacity="0.4" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/><path d="M19.5 36.4l1 2.1M4.3 36.7l1.1 2.4" fill="none" stroke="#975116" stroke-opacity="0.48" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/></g>
   <g class="l">
     <path d="M12.4 1.6 C16.4 6.4, 17.6 8.6, 17.6 11 C17.6 14, 15.2 16, 12 16 C8.8 16, 6.4 14, 6.4 11 C6.4 8.2, 9.8 6.8, 12.4 1.6 Z" fill="#a46bff" stroke="#42189a" stroke-width="1.9" stroke-linejoin="round"/>
-    <path d="M12.2 8 C14 10, 14.6 11, 14.6 12.2 C14.6 13.6, 13.4 14.4, 12 14.4 C10.6 14.4, 9.4 13.6, 9.4 12.2 C9.4 10.8, 11.2 10.2, 12.2 8 Z" fill="#f4e6ff"/>
+    <path d="M12.2 8 C14 10, 14.6 11, 14.6 12.2 C14.6 13.6, 13.4 14.4, 12 14.4 C10.6 14.4, 9.4 13.6, 9.4 12.2 C9.4 10.8, 11.2 10.2, 12.2 8 Z" fill="#f4e6ff"/><g data-hilo=""><path d="M9.1 7.9l3.9 -3.9M13.2 8.7l1.7 -1.7M14.7 12l1.7 -1.7" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/><path d="M9.5 12.4l3.5 -3.5M12.5 14.3l2 -2" fill="none" stroke="#898ecd" stroke-opacity="0.4" stroke-width="1.15" stroke-linecap="butt" stroke-dasharray="none"/></g>
   </g>
 </svg>

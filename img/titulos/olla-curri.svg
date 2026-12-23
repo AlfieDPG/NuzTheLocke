@@ -11,5 +11,5 @@
     <circle cx="27.5" cy="10.2" r="1.5" fill="#7cc35a"/>
     <circle cx="17.5" cy="9.4" r="1.1" fill="#fff2c4"/>
   </g>
-  <path d="M8 16.5 C8 21, 9 23.6, 11 25" fill="none" stroke="#8a9098" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M8 16.5 C8 21, 9 23.6, 11 25" fill="none" stroke="#8a9098" stroke-width="1.5" stroke-linecap="round"/><g data-hilo=""><path d="M32.7 9.6l1.2 2.4M23.6 8.7l2.2 4.5M19.1 8.3l1.2 2.4M15.1 8.9l2.3 4.8M7.1 10.2l1 2.1M30.8 14.7l3.5 7.2M27 15.6l4.9 10.1M22.7 15.7l5.5 11.5M18.3 15.5l5.7 11.7M14 15.6l5.5 11.5M9.2 14.6l6.1 12.5M5.7 16.3l1.5 3.2M10.1 25.4l.9 1.9" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.29" stroke-linecap="butt" stroke-dasharray="none"/><path d="M8.5 17.5L8.1 19L8.5 23L9.5 24L11.5 24.7L28.2 24.7L30.8 23.9L31.8 21.9L31.9 18.2L31.3 17.4L25.7 17.9L13.9 17.9L8.5 17.5" fill="none" stroke="#e7d3a7" stroke-width="1.84" stroke-linecap="butt" stroke-dasharray="4.39 2.93"/><path d="M32.9 11L26.3 12.2L22.7 9.6L21.5 9.3L17.2 11.8L15.1 12.3L5.8 11" fill="none" stroke="#f9daa2" stroke-width="1.84" stroke-linecap="butt" stroke-dasharray="3.83 2.55"/></g>
 </svg>

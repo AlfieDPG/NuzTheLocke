@@ -9,6 +9,9 @@
 //   .se-mueve-al-pasar   una muestra: quieta hasta que pasas por encima (o la eliges: .elegido)
 //   .todo-quieto         todo lo de dentro (la página, detrás de «Editar perfil»)
 //
+// Se piden con «?quieto» delante: con la misma dirección, Chrome y Edge usan un solo dibujo para las dos, y la quieta
+// dejaba a la que se mueve clavada en su primer instante (en «Cazador de leyendas», con los tres Regis escondidos).
+//
 // Las animaciones del CSS (los fondos, lo que gira) se paran con esas mismas clases en css/perfil.css.
 
 const DIBUJO = /url\("?([^")]*img\/(?:marcos|titulos)\/[^")#]+\.svg)"?\)/g;
@@ -24,7 +27,7 @@ function reglasQuietas(lista, hoja, salen) {
     }
     const imagen = regla.style.backgroundImage;
     if (!imagen || !imagen.includes(".svg")) continue;
-    const quieta = imagen.replace(DIBUJO, (_, ruta) => `url("${new URL(ruta, hoja.href || document.baseURI).href}#quieto")`);
+    const quieta = imagen.replace(DIBUJO, (_, ruta) => `url("${new URL(ruta, hoja.href || document.baseURI).href}?quieto#quieto")`);
     if (quieta !== imagen) salen.push(`${regla.selectorText} { background-image: ${quieta}; }`);
   }
 }

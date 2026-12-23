@@ -27,6 +27,7 @@ import { readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { MEDALLAS } from "./medallas-pixel.mjs";
 import { png } from "./png.mjs";
 import { sello } from "./sellos-pixel.mjs";
 
@@ -1425,7 +1426,7 @@ function bordado(l, dibujar, ladeo = () => 0) {
   }
 }
 
-// ---------- Piezas de los tres de 2026-12-16 (Estanque de koi, Pastelería y Mapa del tesoro) ----------
+// ---------- Piezas de Estanque de koi y Mapa del tesoro (2026-12-16) ----------
 
 // Un nenúfar visto desde arriba: redondo, con su corte (hacia «corte», en radianes) y los nervios claros
 function nenufar(l, cx, cy, r, corte, [oscuro, medio, claro]) {
@@ -1496,97 +1497,6 @@ function bordeDePiedras(l, azar) {
     }
     if (i % 3 === 1) for (let dx = 2; dx < ancho * 0.6; dx++) l.poner(x + dx, l.alto - alto + (dx % 2), dx % 3 ? "#7cb356" : "#a4d274");
     x += ancho;
-  }
-}
-
-// El glaseado que chorrea desde arriba: goterones de varios largos, con su brillo y sus fideos de colores
-const FIDEOS = ["#ffffff", "#ffe066", "#7ad8e8", "#b48cf0", "#8ce08a"];
-function fideo(l, x, y, color, postura) {
-  const [dx, dy] = [[1, 0], [0, 1], [1, 1], [1, -1]][postura % 4];
-  for (let k = 0; k < 3; k++) l.poner(x + dx * k, y + dy * k, color);
-}
-function glaseado(l, azar) {
-  const gotas = [];
-  for (let x = 6; x < l.ancho - 4;) {
-    const w = 4 + Math.floor(azar() * 3);
-    gotas.push([x + w, w, [4, 9, 6, 13, 5, 10][gotas.length % 6] + Math.floor(azar() * 3)]);
-    x += w * 2 + 3 + Math.floor(azar() * 5);
-  }
-  const base = 6;
-  const hasta = (x) => Math.max(base, ...gotas.flatMap(([cx, w, largo]) => [-l.ancho, 0, l.ancho].map((v) => {
-    const dx = Math.abs(x - cx - v);
-    if (dx <= w) return base + largo - w + Math.sqrt(w * w - dx * dx);
-    return dx <= w + 2 ? base + [2, 1][dx - w - 1] : base; // el remate redondo entre gota y gota
-  })));
-  for (let x = 0; x < l.ancho; x++) {
-    const h = Math.round(hasta(x));
-    for (let y = 0; y < h; y++) l.poner(x, y, y >= h - 1 ? "#e0679c" : y < 2 ? "#ffa6cb" : "#ff8dba");
-  }
-  for (const [cx, w, largo] of gotas) if (largo > 5) for (let y = base - 1; y < base + largo - w; y++) l.poner(cx - w + 2, y, "#ffd2e4");
-  for (let i = 0; i < 34; i++) {
-    const x = Math.floor(azar() * l.ancho);
-    fideo(l, x, 2 + Math.floor(azar() * Math.max(1, hasta(x) - 7)), FIDEOS[i % FIDEOS.length], i);
-  }
-}
-
-function fresa(l, cx, base) {
-  mapa(l, cx - 3, base - 7, [".vv.vv.", "..vvv..", ".rrrrr.", "rlrrrrs", "rrrlrrs", ".rrrrs.", "..rrs..", "...r..."], { v: "#4aa44a", r: "#f0405c", l: "#ffd0d4", s: "#c42844" });
-}
-
-// Una magdalena con su copete de crema (tres vueltas) y su guinda
-function magdalena(l, cx, base, [papel, papelRaya], [crema, luz, sombra]) {
-  for (let y = 0; y < 8; y++) {
-    const w = 5 + Math.round(y / 3.5);
-    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, base - 1 - y, (dx + 40) % 3 === 0 ? papelRaya : papel);
-  }
-  [[8, 9], [6, 13], [4, 17]].forEach(([w, alto]) => {
-    for (let dy = 0; dy < 5; dy++) {
-      const ww = w - (dy === 0 || dy === 4 ? 1 : 0);
-      for (let dx = -ww; dx <= ww; dx++) l.poner(cx + dx, base - alto - 3 + dy, dy === 4 ? sombra : dx < -ww + 3 && dy < 3 ? luz : crema);
-    }
-  });
-  disco(l, cx, base - 22, 2, "#e8304c");
-  l.poner(cx - 1, base - 23, "#ffc0c8");
-  l.poner(cx + 1, base - 25, "#4a8a3a");
-  l.poner(cx + 2, base - 26, "#4a8a3a");
-}
-
-function macaron(l, cx, base, [color, luz, sombra]) {
-  [[4, color], [6, color], [7, color], [7, sombra], [6, "#fff4de"], [6, "#f2dcb8"], [7, luz], [7, color], [6, sombra]].forEach(([w, c], i) => {
-    for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, base - 9 + i, i < 3 && dx < -w + 4 && dx > -w ? luz : c);
-  });
-}
-
-// La tarta de tres pisos, con su crema en ondas, sus fresas y (aparte, en otra capa) la llama de su vela
-function tarta(l, cx, base) {
-  rect(l, cx - 25, base - 3, 51, 2, "#f4f8ff");
-  rect(l, cx - 25, base - 1, 51, 1, "#b8c6dc");
-  const piso = (w, y, alto, [masa, sombra], [crema, remate], paso) => {
-    for (let dy = 0; dy < alto; dy++) for (let dx = -w; dx <= w; dx++) l.poner(cx + dx, y - dy, dx > w - 4 ? sombra : masa);
-    for (let dx = -w; dx <= w; dx++) {
-      const onda = Math.round(Math.abs(Math.sin(((dx + w) * Math.PI) / paso)) * 3);
-      for (let k = 0; k < 2 + onda; k++) l.poner(cx + dx, y - alto + 1 + k, k === 1 + onda ? remate : crema);
-    }
-    for (let dx = -w + 2; dx <= w - 2; dx += 4) disco(l, cx + dx, y - 1, 1, crema);
-  };
-  piso(21, base - 4, 13, ["#f7a8c6", "#e588ae"], ["#fffaf0", "#ecd8c4"], 6);
-  piso(14, base - 17, 11, ["#c68a5c", "#a66e44"], ["#fffaf0", "#ecd8c4"], 7);
-  piso(8, base - 28, 9, ["#f7a8c6", "#e588ae"], ["#fffaf0", "#ecd8c4"], 5.4);
-  fresa(l, cx - 18, base - 16);
-  fresa(l, cx + 18, base - 16);
-  rect(l, cx - 1, base - 44, 3, 8, "#8ad8f0");
-  for (let k = 0; k < 8; k += 3) rect(l, cx - 1, base - 43 + k, 3, 1, "#ffffff");
-}
-
-// El mostrador: la balda y, colgando, la blonda de encaje
-function mostrador(l) {
-  rect(l, 0, 0, l.ancho, 2, "#ffffff");
-  rect(l, 0, 2, l.ancho, 1, "#e9cfdc");
-  rect(l, 0, 3, l.ancho, l.alto - 3, "#f58fb4");
-  for (let x = 0; x < l.ancho; x += 8) {
-    for (let dx = 0; dx < 8; dx++) for (let y = 3; y < 3 + Math.round(Math.sin(((dx + 0.5) * Math.PI) / 8) * 4.4); y++) l.poner(x + dx, y, "#fff6fa");
-    l.poner(x + 3, 5, "#f58fb4");
-    l.poner(x + 4, 5, "#f58fb4");
   }
 }
 
@@ -3041,6 +2951,2520 @@ function loRobado(l, cx, base, que) {
   if (que !== "poke") for (const dx of [-3, 3]) { l.poner(cx + dx, base - 9, marca); l.poner(cx + dx, base - 8, marca); }
   else l.poner(cx - 2, base - 9, marca);
   mapa(l, cx - 1, base - 7, [".k.", "kwk", ".k."], { k: "#1c1a20", w: "#ffffff" }, 1);
+}
+
+// ---------- Los Pokémon de los fondos de 2026-12-23 ----------
+//
+// Todos salen de dibujos oficiales, los que guarda PokeAPI/sprites (legal.html), pasados a letras y reducidos quedándose en cada
+// píxel con el color que más ocupa: Meowstic (macho y hembra), de sus modelos de Pokémon HOME (inclinados, girándolos antes de
+// reducirlos; de espaldas, del de los juegos); Weavile, de los sprites de Diamante, Platino y Blanco y Negro (uno por postura);
+// Whimsicott, Frillish (macho y hembra), Togepi, Shaymin y Unown, de los de Blanco y Negro; y Ho-Oh, de su ilustración.
+const SPRITE_SHAYMIN = [
+  "..............hh.................",
+  ".............faaf................",
+  ".........hhfffaaafhff............",
+  "........haaaaafaaafaaf...........",
+  "....hhffhaaaaaaaaafaafh..........",
+  "...haaaaffaaaaaaaaaaaaafhh.......",
+  "...faaaaaafaaaaaaaaaaafaaaf......",
+  "....fhaaaaaaaaaajjjaaaaaafff.....",
+  "...faaaaajjaaaajjjaaaaaaaaaaf....",
+  "..faaaaaajjaaaaaaaaaaaaaaaaaaf...",
+  ".faaaaaaaaaaaaaaiiajaaaaaaahff...",
+  ".faaaaaaaaaaaaaibiaaaaajjaaaaaf..",
+  "..fhaaaaaaaaaaibbbiaaaajjjaaaaaf.",
+  "..kdhhhaaiiiiaibbbiaaaaajjaaaff..",
+  "..kggggggibbbibbbbeeeeaaaaaaaahf.",
+  "..kggggcgibbbbbebobbbemmmmhaaahhf",
+  "k.gggggedgibbebbbebbbeccccmmhfhh.",
+  ".dgggggeggoibbbbbbbbecccccccnhf..",
+  "kggggggdgobbbebbbeoecccccccccnhf.",
+  "..gggggggibbbobebbboecccccccccehf",
+  "...dgglgdibbibbbibbbemcccccccenh.",
+  ".....ldddiiiebbbeibbeeemccmeehhh.",
+  ".......dddddebbenmeeecneeeehhhe..",
+  "........edddeeedncccccmdddfhhhf..",
+  "........kkkkddddnmcccccndddfe....",
+  "........kllleedddecccccndddd.....",
+  ".........kllllkdddeecccnkddd.....",
+  ".........kkllekdddeleeeeddd......",
+  "..........ll.edddd.k.dldd........",
+  "..............dld................"
+];
+const COLORES_SHAYMIN = { a: "#acde62", b: "#ee8ba4", c: "#399441", d: "#bdc5d5", e: "#101010", f: "#5a7341", g: "#ffffff", h: "#8bac62", i: "#834a6a", j: "#ffee7b", k: "#625a6a", l: "#8b8bac", m: "#316239", n: "#294129", o: "#cd6a8b" };
+const SPRITE_TOGEPI = [
+  ".....e...ee............",
+  ".....ed.effehda........",
+  ".....eddiihedaaheee....",
+  ".....edddefddaaaiffhh..",
+  ".....eddddddaaaaahhfaa.",
+  "....eddfdeddaaaaafaaaa.",
+  "...ffddedidaaeafaaaaa..",
+  "...edddffdmmaiaeaaaaf..",
+  "...hdeddddmmaaffaaaa...",
+  ".aafhbedddmfaaaaaaaa...",
+  ".aaafbbedeeaaaaaaaaaf..",
+  "..ffhbbeebbeeaaeeaaaa..",
+  "obhhbbbbbbbbeaebbeaaii.",
+  "obbbbbbbbbbbbebbbbehaaa",
+  ".lbbbbbjjbbbbnggglhfaaa",
+  ".gglbbbjjjbbbgbblghfff.",
+  ".cgglbbkbjkbbgnblgchh..",
+  "..cggbbkbbjkbbgnlgccc..",
+  "..cggclkljkklccggnccc..",
+  "...cggcckkjccccccccc...",
+  "...gggcccccccccjjccc...",
+  "....gccccccccckjkcc....",
+  ".....iccccccckjckc.....",
+  "....hfiiiccckjcii......",
+  "...hafaff..iiiifh......",
+  "....fha....hfaaffh.....",
+  "..............aha......"
+];
+const COLORES_TOGEPI = { a: "#f6d5a4", b: "#ffffff", c: "#b4b4c5", d: "#f6eec5", e: "#94735a", f: "#cd9c73", g: "#c54141", h: "#734a4a", i: "#000000", j: "#4a83c5", k: "#3162ac", l: "#d5dede", m: "#ac2020", n: "#de736a", o: "#7b8b94" };
+const MEOWSTIC_MACHO = {
+  frente: [
+    "............g........................gg.",
+    "...........gwgg.....................ggw.",
+    "...........gwbbb...................bbbbw",
+    "...........bbbbbb.................bbbbbb",
+    "...........bbbbbbbb.............bbbbbbbb",
+    "...........bbbabbbbb.........ggbbbbbbbbb",
+    "............bbaabbbbb....gggggwwbbbbbaab",
+    "............bbaaabwabb..gwwwwwwwbbgwaaa.",
+    "............bbbawwbaabbgwwwwwwwwbbbbwwb.",
+    ".............bbwaaawbbbgwwwwwwwwbgwaaaw.",
+    "..............gbawwwbbbwwwwwwwwwbgwwwa..",
+    "...............bwwwwbbgwwwwwwwwwbgwwww..",
+    "................wwwwwbgwwwwwwwwbbgwww...",
+    ".................gwwwbbwwgwwwwwbbwww....",
+    ".................bbwwbbabgwwwwabbww.....",
+    ".................bbbbbaaawwwwaaabb......",
+    ".....bbggbbbb....bbbbbvaawwaaaaaeb......",
+    "...ggbbwbbbbbbb..bbbbvveaaaaaaaveb......",
+    "..ggwbbwbbbbbbbb..bbbeveaaaaaaeveb......",
+    ".ggwwbwwbaaaaabbb.bbbeeeeaaaaaevb.......",
+    ".gwwwbwwaaaaaaabbb.bbbbbbbbbbbbb........",
+    ".gwwwbbwaaaaaaaaabwwbbbbbbbbbbb.........",
+    "gwwggbbwaaaaaaaaaabbggggggggggb.........",
+    "gwwgwbbwbbaaaaaaaabbbwwwgwwgwwab........",
+    "gwgwwwbwbbbbbawwwwaaaaabwwwwwbaaaw......",
+    "gwgwwwbbbbbbbbbwwwaaaaabwwbbbbbbaww.....",
+    ".wgwwwgggbbbbbbbbbbbbbbbbaaabb...ww.....",
+    ".ggwwwbgwbbbbbbbbbbbbcbbaaaaab..........",
+    ".wwwwgwbwwaaaaaaaabbbbbbaaaaab..........",
+    "..ggwgwwawwaaaaaaaabbbbbaaaaab..........",
+    "....gwwwwawaaaaaaaaabbbbaaaaabb.........",
+    "....gwwwwwawbbbbbbabbbbbaaaaabb.........",
+    "....gwwwwwwwwbbbbbbbbbabaaaabbbb........",
+    "....gwwwwwww.......bbbbbbbbbbb..........",
+    "....gwwwwwww.........bbaabbbab..........",
+    ".....wwwwwww.........baab.bbab..........",
+    ".....gwwgwww.........baab.bbab..........",
+    "......wwggwww.......bbab..bba...........",
+    ".......ww.wwwww.....baa...bba...........",
+    "........ww..........wab....bw...........",
+    "....................ww.....ww...........",
+    "....................w..................."
+  ]
+};
+const COLORES_MEOWSTIC_MACHO = { a: "#4a7ce0", b: "#2f5ab4", c: "#182c66", w: "#ffffff", g: "#c0c8ec", e: "#a4f4ff", v: "#12a05a" };
+const MEOWSTIC_HEMBRA = {
+  frente: [
+    ".........................wg..........",
+    "..wg....................wwg..........",
+    ".wwgg...................wwg..........",
+    ".wwwg..................wwwgg.........",
+    "wwwwgg................gwwwgg.........",
+    "wwwwggg..............wwwwwgg.........",
+    "wwwwggggb...........gwwwwwgg.........",
+    "wwwwgggbb...bbb....ggwwwwgg..........",
+    "wwwwwggbbbbbbbbbb.ggwwwwwgg..........",
+    "gwwwwgbbbbbbbbbbbbggwwwwwgg..........",
+    "gwwwwgbbbbbbbbbbbbggwwwwgg...........",
+    ".wwwwwgbbbbbbbbbbbwwwgwwgg...........",
+    ".gwwwwgbbbbbbbbbbbwwwgwgg............",
+    "..gwwwgbbbbbbbbbbwwwwggg.............",
+    "...gggggbbbbbbbbbwwwgggg.............",
+    ".....gggwwbbbbbwwgwgggg..............",
+    "......gwwwwwwwwwwggggg...............",
+    "......gwwwwwwwwwwggggg...............",
+    "......yyrwwwwwwwrryggg...............",
+    "......gyrwwwwwyyrrygg................",
+    ".......gyggggggyyyggg................",
+    "........bbbggggggggg.................",
+    ".......bbbbbggggggb..................",
+    ".......bbbbbbbbbbbbb.................",
+    ".......bbbbbbbbbbbb..................",
+    "........bbbbbbbbgwwwbbbb.gwwwwwggg...",
+    "........gbbbbbggwwwbbbbgwwwwwwwwwggg.",
+    ".......wgggggwwggggg..bbwwwwwwwwwwgg.",
+    ".....bbwggwwwwwwg...bbbbwwggwwwwwwggg",
+    "....bbbb.wwwwwwwggbbbbbbwggwwwwwwwggg",
+    ".........wwwwwwwggbbbbbbggwwwwwwwgggg",
+    ".........wwwwwwwggbbbbbbggwwwwwwgggg.",
+    "........wwwwwwwwgggbbbwwwwwgggwggggg.",
+    "........wwwwwwwwwgggbwwwwwwwwggggg...",
+    ".......wwwggggwwwwggwwwgwwwwwwwgg....",
+    ".......wwggghgggwwwbbgggwwwwwwwgg....",
+    ".......w..bbbbbb.wwbbgwwwwwwwwwwgg...",
+    "..........bbbbbb....ggwwwwwwwwwwgg...",
+    "...........bbbbb.....gwwwwwwwwwggg...",
+    "............bbb.......gwwwwwwwwgg....",
+    "............bbb.......ggwwwwwgggg....",
+    "............bb.........ggggggggg.....",
+    ".........................ggggg......."
+  ]
+};
+const COLORES_MEOWSTIC_HEMBRA = { a: "#4a7ce0", b: "#2f5ab4", c: "#182c66", w: "#fdfcff", g: "#d6d4f0", h: "#a49cd0", y: "#ffc81e", r: "#e0402e" };
+const WEAVILE = {
+  acecha: [
+    "............mmmmmqq...................",
+    ".........mpmppppppppm.................",
+    "........mpppmpppppppmpq...............",
+    ".......pppppppppppppmppp..............",
+    "......mppppppppppppppqppm.............",
+    ".....mpmppppppmppppppmppmm............",
+    ".....qppmpppppppqqqqpkppmpm...........",
+    ".....ppppmpppqqkqqqqqkqpppm...........",
+    ".....pppppppqqqqqqkaqkqqppm...........",
+    ".....pqqpppkqqqqkqkabkqqqpm...........",
+    ".....qqqqqqqmkabbqaaabqbqq............",
+    ".....qqqqqqqqkaaabaaabbaaq............",
+    ".......qqqbbbaaaaaaaabaaab............",
+    "........mqaaaaaaaaabakaaad............",
+    "..........qaaaaaaaaabyaaa.............",
+    "...........aaaaaaaaayyaad.............",
+    "..........aaaakaaaaabyaadppmmm........",
+    ".........maabdkwkkaabbakkqqqpm........",
+    ".......mpmk.bbkwpkdaaaaqkm..m.........",
+    ".....mmpmqq.bbbdgpbaaabg..............",
+    ".....pqqqq...bbbbkbbbkbbddadd.........",
+    "............qqkbbwwqmkbbaaaaaaab......",
+    "..........bkqqqkkkkkkkb..aaaawwwdd....",
+    "..dwgd..bb..kqmqqqqqq......aawwdwwwdd.",
+    "..wwggbbb...bkqqqqqq.......dwwwwdwwwdd",
+    "dggggbb.....bbbkkk..........ddwwwdwwdd",
+    ".gk.........bbbbbaa...........dwgdgdgd",
+    ".g....qqq..dbbaaaaaab..........gdddd..",
+    "......pppqmkbaaaaaaaab.........d......",
+    ".......mmqqkaaaabbaaaa................",
+    "......qmmmmdaaabdbbka.................",
+    "....mpqqqq..aaadgdb...................",
+    "...mppqq....daadgdd...................",
+    ".............aad.dd...................",
+    ".............aab......................",
+    "..............aa......................",
+    "..............aa......................",
+    "..............aaadd...................",
+    "..............gdwdw...................",
+    "..............wwwwk..................."
+  ],
+  salta: [
+    "...................qmqqqmm.............",
+    "................qlpppmllllllm..........",
+    "...............mpplppplllllllmq........",
+    "..............mpppplppmllllllmlm.......",
+    ".............mppppppppmllllllmlpm.d....",
+    ".............qqppppppqqmqqqplmlpmdgdd..",
+    "............mqqqqqqqqqqqqqqqqqmpmgggwwd",
+    "............qqqqqqqqqqqqkqqkaqmqqgggd..",
+    "...........mqqqqqqqqkabqqqqaaaqmbbg....",
+    "...........mqqqqqqqqkaaabbkaaabkb......",
+    "...........qqqqqqqqqqaaaaabaaaa........",
+    "...........qqqqqqqqmqbaaaaaaaaab.b.....",
+    ".............qqqqqqmmaaaaaaaaaabbd.....",
+    "...............qqkaaaaaaaaaaaaaab......",
+    "................kbaaaaaaaaaaakba.......",
+    ".................bkaaaaaaaaaakyyb......",
+    ".................kaabbbkbaaaabyy.......",
+    "............mmmmdaabbbbbqbbaaabb.......",
+    "........ppqqqmmqqm.bbbbkpkwkaaa........",
+    "........mpmmqqqqq..bbbbbkpgbbaa........",
+    "..........qqqqqqkk.kbbbbbbbbbbb........",
+    "............qqkwwwdkddbbdbbbbb.........",
+    ".............dwwwwwwkqdbbkdb...........",
+    ".......mqqm..ggwwdwwkqqmmm.............",
+    "........mqqmmgdgwggwkpqmqm.............",
+    ".........qqqqmkgdggkbkppqq.............",
+    "..........mqqqkkddkadbk.ppm............",
+    "....mqpppmmmmqqkkaaaab.................",
+    "..mpppppppqqqmmbaaaaad.................",
+    "mmppppppppqqqqqmaaaaad.................",
+    "mmpppppppqqqqqqkdaaaaabd...............",
+    "....pppppqqq.kkbaaaaaaaaad.............",
+    ".............dddk.....kbaa.............",
+    "............ddd.......bbb..............",
+    "...........ddd.......dbbb..............",
+    ".........dddd........ddb...............",
+    ".........dddd........ddb...............",
+    "........dddd........kdgw...............",
+    "........gddd........gwwd...............",
+    "........ddd.........w..................",
+    "........gd.............................",
+    ".........g............................."
+  ],
+  zarpazo: [
+    "..........mmmqqq...............",
+    "........mlllllllpmqm...........",
+    "......mllllllllllplpqm.........",
+    "......llllllllllmplppp.........",
+    "....mpllqllllllmpppppppm.......",
+    "....mpplmlpplllmppppqqqm.......",
+    "...mppplmqqqqpppppqqqqqqm......",
+    "...pppqqkqqqqqkqqqqqmqqq.......",
+    "...ppmqqkbaqqkqqqqqqqqqqq......",
+    "....pbqqkaakqqqbqqkqqqqqq......",
+    "....mabqaaakqbaakqqqqqqqq......",
+    "...bbaaaaaaaaaaakqqqqq.....m...",
+    "...paaaabaaaaaaabbbkq...mmmqqm.",
+    "..dddaadwkbaaaaaaaa...mmmkgkgg.",
+    "dggwwaayykaaaaaaaakmmmqmkggdwd.",
+    "dddwdkayybaaaaaaaabadqqqwwwwwww",
+    "...wdwdababaaakkbbbdkqqgwwddwgg",
+    ".....gpaaaaabqwbbbkkkkaawwgggd.",
+    "......gaaaadppwkbkkkaaagwwd.d..",
+    "......bbkbbbddkbbkbbaa.........",
+    ".......dbdkkdbbbbkbb...........",
+    ".......mkbmqkbkkqqk............",
+    ".......qqkkqbkqqqq..mm.........",
+    ".......pqqqqqqqqqkmqqm.........",
+    "........mppqqqqk.mqqq..........",
+    ".........dkkkkbd.qqqm..........",
+    ".........daaaaakmmmmmqm........",
+    ".........aaaaaakmqqqqqppm......",
+    ".........aaaaaaakqqqqqqppp.....",
+    "..........aaaaaakqqqqqqpppp....",
+    "........aabaaaaaaqqqqqppppm....",
+    ".......aabbb.kaaa...mm.........",
+    ".......bbbb...aaa..............",
+    ".......bbbk...aa...............",
+    "........dddd..ab...............",
+    ".........ddd.kbb...............",
+    ".........ddgkbb................",
+    ".........dgdkbb................",
+    "..........g.kbb................",
+    "............dbb................",
+    "............dbbbd..............",
+    "............dkggg..............",
+    "..............gdw..............",
+    "...............d..............."
+  ],
+  quieto: [
+    ".............mmmqqq.............",
+    "...........mlllllllpmpm.........",
+    ".........mlllllllllmplpqm.......",
+    ".........llllllllllmplppp.......",
+    ".......mpllqllllllmpppppppm.....",
+    ".......mpplmlpplllpppppqqq......",
+    "......mppplmqqqqpppppqqqqqqm....",
+    "......ppmqqkqqqqqkqqqqqmqqq.....",
+    "......ppmqqkbaqqkqqqqqqqqqqq....",
+    ".......pbqqkaakqqqbqqkqqqqqq....",
+    ".......mabqaaakbbaakqqqqqqq.....",
+    "......bbaaaaaaaaaaakqqqqq.......",
+    "....mmdaaaabaaaaaaabbbkq........",
+    ".....qpdaadwkbaaaaaaaam.....mmmm",
+    "......qqaayykaaaaaaaa....mmmqqqm",
+    ".......dkayybaaaaabdabddmmmqqqqm",
+    ".......dwdababaaakkbbbaqqqqqqqm.",
+    "........gpaaaakbqwbbb...qqqqm...",
+    ".........gaaaadppkkb............",
+    ".........bbkbbbdddbb............",
+    "..........dbdkkbbbbk............",
+    "...........bbbkbbbkqq...........",
+    "..........pkkkbqkqqqq...........",
+    "........ddpqqqqqqmqqb...........",
+    ".....ddabb..pppqqk.dbb..........",
+    "....aaaa....dkkkkb...baa........",
+    ".dggga.......aabbbdmmqkaagg.....",
+    "dgggb.......daaaaakqqqq.aawwg...",
+    "gdwgd.......aaaaaakqmm...wwwwgg.",
+    "gkg.........aaaaaaakqm....wgwwwg",
+    "dgg.........baaaaaakqqqm.dggdwwd",
+    ".gd.........bbaaaaakqqqqm..ddgwd",
+    "............bbk..aaaqqqqpm...kg.",
+    "............bb....aaqqqqppm...d.",
+    "............dbd...aakqqpppm.....",
+    ".............bbd..aaa.mppppm....",
+    ".............bb....aa.....mm....",
+    "............bbbb...aaa..........",
+    "............aabb....aa..........",
+    "..........gwaab.....aaa.........",
+    ".........ggw........bgwg........",
+    ".....................wdwg.......",
+    ".......................d........"
+  ]
+};
+const COLORES_WEAVILE = { p: "#f75273", q: "#c52973", m: "#842152", l: "#ff94a5", a: "#7384bd", b: "#424a84", d: "#293152", k: "#101010", w: "#ffffff", g: "#c5bdce", y: "#ffd642" };
+const WHIMSICOTT = {
+  frente: [
+    "...............tm...ttttt..............",
+    "..............wwwmtwwwwwwwt............",
+    ".............twwwmwwwwwwwwww...........",
+    ".........mmmmmwwwwwwwwwwwwwww..........",
+    ".......mwwwwwwwwwwwwwwwwwwwwww.m.......",
+    ".....twwwwwwwwwwwwwwwwwwwwwwwwmww......",
+    ".....wwwwwwwwwwwwwwwwwtwwwwwwwwww......",
+    "....mwwwwwwwwwwwwwwwwtwtwwwwwwwwmm.....",
+    "....wwwwwwwwtwwwwwwwwwwtwwwwwwwwwwmm...",
+    "....wwwwwwwtwwtwwwwwwwwwwmwwwwwwwwwwm..",
+    "....wwwwwwwmwwwwwwwwwwwwwwmwwwwwwwwwwm.",
+    "....mwwwwwmwwwwwwwwwwwwwwwkwwwwwwwwwwm.",
+    "....mwwwwwmwwwwwwwwwwswwmwjjwwwwwwwwww.",
+    "....mwwwwwmwtwwtwwwwwwmwwkhhjwwwwwwwwwm",
+    "...mwwwwwwwkmwmwwwwwwwwwkhhhggwwwwwwww.",
+    "..twwwwwwwhhkkmwwwwwwwwknhhgggjwwwwwww.",
+    ".mwwwwwwwjhhhknwwwwwwwnnnhggjgjwwwwwww.",
+    ".wwwwwwwwhghdnnnkwwwkndnjggggjhkwwwwww.",
+    ".wwwwwwwwgggjnnddnknndodjggggjhkwwwwww.",
+    "mwwwwwwwjgjggjdodnnnnkokjgggjhhwwwwwww.",
+    "mwwwwwwwkgkgggkoknnnnnmkjggghhkwwwwww..",
+    "mwwwwwwwkgkgghjknnnmdddnnjhhhkwwwwwws..",
+    "mwwwwwwwkghgghjnddddrrknnskksssswwws...",
+    ".wwwwwwwwhhhhjnnmdrrrrtsddssssssssssm..",
+    ".mwwwwwwwkhhhsskwwwwwmwwwdnsssssssssss.",
+    ".msswwwsssjkksmmwwwwwwwwwdmssssssssss..",
+    "..msswwssssssnnnkwwwwwwkddssssssssss...",
+    "....ssswssssssknnkwwkkkndsssssssssss...",
+    ".....sssssssssssdnnnnnnnkssssssssss....",
+    ".....mssssssssssdnnnnnnndssssssswss....",
+    "....msssssssssssnnnnnnnnnssssssssss....",
+    ".....m.mssssssssnnnnnnnnmkssssssss.....",
+    ".......msssssssdmmnnnnmmmksssssss......",
+    "........msssssskmmmmmmmmmkmsssss.......",
+    ".........mmsssmkmmmmmmmmmm.............",
+    "...........mm...md.....mmm............."
+  ],
+  izquierda: [
+    ".................t..t...............",
+    "............m...twwwwttt............",
+    "...........twsmwwwwwwwwww...........",
+    "...........wwwswwwwwwwwwwt..m.......",
+    "..........twwwwwwwwwwwwwwwtww.......",
+    "......mwmmmtwwwwwwwwwwwwwwmww.......",
+    ".....mwwwwwwwwwwwwwwwwwwwwwwwwm.....",
+    "....wwwwwwwwwwwwwwtwwwwwwwwwwwwwm...",
+    "...twwwwwwwwwwwwwtwtwwwwwwwwwwwwww..",
+    "...wwwwwwwwwwwwwwwwkwmwwwwwwwwwwwwm.",
+    "...wwwwwtwwwwwwwwwwwwwmwwwwwwwwwwww.",
+    "..wwwwwwtwwwwwwwwwwwwwwwwwwwwwwwwwwm",
+    "..wwwwwwmwwwwwwwwwwwwwmjjwwwwwwwwwww",
+    "..mwwwwwwwwwwwwwwwswwkhhhgjwwwwwwwww",
+    "...mwwwmwwwwwwwwwwwmwkhhgggjwwwwwwww",
+    "...mwwwwwwwwwwwwwwwwknhjjgghwwwwwwww",
+    "...mwwwwwmwmwwwwwwwknnhgggjhkwwwwwww",
+    "..wwwwwwhhkkwwwwwwwnnjhgggjhwwwwwwww",
+    ".wwwwwwjhhdnnwwwwkndddgggghkwwwwwww.",
+    ".wwwwwwhghdnnddknnndokjggghhwwwwwww.",
+    "twwwwwwjggkndodnnnnkoknjghkswwwwwss.",
+    ".wwwwwwggjjjnoonnnnnnnnjsksssssssssm",
+    "mwwwwwwgjgggjkknnnrdknnsssssssssssss",
+    "mwwwwwwgkgggjnndrrrrdwsddssssssssss.",
+    "mwwwwwkgggghhnnnddwwwwwwndsssssssss.",
+    ".wwwwwwjhhhhjskmwwwwwwwkmssssssswss.",
+    ".mwwwwwwhhhhjnnwwwwwwkkdsssssssswss.",
+    "..mswwwwwhkksnmkswwmnnnksssssswsss..",
+    "...mssssssssskkdnkknnnnnssssssssss..",
+    "....ssssssssssssdnnnnnnnksssssssss..",
+    "......ssssssssssdnnnnnnnkksssssss...",
+    "......msssssssssnnnnnnmmdkssssss....",
+    "......ssksssssssnnnnmmmmmkmm.ss.....",
+    "......m..ssssssdmmmmmmmmmm..........",
+    ".........mssssskmmmm.....m..........",
+    "...........mssmkmmd.................",
+    "................m..................."
+  ],
+  derecha: [
+    "......................t................",
+    ".............mmwm...twwm...............",
+    "...........twwwwwwmtwwwm...t...........",
+    "..........wwwwwwwwwmwwwmtwwwt..........",
+    "........mwwwwwwwwwwwwwwwwwwwwwt........",
+    "........mwwwwwwwwwwwwwwwwwwwwwwt.......",
+    "........wwwwwwwtwwwwwwwwwwwwwwwwt......",
+    "........mwwwwwwwwwwwwwwwwwwwwwwww......",
+    "........mwwwwwtwwwwwwwwwwwwwwwwww......",
+    ".....wmmwwwwmwwwwwwwwwwtwwwwwwwwwt.....",
+    "....wwwwwwwwwwwwwwwwwwswwtwwwwwwwttm...",
+    "...wwwwwwwwwmtwwwwwwwwwwwkwwwwwwwwww...",
+    "..mwwwwwwwjhkwwwwwwwwwwwwwmwwwwwwww....",
+    ".mwwwwwwwjhhhkmwwwwwwwwwwwwmwwwwwwwm...",
+    ".mwwwwwwjhghhnkwwwwwwwwwwwwkwwwwwwwwm..",
+    "mwwwwwwwjgghnnnwwwwwwwmwwhmjwwwwwwwww..",
+    ".wwwwwwkgjjknnnkwwwwwwmwkhhjwwwwwwwwwm.",
+    "mwwwwwwgkgghndddkwwwwknnhhhgjwwwwwwwwwm",
+    ".mwwwwkgkgggnkodnnnnnnnnhjgggwwwwwwwww.",
+    ".sswwwjgjgghjkoknnnnddnjgggggjwwwwwwww.",
+    "..sswwshhhhhnkknnnnnwojggggjhwwwwwwwwwm",
+    "..swwswhhhhjnnddnmnnokjggggjhwwwwwwwwwm",
+    "...ssssjkhjmnnrrrrdnknjgggjhkwwwwwwwww.",
+    "...mssssssnnkwwdmsrnnnjgghhkwwwwwwwww..",
+    ".mssssssssknswwwwwmtsksskhkwwwwwwwww...",
+    "..ssssssssskkswwwwwwwdssssswwwwwwwww...",
+    "....ssssssssdkwwwwwwwddsssssswwwwww....",
+    "...mssssssssdnkknkkkknnssssssswwww.....",
+    "....sssssssdnnnnnnnndssssssssssss......",
+    "....msssssdnnnnnnnnkssssssssssssm......",
+    ".....ssssdmmnnnnnnndsssssssssssssm.....",
+    "......mmmkmmmnnnnnnksssssssssss.s......",
+    ".........mmmmmmmmmmkssssswsssss........",
+    "........mmdd.mmmmmdkssssssssss.........",
+    "................mmm.ssssssssss.........",
+    ".................m..msssssss...........",
+    "......................ssss............."
+  ],
+  brinca: [
+    "..............mm...tttt.............",
+    ".............tws..twwwwt............",
+    "............twwwtwwwwwwwtt..........",
+    ".........mmmtwwwwwwwwwwwwwt.........",
+    ".......mwwwwmwwwwwwwwwwwwwwt........",
+    ".....twwwwwwwwwwwwwwwwwwwwwtmwm.....",
+    ".....twwwwwwwwwwwwwwwwwwwwwwmwm.....",
+    "....twwwwwwwwwwwwwwwwwwwwwwwww......",
+    "....wwwwwwwwwwwwwwwwwwwwwwwwwwmm....",
+    "...mwwwwwwwwwwwwwwwwwwwwwwwwwwwww...",
+    "...mwwwwwwwwwwwwwwwwwwwwwwwwwwwwww..",
+    "...mwwwwwwwwwwwwwwwwwtkwwwwwwwwwwwm.",
+    "....wwwwwwwwwwwwwwwwwwwmwwwwwwwwwwm.",
+    "....mwwwwwwwwwwwwwwwwwwwkwwwwwwwwww.",
+    "....swwwwmwwwwwwwwwwwwwwkwwwwwwwwwwm",
+    "...wwwwwwmwwwwwwwwwwwwwwwwwwwwwwwww.",
+    "..twwwwwwwwtwwwwwwwwwwwkhjwwwwwwwww.",
+    ".twwwwwwwwwmwmwwwwwwwmkhhhhwwwwwwww.",
+    ".wwwwwwwwwhhkkwwwwwwwknhhggjwwwwwww.",
+    ".wwwwwwwwhhhkkwwwwwwknnhjjggjwwwwww.",
+    ".wwwwwwwjhhhnnkwwwwknnnhgggghwwwwww.",
+    "mwwwwwwwjggdnndnkknnodjgggghhwwwwww.",
+    "mwwwwwwwgjjjjdodnnnnoojgggjhhwwwww..",
+    "mwwwwwwkgkggjkoknnnnmojggghhkwwwws..",
+    "mwwwwwwkgkgghjknnnnddnnjghhksssssm..",
+    ".wwwwwwkhhgghjndddrrknnskkssssssssm.",
+    ".swwwwwwhhhhjnnmdrsrdsdsssssssssssm.",
+    ".mswwwwsshhhssmwwwwswwwddssssssssss.",
+    "..sssswsssssssmwwwwwwwwnndsssssss...",
+    "...ssssssssssskkwwwtwkdnmssssswss...",
+    ".....ssssssssnnnkkknnnksssssswsss...",
+    ".....mssssssskkdnnnnnnkssssssssss...",
+    "....mssssssssssnnnnnnnnsssssssss....",
+    "....msksssssssdnnnnnnnnksssssss.....",
+    "......msssssssdmnnnnnmmksssssss.....",
+    ".......sssssssmmmmmmmmmksssssss.....",
+    "........ssssssmmmmmmmmmmmssss.......",
+    ".........mssm.mmd....dmm............"
+  ]
+};
+const COLORES_WHIMSICOTT = { w: "#f4ecdc", s: "#d8c8a0", t: "#ac945a", n: "#946a41", m: "#6a5a41", d: "#523929", k: "#101010", g: "#52a44a", h: "#417b41", j: "#184a18", o: "#cf7906", r: "#ac4a62" };
+const FRILLISH_MACHO = {
+  a: [
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "...............cc................",
+    "...............wwc...............",
+    "...............wwc...............",
+    "..............bwwc...............",
+    "............bwwwwwwc.............",
+    "...........bbbwwbwwwc............",
+    "...........aabwbaabwb............",
+    "..........bawabaaaabac...........",
+    "..........aaaaaaaaaaaa...........",
+    "..........aocaaaccaaaa...........",
+    "..........akkaaawkaaaa...........",
+    "...........aaaaakaaabb...........",
+    "...........bbbcabbbbb............",
+    ".............bbbbbb..............",
+    "..........wbwwwwwwwb.............",
+    "..........wwwwwwwwwww............",
+    "..........cggggwcggwg............",
+    ".............ggwbbg..............",
+    "............cbckbbb..............",
+    "...bbaaacccbb.bbbcaac..cab.......",
+    "..caaaaaaaab..aaaa..aaaaaaaac....",
+    ".cwccaaaacc..aaaaac..aaaaaaaaa...",
+    "..wwgccggg...aaaaaa...gcgcbaaa...",
+    "....ggg....caaakaaaa...gg.wwww...",
+    ".........cwwaaabaaacwc...........",
+    "........wwwcabkbkbaawww..........",
+    ".......gwwwbbb.bgbbacwww.........",
+    "......ggccbbb..bcgbbbcwww........",
+    "......cbbbbb....bggbbbbcgg.......",
+    ".....bbbb........ccgk.bbbc.......",
+    ".....b............cbb...bb.......",
+    "....................c....b.......",
+    "................................."
+  ],
+  b: [
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "...............c.................",
+    "...............www...............",
+    "...............www...............",
+    "..............bwww...............",
+    "............bwwwwwwc.............",
+    "...........bbbwwwwwwg............",
+    "...........babwwaaawbc...........",
+    "..........baaabaaaaaaac..........",
+    "..........aocaaaaaaaaac..........",
+    "..........aobaaaocaaaac..........",
+    "..........akbaaawkaaaa...........",
+    "...........bakoaaaaabb...........",
+    "............bbbbbbbbb............",
+    "..........wwkkbbwkbkb............",
+    "...abba...cggbgwwbwwc............",
+    ".caaaaaacccgcggwbggc....caaaac...",
+    "cwwcaaaaaabb..kw....aaaaaaaaaaa..",
+    ".cwgcaaaacc...cbb.....aaacbaaaa..",
+    "...ggggcg....aabbc.....gcggwwwww.",
+    ".............aaaaaac...gggg.wwwwc",
+    ".........cwbaaacaaaaccc..........",
+    ".....cwwwwwaaa.ckaaaawwwww.......",
+    "....cggwwcabbb.cbkbaaacwwwgg.....",
+    "...cccbbbbbbb...bcgbbbbbbbbb.....",
+    "..bbbbbbbbb......bbgcb..b..bb....",
+    "...................cbc...........",
+    "....................c............",
+    "................................."
+  ],
+  c: [
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "...............cc................",
+    "...............wwc...............",
+    "...............wwc...............",
+    "..............bwwc...............",
+    "............bwwwwwwc.............",
+    "...........bbbwwbwwwc............",
+    "...........aabwbaabwb............",
+    "..........bawabaaaabac...........",
+    "..........aaaaaaaaaaaa...........",
+    "..........aocaaaccaaaa...........",
+    "..........akkaaawkaaaa...........",
+    "...........aaaaakaaabb...........",
+    "...........bbbcabbbbb............",
+    ".............bbbbbb..............",
+    "..........wbwwwwwwwb.............",
+    "..........wwwwwwwwwww............",
+    "..........cggggwcggwg............",
+    ".............ggwkkg..............",
+    "............cbckbb...............",
+    "...bbaaacccbb.cbbbb..............",
+    "..caaaaaaaab..bbbaaac..cab.......",
+    ".cwccaaaacc...aaaaa.aaaaaaaac....",
+    "..wwgccggg...aaaaaa..aaaaaaaaa...",
+    "....ggg......aakaaaa..ccgcaaaa...",
+    "..........cwaaakaaaac..gg.wwww...",
+    "........cwwwaakbkbaacww.......c..",
+    ".......cwwwcbb.bgkbaawww.........",
+    "......cggwcbbb.bggbbacwww........",
+    "......gcbbbbb...bggbbbbcgg.......",
+    "......bbbbb.....bbggkbbbbg.......",
+    ".....bb..........cccbc.bbbb......",
+    "...................bb....bb......",
+    "................................."
+  ],
+  d: [
+    "...............cc................",
+    "...............wwc...............",
+    "...............wwc...............",
+    "..............bwwc...............",
+    "............bwwwwwwc.............",
+    "...........bbbwwbwwwc............",
+    "..........baabwaaaawb............",
+    "..........baaabaaaabaa...........",
+    "..........abaaaaaaaaaa...........",
+    "..........aocaaaocaaaa...........",
+    "..........akkaaawkaaab...........",
+    "...........bakaakaaabb...........",
+    "............bbcbbbbbb............",
+    ".............bbbkbbkw............",
+    "..........wwwwwwwkwwcc...........",
+    "..........bwggwgwggg.............",
+    "...........gggggbkc..............",
+    ".............cckbbc..............",
+    ".......c..cccbbbbbbc.............",
+    "....bbaaaaabbkaaaac.acccab.......",
+    "...aaaaaaacc.aaaaaa..aaaaaaac....",
+    "..bwcaaaaggcaaacaaaakkaaaaaaaa...",
+    "..cwwgccccwwaa...aaaakgggcaaaa...",
+    "...c..ggwwwcaa..bbaaawwgkkwwww...",
+    "......cwwwwaab..ckbaacwww....c...",
+    ".....gggcbbbb...cckbaagwwgg......",
+    ".....cbbbbbb.....bbkbbbbccg......",
+    "....bbbbb........cbckkbbbbbb.....",
+    "....b..............ccccc.bbb.....",
+    "......................bb...b.....",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "................................."
+  ]
+};
+const COLORES_FRILLISH_MACHO = { a: "#83d5ff", b: "#5aa4c5", c: "#395a6a", w: "#d5e6ff", g: "#b4c5e6", k: "#101010", o: "#3962c5", r: "#de2910" };
+const FRILLISH_HEMBRA = {
+  a: [
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "...............c.c...............",
+    "...............gwk...............",
+    "..............cwww...............",
+    "............bwwwwww..............",
+    "...........bwgwwwwwwc............",
+    "..........bbabwwbbwba............",
+    "..........aawabaaaaaac...........",
+    ".........caaaaaaaaaaaa...........",
+    ".........carcaaacaaaaac..........",
+    ".........cbrbaaarkaaaac..........",
+    "..........akbaaarkaaab...........",
+    "...........bbkraaabbb............",
+    "............bbbbbbbb.............",
+    "...............kck...............",
+    "............bbgggcc..............",
+    "............wwwwwwww.............",
+    ".............kwwwwww.............",
+    ".............bkwkb...............",
+    "...........cbbcbbkbc.............",
+    "....baabbcaa..bbbc.aaccaaab......",
+    "...aaaaaaac...awaa...aaaaaaaa....",
+    "..wwaacgcg...abwbac...gaacaaawb..",
+    ".cwwwgggg....awkwbac...gggwwwww..",
+    "...........cawwkwwaac.....gw.....",
+    "..........cbwwwbwwwaac...........",
+    "........cwwwwgkbkwwwbwwc.........",
+    ".......gwwwwggcbbggwwwwwc........",
+    "......ggggggg..bbbgggwgggg.......",
+    ".....ggggggg...cbbbgggggggg......",
+    ".....ggggg......ccbkkgggggg......",
+    ".....g..g.........cbb.ggggg......",
+    "...................cc....gg......",
+    "................................."
+  ],
+  b: [
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "..............cc..c..............",
+    "..............wcwwk..............",
+    "..............cwwww..............",
+    ".............bwwwww..............",
+    "...........bwwwwwwwwc............",
+    "...........babwwbbwwbc...........",
+    "..........baaabbaaaaaa...........",
+    ".........caaaaaaaaaaaaa..........",
+    ".........carcaaacaaaaaa..........",
+    ".........cbrkaaagkaaaaa..........",
+    "..........baaaaarkaaab...........",
+    "...........bbkraaaabbb...........",
+    "............bbbbbbbb.............",
+    "............wwkkgwk..............",
+    "...bbbb.....wwwwwwww.....bb......",
+    "..caaaabc.cbk.wwwkwwbc.cbaaaaa...",
+    "bwwaaaaaaaa....kkc...aaaaaaaaawb.",
+    ".wwwcggcc.....bbbc.....gaacwcwww.",
+    "....gg.g.....abbaaa....gggggww...",
+    "............abwwbbac.....ggggg...",
+    "..........cawwwbwwbaaac..........",
+    ".....c.wwbwwww.bcwwwbawwwc.......",
+    "....gggwwwwwg..cbkgwwwwwwgggg....",
+    "..gggggggggg....bbkgggggggggg....",
+    "..gggggg.g......bbbbkg.ggcgggg...",
+    ".....gg............bbc..g........",
+    "....................c............",
+    "................................."
+  ],
+  c: [
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "...............c.c...............",
+    "...............gwk...............",
+    "..............cwww...............",
+    "............bwwwwww..............",
+    "...........bwgwwwwwwc............",
+    "..........bbabwwbbwba............",
+    "..........aawabaaaaaac...........",
+    ".........caaaaaaaaaaaa...........",
+    ".........carcaaacaaaaac..........",
+    ".........cbrbaaarkaaaac..........",
+    "..........akbaaarkaaab...........",
+    "...........bbkraaabbb............",
+    "............bbbbbbbb.............",
+    "...............kck...............",
+    "............bbgggcc..............",
+    "............wwwwwwww.............",
+    ".............kwwwwww.............",
+    ".............bkwkk...............",
+    "...........cbbcbbb...............",
+    "....baabbcaa..bbbbbc.............",
+    "...aaaaaaac...bbaakaaccbaab......",
+    "..wwaacgcg....bwbaak.aaaaaaaa....",
+    ".cwwwgggg....awwwbac..gaaaaaawb..",
+    "............abwkwwaac..gggwwwww..",
+    "...........abwwkwwwaac.g..gw.....",
+    ".........cwwwwkbgwwwbac..........",
+    ".......cwwwwwg.bkggwwwwwc........",
+    "......cggggggg.bbbggwwwwwg.......",
+    "......gggggg...cbbbgggggggg......",
+    ".....ggggg......bbbkggggggg......",
+    ".....g.gg.........cbbkggggg......",
+    "...................bbcgg.ggg.....",
+    "................................."
+  ],
+  d: [
+    "..............cc.c...............",
+    "..............wcwk...............",
+    "..............wwww...............",
+    "............bwwwwwwc.............",
+    "...........bwbwwwwwwc............",
+    "..........baabwwaabbac...........",
+    "..........aaaaaaaaaaaa...........",
+    ".........caaaaaaaaaaaac..........",
+    ".........carcaaacaaaaac..........",
+    ".........cbrkaaagkaaaac..........",
+    "..........baaaaarkaaab...........",
+    "...........bbkraaabbb............",
+    "............bbbbbbbb.............",
+    "............bbkkgkkg.............",
+    "............wwwwwwww.............",
+    "............cwwwwkww.............",
+    "..............kwwb...............",
+    "............cbcbbbbc.............",
+    "......b..cccbkbbbakacc..b........",
+    "....baaaaaaa..awbaak.aaaaaab.....",
+    "...caaaaacgk.awbwaac..aaaaaaab...",
+    "...wcacgggkkawwcwwaaacgaaccaww...",
+    "..bwwwggkcaawwkckwwaaakgggwwwwb..",
+    ".......kwwwwww..bgwwbawwkkg......",
+    "......cwwwwwwg..bkgwwwwwwc.......",
+    ".....gggggggg...bbggwwwwgggg.....",
+    "....ggggggg......bbbgggggggg.....",
+    "....g.ggg........cbb.ggggggg.....",
+    "......gg..........c..bbgggggg....",
+    "......................bgg..g.....",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    ".................................",
+    "................................."
+  ]
+};
+const COLORES_FRILLISH_HEMBRA = { a: "#ffb5d6", b: "#bd84a5", c: "#7b3a52", w: "#ffdee6", g: "#d6b5bd", k: "#101010", r: "#ad3142" };
+const UNOWN = {
+  l: [
+    "bbk...........",
+    "blakkblakk....",
+    "kaaawlaaaab...",
+    ".kawlbwwkaab..",
+    ".kwlbwwwwkaak.",
+    ".awawwbkwwkab.",
+    ".aaawwkkwwkab.",
+    ".kaawwkkwwaak.",
+    ".kaabwwwwbabk.",
+    "..kaaakkalbk..",
+    "...kkaaalkk...",
+    ".....kbbk.....",
+    "......la......",
+    "......wa......",
+    "......wa......",
+    "......lakkblb.",
+    "......kaaalabk",
+    ".......kkkkkkk"
+  ],
+  o: [
+    "........bbkk........",
+    "......baaaaaak......",
+    "....blaakbbkaaak....",
+    "...bllbk....kbaak...",
+    "..bwlk..bbbk..kaak..",
+    ".bwlk..baaaak..kaak.",
+    ".alb..awlaaaab..bab.",
+    "blak.bwlbbkkaak.kaak",
+    "bab.balbwwwwkabk.aak",
+    "bab.baabwwkwwabk.kak",
+    "bab.baakwkkwwabk.bak",
+    "kab.baakwwwwkabk.aak",
+    "kaak.kaakwwklak.baak",
+    ".aab..baaallab..aab.",
+    ".kaak..kbbbbk..baak.",
+    "..kaak..kbbk..baak..",
+    "...kaabk.ab.kalak...",
+    "....kaaaaabaaaak....",
+    ".....kbaaaaaabk.....",
+    "........kkkk........"
+  ],
+  c: [
+    "......bbkkkk......",
+    "....ballaaaabk....",
+    "...bwlbkkkkbaak...",
+    "..awk..bbbk..aab..",
+    ".kwbbkawlaakk.kab.",
+    ".awkbwwlaaaabk.kak",
+    "blk.awlbwwkaak.kak",
+    "klkbaabwwwwkaakkak",
+    "kakbaawwwkwwaakabk",
+    "kakkaawwkkwwaakkkk",
+    "kakkaaawwwwkaak...",
+    "kak.kaaakkalak....",
+    ".aak.baaalaab.....",
+    ".kaak.kbbbbk......",
+    "..kaakk...........",
+    "...kkalkkk........",
+    ".....kbawb........",
+    ".......klb........",
+    "........ab........",
+    "........kk........"
+  ],
+  k: [
+    ".....bb..........",
+    ".....bb..........",
+    ".....wb..........",
+    ".....lb..........",
+    ".....abk.........",
+    "...baaabk......k.",
+    "..bawlaaab....kak",
+    ".bwwabkaaab..klak",
+    "bawabwwwbaakkaak.",
+    "bwabwwkwwaabbak..",
+    "baawwwkwwkabbk...",
+    "kaawwkkwwkabbk...",
+    "kaakwwwwkaakbak..",
+    ".baaakkklabkkalk.",
+    "..baaallabk..kaak",
+    "..kkbbbbkk....kbk",
+    "....kkbk.......k.",
+    ".....kb..........",
+    ".....kb..........",
+    ".....kk.........."
+  ],
+  e: [
+    "..........bbkkkk..",
+    ".........blbbbbbk.",
+    "........baakkkkk..",
+    "........kab.......",
+    "........kabk......",
+    "......bwwaab......",
+    ".....bwlaaaabk....",
+    "....bwaawwkbab....",
+    "....blawwwwwaak...",
+    "bwlaaabwkkkwkaallk",
+    "bbbbbakwkkkwkabbbk",
+    "....kakwwwwwaak...",
+    "....kaakwwwbab....",
+    ".....kaaaaaabk....",
+    "......kaaaab......",
+    "........kabk......",
+    "........kab.......",
+    "........kabkkkkk..",
+    ".........kaaawwbk.",
+    "..........kkkkkk.."
+  ]
+};
+const COLORES_UNOWN = { k: "#17141c", a: "#6a6674", b: "#403c4a", w: "#ffffff", l: "#a8a4b4" };
+
+const KECLEON = {
+  quieto: [
+    "....................aa........................",
+    "............bc...bc.ada....eea................",
+    "............bfc..bgcadha.eedhc................",
+    "........abb.bfgc.bgadhhhaddhhc................",
+    "........ahfbbgggcggadhhhhhhhaa................",
+    ".........ahfffgggggadhgbhhhhceeee.............",
+    ".........adhgggggggadhgfbhhhhdddc.............",
+    "..........adggggggadhhgffbhhhhhhc.............",
+    "..........addgggggadhhgfffbhhhhc..............",
+    "...........adhggbbadhgffffbhhecaaac...........",
+    "...........addbgfiddhgfffffbeeehhhc...........",
+    "...........adajjjiddhgfffffbeeeeec............",
+    "..........adahjiiiddhjjfffffbeeec.............",
+    ".........addhiiiiddddddhjfffbeeeec............",
+    ".........adhiiiddddddhhdhjffbeeeeec...........",
+    "........addiiddddiddhjjjhhfffbeecc............",
+    "........addddddiiidhigcgjheffbec..............",
+    ".......adddddiiiiidhjckcjheffbc...............",
+    ".......adddjjiiiijdhjckcfheffc................",
+    ".......addijjjjjjjhdhfcgfheffc................",
+    "......adddddhijjjjjhdhfffhefc.................",
+    "......caaaaadddddijjhhhhheffc.................",
+    "......ceeeeeaaaaahhhjfeeeffc..................",
+    ".......ccgggeeeeeaaahhffffgc..................",
+    ".........ccggggggeeeaaefggc...................",
+    "...........cccggggggeeggbc....................",
+    "..............cccggggggbc.....................",
+    "..............bgggggggggbb....................",
+    ".............bfgbggbgggggc....................",
+    ".cabbbbg....bjjfbfbgggggggc...................",
+    "adajjjjfgbbbjjfbfbjfggggggc...................",
+    "ccddajjjjjjjjfbbbjjjgggbglgc......gggggg......",
+    "..cccfjbbbbbbbfjjjjffgcggllc....ggjjjjjjbb....",
+    ".....baafjjjjjjjjjffbclgllllc..gjjjjjjjjjjb...",
+    ".....chdaafjjjjjfffcblllllllc.bjjjggggjjjjjb..",
+    "......chcccbffffbcclllllllgllcjjggffffbbjjjjb.",
+    ".......c....bccclllllglllggglcjgffffffffbjjfb.",
+    "..............bmlmllggglgbcaggcgfffbbgffbffffb",
+    "..............bmgmllggcbcdedagcfffggfgbffbfffb",
+    "..............bmffmfggcdedadcggcffbfffbffbfffb",
+    "..............bgffffffgcdaaacggcffgbffbffbfffb",
+    ".............bfgffffffbgcaaacggcbffffbfffbfffc",
+    ".............cfffgfffgbggbaacggcgbbbbfffbffffc",
+    ".............cffffbggggbggccggcbggggggfgbfffc.",
+    ".............cffffgbccggcggggbcgbbggggbbgfffc.",
+    "..............cffggggbccccbbccggggbbbbggggfc..",
+    "..............bgggggggc...ccggggggggggggggc...",
+    "...............bcgggggc.....cgggggggggggcc....",
+    ".................cggggc......cccgggggccc......",
+    "...............ccbgggc..........ccccc.........",
+    "..............caabgggc........................",
+    "..............cadabbc.........................",
+    "...............cdcdc..........................",
+    "................c.c..........................."
+  ],
+  baja: [
+    "...............aa.......................",
+    ".......bc...bc.ada....eea...............",
+    ".......bfc..bgcadha.eedhc...............",
+    "...abb.bfgc.bgadhhhaddhhc...............",
+    "...ahfbbgggcggadhhhhhhhaa...............",
+    "....ahfffgggggadhgbhhhhceeee............",
+    "....adhgggggggadhgfbhhhhdddc............",
+    ".....adggggggadhhgffbhhhhhhc............",
+    ".....addgggggadhhgfffbhhhhc.............",
+    "......adhggbbadhgffffbhhecaaac..........",
+    "......addbgfiddhgfffffbeeehhhc..........",
+    "......adajjjiddhgfffffbeeeeec...........",
+    ".....adahjiiiddhjjfffffbeeec............",
+    "....addhiiiiddddddhjfffbeeeec...........",
+    "....adhiiiddddddhhdhjffbeeeeec..........",
+    "...addiiddddiddhjjjhhfffbeecc...........",
+    "...addddddiiidhigcgjheffbec.............",
+    "..adddddiiiiidhjckcjheffbc..............",
+    "..adddjjiiiijdhjckcfheffc...............",
+    "..addijjjjjjjhdhfcgfheffc...............",
+    ".adddddhijjjjjhdhfffhefc................",
+    ".caaaaadddddijjhhhhheffc................",
+    ".ceeeeeaaaaahhhjfeeeffc.................",
+    "..ccgggeeeeeaaahhffffgc.................",
+    "....ccggggggeeeaaefggc..................",
+    "......cccggggggeeggbc...................",
+    ".........cccggggggbc....................",
+    "..........bggggggggbb...................",
+    ".........jfbggggggggc...................",
+    ".........bjbfggggggggc..................",
+    "........bjbfffgggggggc..................",
+    ".......bjjbffjgggggblgc.................",
+    "....bggjjjbfbbjjggcgllc.................",
+    "..bbjjjjjjbjjjjffggllllc................",
+    ".bjjjjjjjbbfjjffbbcllllc.....ggggg......",
+    "cajaafjbbbjjjfbccblllgllc.bgjjjjjjggg...",
+    "dddcccbbjjjjffffglllggglcbjjjjjjjjjjb...",
+    "ccc.bbfjfjfffcccgglggggggcjjggggggjjjb..",
+    "....aaaacbmbcllggggggbcagcgffffffgjjjjb.",
+    "...bhdcc.bmffmfgggcbcdedacffffffffbbjjjb",
+    ".....ch.bbgffffffgcdedadcgcffgbbgffbjjj.",
+    "......c.cfgffffffggcdaaacgcfbggfgffbjjfb",
+    "........cfffgfffgbggcaaacgcfgffffbffffff",
+    "........cffffbgggbggbaacggcffbffbffbfffb",
+    ".........cffggbccgbggccggcbbbffbbffbfffb",
+    ".........bggggggbcccggggbcgggbbffffbfffb",
+    "..........bcgggggc.ccbbccbbggggffbffffb.",
+    "............cggggc..cccgggbbgggfgbffffc.",
+    "..........ccbgggc....gggggggbbbgbgfffcc.",
+    ".........caabgggc....cccggggggggggffc...",
+    ".........cadabbc........cgggggggggcc....",
+    "..........cdcdc.........ccccgccgccc.....",
+    "...........c.c.............c..c........."
+  ],
+  lengua: [
+    "...............bc......aa......................",
+    "...........ab..bfc..bc.ada.....................",
+    "...........ahb.bfgc.bgcadh....ee...............",
+    "............afbbggg.bgadhha.eedha..............",
+    "............ahfffggcggadhhhaddhhc..............",
+    ".............dhgggggggadhhhhhhhac..............",
+    ".............adgggggggadhgbhhhhca..............",
+    ".............ddgggggadhhgfbhhhheeee............",
+    ".............adhggbgadhhgffbhhhdddc............",
+    ".............addbgbbadhggfffbhhhhhc............",
+    ".............adajjfiddhgffffbhhhhc.............",
+    "...........aadahjijiddhgfffffbeecaaac..........",
+    "...........addhiiiiiddhjjffffbeeehhhc..........",
+    ".........addhiiiddddddddfffffbeeeec............",
+    ".........addiiddddddddhhhjfffbeeec.............",
+    "........adddddddiiiddhjjdhjffbeeeec............",
+    "........adddddiiiiidhigcjhhfffeeeeec...........",
+    "........adddjjiiiiidhjckgjheffbeecc............",
+    ".......adddjjjjjjjdhjckcjheeffbec..............",
+    "......caaaadhijjjjhdhfccfheffbc................",
+    "...........adddddjjhdhfgfheffc.................",
+    "...........eaaaaaijjhhhffhefcc.................",
+    "..........ccllmmmhhhjfehheffc..................",
+    "..c......ccllmmmmaaahhfeeffc...................",
+    ".adabbbbcaaalmmmleeaaaefffgc...................",
+    "ccdjjjjfceeemmmleggeegfggc.....................",
+    "..cdajjjgccgmmlggggggggbc......................",
+    "...ccfjjjjjcmllcggcggggcc......................",
+    ".....cbabbbbblfbbbbbgggbbb.....................",
+    ".....chdfjjjjbfjjjjggggggc..........gg.........",
+    "......chaafjjjjjjjjgggggggc......gggjjjbbb.....",
+    ".......ccccbjjjjfjfgggggggc....ggjjjjjjjjjb....",
+    "............ffffbfffgcbgglgc...jjjjjgjjjjjjb...",
+    "............cccffcbbcclggllc..gjjgggfbbjjjfb...",
+    "...............ccfbffllgllllc.bjggffffffbffffb.",
+    "..............blglllglllllllcbjjfffffgffbbfffb.",
+    "..............blllllllllllgllcjgfffbbgbffbfffb.",
+    "..............bllllllglllggglcggffggffbffbfffb.",
+    "..............bmlmllggglggggggcfffbfffbffbfffc.",
+    "..............bmgmllggggggggggcbfffgbfbfffffffc",
+    "..............bmffmfgggggggggggcbbfffbfffbfffc.",
+    "..............bgffffffgggggggggcggbbbggfgbfffc.",
+    ".............bfgffffffbgggbcaggcgggggggbbggfc..",
+    ".............cfffgfffgbcbcdedagcbgbbggbbggggc..",
+    ".............cffffbggggcdedadccgggggbbgggggc...",
+    ".............cffffgbccggccaaaccgggggggggggc....",
+    "..............cffggggbccccbaacgggggggggccc.....",
+    "..............bgggggggc...ccc.cgggggggc........",
+    "...............bcgggggc.........cc.cccc........",
+    "...............ccbgggcc........................",
+    "..............caabgggc.........................",
+    "..............cadabbc..........................",
+    "...............cdcdc...........................",
+    "................c.c............................"
+  ],
+  grita: [
+    "...............bc......aa.....................",
+    "..........a...bfc..bc.ada.....................",
+    "..........abb.bfgc.bgcadha...eea..............",
+    "...........hfbbggg.bgadhhh.eedhc..............",
+    "...........ahfffggcggadhhhaddhhc..............",
+    "...........adhgggggggadhgbhhhhaa..............",
+    "............adgggggggadhgfhhhhcee.............",
+    "............addgggggadhhgfbhhhhddee...........",
+    ".............adhggggadhhgffbhhhhhdc...........",
+    "............addbgbbadhgffffbhhhhcc............",
+    "............adajjfiddhgffffbhheca.............",
+    "...........adahjijiddhgfffffbeeehaac..........",
+    "..........addhiiiiiddhjjffffbeeeehhc..........",
+    ".........aadhiiididdddddhffffbeeeec...........",
+    ".........addiiddddddddhhdjfffbeeec............",
+    "........aaddddddididdhjjjhjffbeeeec...........",
+    ".......adddddiiiiidhigcghhfffbeeeec...........",
+    ".......adddjjiiiiidhjckcjheffbeccc............",
+    "......adddijjjjjijdhjckcjheffbc...............",
+    "......caadddhijjjjhdhfcgfheffc................",
+    ".........aaaddddjjjhdhfffheffc................",
+    "..........ceaaaadijjhhhhfhefc.................",
+    "..........llllllahhhjfeeheffc.................",
+    ".........caaaalaaaaahhfefffc..................",
+    "........caeeeeaeeeeaaefffgc...................",
+    "........cecgggeggggeeggggc....................",
+    ".cabbb...c.ccggcggggggbbc.....................",
+    "adajjjbg.....ccccccggggcc.....................",
+    "ccddajjfgbbbbjgggggbgggbbb....................",
+    "..cccfjbbbbjjjbbbbbggggggc....................",
+    ".....baafjjbbbfjbjjfggggggc......ggggggbb.....",
+    ".....chdaafjjjjjjjjgggggggc......jjjjjjjjb....",
+    "......chcccjjjjjjjffggbgglgc...ggjjjjjjjjjb...",
+    ".......c.ccbfffffffbcclggllc..gjjjgggjjjjjjb..",
+    "............bcccbccffllgllllcbjjjgfffbbbjjfb..",
+    "..............blclllglllllllcbjjggffffffbffffb",
+    "..............blllllllllllgllcjgfffbbgfffbfffb",
+    "..............bllllllglllggglcggfffgfgbffbfffb",
+    "..............bmlmllggglggggggcfffbfffbffbfffb",
+    "..............bmgmllggggggggggcfffgbffbffbfffc",
+    "..............bmffmfggggggggggcgbfffffbffbffff",
+    "..............bgffffffgggggggggcgbfbbbfffbfffc",
+    ".............bfgffffffggggbcaggcggbggggfggfffc",
+    ".............cfffgfffgbcbcdedagcbggggggbbggfc.",
+    ".............cffffbgggbcdedadcgcgbbbbbbggggc..",
+    ".............cffffgbccgbcdaaaccggggggggggcc...",
+    "..............cffggggbccccaaaccggggggggggc....",
+    "..............bgggggggc..cbaaccggggggggcc.....",
+    "...............bcgggggc...ccc..cccgcccc.......",
+    ".................cggggc...........cc..........",
+    "...............ccbgggc........................",
+    "..............caabgggc........................",
+    "..............cadabbc.........................",
+    "...............cdcdc..........................",
+    "................c.c..........................."
+  ]
+};
+const COLORES_KECLEON = { a: "#8c7b5a", b: "#42635a", c: "#1e4e3a", d: "#f7ef7b", e: "#bda552", f: "#5abd73", g: "#5a9473", h: "#dec65a", i: "#afea92", j: "#7bd684", k: "#ffffff", l: "#a14181", m: "#d663ad" };
+const COTTONEE = {
+  vuela: [
+    "...........abbbccc.............",
+    "..........baaaaaaac............",
+    "........bbbaaaaaaaade..........",
+    "......ababaaaaaababaacdff......",
+    "bd...dgdaabaaaaaadaaaaehhdf....",
+    "dhdbdggacbbaaaaaacccccachhdddee",
+    "dhhhdeggagcaaaaacbagggggdhhhhhe",
+    "ehhhhhddabbcbbbdbagcbbcdhhhhhhe",
+    "ehdhhhhbbbbggggbbbgcdhhhhhhhhe.",
+    ".ebhhhhbchcggggchcggehhhhhhhe..",
+    "...dhhdcacggbbggcgbbceddhdde...",
+    ".....dcabbbbaabbbbaaabd.e......",
+    ".....ecbbabaaaabaabbbbb........",
+    "......eccbbaaabbbbcdde.........",
+    ".......ecbcbbbbbcbbe...........",
+    "........ddcddddcedd............"
+  ]
+};
+const COLORES_COTTONEE = { a: "#dbe4ea", b: "#aab8a9", c: "#7c8a81", d: "#4d714f", e: "#253424", f: "#81f581", g: "#fcfdfe", h: "#57a147" };
+const PICHU = {
+  quieto: [
+    "....aa....................",
+    "...abba...................",
+    "...abbba..................",
+    "..abbbba..................",
+    "..abbbbba.................",
+    ".abbcbcba.................",
+    ".abbdbdbba............aaaa",
+    ".abbdddcba.........aaabbba",
+    "abbcddddbba......aabbbbbba",
+    "abbdddddbba....aabbbbbbbba",
+    "abbdddddcba...abbbbbddbbba",
+    "abcdddddda....abbdeeebdba.",
+    ".aaddddda.....adeeeeeedba.",
+    "...aacccffff..aeeeeeeebba.",
+    "...ccgggeeeeffaeeeeeedba..",
+    "..fegggggeeeeeheeeeeebba..",
+    ".feeegggeeeeeeeeeeeedbba..",
+    ".hijeeeeeeeeeeeeeeeebba...",
+    "hakieeeeeehheeeehaaaaa....",
+    "aaifeeeeeakifeeeda........",
+    "ajaeceeeeaifieedda........",
+    "aleeeeeeejiidlldda........",
+    ".alefmmfeeddlllla.........",
+    ".aleenmneeeelllla.........",
+    "..adeeceeeeddllh..........",
+    ".hdaadeeeddddhhahh........",
+    ".heedhaaaaaaaadefga.......",
+    "..hdddababaahdddeea.......",
+    "...hhdbdbdbhddddaa........",
+    ".....hbdeeebddha..ii......",
+    ".....heeeeeeeddh.iibi.....",
+    ".....heeeeeeeddhiiiibi....",
+    "......heeeeeddhii.iiibi...",
+    ".....hdhhdddhhdh..iiii....",
+    "....heeddaaaddedh..ii.....",
+    ".....aaaa...aaeeh.........",
+    "..............aa.........."
+  ],
+  salta: [
+    "....aa....................",
+    "...abba...................",
+    "...abbba..................",
+    "..abbbba..................",
+    "..abbbbba.................",
+    ".abbcbcba.................",
+    ".abbdbdbba............aaaa",
+    ".abbdddcba.........aaabbba",
+    "abbcddddbba......aabbbbbba",
+    "abbdddddbba....aabbbbbbbba",
+    "abbdddddcba...abbbbbddbbba",
+    "abcdddddda....abbdeeebdba.",
+    ".aaddddda.....adeeeeeedba.",
+    "...aacccffff..aeeeeeeebba.",
+    "...ccgggeeeeffaeeeeeedba..",
+    "..fegggggeeeeeheeeeeebba..",
+    ".feeegggeeeeeeeeeeeedbba..",
+    ".hijeeeeeeeeeeeeeeeebba...",
+    "hakieeeeeehheeeehaaaaa....",
+    "aaifeeeeeakifeeeda........",
+    "ajaeceeeeaifieedda........",
+    "aleeeeeeejiidlldda........",
+    ".alefmmfeeddlllla.........",
+    ".aleenmneeeelllla.........",
+    "..adeeceeeeddllh..........",
+    ".hdaadeeeddddhhahh........",
+    ".heedhaaaaaaaadefga.......",
+    "..hdddababaahdddeea.......",
+    "...hhdbdbdbhddddaabii.....",
+    ".....hbdeeebddhaiiibbi....",
+    ".....heeeeeeeddhiiiiii....",
+    ".....heeeeeeeddhi.iii.....",
+    "......heeeeeddh....ii.....",
+    ".....hhhhdddhhdh..........",
+    "......dddaaaded...........",
+    "......eeaa..aeeh..........",
+    ".....h.a....aaah.........."
+  ]
+};
+const COLORES_PICHU = { a: "#4a3428", b: "#524242", c: "#a57b08", d: "#c6ad10", e: "#f7e752", f: "#845a29", g: "#f7ef94", h: "#634a10", i: "#4a3428", j: "#948c7b", k: "#efe7ce", l: "#e77b94", m: "#8c2121", n: "#bd2929" };
+const RAIKOU = {
+  cristal: [
+    "...................abbb..............",
+    ".......caca.......bbbbbd.............",
+    "......caaaae......bbbbbd.............",
+    "..dfecedgfge.....abbbbbg.............",
+    "..gfggeggffg....bbbbbbbbg............",
+    "..egfdgggddfa..abbddbgbbd............",
+    "..edggggeecaa..adbbbgdggg............",
+    "ggfgggeghgcaadbbbbbbbdgdg.....af.....",
+    ".ffdgegddadaadbbbbbbbbbdb.....aaa....",
+    ".gfafaaafdaacgdbbbbbbbdbbg....adf....",
+    ".ffgdfafgacffijggdbbbbdbbg....cdfd...",
+    ".eddfcgdefffghkjjkggbbbdbb....fdad...",
+    "..fdedddggiihkkkggjgegddgc....fe.f..g",
+    "..adkhfdachhhkkkjgkkggijiaf...fe.defd",
+    "....khcdaajhkhkkkgkhjkkkhdca..fedfad.",
+    ".....haaaachkjkjkkkhkkjkkegf.ad..fad.",
+    ".....hcfaaahhjkjcchkhkjhkiegfdd.edae.",
+    ".....ihafcahjhkiddjkikhdki..gaf...de.",
+    "......hhacfhhjhecafgihkjjj...e.......",
+    "......ihhadkkdiihaaaihkkjhd..........",
+    ".......ihhgkhkikhhcai.hkhge..........",
+    "........hhikhje.ihhhi..hhhe..........",
+    "........ihikki..khhh...ihhi..........",
+    "........ihikkk..khhi...ihhe..........",
+    ".........ekkk...hhhh...ihhe..........",
+    ".........hkkik.ihhhhi..khhi..........",
+    "........kkkkikfcfajhi.ikkhi..........",
+    ".......hkkkkkggafcfe.ejjihi..........",
+    "......acjjjkk..ee....ffaagi..........",
+    "......cacaaii........eggf............",
+    "......edddd.........................."
+  ]
+};
+const COLORES_RAIKOU = { a: "#d4dbe6", b: "#b284c0", c: "#bebcb7", d: "#787488", e: "#2e2b29", f: "#94a5b1", g: "#635c64", h: "#d3a032", i: "#896924", j: "#a98f53", k: "#fdcc43" };
+const ENTEI = {
+  cristal: [
+    ".....................a..bb........",
+    "...................bbaccbd........",
+    "..................bbbadcdde.......",
+    ".................adcbaeddaddd.....",
+    ".................bbcbaaaaafde.....",
+    ".................ecbbaaeeeghf.....",
+    "...............idgedacfcegedd.....",
+    ".............ijijdgkiildgggge.....",
+    ".........j..ijiilgdikmijegeef.....",
+    ".........ljjiiiijkciheklegeh......",
+    ".........kimiijjjmdlnekmeghh......",
+    "........illilmljmkedfhdndghdh.....",
+    "......i.ljkllljmmndehhhcdeddh.....",
+    "......klilmnjmmindbbcdhbbbbhch....",
+    "...j.limkjiilijmmdbbbbdjjjbhcd....",
+    "..iiliillmjjjjlmkbbbbbcjjjbdccf...",
+    ".kiijiiilkllmccbcbbbbbcjjjbdcce...",
+    "..ljjijjjdccbbbbcbbbbbdbjcbdddd...",
+    "...jjjmlkbbbbbbbccccbbddcdcdhhh...",
+    "k.iijl.kdbbbbcbbcddddbdldddhhn....",
+    "kliijf..cbbbbdddddcceddjjjmnnmj...",
+    ".kjln..mccbbdfddhdcchhhlljkhnhh...",
+    "..f...elmdcd...fhnmmlmhnmkhhhddd..",
+    "......cnkmnn....hhmmknh.l.hhdddddh",
+    ".....ebchhhh....hdhhhcd....ddddhhn",
+    ".....bbccch.....hdbcccd....hdhhnkn",
+    ".....cbcccd.....fbbbbccd...fhkjkn.",
+    "....cckmcdd.....cccbddde.....knn..",
+    ".....ljmjnh......dnmmjlm..........",
+    "......kff.........mijmlkf.........",
+    "...................knhkf.........."
+  ]
+};
+const COLORES_ENTEI = { a: "#ddaf10", b: "#d3a964", c: "#b2854d", d: "#8b5f39", e: "#7c3b10", f: "#2c221b", g: "#df4810", h: "#564034", i: "#f6f6f6", j: "#ded9ca", k: "#827e7b", l: "#bcbbba", m: "#a29f9d", n: "#63615f" };
+const SUICUNE = {
+  cristal: [
+    ".........aa......................",
+    ".......aaba......................",
+    "......bbaba......................",
+    ".....cbaabd.ef...................",
+    ".....aaabagfeee.......hh.........",
+    "....ababacgggfeh....hffffe.......",
+    "...dbaaadggeeefeh..ggfeeee......e",
+    "...baaadcggeeeeffgggeeeeee.....fg",
+    ".dababddggeeeeeeegfeeffffe.egfhee",
+    ".caabaccdfeeeeeeeefffeeeffgggefg.",
+    ".caaadaccgeeeeefffeeeeeefgggegfe.",
+    ".caaddcgfefffffffgddgffdffdiige..",
+    ".dacibbgggfeefgdd.d..ccjicdcihh..",
+    ".jhjbkkgggffgggc.ii..aabidd..ih..",
+    ".jjjkbbbggggggakbaaabkbbbb...ij..",
+    "..diiibbbaggabkhkbkbhhkkkb...jh..",
+    ".......ibbbbbbbkbbkbbkbkhhb..jh..",
+    ".......cjjbbbkhbbijabbbkhhb.hj...",
+    "...h...cdjjabkhkjjdjddbbhhkhhi...",
+    ".jjjjjjcaiiabbhjjdidiiabbkjjj....",
+    "hi..cc.ddiidabbhidadjd.dijia.....",
+    "c......ihhd.dbbhc.aidididdjb.....",
+    "......jidcj..djib.daaccc.dbbb....",
+    ".....jiaiddi.hhdbadaa.....bba....",
+    "......daa.idijiba..aa......ba....",
+    "......aad...c..ba..ad......aba...",
+    "......da.......bb.aad......dba...",
+    ".....dac......aba.aa.......dbd...",
+    "....cdd.......ab.cdc.......ab....",
+    ".....c.......bbd..........ccd....",
+    ".............cc.................."
+  ]
+};
+const COLORES_SUICUNE = { a: "#5f84d4", b: "#7fbaf8", c: "#323551", d: "#58628c", e: "#ae6fd9", f: "#9764c7", g: "#7757ac", h: "#f7ecfb", i: "#9a9ca2", j: "#cecfcf", k: "#b3dafb" };
+const HO_OH_CRISTAL = {
+  cristal: [
+    "..............................aa......",
+    "........................bc.de.af.a....",
+    "........................bgheeaifaah...",
+    "....aa..je...............djedceiifaa..",
+    "...afajdgh...............dgeeeekiaaa..",
+    "...aafgej.................djeeckikia..",
+    "..afiiebe.................dbeefeikaaf.",
+    "..ailjebe..................ddeebliiaa.",
+    ".aaifjbdd..................edeehkikif.",
+    ".faklbbdd..................dbeeebciaa.",
+    "haildeded..................dbeedeikif.",
+    ".flicbbeb..................dbeeeeeifaa",
+    "faiccebeb..................dbeeebeliaf",
+    "failcbbbd..................edeeeefkif.",
+    "aalcccdbd..................ceeeheciaa.",
+    "aailjedbbd................ebeeeddliia.",
+    "aaildbbbbe................edeeehiilf..",
+    "faifjgcddbd..............ebdeeheiiiaa.",
+    ".aakccbbbdd..............dbeeeebekiaf.",
+    ".faidccdbdde............ebeeeehfiiaf..",
+    "..aifmmjdbdddd...he...eebeeeeeeikkia..",
+    "..almgjccdbdddecjbbdeeeeeeeeeddciaaa..",
+    "..mmgccccbccccacbbbebceeeeeeefllaaa...",
+    "..mmcgjjcdggbcajbdbbdeeeeehhdekifh....",
+    "..jgcgccjcehejfehebbeeeeehebfllaf.....",
+    "..gcjjjccdhhhebbdebbeeeehciliiafl.....",
+    "......cccdlihebbbbbbbdefiiiiaffmm.....",
+    ".......jghelhlkkbbbmkklcfiafcgmlm.....",
+    "......ggggchelkkkmkkkkkichcggjmkcmmm..",
+    ".....gggjhcc.kkkkkkkkkkkfcjccjjjmmmm..",
+    ".....ggcdehh.kkkkkkkkkkkfcjccgggclh...",
+    "....ggc.ehhh.kikkkkkkkkifjcgjcchg.....",
+    ".....ch..hc..kkkkkkikkkkljjcjggmmmm...",
+    ".........cf...kkiikikifkljjjccccch....",
+    ".........kkh..hfkllifhfflcjjgggmmmm...",
+    "........ilffh.hhh..ihhhflcjgclccmmml..",
+    ".......klfffhhh....cjhhhccjjcl..hhh...",
+    "........ll..fh....gjjffjjjjgmm........",
+    "........kh..ki....jjciljjjmclmj.......",
+    "...................cgcgjgmlmm.........",
+    "....................ghjgmm............",
+    "....................h.cj.............."
+  ]
+};
+const COLORES_HO_OH_CRISTAL = { a: "#34b53e", b: "#fe5f0f", c: "#865e0e", d: "#df410a", e: "#b2380f", f: "#3a5d33", g: "#f2c203", h: "#342114", i: "#8bd28f", j: "#bc8905", k: "#dfebdd", l: "#79865d", m: "#e7cd5d" };
+const INICIALES_PANTALLA = {
+  bulbasaur: [
+    "................a.aa.............",
+    "..............aacadca............",
+    ".............acaaacca............",
+    ".............accacaca............",
+    "............cadcccacca...........",
+    "...........aadddcccaccaa.........",
+    "..........addddcdcccaccca........",
+    ".........addddcdcccccaccca.......",
+    "........acdddddcdcccccaccca......",
+    "........accdddcdcaaacccaccca.....",
+    "...aa..acccccccaaddcaccaccca.....",
+    "..accaaaaaaaaaadddccacccaccca....",
+    "..adccccccccccdddcccacccaccca....",
+    "..addccccccaacccccccacccacccaa...",
+    "..cddddcccaaaccccccccaccaccacca..",
+    ".addcdccccaacccccccccaccaccacca..",
+    ".adcdccccccccaccaacccccaccacccca.",
+    ".ccacccaacccaccaddacccaacaccccca.",
+    "adadaccaacccacaaaddaccaaaaacccca.",
+    "adadbcccccccccdbaddaccaccaacacca.",
+    "acadbacccccccadbaddaccacccccacaca",
+    ".accaacccccccabaaaccccccccccacaca",
+    ".acccccccccccccccccccccccacacacca",
+    "..acccacccaccccccaaacacccaaaa.aa.",
+    ".acaacddcccccaadabacaccccaa......",
+    ".accaaacccaaabbbaacacccaca.......",
+    "accccaaaabbbbaaccaacccaaa........",
+    "adcccccaaccccccaacccccaaa........",
+    ".aadcaa..aaaaaa..acccccca........",
+    "..aaa............accccca.........",
+    "................adadacda.........",
+    ".................aaaaaa.........."
+  ],
+  squirtle: [
+    ".........aaaaa.....................",
+    ".......aacccccaa...................",
+    "......acddcccccca..................",
+    ".....adddddcccccca.................",
+    "....acddddccaccccca................",
+    "....aacddccacccccca................",
+    "...acccccccccaacccca...............",
+    "...aadccccccdaacccca...............",
+    "...cadccccccdabcccca...............",
+    "....aaccccccabbcccca...............",
+    "...caaccacccaaacccca...............",
+    "...acddcccccccccccca...............",
+    "...acdaaaacccccaccadaa.............",
+    "....aaaaabbaaaacccadabaa...........",
+    "..a..acabbbbbccccaadaaadaa.........",
+    ".adaaaaccaaaaccccaaacccccda........",
+    "accccccaaccccccaacccccdcca.........",
+    ".cdccccccaaaaabbcccccccccaa........",
+    "accccccccabbbbbbaccccccccaa........",
+    ".aacccccabbbbbbaaccccccaaba........",
+    "...aacccaabbbaabaccccaabbbba.......",
+    ".....aaadbaaabbbbaccaaabbaaa.......",
+    ".......adbbabbbbbbaaadaaabba.......",
+    ".......addbabbbbbbabaddabbba.......",
+    ".......adddabbbbbabbbadabba........",
+    "........addbabbbbabbbaddaba..aaac..",
+    "........abaaaaaaabbbbaaddaa.acdcca.",
+    ".........abbbabbbabbaddadadadcccccc",
+    "........acabbbbbbbaadddcadaddcaacca",
+    "........accabbabbbbaddccadaccaccaca",
+    "........acccaabaabacdccccacccaccaca",
+    ".........accccaaaaaccccccacccaccaca",
+    ".........accccccacaccccccacccaccccc",
+    "..........acccccaaacccccacccccacca.",
+    ".........adcdcca...accccaaaccccaa..",
+    "..........aaaaa....adccaa..aaaac...",
+    "....................aaa............"
+  ],
+  charmander: [
+    "......baaaab......................",
+    "....abcdddddba..............c.....",
+    "...bcdddcccccba............c......",
+    "...addccccccccba............c.....",
+    "..bdcccccccdcccb...........cdc....",
+    ".badccccccdbccccb.........cdcdc...",
+    ".babccccccddaccca..........cdccc..",
+    "..abccccccaaaccca.........cdcccc..",
+    ".abdccccccaaacccbb.........cccccc.",
+    ".bddddccccbabcccca........cdccccc.",
+    "bdddccccccccccccca.......cdccccccc",
+    "addcccccccccccccbb........cdccbccc",
+    "addccccccccbaaccca.......ccccbcbcc",
+    ".acccbccccbabccccbb.......cdccbbcc",
+    "..acccccaadacccccca........c.bcbc.",
+    "...aaaaabbaccbccccba.......c.cbcb.",
+    "....aabbaacbbccccccbb.........bcac",
+    "...acbaaccbbaccccbcca.........acca",
+    "..adcbbbabbadccccaccca........acba",
+    ".adccabbbbcadccccaccccb.......bcba",
+    ".adccbaaccaddcccbbcccca......cccba",
+    "adcccbaaddadccccadccccca....accba.",
+    "acccba.adadccccbadccccca..aacccba.",
+    ".adba..adabcccbaddcccccbaaccccbba.",
+    "..aa..aadadbbbaddcccccccacccccba..",
+    ".....accadaadaddbddcccccaccccbba..",
+    "....bddcadddaddbdddcccccaccbbba...",
+    "....adddcadddddaddccccccabbbba....",
+    "....addcccaddddbccccccccabbba.....",
+    "....bcccccbbcdddbccccccbbbaa......",
+    ".....accccbbaaccaccccccbaa........",
+    ".....baccbbba.baaabcccaa..........",
+    "....accbabba.....aabbbca..........",
+    "...accdccba.....accccccb..........",
+    "....baaaab......bdbcaca...........",
+    ".................baaab............"
+  ]
+};
+const COLORES_PANTALLA = { a: "#1c3a24", b: "#3f7040", c: "#7aa850", d: "#c4dc78" };
+
+
+// Ampharos (en Faro en la noche): cuadros de su sprite animado de Blanco y Negro, reducidos
+const AMPHAROS = [
+  [
+    "................................",
+    ".......aa.......................",
+    "......abba..aaa.................",
+    "......cdebbebfaa................",
+    "......dddgbebaa.................",
+    ".....ggbhggeee..................",
+    ".....bggbfggee..................",
+    "....gggggdggbd..................",
+    "....dgggggbbdf..................",
+    ".....cebbedde...................",
+    "........aedba...................",
+    "..........dea...................",
+    "..........eda...................",
+    ".........cehea..................",
+    ".........cfaee..................",
+    ".........bgghhc.................",
+    "......cgcciighh.................",
+    "..cbbgggbiiijhhhbbg.............",
+    "..abgggbkiiiigdhhhggbg.......bd.",
+    "....aaafjiiiijhedbgggge....dcdd.",
+    ".......fiiiiiihhhdfdef......ddd.",
+    ".......fiiiiiichhb..........aa..",
+    ".......fiiiiiijhhhh.........aa..",
+    ".......fiiiiiiichgge........aa..",
+    ".......fiiiiiiicgggb......cbaa..",
+    "......bbjiiiiiibgggge..aefbda...",
+    "......dhfjiiijjbggggdeeffdaa....",
+    "......dhdkjjjjjdhgggehhbaaa.....",
+    "......fbdekjjjjkhhhheddea.......",
+    ".......eddekkjjjfdhdedea........",
+    ".........ed..affffdeee..........",
+    "........ade.......eba...........",
+    ".......bbhba.....fggc...........",
+    "......cchde......ehhe...........",
+    ".................ecce...........",
+    "..................aa............"
+  ],
+  [
+    ".....aa.........................",
+    "....afee....a...................",
+    "....fhffd.effa..................",
+    ".....ebdgehfaa..................",
+    "....ddehgebdaa..................",
+    "....gbhggbade...................",
+    "...ggggfbgbec...................",
+    "...ggggbcghdc...................",
+    "..fgggggbbde....................",
+    "...fedbdeddf....................",
+    "......aagdbe....................",
+    ".........fda....................",
+    ".........cbea...................",
+    ".........abaa...................",
+    ".........ddeb............dd.....",
+    "........chjghh..........jddd....",
+    "...gcgbcbjiihhh.........dddd....",
+    "..ebggggkiiichhhbbgg.....ea.....",
+    "....eeefiiiiihdhhhgggg...aa.....",
+    ".......fiiiiicddebgggg...aa.....",
+    ".......jiiiiijhhhddaa....ea.....",
+    ".......kiiiiiighhhd.....cde.....",
+    ".......kiiiiiiihhhe....aaaa.....",
+    ".......kiiiiiiihggd...aebaa.....",
+    "......bkiiiiiijggggeaedfad......",
+    "......ddjiiiiicggggbdhhea.......",
+    "......dhkjijjjkgggghebdea.......",
+    "......bhdkjjjjkhhghhedea........",
+    ".......eddfjjjjdhhheddb.........",
+    "........eddfffkkehheef..........",
+    ".........ee....aadha............",
+    ".......cdhda.....ahe............",
+    ".......dhhd......bhcg...........",
+    ".......fee.......ehhe...........",
+    ".................ecce...........",
+    "..................aa............"
+  ],
+  [
+    "...a............................",
+    "..aee....aa.....................",
+    "..dffeg.efaa....................",
+    "..dbdgcebaa.....................",
+    "..dehgbebaa.....................",
+    ".ghhgggeee......................",
+    ".gggfeggee......................",
+    "ggggbbggbd......................",
+    "dgggghbbdf......................",
+    ".ddbdedde.......................",
+    "...aacedda......................",
+    ".......hdaa.....................",
+    ".......edeaa.........ddd........",
+    ".......chabe.........cdd........",
+    ".......ffdhb.........cdd........",
+    "..cggbgdgghhhbggggg..hea........",
+    "..ggggcbiijhhhhhhgggge.a........",
+    "...aabgkiiichddhhgggbg.aa.......",
+    "......gjiiiichdecgda...ea.......",
+    "......fiiiiiihhbc......ee.......",
+    "......fiiiiiighhhb....efa.......",
+    "......fiiiiiiihhhba..adda.......",
+    "......fiiiiiiichgge..ffaa.......",
+    "......jiiiiiiijbgggahdea........",
+    "......fiiiiiiicggggddhda........",
+    "......ejiiiiiicgggghddda........",
+    "......dbjiiijjkgggghede.........",
+    "......fbfjjjjjkchhhhae..........",
+    ".......edekjjjjkdhhha...........",
+    ".........edfkfkkfehe............",
+    "........ade.......ed............",
+    ".......cdhda.....ahhc...........",
+    ".......dhhd......fggd...........",
+    ".......fee.......ehhe...........",
+    "..................dcb...........",
+    "...................a............"
+  ]
+];
+const COLORES_AMPHAROS = { a: "#23211d", b: "#ddaa20", c: "#fabf62", d: "#cb7d0c", e: "#866013", f: "#7c705b", g: "#fff13c", h: "#ffcc09", i: "#fefefe", j: "#e8e7e0", k: "#b2aca3" };
+
+// ---------- Piezas de los fondos de 2026-12-23 ----------
+
+// Un sprite visto del otro lado
+const delReves = (filas) => filas.map((fila) => [...fila].reverse().join(""));
+
+// Las posturas de un Pokémon, cada una en su capa para que se turnen (ver turnos). De cada una: ladea (cuántos píxeles se
+// inclina la cabeza; los pies, quietos), sube (lo que salta), corre (a un lado), reves (mirando al otro lado) y filas (otro
+// dibujo: con los ojos cerrados...). La capa deja 8 píxeles a cada lado y 12 por arriba, para que quepan los saltos
+function posturas(nombre, filas, colores, sitio, lista) {
+  const [w, h] = [filas[0].length, filas.length];
+  return lista.map(({ ladea = 0, sube = 0, corre = 0, reves = false, filas: otras = filas }, k) => ({
+    nombre: `${nombre}-${k}`, ancho: w + 16, alto: h + 16, repetir: "no", recortar: true, sitio: { lado: "centro", desde: "abajo", ...sitio }, sinBordar: true, apartada: k > 0,
+    pintar(l) {
+      const abajo = l.alto - 4 - sube;
+      bordadoDe(l, reves ? delReves(otras) : otras, colores, 8 + corre, abajo, (y) => ladea * Math.max(0, Math.min(1, (abajo - y) / h)));
+    }
+  }));
+}
+
+// Los dibujos que se turnan se apartan 2000 píxeles hacia abajo: uno que se repita también a lo alto seguiría a la vista. Los
+// que van de arriba abajo se repiten aquí mismo, en una sola capa «n» veces más alta (que llegue al pie de la tarjeta más alta)
+function aLoAlto(capa, n) {
+  return {
+    ...capa, alto: capa.alto * n, repetir: "x",
+    pintar(l, azar) {
+      for (let i = 0; i < n; i++) capa.pintar({ ...l, alto: capa.alto, poner: (x, y, c, a) => l.poner(x, vuelta(y, capa.alto) + i * capa.alto, c, a) }, azar);
+    }
+  };
+}
+
+// Una sombra redonda en el suelo
+function sombraEnSuelo(l, cx, cy, rx, ry, color = "#000000", a = 0.28) {
+  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / (ry + 0.3)) ** 2 <= 1) l.poner(cx + x, cy + y, color, a);
+}
+
+// A una animación de turnos, más cosas que se mueven en el mismo eje (flotar, caer): por el nombre de su capa, su función
+// del momento (0…1); n: en cuántos momentos se reparte
+const yAdemas = (animacion, n, mueve) => ({ ...animacion, paradas: [...new Set([...animacion.paradas, ...repartidos(n)])], mueve: { ...animacion.mueve, ...mueve } });
+
+// ----- Guardería -----
+
+// Un huevo de Pokémon, de pie en «base», con manchas de su color; ladea: hacia dónde se tambalea
+function huevoPokemon(l, cx, base, [fondo, sombra, mancha], ladea = 0) {
+  const FILAS = ["....www....", "..wwwwwww..", ".wwwwwwwws.", ".wwmmwwwws.", "wwwmmmwwwss", "wwwwmmwwwss", "wmwwwwwmwss", "mmmwwwmmmss", "wmmwwwmmsss", ".wwwwwwsss.", "..wwwssss..", "...sssss..."];
+  FILAS.forEach((fila, y) => mapa(l, cx - 5 + Math.round((ladea * (FILAS.length - y)) / FILAS.length), base - FILAS.length + 1 + y, [fila], { w: fondo, s: sombra, m: mancha }));
+}
+
+// ----- Campo de gracídeas -----
+
+// Una gracídea: seis pétalos rosas, claros por fuera, y el centro amarillo con sus motas
+function gracidea(l, cx, cy, r, giro = 0) {
+  for (const [largo, media, color] of [[r, 0.3, "#e0508a"], [r - 1, 0.24, "#ff8ab8"], [r - 1, 0.1, "#ffd0e4"]]) {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y);
+      if (d > largo) continue;
+      const a = vuelta((Math.atan2(y, x) + giro) * 1000, 1047) / 1000 - 0.5236;
+      if (Math.abs(a) * d < Math.sin(Math.min(1, d / largo) * Math.PI * 0.86 + 0.2) * r * media + 0.5) l.poner(cx + x, cy + y, color);
+    }
+  }
+  disco(l, cx, cy, Math.max(1, Math.round(r * 0.22)), "#d8306a");
+  l.poner(cx, cy, "#ffe14a");
+  if (r > 5) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) l.poner(cx + dx, cy + dy, "#ffe14a");
+}
+
+// ----- Garras en la nieve -----
+
+// Un tajo de garra: tres arcos blancos que se afinan en las puntas (lado: 1, de izquierda a derecha)
+function tajo(l, cx, cy, r, lado, a = 1) {
+  for (const [corre, grueso] of [[-5, 1.6], [0, 2.4], [5, 1.6]]) {
+    for (let g = -70; g <= 70; g += 1.5) {
+      const an = (g * Math.PI) / 180;
+      const ancho = grueso * Math.cos((g * Math.PI) / 148);
+      for (let k = 0; k < Math.max(1, ancho); k += 0.5) l.poner(Math.round(cx + lado * (Math.cos(an) * (r - k) - r * 0.6 + corre)), Math.round(cy + Math.sin(an) * r), k < ancho * 0.55 ? "#ffffff" : "#9adcff", a);
+    }
+  }
+}
+
+// ----- Viento de algodón -----
+
+// Una bola de algodón, con su hoyito
+function algodon(l, cx, cy, r) {
+  // Copos que asoman alrededor, cada uno con su luz, y entre ellos la sombra: esponjoso, no una bola lisa
+  const copos = r < 3 ? [[-1, 0, 1], [1, 0, 1], [0, -1, 1]] : [0, 1, 2, 3, 4].map((k) => { const a = (k / 5) * 2 * Math.PI - Math.PI / 2; return [Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.56, Math.max(1, Math.round(r * 0.46))]; });
+  disco(l, cx, cy, Math.max(1, r - 1), "#e4dcec");
+  for (const [x, y, rr] of copos) disco(l, Math.round(cx + x), Math.round(cy + y), rr, "#e4dcec");
+  for (const [x, y, rr] of copos) disco(l, Math.round(cx + x) - (rr > 1 ? 1 : 0), Math.round(cy + y) - (rr > 1 ? 1 : 0), Math.max(rr > 1 ? 1 : 0, rr - 1), "#ffffff");
+  if (r >= 4) disco(l, cx - 1, cy, 1, "#ffffff");
+}
+
+// Una racha de viento: una raya larga que acaba en rizo
+function racha(l, x, y, largo, r, a = 0.85) {
+  for (let k = 0; k < largo; k++) l.poner(x + k, y + Math.round(Math.sin((k / largo) * Math.PI * 1.5) * 1.4), "#ffffff", a * Math.min(1, (k + 3) / 14));
+  const [cx, cy] = [x + largo, y - r + Math.round(Math.sin(Math.PI * 1.5) * 1.4)];
+  for (let u = 0; u <= 1; u += 0.02) {
+    const [an, rr] = [Math.PI / 2 - u * Math.PI * 1.8, r * (1 - 0.5 * u)];
+    l.poner(Math.round(cx + Math.cos(an) * rr), Math.round(cy + Math.sin(an) * rr), "#ffffff", a);
+  }
+}
+
+
+// ----- Final de la Liga -----
+
+// Un foco de estadio en su torre (de pie en «base»), encendido
+function torreDeFocos(l, cx, base, alto) {
+  for (let y = 0; y < alto; y++) {
+    rect(l, cx - 3, base - y, 2, 1, "#5a6488");
+    rect(l, cx + 2, base - y, 2, 1, "#3e4668");
+    if (y % 6 < 5) l.poner(cx - 1 + Math.floor((y % 6) * 0.7), base - y, "#7a86ac");
+  }
+  brillo(l, cx, base - alto - 5, 21, "#fff8d0", 0.8, 0.6);
+  rect(l, cx - 10, base - alto - 10, 21, 11, "#2c3454");
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
+    disco(l, cx - 7 + i * 5, base - alto - 7 + j * 5, 1, "#ffffff");
+    l.poner(cx - 6 + i * 5, base - alto - 6 + j * 5, "#ffe89a");
+  }
+}
+
+// ----- Ruinas Alfa -----
+
+// Signos grabados, parecidos a las letras de las ruinas: un ojo redondo y sus trazos
+const SIGNOS_RUINAS = [
+  ["....a....", "...a.a...", "..a...a..", "..aaaaa..", ".a..b..a.", ".a.bbb.a.", ".a..b..a.", ".a.....a.", "aa.....aa"],
+  ["aaaaaaa..", ".......a.", "..aaa...a", ".a...a..a", ".a.b.a..a", ".a...a..a", "..aaa...a", ".......a.", "aaaaaaa.."],
+  ["aaaaaaaaa", "a........", "a..aaa...", "a.a...a..", "aaa.b.a..", "a.a...a..", "a..aaa...", "a........", "aaaaaaaaa"],
+  ["a.......a", "a..aaa..a", "a.a...a.a", "a.a.b.a.a", "aaa...aaa", "a..aaa..a", "a.......a", "a.......a", "a.......a"],
+  ["..aaaaa..", "....a....", "...aaa...", "..a...a..", "..a.b.a..", "..a...a..", "...aaa...", "....a....", "..aaaaa.."],
+  ["a.......a", ".a.....a.", "..aaaaa..", "..a...a..", "..a.b.a..", "..a...a..", "..aaaaa..", "....a....", "....a...."],
+  ["aaaaaaaaa", ".......a.", "...aaa...", "..a...a..", "..a.b.a..", "..a...a..", "...aaa...", ".a.......", "aaaaaaaaa"],
+  ["..aaaaa..", ".a.....a.", "a..aaa..a", "a.a...a.a", "a.a.b.a.a", "a.a...a.a", "a..aaa..a", ".a.....a.", "..aaaaa.."]
+];
+
+// Una columna rota, de pie en «base»
+function columnaRota(l, cx, base, alto, [oscuro, medio, claro]) {
+  for (let y = 0; y < alto; y++) {
+    for (let dx = -7; dx <= 7; dx++) {
+      if (y >= alto - 5 && y > alto - 5 + Math.round(Math.sin(dx * 0.9) * 2 + dx * 0.25)) continue;
+      l.poner(cx + dx, base - y, vuelta(dx + 7, 4) === 3 ? oscuro : dx < -2 ? claro : dx > 3 ? oscuro : medio);
+    }
+  }
+  rect(l, cx - 10, base - 4, 21, 5, medio);
+  rect(l, cx - 10, base - 4, 21, 1, claro);
+  rect(l, cx - 10, base, 21, 1, oscuro);
+}
+
+// ----- Tienda Pokémon -----
+
+// Un género de la tienda, de pie en base: poción de su color, Poké Ball (loRobado) o repelente
+function genero(l, cx, base, que) {
+  if (["poke", "super", "ultra", "master"].includes(que)) return loRobado(l, cx, base + 1, que);
+  if (que === "repelente") {
+    mapa(l, cx - 3, base - 11, ["..kk...", "..kkk..", ".aaaaa.", ".aaaaa.", "awwwwwa", "awgggwa", "awgwgwa", "awgggwa", "awwwwwa", "aaaaaab", "aaaaaab", ".bbbbb."], { k: "#5a5a6a", a: "#f0b83a", b: "#c0841e", w: "#ffffff", g: "#3a9a5a" });
+    return;
+  }
+  const [c, luz, s] = { rosa: ["#e860a8", "#ffb0dc", "#a8347a"], azul: ["#4a90f0", "#a8d4ff", "#2a5ab8"], amarilla: ["#f4c83a", "#fff0a0", "#c08a1a"], verde: ["#4ab86a", "#a8ecb4", "#2a7a44"] }[que];
+  mapa(l, cx - 4, base - 12, ["...kkkk..", "..kkkkkk.", "....kk...", "...wwww..", "..acccca.", ".alccccca", ".alcwcccs", ".alwwwccs", ".alcwcccs", ".alccccss", ".accccsss", "..sssss.."], { k: "#e8ecf4", w: "#ffffff", a: luz, l: luz, c, s });
+}
+
+// ----- Zona Safari -----
+
+// Una acacia: el tronco que se abre y la copa plana, a capas
+function acacia(l, x, base, alto, ancho, [oscuro, medio, claro]) {
+  for (let k = 0; k < alto; k++) {
+    const t = k / alto;
+    rect(l, Math.round(x - 1 + Math.sin(t * 3) * 1.5), base - k, 3 - Math.round(t), 1, k % 4 ? "#7a5230" : "#9a6e42");
+    if (t > 0.55) for (const lado of [-1, 1]) l.poner(Math.round(x + lado * (t - 0.55) * ancho * 0.8), base - k, "#7a5230");
+  }
+  for (const [dy, media, g] of [[0, ancho * 0.5, 3], [-4, ancho * 0.36, 3], [3, ancho * 0.3, 2]]) {
+    for (let dx = -Math.round(media); dx <= media; dx++) {
+      const g1 = Math.round(g * Math.sqrt(Math.max(0, 1 - (dx / media) ** 2)) + Math.sin(dx * 1.7) * 0.6);
+      for (let y = -g1; y <= 1; y++) l.poner(x + dx, base - alto + dy + y, y === -g1 ? claro : y > 0 ? oscuro : (dx * 3 + y * 5) % 7 === 0 ? oscuro : medio);
+    }
+  }
+}
+
+// Una mata de hierba alta de la que asoma algo
+function hierbaAlta(l, x, base, ancho, alto, azar, [oscuro, medio, claro]) {
+  for (let k = 0; k < ancho; k += 2) brizna(l, x + k, base, alto * (0.65 + azar() * 0.45), [(azar() - 0.5) * 0.5, -1], (azar() - 0.5) * 0.7, [oscuro, medio, claro], 3);
+}
+
+// La cabaña de vigilancia de la Zona Safari, sobre sus patas, con techo de paja y escalera
+function cabanaDelSafari(l, cx, base) {
+  for (const dx of [-14, -5, 5, 14]) rect(l, cx + dx - 1, base - 17, 3, 18, dx < 0 ? "#9a6e42" : "#7a5230");
+  for (let k = 0; k < 18; k++) { l.poner(cx - 14 + Math.round(k * 0.52), base - k, "#6a4426"); l.poner(cx + 14 - Math.round(k * 0.52), base - k, "#6a4426"); }
+  rect(l, cx - 18, base - 20, 37, 3, "#b8834e");
+  rect(l, cx - 18, base - 18, 37, 1, "#7a5230");
+  rect(l, cx - 14, base - 33, 29, 14, "#d8a868");
+  for (let x = -14; x <= 14; x += 4) rect(l, cx + x, base - 33, 1, 14, "#b07c42");
+  rect(l, cx - 10, base - 30, 9, 7, "#4a3020");
+  rect(l, cx + 4, base - 31, 7, 12, "#6a4426");
+  l.poner(cx + 9, base - 25, "#ffe08a");
+  rect(l, cx - 18, base - 23, 37, 1, "#c89458");
+  for (let x = -18; x <= 18; x += 6) rect(l, cx + x, base - 23, 1, 4, "#c89458");
+  for (let y = 0; y < 13; y++) {
+    const m = 5 + Math.round(y * 1.35);
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - 45 + y, vuelta(dx * 3 + y * 5, 7) < 2 ? "#b88430" : y > 10 && vuelta(dx, 3) === 0 ? "#b88430" : dx < 0 ? "#f4cc6a" : "#dcae48");
+  }
+  rect(l, cx + 1, base - 55, 1, 11, "#7a5230");
+  mapa(l, cx + 2, base - 55, ["ggggggg.", "gwwwggg.", "gwwwgggg", "gwwwggg.", "ggggggg."], { g: "#4aa04a", w: "#ffffff" });
+}
+
+
+// ----- Biblioteca encantada -----
+
+const LOMOS = [["#a83a44", "#d8606a"], ["#3a6a9a", "#6a9cd0"], ["#3f7a4c", "#6cae74"], ["#8a5a9c", "#b888cc"], ["#c08a34", "#e8bc64"], ["#5a4a8c", "#8878c4"], ["#2f7a80", "#5cb0b4"], ["#b85a30", "#e48a58"]];
+
+// Una fila de libros de x0 a x1, de pie en «base»: de altos y gruesos distintos, alguno tumbado contra el de al lado
+function filaDeLibros(l, azar, x0, x1, base, alto) {
+  let x = x0;
+  while (x < x1 - 3) {
+    const ancho = Math.min(x1 - x, 3 + Math.floor(azar() * 4));
+    const h = alto - Math.floor(azar() * 5);
+    const [c, luz] = LOMOS[Math.floor(azar() * LOMOS.length)];
+    if (azar() < 0.1) { x += 3; continue; }
+    rect(l, x, base - h + 1, ancho, h, c);
+    rect(l, x, base - h + 1, 1, h, luz);
+    rect(l, x + ancho - 1, base - h + 2, 1, h - 1, "#2a1a1a", 0.35);
+    if (ancho > 3) { rect(l, x + 1, base - h + 4, ancho - 2, 1, "#ffe0a0"); rect(l, x + 1, base - 3, ancho - 2, 1, "#ffe0a0"); }
+    x += ancho;
+  }
+}
+
+// Un libro que vuela, con las tapas de alas; k: arriba, en medio o abajo
+function libroVolador(l, cx, cy, k, [tapa, luz]) {
+  const alza = [-0.75, -0.1, 0.5][k];
+  for (const lado of [-1, 1]) for (let i = 0; i < 13; i++) {
+    const y = cy + Math.round(i * alza - Math.sin((i / 13) * Math.PI) * 2);
+    for (let j = 0; j < 8; j++) l.poner(cx + lado * i, y + j, j === 7 ? tapa : i === 12 ? luz : j === 0 ? "#ffffff" : j % 2 && i > 2 && i < 11 ? "#c8b48c" : "#fff4d8");
+    l.poner(cx + lado * i, y + 8, tapa);
+  }
+  rect(l, cx, cy, 1, 9, tapa);
+  rect(l, cx, cy + 9, 1, 4, "#ff5a6a");
+}
+
+// Una vela que flota, con su llama (k: dos dibujos) y su halo
+function velaFlotante(l, cx, y, alto, k) {
+  brillo(l, cx, y - 3, 10, "#ffd87a", 0.8, 0.6);
+  rect(l, cx - 1, y, 4, alto, "#fff4dc");
+  rect(l, cx + 2, y + 1, 1, alto - 1, "#dcc8a0");
+  l.poner(cx - 1, y + 2, "#ffffff");
+  l.poner(cx - 2, y + 2, "#fff4dc");
+  mapa(l, cx - 1, y - 6, k ? ["..a.", ".aa.", ".ab.", "aabb", ".bb."] : [".a..", ".aa.", "aab.", "abba", ".bb."], { a: "#ffa83a", b: "#fff4b0" });
+}
+
+// ----- Noche de farolillos -----
+
+// Un farolillo de papel que sube con su llama dentro
+function farolilloVolador(l, cx, y, r, a = 1) {
+  if (a === 1) brillo(l, cx, y + r, r * 3, "#ffb85a", 0.6, 0.5);
+  for (let k = 0; k < r * 2.4; k++) {
+    const t = k / (r * 2.4);
+    const m = Math.round(r * (0.72 + Math.sin(t * Math.PI * 0.8) * 0.34));
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, y + k, t > 0.88 ? "#a8541a" : Math.abs(dx) < m * 0.5 && t > 0.4 ? "#fff0a0" : dx < -m * 0.5 ? "#ff9a4a" : t < 0.2 ? "#f07a3a" : "#ffc05a", a);
+  }
+}
+
+// Una pagoda de varios pisos, de pie en base, con las ventanas encendidas
+function pagoda(l, cx, base, pisos) {
+  let y = base;
+  for (let i = 0; i < pisos; i++) {
+    const m = 13 - i * 2;
+    rect(l, cx - m + 3, y - 8, (m - 3) * 2 + 1, 9, "#3a2048");
+    for (let x = cx - m + 5; x < cx + m - 4; x += 4) rect(l, x, y - 6, 2, 4, "#ffd07a");
+    for (let k = 0; k < 4; k++) rect(l, cx - m - 2 + k * 2, y - 9 - k, (m + 2 - k * 2) * 2 + 1, 1, k === 0 ? "#7a3a5a" : "#5a2a50");
+    l.poner(cx - m - 3, y - 10, "#7a3a5a");
+    l.poner(cx + m + 3, y - 10, "#7a3a5a");
+    y -= 12;
+  }
+  rect(l, cx, y - 7, 1, 7, "#7a3a5a");
+  l.poner(cx, y - 8, "#ffd07a");
+}
+
+// ----- Bosque de bambú -----
+
+// Una caña de bambú de arriba abajo de la capa, con sus nudos cada «tramo» píxeles
+function canaDeBambu(l, x, ancho, tramo, fase, [oscuro, medio, claro], a = 1) {
+  for (let y = 0; y < l.alto; y++) {
+    const k = vuelta(y + fase, tramo);
+    for (let i = 0; i < ancho; i++) l.poner(x + i, y, k === 0 ? oscuro : k === 1 ? claro : i === 0 ? claro : i === ancho - 1 ? oscuro : i === 1 && ancho > 4 ? claro : medio, a);
+    if (k === 0) { l.poner(x - 1, y, oscuro, a); l.poner(x + ancho, y, oscuro, a); }
+  }
+}
+
+// Un ramito de hojas de bambú, finas y en punta, colgando
+function hojasDeBambu(l, x, y, lado, [oscuro, medio, claro], e = 1) {
+  for (const [ang, largo] of [[0.35, 13], [0.75, 15], [1.2, 13], [0.02, 10]]) {
+    const [ux, uy] = [Math.cos(ang) * lado, Math.sin(ang)];
+    for (let k = 0; k < largo * e; k++) {
+      const m = Math.sin((k / (largo * e)) * Math.PI) * 1.6;
+      for (let j = -m; j <= m; j += 0.7) l.poner(Math.round(x + ux * k - uy * j), Math.round(y + uy * k + ux * j), Math.abs(j) < 0.4 ? claro : j < 0 ? medio : oscuro);
+    }
+  }
+}
+
+// Un torii rojo, de pie en base
+function torii(l, cx, base, alto) {
+  for (const lado of [-1, 1]) for (let y = 0; y < alto; y++) {
+    const x = cx + lado * (17 - Math.round((alto - y) / 16)) - 2;
+    rect(l, x, base - alto + 1 + y, 5, 1, y > alto - 5 ? "#3a2a2e" : "#d8402e");
+    if (y <= alto - 5) { l.poner(x, base - alto + 1 + y, "#ff7a5a"); l.poner(x + 4, base - alto + 1 + y, "#a82a22"); }
+  }
+  rect(l, cx - 20, base - alto + 9, 41, 4, "#d8402e");
+  rect(l, cx - 20, base - alto + 9, 41, 1, "#ff7a5a");
+  rect(l, cx - 3, base - alto + 2, 7, 8, "#3a2a2e");
+  rect(l, cx - 2, base - alto + 3, 5, 6, "#ffd86a");
+  for (let dx = -25; dx <= 25; dx++) {
+    const y = base - alto - 3 - Math.round((Math.abs(dx) / 25) ** 2.4 * 4);
+    rect(l, cx + dx, y, 1, 2, "#3a2a2e");
+    rect(l, cx + dx, y + 2, 1, 4, Math.abs(dx) > 23 ? "#a82a22" : "#e84a34");
+    l.poner(cx + dx, y + 2, "#ff8a6a");
+  }
+}
+
+// Una linterna de piedra, con su luz
+function linternaDePiedra(l, cx, base) {
+  brillo(l, cx, base - 16, 14, "#ffe08a", 0.7, 0.55);
+  const P = ["#6e7a72", "#96a498", "#c4d0c0"];
+  const bloque = (x, y, w, h) => { rect(l, x, y, w, h, P[1]); rect(l, x, y, w, 1, P[2]); rect(l, x, y, 1, h, P[2]); rect(l, x + w - 1, y + 1, 1, h - 1, P[0]); };
+  bloque(cx - 7, base - 3, 15, 4);
+  bloque(cx - 3, base - 11, 7, 8);
+  bloque(cx - 7, base - 13, 15, 3);
+  bloque(cx - 5, base - 20, 11, 7);
+  rect(l, cx - 2, base - 19, 5, 5, "#ffd85a");
+  rect(l, cx, base - 19, 1, 5, "#fff6c0");
+  for (let k = 0; k < 5; k++) rect(l, cx - 9 + k * 2, base - 21 - k, 19 - k * 4, 1, k ? P[1] : P[0]);
+  l.poner(cx - 9, base - 22, P[2]);
+  l.poner(cx + 9, base - 22, P[0]);
+  disco(l, cx, base - 27, 1, P[2]);
+}
+
+// ----- Relojería -----
+
+// Un engranaje de r de radio con sus dientes, girado «giro» radianes
+function engranaje(l, cx, cy, r, dientes, giro, [oscuro, medio, claro], a = 1) {
+  for (let y = -r - 3; y <= r + 3; y++) for (let x = -r - 3; x <= r + 3; x++) {
+    const d = Math.hypot(x, y);
+    const ang = Math.atan2(y, x) - giro;
+    const diente = Math.cos(ang * dientes) > 0.1;
+    if (d > r + (diente ? 2.4 : 0)) continue;
+    const radios = r > 7 && d > r * 0.32 && d < r * 0.72 && Math.abs(Math.cos(ang * 2.5)) > 0.42;
+    if (radios || d < r * 0.12) continue;
+    l.poner(cx + x, cy + y, d < r * 0.32 ? (d > r * 0.24 ? oscuro : claro) : d > r * 0.9 && d < r ? oscuro : x + y < -r * 0.3 ? claro : x + y > r * 0.7 ? oscuro : medio, a);
+  }
+}
+
+// El reloj de péndulo, de pie en base; k: dónde va el péndulo (-1, 0, 1)
+function relojDePendulo(l, cx, base, k) {
+  const M = ["#5a2e1a", "#8a4c2a", "#b8703e"];
+  rect(l, cx - 13, base - 5, 27, 6, M[1]);
+  rect(l, cx - 13, base - 5, 27, 1, M[2]);
+  rect(l, cx - 10, base - 34, 21, 29, M[1]);
+  rect(l, cx - 10, base - 34, 1, 29, M[2]);
+  rect(l, cx + 10, base - 34, 1, 29, M[0]);
+  rect(l, cx - 7, base - 32, 15, 25, "#1e2a2a");
+  // El péndulo
+  for (let y = 0; y < 17; y++) l.poner(cx + Math.round((k * 4 * y) / 17), base - 32 + y, "#ffe08a");
+  disco(l, cx + k * 4, base - 13, 3, "#c8901e");
+  disco(l, cx + k * 4 - 1, base - 14, 2, "#ffe08a");
+  rect(l, cx - 13, base - 56, 27, 22, M[1]);
+  rect(l, cx - 13, base - 56, 27, 1, M[2]);
+  rect(l, cx - 13, base - 56, 1, 22, M[2]);
+  rect(l, cx + 13, base - 55, 1, 21, M[0]);
+  for (let y = 0; y < 5; y++) rect(l, cx - 13 + y * 2, base - 57 - y, 27 - y * 4, 1, y % 2 ? M[2] : M[1]);
+  disco(l, cx, base - 63, 2, "#ffd86a");
+  disco(l, cx, base - 45, 9, "#c8901e");
+  disco(l, cx, base - 45, 8, "#fff8e4");
+  for (let h = 0; h < 12; h++) { const a = (h / 12) * 2 * Math.PI; l.poner(Math.round(cx + Math.cos(a) * 6.4), Math.round(base - 45 + Math.sin(a) * 6.4), h % 3 ? "#b8a078" : "#4a2a1a"); }
+  rayaEntre(l, [cx, base - 45], [cx - 3, base - 48], "#2a1a1a");
+  rayaEntre(l, [cx, base - 45], [cx + 3, base - 50], "#2a1a1a");
+  l.poner(cx, base - 45, "#e84a4a");
+}
+
+
+// Un Pokémon metido en la escena: lo que pinte «dibujar», y después cada píxel pasa por «luz», que lo tiñe con la de alrededor o,
+// si no devuelve nada, lo esconde (lo que tapa el agua, un muro...)
+function conLuz(l, dibujar, luz) {
+  const t = lienzo(l.ancho, l.alto, false, false, true);
+  dibujar(t);
+  for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+    const i = (y * l.ancho + x) * 4;
+    if (!t.datos[i + 3]) continue;
+    const color = luz(x, y, [...t.datos.subarray(i, i + 3)]);
+    if (color) l.poner(x, y, `#${color.map((c) => Math.round(Math.max(0, Math.min(255, c))).toString(16).padStart(2, "0")).join("")}`, t.datos[i + 3] / 255);
+  }
+}
+// Un color, llevado hacia otro; «cuanto» va a saltos, con la trama del dibujo (si no, saldría un degradado liso)
+const tenir = (color, hacia, cuanto, x, y) => {
+  const k = Math.max(0, Math.min(1, Math.floor(cuanto * 6 + umbral(x, y)) / 6));
+  return rgb(hacia).map((v, i) => color[i] + (v - color[i]) * k);
+};
+
+// ----- Mundo Distorsión -----
+
+// Una isla rota: arriba, un césped de luz; por debajo, roca en picos que se tuercen hacia «tuerce». Boca abajo: con espejado
+function islaRota(l, cx, y, media, hondo, azar, [luz, medio, sombra] = ["#b49ae6", "#7d62b8", "#4c3a80"], [hierba, hierbaLuz] = ["#2f9a9c", "#84f2dc"], tuerce = 0.25) {
+  const picos = [];
+  for (let x = -media; x <= media;) { const ancho = 6 + Math.floor(azar() * 8); picos.push([x, ancho, 0.5 + 0.5 * azar(), 0.3 + azar() * 0.35]); x += ancho; }
+  for (let dx = -media; dx <= media; dx++) {
+    const t = Math.abs(dx) / media;
+    const [x0, ancho, cuelga, punta] = picos.findLast(([x]) => dx >= x);
+    const k = (dx - x0) / ancho;
+    const diente = k < punta ? k / punta : (1 - k) / (1 - punta);
+    const largo = Math.round((1 - t ** 1.6) * hondo * cuelga * (0.4 + 0.6 * diente) + 2);
+    for (let j = 0; j < largo; j++) {
+      const x = cx + dx + Math.round(j * tuerce);
+      l.poner(x, y + 2 + j, k < punta - j * 0.012 ? (umbral(x, y + j) < 0.35 + (j / hondo) * 0.5 ? medio : luz) : umbral(x, y + j) < 0.45 ? sombra : medio);
+    }
+    const alto = Math.round(Math.sqrt(1 - t * t) * 2);
+    for (let j = -alto; j <= 1 + Math.round(Math.abs(Math.sin(dx * 0.8)) * 1.6); j++) l.poner(cx + dx, y + j, j === -alto ? hierbaLuz : hierba);
+  }
+}
+
+// Un árbol de allí: el tronco sale torcido y acaba enroscado en una espiral, con hojas y brotes de luz. crece (0…1): lo que ha crecido
+function arbolEnroscado(l, x, base, alto, lado, crece = 1, [oscuro, claro] = ["#38245e", "#9474d0"], [hoja, brote] = ["#35b8a8", "#a4ffe8"]) {
+  const r = alto * 0.27;
+  const puntos = [];
+  for (let k = 0; k <= 1; k += 0.02) puntos.push([x + lado * Math.sin(k * 2.2) * alto * 0.12, base - k * (alto - r), 2.6 - k]);
+  const [ex, ey] = puntos[puntos.length - 1];
+  for (let a = 0; a < Math.PI * 3.2; a += 0.12) { const q = r * (1 - a / (Math.PI * 3.6)); puntos.push([ex + lado * (r - Math.cos(a) * q), ey - Math.sin(a) * q, 1.6 - a * 0.08]); }
+  const hasta = Math.round(puntos.length * crece);
+  const van = puntos.slice(0, hasta);
+  if (!van.length) return;
+  // (la punta, siempre fina: es por donde crece)
+  van.forEach(([px, py, g], i) => { const q = Math.min(g, 0.5 + (hasta - i) * 0.09); for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) if (dx * dx + dy * dy <= q * q) l.poner(Math.round(px + dx), Math.round(py + dy), oscuro); });
+  for (const [px, py] of van) l.poner(Math.round(px), Math.round(py), claro);
+  for (const [k, cual] of [[16, -1], [28, 1], [40, -1]]) if (hasta > k + 6) { const [px, py] = puntos[k]; for (const [dx, dy] of [[2, 0], [3, -1], [4, -1], [3, 0]]) l.poner(Math.round(px + dx * cual), Math.round(py + dy), dy ? brote : hoja); }
+  for (const k of [58, 68, 80, 96]) if (hasta > k + 4) { const [px, py] = puntos[k]; disco(l, Math.round(px + lado), Math.round(py - 2), 1, brote); }
+  if (crece < 0.98) { const [px, py] = van[van.length - 1]; l.poner(Math.round(px), Math.round(py), "#ffffff"); }
+}
+
+// El remolino del fondo: una espiral de dos brazos vista de lado; fase (0…1), lo que ha girado
+function remolino(l, cx, cy, radio, fase) {
+  for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+    const [dx, dy] = [x - cx, (y - cy) * 1.75];
+    const r = Math.hypot(dx, dy);
+    if (r > radio) continue;
+    const v = Math.sin(2 * Math.atan2(dy, dx) - 5.2 * Math.log(r + 7) + 2 * Math.PI * fase);
+    const fuerza = (1 - r / radio) ** 0.7 * (0.5 + 0.5 * v);
+    if (r < 9) { if (umbral(x, y) < 1.25 - r / 9) l.poner(x, y, r < 4 ? "#ffffff" : "#f0ccff", 0.9); } else if (v > -0.15 && umbral(x, y) < fuerza * 1.15) l.poner(x, y, v > 0.72 ? "#e6b4ff" : v > 0.3 ? "#a66af0" : "#6c4cd0", 0.72);
+  }
+}
+
+// El lienzo tumbado: lo que se pinta de pie sale de lado, mirando a la izquierda (o, con reves, a la derecha)
+const tumbado = (l, reves = false) => ({ ...l, ancho: l.alto, alto: l.ancho, poner: (x, y, c, a) => l.poner(reves ? l.ancho - 1 - y : y, x, c, a) });
+
+// Una cascada que sube: sale de un charco en (cx, base) y, arriba, se deshace en gotas. fase (0…1): por dónde va el agua
+function cascadaQueSube(l, cx, base, alto, medio, fase, azar) {
+  const VETAS = 24; // (cada cuánto se repite: cuatro fases de 6)
+  const vetas = Array.from({ length: medio * 2 }, () => [Math.round((azar() * 2 - 1) * (medio - 1)), Math.floor(azar() * VETAS), 6 + Math.floor(azar() * 9), azar() < 0.75]);
+  for (let k = 0; k < alto; k++) {
+    const t = k / alto;
+    for (let dx = -medio; dx <= medio; dx++) {
+      if (umbral(cx + dx, base - k) > 2.5 - t * 2.6) continue;
+      const veta = vetas.find(([x, y, largo]) => x === dx && vuelta(k - y - Math.round(fase * VETAS), VETAS) < largo);
+      const canto = Math.abs(dx) === medio;
+      l.poner(cx + dx, base - k, canto ? "#f0ffff" : veta ? (veta[3] ? "#f2ffff" : "#3a86cc") : dx < -medio / 3 ? "#a8f0fa" : dx > medio / 2 ? "#4aa0dc" : "#6cc8f0", (canto ? 0.85 : veta ? 0.92 : 0.72) * (1 - t * 0.35));
+    }
+  }
+  // Las gotas que se escapan, y el charco con su espuma
+  for (let i = 0; i < 7; i++) { const [x, y] = [Math.round((azar() * 2 - 1) * (medio + 5)), Math.floor(azar() * VETAS * 2)]; const k = vuelta(y + Math.round(fase * VETAS), VETAS * 2); l.poner(cx + x, base - 3 - k, k % 3 ? "#d4fbff" : "#ffffff", 0.95 - k / 90); }
+  for (let dx = -medio - 6; dx <= medio + 6; dx++) for (let dy = -1; dy <= 1; dy++) if (Math.abs(dx) < medio + 7 - Math.abs(dy) * 4) l.poner(cx + dx, base + dy, dy < 0 ? "#d4fbff" : umbral(cx + dx, dy + 2) < 0.5 ? "#6cc8f0" : "#4aa0dc");
+  for (let dx = -medio - 3; dx <= medio + 3; dx += 2) l.poner(cx + dx, base - 1 - (vuelta(dx * 3 + Math.round(fase * 4), 4) === 0 ? 2 : vuelta(dx + Math.round(fase * 4), 2)), "#ffffff");
+}
+
+// Una burbuja de allí: dentro se ve, del derecho, un trozo del mundo de siempre. que: 0, un prado; 1, el mar al atardecer; 2, la nieve; 3, un
+// pueblo de noche
+function burbujaDelMundo(l, cx, cy, r, que) {
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const d = Math.hypot(x, y);
+    if (d > r + 0.3) continue;
+    const [u, v] = [x / r, y / r];
+    let c;
+    if (que === 0) { const loma = 0.28 - 0.22 * Math.cos((u - 0.35) * 2.4); c = Math.hypot(u + 0.3, (v - loma + 0.52) * 1.1) < 0.3 ? "#2f8a48" : Math.abs(u + 0.3) < 0.09 && v > -0.2 && v < loma + 0.1 ? "#7a5230" : v > loma ? (umbral(x + 16, y + 16) < 0.4 ? "#4cae54" : "#74d066") : Math.hypot(u - 0.42, (v + 0.42) * 1.9) < 0.3 ? "#ffffff" : v < -0.2 ? "#6cc0ff" : "#a8e0ff"; }
+    if (que === 1) c = v > 0.18 ? (Math.abs(u) < 0.24 && (y & 1) ? "#ffe8a0" : umbral(x + 16, y + 16) < 0.4 ? "#3a6cc8" : "#2f58b0") : Math.hypot(u, v - 0.1) < 0.4 ? "#fff0a8" : v < -0.3 ? "#ff8a78" : "#ffc07a";
+    if (que === 2) { const cima = -0.42 + Math.abs(u - 0.05) * 1.25; c = v > 0.42 ? "#ffffff" : v > cima ? (v < cima + 0.3 ? "#ffffff" : u < 0.05 ? "#8aa0d8" : "#6478b4") : v < -0.35 ? "#7cc4ff" : "#c0e6ff"; }
+    if (que === 3) { const casa = [[-0.62, 0.3, 0.1], [-0.08, 0.32, -0.12], [0.5, 0.3, 0.16]].find(([a, b]) => Math.abs(u - a) < b * 0.9); c = casa && v > casa[2] ? (Math.abs(u - casa[0]) < 0.13 && v > casa[2] + 0.18 && v < casa[2] + 0.5 ? "#ffd870" : "#3c2f74") : v > 0.72 ? "#241c52" : (x * 7 + y * 5) % 17 === 0 ? "#ffffff" : v < -0.2 ? "#23348c" : "#3c56b8"; }
+    l.poner(cx + x, cy + y, d > r - 0.9 ? (x + y < 0 ? "#f4fdff" : "#9ac8f8") : c);
+  }
+  // El brillo del cristal
+  for (const [dx, dy] of [[-0.5, -0.5], [-0.36, -0.62], [-0.62, -0.32]]) l.poner(Math.round(cx + dx * r), Math.round(cy + dy * r), "#ffffff");
+  l.poner(Math.round(cx + 0.5 * r), Math.round(cy + 0.52 * r), "#ffffff", 0.8);
+}
+
+// La bruma del borde: un banco de niebla con crestas, más clara en el filo y deshaciéndose hacia fuera (cuelga del canto de arriba: para el de abajo, con espejado)
+function brumaDelBorde(l, alto, [filo, medio, hondo], fases) {
+  for (let x = 0; x < l.ancho; x++) {
+    const a = (2 * Math.PI * x) / l.ancho;
+    const h = alto * (0.55 + 0.25 * Math.sin(a * 3 + fases[0]) + 0.2 * Math.abs(Math.sin(a * 4 + fases[1])));
+    for (let y = 0; y < h; y++) { const t = y / h; if (umbral(x, y) < 1.15 - t * 0.75) l.poner(x, y, t > 0.82 ? filo : t > 0.45 ? medio : hondo, 0.62); }
+  }
+}
+
+// La sombra de Giratina (forma Origen) volando hacia la derecha: el busto, calcado de su ilustración oficial (en sus medidas: el yelmo con sus
+// tres puntas, las placas doradas del cuello y las de debajo), y el cuerpo, estirado, con sus púas; las seis alas, como cintas, con una garra
+// al final. fase (0…1): por dónde va la ondulación, que corre de la cabeza a la cola. Se le ven el ojo y, muy apagadas, las franjas y las placas
+const BUSTO_GIRATINA = {
+  cuello: [[113, 98], [163, 120], [146, 150], [136, 180], [134, 230], [104, 252], [58, 236], [70, 160], [95, 128]],
+  papada: [[160, 122], [194, 130], [187, 146], [173, 157], [179, 166], [170, 174], [177, 190], [164, 204], [149, 213], [151, 195], [136, 181], [142, 148]],
+  placas: [[[112, 98], [86, 72], [92, 94], [56, 97], [66, 126], [119, 155]], [[60, 118], [31, 123], [44, 156], [98, 178], [88, 140]], [[44, 152], [13, 160], [40, 204], [95, 210], [84, 176]]],
+  yelmo: [[88, 34], [155, 70], [156, 58], [163, 38], [170, 60], [177, 62], [168, 16], [188, 40], [204, 62], [215, 92], [212, 118], [201, 137], [190, 129], [163, 124], [140, 108], [115, 102], [110, 80], [100, 56]]
+};
+function sombraDeGiratina(l, cx, cy, e, fase, { alasLejos, alas, cuerpo, franja, placa, filo, garra, ojo }) {
+  const { ancho, alto } = l;
+  const M = new Array(ancho * alto).fill(null); // en cada píxel, [de qué es, sus colores]
+  const pinta = (x, y, que) => { if (x >= 0 && y >= 0 && x < ancho && y < alto) M[y * ancho + x] = que; };
+  const mancha = (u, v, r, que) => {
+    const [x0, y0, q] = [cx + u * e, cy + v * e, Math.max(0.5, r * e)];
+    for (let y = Math.floor(y0 - q); y <= y0 + q; y++) for (let x = Math.floor(x0 - q); x <= x0 + q; x++) if (Math.hypot(x + 0.5 - x0, y + 0.5 - y0) <= q) pinta(x, y, que);
+  };
+  const punta = (u, v, a, largo, r, que) => { for (let k = 0; k <= 1; k += 0.04) mancha(u + Math.cos(a) * largo * k, v + Math.sin(a) * largo * k, r * (1 - k), que); };
+  const lomo = (s) => [28 - 86 * s, 12 + 5 * Math.sin(s * Math.PI) + (0.6 + 7.5 * s) * Math.sin(2 * Math.PI * (1.05 * s - fase))];
+  const grueso = (s) => (s < 0.3 ? 5.6 + 1.1 * Math.sin((s / 0.3) * Math.PI * 0.5) : 6.7 * (1 - ((s - 0.3) / 0.7) ** 1.3) + 0.8);
+  const giro = (s) => { const [[a, b], [c, d]] = [lomo(Math.max(0, s - 0.02)), lomo(Math.min(1, s + 0.02))]; return Math.atan2(d - b, c - a); }; // (hacia la cola)
+  // El busto va con el principio del cuerpo: el (96, 226) de la ilustración, en lomo(0)
+  const [bu, bv] = lomo(0);
+  const F = 0.168;
+  const deArte = ([x, y]) => [bu + (x - 96) * F, bv + (y - 226) * F];
+  const poligono = (puntos, que) => {
+    const P = puntos.map(deArte).map(([u, v]) => [cx + u * e, cy + v * e]);
+    for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+      let dentro = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [[a, b], [c, d]] = [P[i], P[j]]; if ((b > y + 0.5) !== (d > y + 0.5) && x + 0.5 < ((c - a) * (y + 0.5 - b)) / (d - b) + a) dentro = !dentro; }
+      if (dentro) pinta(x, y, que);
+    }
+  };
+  // Un ala: [de dónde sale (en la ilustración), cuánto sube, largo, desfase]
+  const ala = ([x, y, sube, largo, d], colores, n) => {
+    const [u0, v0] = deArte([x, y]);
+    const donde = (t) => [u0 - largo * t, v0 - sube * (1 - (1 - t) ** 2.3) + 3.6 * t ** 0.8 * Math.sin(2 * Math.PI * (0.95 * t - fase + d))];
+    for (let t = 0; t <= 1; t += 0.01) mancha(...donde(t), 1.6 + 1.7 * Math.min(1, t * 1.5) - 0.7 * Math.max(0, t - 0.85) / 0.15, ["ala" + n, colores]);
+    const [[a, b], [c, f]] = [donde(0.9), donde(1)];
+    punta(c + 1, f, Math.atan2(f - b, c - a) - 0.12, 8, 2.5, ["garra", [garra, garra]]);
+  };
+  [[134, 50, 13, 36, 0.62], [90, 90, 9, 50, 0.4], [50, 150, 4, 46, 0.18]].forEach((una, n) => ala(una, alasLejos, n));
+  // El cuerpo, de la cola al cuello, con sus púas (de dos en dos) y sus franjas
+  const PUAS = [[0.24, 11], [0.5, 12], [0.62, 10], [0.84, 9], [0.95, 8]];
+  for (const [s, largo] of PUAS) { const [u, v] = lomo(s); const a = giro(s) + 1.05; punta(u + Math.cos(a) * grueso(s) * 0.55, v + Math.sin(a) * grueso(s) * 0.55, a, largo, 2.9, ["pua", cuerpo]); }
+  punta(...lomo(0.98), giro(1), 9, 1.6, ["cuerpo", cuerpo]);
+  for (let s = 1; s >= 0; s -= 0.003) mancha(...lomo(s), grueso(s), ["cuerpo", [[0.07, 0.1], [0.14, 0.17], [0.36, 0.39], [0.48, 0.51], [0.76, 0.79], [0.88, 0.905]].some(([a, b]) => s > a && s < b) ? franja : cuerpo]);
+  for (const [s, largo] of PUAS) { const [u, v] = lomo(s); const a = giro(s) - 1.05; punta(u + Math.cos(a) * grueso(s) * 0.55, v + Math.sin(a) * grueso(s) * 0.55, a, largo, 2.9, ["pua", cuerpo]); }
+  [[104, 60, 17, 62, 0.5], [64, 112, 10, 68, 0.25], [36, 170, 3, 60, 0]].forEach((una, n) => ala(una, alas, n + 3));
+  poligono(BUSTO_GIRATINA.papada, ["papada", placa]);
+  poligono(BUSTO_GIRATINA.cuello, ["cuerpo", cuerpo]);
+  for (const [a, b] of [[136, 146], [164, 174], [192, 202]]) poligono([[112, a - 4], [142, a + 4], [138, b + 3], [106, b - 4]], ["cuerpo", franja]);
+  BUSTO_GIRATINA.placas.toReversed().forEach((p, n) => poligono(p, ["placa" + n, placa]));
+  poligono(BUSTO_GIRATINA.yelmo, ["yelmo", placa]);
+  const que = (x, y) => (x < 0 || y < 0 || x >= ancho || y >= alto || !M[y * ancho + x] ? "" : M[y * ancho + x][0]);
+  for (let y = 0; y < alto; y++) for (let x = 0; x < ancho; x++) {
+    if (!M[y * ancho + x]) continue;
+    const [cual, [liso, hilo]] = M[y * ancho + x];
+    const encima = que(x, y - 1);
+    l.poner(x, y, cual !== "garra" && encima !== cual && encima !== "garra" ? (encima ? filo[1] : filo[0]) : (x + y * 2) % 5 === 0 ? hilo : liso);
+  }
+  const [ox, oy] = deArte([176, 97]).map((v, i) => Math.round([cx, cy][i] + v * e - 0.5));
+  for (const [dx, dy, a] of [[-1, -1, 0.75], [0, 0, 1], [1, 0, 1], [2, 1, 0.75]]) l.poner(ox + dx, oy + dy, dx || dy ? ojo : "#ffe0d8", a);
+}
+
+// ----- Faro en la noche -----
+
+// El faro (cx; base: el pie; alto: hasta la barandilla): la torre a franjas, la sala de la lámpara, abierta y encendida, y su cúpula
+function faro(l, cx, base, alto, sala) {
+  for (let k = 0; k < alto; k++) {
+    const m = Math.round(12 - (k / alto) * 3);
+    const franja = Math.floor((alto - k + 5) / 7) % 2 === 0;
+    for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - k, franja ? (dx < -m + 4 ? "#ff7a78" : dx > m - 6 ? "#a02c48" : "#dc4454") : dx < -m + 4 ? "#ffffff" : dx > m - 6 ? "#a8acd8" : "#e6e6fa");
+  }
+  for (const y of [9, 23]) if (y < alto - 8) { rect(l, cx - 2, base - alto + y, 4, 6, "#2a2858"); rect(l, cx - 1, base - alto + y + 1, 2, 4, "#ffd87a"); }
+  const piso = base - alto;
+  rect(l, cx - 21, piso - 1, 43, 3, "#4a4684");
+  // La sala por dentro: el cristal de atrás, con la noche al otro lado, y el resplandor de la cola de Ampharos
+  for (let y = 0; y < sala; y++) for (let dx = -18; dx <= 18; dx++) { const f = 1.1 - Math.hypot(dx - 12, y - 9) / 14; l.poner(cx + dx, piso - 2 - y, umbral(cx + dx, y) < f - 0.4 ? "#f09a48" : umbral(cx + dx, y) < f ? "#8a4a78" : "#1c1a50"); }
+  for (const dx of [-10, 9]) rect(l, cx + dx, piso - 1 - sala, 1, sala, "#34327c");
+  // La cúpula, con el alero encendido por debajo
+  for (let k = 0; k < 7; k++) { const m = Math.round(Math.sqrt(1 - (k / 7.6) ** 2) * 22); for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, piso - 2 - sala - k, k === 0 ? "#ffc85a" : dx < -m * 0.45 ? "#ff7a78" : dx > m * 0.5 ? "#a02c48" : "#dc4454"); }
+  rect(l, cx - 1, piso - 11 - sala, 3, 3, "#ffd87a");
+}
+
+// Lo de delante de la sala, que tapa a Ampharos: los pilares, el cristal (con su reflejo) y el antepecho con su barandilla. piso: la fila del suelo
+function frenteDelFaro(l, cx, piso, sala) {
+  for (const y of [0, 1, 2, 3, 4, 5, 6]) for (const [x0, largo] of [[10, 1], [12, 2]]) for (let j = 0; j < largo; j++) l.poner(cx + x0 + y + j - 2, piso - sala + 9 - y, "#ffffff", 0.4);
+  for (const dx of [-19, 18]) { rect(l, cx + dx, piso - 1 - sala, 2, sala, "#4a4684"); rect(l, cx + dx, piso - 1 - sala, 1, sala, "#8a88c8"); }
+  rect(l, cx - 22, piso - 8, 45, 2, "#e6e6fa");
+  for (let dx = -20; dx <= 20; dx += 5) rect(l, cx + dx, piso - 6, 1, 4, "#e6e6fa");
+  rect(l, cx - 22, piso - 2, 45, 1, "#e6e6fa");
+  rect(l, cx - 21, piso - 1, 43, 3, "#4a4684");
+  rect(l, cx - 21, piso - 1, 43, 1, "#8a88c8");
+}
+
+// El haz del faro cuando mira hacia «giro» (radianes: 0, a la derecha; un cuarto de vuelta, hacia ti), y el que sale por detrás: más
+// ancho y más bajo cuanto más se acerca; si mira de frente, deslumbra
+function hazDelFaro(l, cx, cy, giro, largo) {
+  const haces = [giro, giro + Math.PI].map((a) => {
+    const [tx, ty] = [Math.cos(a) * largo, Math.sin(a) * (Math.sin(a) > 0 ? 26 : 14)];
+    const mide = Math.hypot(tx, ty);
+    return [tx / mide, ty / mide, mide, 14 + 9 * Math.sin(a)];
+  });
+  const deslumbra = 13 + 24 * Math.max(0, Math.sin(giro)) ** 5;
+  for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+    const [dx, dy] = [x - cx, y - cy];
+    let fuerza = Math.max(0, 1 - Math.hypot(dx, dy) / deslumbra) * 1.2;
+    for (const [ux, uy, mide, ancho] of haces) {
+      const t = (dx * ux + dy * uy) / mide;
+      if (t <= 0 || t >= 1) continue;
+      const d = Math.abs(dx * uy - dy * ux) / (3 + ancho * t);
+      if (d < 1) fuerza = Math.max(fuerza, (1 - t) ** 0.7 * (d < 0.5 ? 1 : 0.6));
+    }
+    if (fuerza > 0 && umbral(x, y) < fuerza * 1.1) l.poner(x, y, fuerza > 0.66 ? "#fff6b8" : "#ffdc6a", 0.4 + 0.34 * Math.min(1, fuerza));
+  }
+}
+
+// Lo que el haz enciende en el mar cuando mira hacia «giro»: los destellos por donde pasa (cx: donde está el faro)
+function destellosDelFaro(l, cx, giro, azar) {
+  for (let i = 0; i < 190; i++) {
+    const [x, k, mide] = [Math.floor(azar() * l.ancho), azar(), 2 + Math.floor(azar() * 5)];
+    let falta = Math.abs(Math.atan2((k - 0.35) * 90, x - cx) - giro) % Math.PI;
+    falta = Math.min(falta, Math.PI - falta);
+    if (falta < 0.36) rect(l, x, 1 + Math.floor(k * (l.alto - 2)), mide, 1, falta < 0.18 ? "#fff6c8" : "#ffd060", 0.92);
+  }
+}
+
+// ----- Las posturas y lo que se mueve en los de los Pokémon -----
+
+// Las posturas de un Pokémon, cada una con su propio dibujo, en capas que se turnan (ver turnos): todas del mismo tamaño y
+// apoyadas en el mismo punto. De cada una: filas, corre (a un lado) y sube (sobre ese punto)
+function dibujosDe(nombre, colores, sitio, lista) {
+  const w = Math.max(...lista.map(({ filas, corre = 0 }) => filas[0].length + 2 * Math.abs(corre)));
+  const h = Math.max(...lista.map(({ filas, sube = 0 }) => filas.length + sube));
+  return lista.map(({ filas, corre = 0, sube = 0 }, k) => ({
+    nombre: `${nombre}-${k}`, ancho: w + 8, alto: h + 8, repetir: "no", recortar: true, sitio: { lado: "centro", desde: "abajo", ...sitio }, sinBordar: true, apartada: k > 0,
+    pintar(l) { bordadoDe(l, filas, colores, Math.round((l.ancho - filas[0].length) / 2) + corre, l.alto - 4 - sube, () => 0); }
+  }));
+}
+
+// Mover capas a lo ancho en curva: por el nombre de cada una, por dónde va (t: de 0 a 1), en n momentos
+const aLoAncho = (nombre, duracion, n, mueve) => ({ nombre, eje: "x", duracion, pasos: 1, paradas: repartidos(n), mueve });
+
+// ----- Garras en la nieve -----
+
+// Tres marcas de garra en diagonal, clavadas en la madera
+function marcasDeGarra(l, x, y, largo, [fuera, dentro], a = 1) {
+  for (const dx of [0, 5, 10]) for (let k = 0; k < largo; k++) {
+    const g = k > 1 && k < largo - 2 ? 2 : 1;
+    for (let j = 0; j < g; j++) l.poner(x + dx - Math.round(k * 0.45) + j, y + k, j || g === 1 ? fuera : dentro, a);
+  }
+}
+
+// ----- Viento de algodón -----
+
+// ----- Barco hundido -----
+
+// El casco de un galeón, recostado en la arena (visto de lado, inclinado), con sus ojos de buey encendidos, el boquete y las algas;
+// (cx, cy): el centro de la cubierta
+function pecio(l, cx, cy, azar) {
+  const an = -0.13;
+  const [co, se] = [Math.cos(an), Math.sin(an)];
+  const cubierta = (u) => 9 + 9 * (u / 78) ** 2 + (u > 40 ? 15 : 0) + (u < -62 ? 6 : 0);
+  const quilla = (u) => -30 * Math.max(0, 1 - Math.abs((u + 2) / 80) ** 3.2);
+  const BUEYES = [[-48, 0], [-28, 1], [30, 1], [52, 12], [66, 13], [52, 0]];
+  for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+    const [dx, dy] = [x - cx, cy - y];
+    const [u, v] = [dx * co - dy * se, dx * se + dy * co];
+    if (u < -80 || u > 78 || v > cubierta(u) || v < quilla(u)) continue;
+    const d = cubierta(u) - v;
+    const hueco = Math.hypot((u - 2) / 1.5, v + 3) + Math.sin(u * 1.7 + v) * 1.6 + Math.cos(v * 2.3) * 1.1;
+    const tabla = vuelta(Math.floor(v), 6);
+    const fila = Math.floor((v + 60) / 6);
+    const junta = vuelta(Math.floor(u) + fila * 11, 27) === 0;
+    let color = d < 2 ? "#c0986a" : d < 4 ? "#7a5638" : tabla === 0 || junta ? "#33302e" : tabla === 5 ? "#8a6a4c" : umbral(x, y) < 0.35 ? "#5c483a" : "#6c5442";
+    if (hueco < 9) color = hueco < 7.4 ? (vuelta(Math.floor(u), 7) === 0 && v > -6 ? "#3a2c26" : "#0c1a22") : "#a07c58";
+    if (v < quilla(u) + 5 + Math.sin(u * 0.6) * 2 && hueco >= 9) color = umbral(x, y) < 0.5 ? "#2f6a54" : "#24503f";
+    l.poner(x, y, color);
+  }
+  for (const [u, v] of BUEYES) {
+    const [x, y] = [Math.round(cx + u * co + v * se), Math.round(cy - (-u * se + v * co))];
+    disco(l, x, y, 4, "#c89a4a");
+    disco(l, x, y, 3, "#3a2c1c");
+    disco(l, x, y, 2, "#9affd8");
+    l.poner(x - 1, y - 1, "#ffffff");
+  }
+  // Los palos: el mayor, con lo que queda de la vela, y el de delante, roto
+  const base = (u) => [Math.round(cx + u * co + cubierta(u) * se), Math.round(cy - (-u * se + cubierta(u) * co))];
+  const [mx, my] = base(-6);
+  for (let k = 0; k < 62; k++) rect(l, mx - Math.round(k * 0.14) - 1, my - k, 3, 1, k % 9 === 0 ? "#3a2c22" : "#7a5a3e");
+  rayaEntre(l, [mx - 30, my - 38], [mx + 22, my - 45], "#5a4230", 2);
+  for (let i = 0; i < 46; i++) {
+    const x = mx - 27 + i;
+    const arriba = Math.round(my - 37 - i * 0.135);
+    const largo = 24 - Math.round(Math.abs(Math.sin(i * 0.42)) * 7 + (vuelta(i, 13) < 4 ? 7 : 0));
+    for (let k = 0; k < largo; k++) if (Math.hypot(i - 31, k - 9) > 4.4 && Math.hypot(i - 12, k - 14) > 3) l.poner(x + Math.round(Math.sin(k / 6) * 1.5), arriba + k, vuelta(i, 11) < 2 ? "#7ab0a4" : k > largo - 3 ? "#6a9c94" : "#a8d0c0");
+  }
+  const [px, py] = base(-52);
+  for (let k = 0; k < 17 - 2; k++) rect(l, px - Math.round(k * 0.2) - 1, py - k, 3, 1, k > 12 ? "#a88460" : "#7a5a3e");
+  for (let i = 0; i < 9; i++) { const u = -70 + i * 15 + azar() * 6; const [x, y] = base(u); for (let k = 0; k < 4 + azar() * 6; k++) l.poner(x + Math.round(Math.sin(k) * 0.8), y + k, k % 2 ? "#4aa078" : "#357a5c"); }
+}
+
+// Un alga larga que ondula (k: el momento)
+function algaLarga(l, x, base, alto, k, [oscuro, claro]) {
+  for (let y = 0; y < alto; y++) {
+    const cx = x + Math.round(Math.sin(y / 7 + (k * Math.PI) / 2) * (y / alto) * 3.4);
+    l.poner(cx, base - y, oscuro); l.poner(cx + 1, base - y, claro);
+    if (y % 6 === 3 && y < alto - 4) { const s = y % 12 === 3 ? 1 : -1; for (let j = 1; j < 4; j++) l.poner(cx + (s > 0 ? 1 : 0) + s * j, base - y - Math.floor(j / 2), claro); }
+  }
+}
+
+// ----- Tienda Pokémon -----
+
+// Una Poké Ball grande y lustrosa: [arriba, luz, sombra]; dibujo: lo que lleva encima
+function bolaGrande(l, cx, cy, r, [color, luz, sombra], extra = null) {
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const d = Math.hypot(x, y);
+    if (d > r + 0.3) continue;
+    const arriba = y < 0;
+    l.poner(cx + x, cy + y, Math.abs(y) < 1 ? "#2a2438" : arriba ? (Math.hypot(x + r * 0.35, y + r * 0.45) < r * 0.28 ? luz : x > r * 0.45 ? sombra : color) : x > r * 0.4 ? "#c8cce0" : "#ffffff");
+  }
+  if (extra) extra(cx, cy);
+  disco(l, cx, cy, Math.max(2, Math.round(r * 0.32)), "#2a2438");
+  disco(l, cx, cy, Math.max(1, Math.round(r * 0.32) - 1), "#ffffff");
+}
+
+// ----- Medallas de gimnasio -----
+
+// Un color más oscuro (k < 1) o más claro (k > 1: hacia el blanco)
+const tonoDe = (hex, k) => `#${rgb(hex).map((v) => Math.max(0, Math.min(255, Math.round(k <= 1 ? v * k : v + (255 - v) * (k - 1)))).toString(16).padStart(2, "0")).join("")}`;
+
+// Una loma redonda, una casita y un árbol de copa redonda, para los paisajes de las regiones
+function loma(l, cx, base, media, alto, color, luz) {
+  for (let dx = -media; dx <= media; dx++) {
+    const h = Math.round(alto * Math.cos((dx / media) * (Math.PI / 2)) ** 0.8);
+    for (let y = 0; y < h; y++) l.poner(cx + dx, base - y, y > h - 3 ? luz : color);
+  }
+}
+function casita(l, cx, base, media, alto, [tejado, tejadoLuz], pared = "#fff4e0") {
+  rect(l, cx - media + 1, base - alto + 1, media * 2 - 1, alto, pared);
+  rect(l, cx + Math.round(media * 0.4), base - alto + 1, media - Math.round(media * 0.4), alto, tonoDe(pared, 0.86));
+  const h = Math.round(media * 0.8);
+  for (let y = 0; y < h; y++) rect(l, cx - media - 1 + y, base - alto - y, (media + 1 - y) * 2 + 1, 1, y % 3 === 2 ? tejadoLuz : tejado);
+  rect(l, cx - 1, base - 4, 3, 5, "#8a5a3a");
+  l.poner(cx - media + 3, base - alto + 4, "#6ab0dc"); l.poner(cx - media + 3, base - alto + 5, "#6ab0dc");
+}
+// El cojín de raso de cada región, en el medallero: su color y su brillo
+const RASOS_MEDALLAS = [["#9c2438", "#c2405a"], ["#8a5a14", "#b8842e"], ["#14724e", "#2c9a6c"], ["#3a5aa4", "#5c80cc"], ["#3c3c4a", "#5c5c70"], ["#a83a72", "#cc5c94"], ["#5a2c86", "#7c48ac"], ["#b05a1e", "#d67e3a"]];
+
+// Un marco dorado de w × h, de g píxeles de grueso, con su luz arriba y su sombra abajo
+function marcoDorado(l, x, y, w, h, g = 3) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const e = Math.min(i, j, w - 1 - i, h - 1 - j);
+    if (e >= g || i + j < 1 || w - 1 - i + j < 1 || i + h - 1 - j < 1 || w - 1 - i + h - 1 - j < 1) continue;
+    const luz = Math.min(i, j) <= Math.min(w - 1 - i, h - 1 - j);
+    l.poner(x + i, y + j, e === 0 ? "#6e4712" : e === g - 1 ? (luz ? "#a86e1c" : "#ffe9a0") : luz ? "#ffe08a" : "#d89a30");
+  }
+}
+
+// ----- Viento de algodón -----
+
+// Un molinillo de campo, de pie en base: la torre blanca, su caperuza y las cuatro aspas de tela (giro, en radianes; r: lo que miden)
+function molinillo(l, cx, base, alto, giro, r, soloAspas = null) {
+  if (soloAspas !== true) {
+    for (let y = 0; y < alto; y++) { const m = 3 + Math.round((1 - y / alto) * alto * 0.13); for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - y, dx > m * 0.35 ? "#dcc8b4" : "#fffaf0"); }
+    for (let y = 0; y < 5; y++) rect(l, cx - 4 + y, base - alto - y, 9 - y * 2, 1, y > 2 ? "#f08a78" : "#d85a50");
+    rect(l, cx - 1, base - 5, 3, 6, "#9a5a34"); rect(l, cx, base - Math.round(alto * 0.55), 1, 3, "#6a90b8");
+  }
+  if (soloAspas === false) return;
+  const cy = base - alto + 1;
+  for (let k = 0; k < 4; k++) {
+    const a = giro + (k * Math.PI) / 2;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    for (let d = 1; d <= r; d += 0.5) {
+      if (d > r * 0.25) for (let j = 0.5; j <= Math.max(2.4, r * 0.3); j += 0.5) l.poner(Math.round(cx + ux * d - uy * j), Math.round(cy + uy * d + ux * j), Math.round(d) % 5 === 0 ? "#b0c8e4" : "#ffffff");
+      l.poner(Math.round(cx + ux * d), Math.round(cy + uy * d), "#8a5a3c");
+    }
+  }
+  disco(l, cx, cy, 1, "#f0b040");
+}
+
+// La corriente de aire: por dónde va (x, desde el centro de la tarjeta; t, en vueltas de su dibujo, de 256), para dibujarla y para que lo que
+// lleva suba y baje con ella
+const CORRIENTE = { ancho: 256, alto: 9 };
+const corriente = (x, t) => Math.round(-CORRIENTE.alto * Math.sin(2 * Math.PI * (x / CORRIENTE.ancho - t)));
+
+// ----- Vidriera -----
+
+// Una ventana de arco con su vidriera: en trozos de cristal alrededor del dibujo (filas y colores, centrado a «sube» de la base), con el plomo del mismo
+// tono que cada cristal, pero más oscuro. tonos: del centro hacia fuera, cada aro con los suyos
+function vidriera(l, cx, base, media, alto, tonos, { filas = null, colores = null, sube = alto * 0.45, n = 12, paso = 10 } = {}) {
+  const k = 0.3;
+  const spring = alto - media * Math.sqrt(1 + 2 * k);
+  const dentro = (dx, h, m) => h >= 0 - (m - media) && (h <= spring ? Math.abs(dx) <= m : Math.hypot(Math.abs(dx) + k * media, h - spring) <= (1 + k) * media + (m - media));
+  for (let h = -4; h <= alto + 4; h++) for (let dx = -media - 4; dx <= media + 4; dx++) {
+    const [x, y] = [cx + dx, base - h];
+    if (!dentro(dx, h, media + 3)) continue;
+    if (!dentro(dx, h, media + 2)) { l.poner(x, y, dx < 0 ? "#b8a4ec" : "#7a68b8"); continue; }
+    if (!dentro(dx, h, media + 1)) { l.poner(x, y, "#54448c"); continue; }
+    if (!dentro(dx, h, media)) { l.poner(x, y, dx < 0 ? "#ffe9a0" : "#dca83c"); continue; }
+    const [ux, uy] = [dx, h - sube];
+    const d = Math.hypot(ux, uy * 0.92);
+    const aro = Math.min(tonos.length - 1, Math.floor(d / paso));
+    const trozos = aro ? n : 1;
+    const u = ((Math.atan2(uy, ux) / (2 * Math.PI) + 1 + (aro % 2 ? 0 : 0.5 / n)) % 1) * trozos;
+    const i = Math.floor(u);
+    const orilla = Math.min(aro ? d - aro * paso : 9, aro < tonos.length - 1 ? (aro + 1) * paso - d : 9, aro ? (Math.min(u - i, 1 - u + i) / trozos) * 2 * Math.PI * d : 9);
+    const color = tonos[aro][(i * 5 + aro) % tonos[aro].length];
+    l.poner(x, y, orilla < 0.55 ? tonoDe(color, 0.66) : vuelta(x + y * 2 + i * 7, 19) < 3 ? tonoDe(color, 1.32) : color);
+  }
+  if (!filas) return;
+  const [x0, y0] = [cx - Math.round(filas[0].length / 2), base - Math.round(sube) - Math.round(filas.length / 2)];
+  // Un filo de luz alrededor de la figura, y la figura
+  filas.forEach((f, y) => [...f].forEach((c, x) => { if (c !== ".") for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) l.poner(x0 + x + a, y0 + y + b, "#fff6cc"); }));
+  mapa(l, x0, y0, filas, colores);
+}
+
+// ----- Pokédex -----
+
+// Letras de 3 × 5 para la pantalla
+const LETRITAS = {
+  A: ".a.a.aaaaa.aa.a", B: "aa.a.aaa.a.aaa.", L: "a..a..a..a..aaa", N: "aa.a.aa.aa.aa.a", R: "aa.a.aaa.a.aa.a", S: ".aaa...a...aaa.", U: "a.aa.aa.aa.aaaa", 0: "aaaa.aa.aa.aaaa", 1: ".a.aa..a..a.aaa", 4: "a.aa.aaaa..a..a", 7: "aaa..a.a..a..a.", ".": ".............a.", C: ".aaa..a..a...aa", D: "aa.a.aa.aa.aaa.", E: "aaaa..aa.a..aaa", H: "a.aa.aaaaa.aa.a", I: "aaa.a..a..a.aaa", M: "a.aaaaaaaa.aa.a", Q: ".a.a.aa.aaaa.aa", T: "aaa.a..a..a..a."
+};
+function letritas(l, x, y, texto, color) {
+  [...texto].forEach((c, i) => { if (LETRITAS[c]) mapa(l, x + i * 4, y, [0, 1, 2, 3, 4].map((f) => LETRITAS[c].slice(f * 3, f * 3 + 3)), { a: color }); });
+}
+
+// Girar un dibujo unos pocos grados sin que se le caiga ningún píxel (tres empujones: a lo ancho, a lo alto y a lo ancho)
+function girado(filas, grados) {
+  if (!grados) return filas;
+  const a = (grados * Math.PI) / 180;
+  const [h, w] = [filas.length, filas[0].length];
+  const [m, W, H] = [12, w + 24, h + 24];
+  let puntos = [];
+  filas.forEach((f, y) => [...f].forEach((c, x) => { if (c !== ".") puntos.push([x - w / 2 + 0.5, y - h / 2 + 0.5, c]); }));
+  const [ta, sa] = [-Math.tan(a / 2), Math.sin(a)];
+  puntos = puntos.map(([x, y, c]) => [x + Math.round(ta * y), y, c]).map(([x, y, c]) => [x, y + Math.round(sa * x), c]).map(([x, y, c]) => [x + Math.round(ta * y), y, c]);
+  const sale = Array.from({ length: H }, () => Array(W).fill("."));
+  for (const [x, y, c] of puntos) sale[Math.round(y + h / 2 - 0.5) + m][Math.round(x + w / 2 - 0.5) + m] = c;
+  const llenas = sale.map((f) => f.join("")).filter((f) => /[^.]/.test(f));
+  const [desde, hasta] = [Math.min(...llenas.map((f) => f.search(/[^.]/))), Math.max(...llenas.map((f) => f.search(/\.*$/)))];
+  return llenas.map((f) => f.slice(desde, hasta));
+}
+
+// Turnos como los de siempre, pero a lo ancho: para que dos grupos con vueltas de distinta duración puedan ir en el mismo fondo (cada eje
+// lleva la suya). Las capas que no tocan se apartan hacia la derecha; de entrada también van apartadas hacia arriba (sin animación no se
+// ven), y de eso las trae la animación del otro eje (acercan)
+function turnosALoAncho(duracion, grupos) {
+  const paradas = new Set([0, 1]);
+  const [mueve, acercan] = [{}, {}];
+  for (const { capas, pasos } of grupos) {
+    const cualEn = (t) => pasos.reduce((cual, [desde, c]) => (t + 1e-6 >= desde ? c : cual), pasos[0][1]);
+    for (const [desde] of pasos.slice(1)) paradas.add(desde);
+    capas.forEach((capa, i) => { capa.apartada = true; mueve[capa.nombre] = (t) => [cualEn(t) === i + 1 ? 0 : FUERA, 0]; acercan[capa.nombre] = () => [0, -apartadaDe(capa)]; });
+  }
+  return { animacion: { nombre: "turnos-x", eje: "x", duracion, pasos: 1, paradas: [...paradas], mueve }, acercan };
+}
+
+// El resplandor que sale de un dibujo: con su misma forma, más flojo cuanto más lejos (hasta r píxeles)
+function resplandor(l, filas, x0, y0, r, color, fuerza) {
+  const llenos = [];
+  filas.forEach((f, y) => [...f].forEach((c, x) => { if (c !== ".") llenos.push([x0 + x, y0 + y]); }));
+  for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+    const d = Math.min(...llenos.map(([a, b]) => Math.hypot(a - x, b - y)));
+    if (!d || d > r) continue;
+    const f = fuerza * (1 - (d - 1) / r);
+    if (d < 1.5) l.poner(x, y, "#ffffff", Math.min(1, fuerza)); else if (umbral(x, y) < f) l.poner(x, y, color, 0.4 + 0.5 * f);
+  }
 }
 
 const TIENDA = {
@@ -5310,61 +7734,225 @@ const TIENDA = {
     };
   })(),
 
-  pasteleria: (() => {
-    const CX = 34; // la tarta, desde la derecha
-    const APARTE = 3000; // (las llamas que no tocan, fuera por la derecha; de entrada y sin movimiento, solo la primera)
-    const llamas = [0, 1, 2].map((k) => ({
-      nombre: `llama-${k}`, ancho: 9, alto: 11, repetir: "no", sitio: { x: CX - 4 - (k ? APARTE : 0), lado: "derecha", y: 52, desde: "abajo" }, sinBordar: true,
+  distorsion: (() => {
+    // Nada está quieto ni en su sitio: por arriba van a la deriva, hacia un lado, islas boca abajo con árboles que crecen hacia el suelo; por
+    // abajo, hacia el otro, islas del derecho con cascadas que suben; a lo lejos, más, también tumbadas; y suben burbujas en las que se ve el
+    // mundo de siempre. Por detrás cruza una y otra vez la sombra de Giratina: hacia la derecha, cerca, y de vuelta, más lejos
+    const PASADA = 7; // (segundos que tarda en cruzar: lo que se mueve a lo alto da la vuelta cada pasada; lo de los lados, cada cuatro)
+    const LARGO = 320; // (lo que recorre a cada lado del centro: se sale hasta de la portada más ancha)
+    const RUTA = [[0, -LARGO], [0.035, -210], [0.1, -120], [0.9, 120], [0.965, 210], [1, LARGO]]; // (en una pasada, dónde va estando: entra deprisa, planea en medio, casi todo el rato, y sale deprisa)
+    const CENTRO = 12; // (lo que se corre a la derecha del centro: en la fila de Amigos, a la izquierda están la foto y el nombre)
+    const ANTES = 0.1; // (de una pasada: empieza ya por aquí, con la sombra entrando)
+    const FOTOGRAMAS = 96; // (en cada pasada)
+    const sombra = (nombre, e, y, reves, colores) => Array.from({ length: 8 }, (_, k) => ({
+      nombre: `${nombre}-${k}`, ancho: Math.round(134 * e), alto: Math.round(80 * e), repetir: "no", recortar: true, apartada: k > 0, sinBordar: true, sitio: { x: reves ? 1500 : 26, lado: "centro", y, desde: "medio" },
+      pintar(l) { sombraDeGiratina(reves ? espejado(l, true, false) : l, l.ancho * 0.56, l.alto * 0.54, e, k / 8, colores); }
+    }));
+    const ida = sombra("sombra", 0.82, 1, false, { alasLejos: ["#1f1246", "#2a1a5a"], alas: ["#130930", "#201348"], cuerpo: ["#150a34", "#23154e"], franja: ["#3a1140", "#48184a"], placa: ["#2c1a4a", "#3a2660"], filo: ["#8460e0", "#3c2a78"], garra: "#8e2048", ojo: "#ff3a50" });
+    const venida = sombra("sombra-lejos", 0.72, -3, true, { alasLejos: ["#28165e", "#301c6c"], alas: ["#1d1048", "#271860"], cuerpo: ["#1f114c", "#291a62"], franja: ["#3a1650", "#44205c"], placa: ["#301e58", "#3a2868"], filo: ["#7d5cd8", "#3c2a7c"], garra: "#7a2458", ojo: "#ff5a78" });
+    // Las del techo, boca abajo: [dónde, a qué altura queda la hierba, media, hondo, árboles: [dónde, alto, lado, cuándo empieza a crecer y cuándo acaba]]
+    const TECHO = [
+      [58, 9, 34, 24, [[-18, 14, -1, 0.1, 0.8], [7, 20, 1, 0, 0.8]]], [186, 14, 18, 13, [[-3, 13, 1, 0.2, 1]]], [306, 8, 30, 22, [[-13, 18, 1, 0, 0.7], [13, 12, -1, 0.35, 1]]], [430, 15, 21, 14, [[3, 15, -1, 0.1, 0.9]]]
+    ];
+    const ETAPAS = 8;
+    const techo = Array.from({ length: ETAPAS }, (_, k) => ({
+      nombre: `techo-${k}`, ancho: 512, alto: 48, repetir: "x", sinCostura: true, apartada: k > 0, sitio: { x: 0, y: -2, desde: "arriba" },
       pintar(l) {
-        mapa(l, 0, 0, [
-          ["....n....", "....n....", "...nn....", "...nnn...", "..nnann..", "..naaan..", "..naban..", "..nabbn..", "...nbn...", "....c....", "....c...."],
-          [".........", ".....n...", "....nn...", "...nnnn..", "..nnaann.", "..naaan..", "..nabaan.", "...nbbn..", "...nbn...", "....c....", "....c...."],
-          ["...n.....", "...n.....", "...nnn...", "..nnnn...", ".nnaann..", "..naaan..", ".naaban..", "..nbbn...", "...nbn...", "....c....", "....c...."]
-        ][k], { n: "#ff9a2a", a: "#ffd84a", b: "#fffbe0", c: "#6a5040" });
+        const azar = azarFijo("techo-distorsion");
+        const t = espejado(l, false, true);
+        const etapa = 1 - k / (ETAPAS - 1); // (el primero, crecido: es el que se ve parado)
+        for (const [cx, hierba, media, hondo, arboles] of TECHO) {
+          const suelo = l.alto - 1 - hierba;
+          for (const [dx, alto, lado, desde, fin] of arboles) arbolEnroscado({ ...l, poner: (x, y, c, a) => l.poner(x, 2 * hierba + 4 - y, c, a) }, cx + dx, hierba + 1, alto, lado, Math.max(0.06, Math.min(1, (etapa - desde) / (fin - desde))));
+          islaRota(t, cx, suelo, media, hondo, azar, undefined, undefined, 0.15);
+          for (let dx = -media + 5; dx < media - 4; dx += 5 + Math.floor(azar() * 5)) { const alto = Math.round((3 + azar() * 4) * (0.3 + 0.7 * etapa)); for (let j = 0; j < alto; j++) l.poner(cx + dx + (j > alto * 0.6 ? 1 : 0), hierba + 2 + j, j > alto - 3 ? "#a4ffe8" : "#35b8a8"); }
+        }
       }
     }));
+    // Las de abajo, del derecho y de otro color: [dónde, a qué altura (desde abajo), media, hondo, cascada: [dónde, medio ancho, alto], árbol: [dónde, alto, lado]]
+    const SUELO = [[60, 9, 32, 20, [-6, 7, 84], [18, 14, -1]], [192, 14, 17, 14, null, [2, 18, -1]], [312, 9, 29, 18, [7, 6, 76], [-16, 13, 1]], [436, 16, 14, 12, null, [-1, 12, 1]]];
+    const deSuelo = { ancho: 512, alto: 104, repetir: "x", sitio: { x: 0, y: -2, desde: "abajo" } };
+    const suelo = {
+      ...deSuelo, nombre: "suelo", sinCostura: true,
+      pintar(l, azar) {
+        for (const [cx, sube, media, hondo, , [dx, alto, lado]] of SUELO) {
+          arbolEnroscado(l, cx + dx, l.alto - 1 - sube, alto, lado, 1, ["#4a1c58", "#b060c8"], ["#e858b0", "#ffc4f0"]);
+          islaRota(l, cx, l.alto - 1 - sube, media, hondo, azar, ["#d8a4e4", "#a066bc", "#5e3a82"], ["#b83c98", "#ff96dc"]);
+        }
+      }
+    };
+    const aguas = [0, 1, 2, 3].map((k) => ({
+      ...deSuelo, sitio: { ...deSuelo.sitio }, nombre: `agua-${k}`, sinBordar: true, apartada: k > 0,
+      pintar(l) { for (const [cx, sube, , , cascada] of SUELO) if (cascada) cascadaQueSube(l, cx + cascada[0], l.alto - 2 - sube, cascada[2], cascada[1], k / 4, azarFijo(`cascada-${cx}`)); }
+    }));
+    // En cada pasada: crecidos hasta que llega la sombra, se encogen deprisa y vuelven a crecer despacio
+    const etapaEn = (t) => (t < 0.4 ? 0 : t < 0.5 ? ((t - 0.4) / 0.1) * (ETAPAS - 1) : t < 0.58 ? ETAPAS - 1 : t < 0.92 ? (1 - (t - 0.58) / 0.34) * (ETAPAS - 1) : 0);
+    const pasosTecho = Array.from({ length: FOTOGRAMAS }, (_, i) => [i / FOTOGRAMAS, Math.round(etapaEn((i / FOTOGRAMAS + ANTES) % 1))]).filter(([, cual], i, todos) => !i || todos[i - 1][1] !== cual);
+    const remolinos = [0, 1, 2, 3, 4, 5].map((k) => ({
+      nombre: `remolino-${k}`, ancho: 210, alto: 120, repetir: "no", sitio: { x: 26, lado: "centro", y: 0, desde: "medio" }, sinBordar: true,
+      pintar(l) { remolino(l, 105, 60, 104, k / 6); }
+    }));
+    const giros = turnos(PASADA, [{ capas: ida, pasos: ciclo(FOTOGRAMAS / 2, 8) }, { capas: venida, pasos: ciclo(FOTOGRAMAS / 2, 8) }, { capas: techo, pasos: pasosTecho }, { capas: aguas, pasos: ciclo(FOTOGRAMAS / 2, 4) }, { capas: remolinos, pasos: ciclo(FOTOGRAMAS / 4, 6) }]);
+    // Las que se turnan, además, flotan: lo que sube y baja cada grupo
+    const flotan = (capas, alto, fase) => Object.fromEntries(capas.map(({ nombre }) => [nombre, (t) => [0, giros.mueve[nombre](t)[1] + Math.round(Math.sin(2 * Math.PI * (t + fase)) * alto)]]));
+    // El vuelo, en pasadas (de 0 a 4): ida, venida, ida y venida. Por dónde va en una, y dónde está cada sombra en cada momento (cuando no le
+    // toca, vuelve a su lado por fuera, a mitad de la pasada de la otra)
+    const cruza = (u) => { const i = Math.max(1, RUTA.findIndex(([cuando]) => u <= cuando)); const [[a, x], [b, y]] = [RUTA[i - 1], RUTA[i]]; return x + ((u - a) / (b - a)) * (y - x); };
+    const vuelo = (t, cual) => { const u = (((t + ANTES / 4) % 1) * 2 + 1e-7 + (cual ? 0.5 : 0)) % 1; const x = u < 0.5 ? cruza(u * 2) : u < 0.75 ? LARGO : -LARGO; return Math.round(cual ? -x : x) + CENTRO; };
+    const enVuelta = (pasada) => (((pasada - ANTES) / 4) % 1 + 1) % 1;
     return {
-      comentario: "Pastelería: un diseño para la tarjeta: verde menta con rayas y corazoncitos, glaseado rosa que chorrea por arriba con fideos de colores, fideos que caen girando, una tarta de tres pisos con la vela encendida en la esquina de abajo a la derecha, magdalenas y macarons en la otra y un mostrador con blonda",
-      tejido: "gofre",
-      cielo: "linear-gradient(160deg, #eefcf4, #d2f5e4 55%, #b6ead6)",
+      comentario: "Mundo Distorsión: nada está quieto ni del derecho: por arriba van a la deriva islas boca abajo con árboles enroscados que crecen hacia el suelo y, por abajo, hacia el otro lado, islas con cascadas que suben; a lo lejos, más, algunas tumbadas; suben burbujas en las que se ve el mundo de siempre y la bruma corre por los bordes. Por detrás, delante de un remolino, cruza una y otra vez la sombra de Giratina (forma Origen), ondulando: hacia la derecha, cerca, y de vuelta, más lejos; al pasar, los árboles se encogen y luego vuelven a crecer",
+      tejido: "panal",
+      cielo: "linear-gradient(165deg, #1c0e48, #3c1c7c 42%, #6a34a8 68%, #2a5a9c)",
       animacion: [
-        { nombre: "caen", eje: "y", duracion: 18, pasos: 512, mueve: { "fideos-cerca": [0, 256], "fideos-lejos": [0, 128] } },
-        { nombre: "vela", eje: "x", duracion: 0.9, pasos: 1, paradas: [0, 1 / 3, 2 / 3, 1], mueve: Object.fromEntries(llamas.map((capa, k) => [capa.nombre, (t) => [(Math.floor(t * 3 + 1e-6) % 3 === k ? 0 : APARTE) - (k ? APARTE : 0), 0]])) }
+        {
+          nombre: "vuelo", eje: "x", duracion: PASADA * 4, pasos: 2 * LARGO, paradas: [...new Set([0, 1, ...[0, 1, 2, 3].flatMap((p) => [...RUTA.map(([cuando]) => p + cuando), p + 0.4996, p + 0.5].map(enVuelta))])],
+          mueve: {
+            ...Object.fromEntries(techo.map(({ nombre }) => [nombre, [512, 0]])), ...Object.fromEntries([suelo, ...aguas].map(({ nombre }) => [nombre, [-512, 0]])), "islas-lejos": [256, 0], burbujas: [-256, 0], "bruma-arriba": [-512, 0], "bruma-abajo": [512, 0],
+            ...Object.fromEntries(ida.map(({ nombre }) => [nombre, (t) => [vuelo(t, 0) - 26, 0]])), ...Object.fromEntries(venida.map(({ nombre }) => [nombre, (t) => [vuelo(t, 1) - 1500, 0]]))
+          }
+        },
+        yAdemas(giros, FOTOGRAMAS, {
+          ...flotan(techo, 2, 0), ...flotan(aguas, 2, 0.3), suelo: (t) => [0, Math.round(Math.sin(2 * Math.PI * (t + 0.3)) * 2)], ...flotan(ida, 3, 0.1), ...flotan(venida, 2, 0.6),
+          burbujas: (t) => [0, -Math.round(t * 128)], "esquirlas-cerca": (t) => [0, -Math.round(t * 96)], "islas-lejos": (t) => [0, Math.round(Math.sin(2 * Math.PI * (t + 0.7)) * 3)]
+        })
       ],
       capas: [{
-        nombre: "glaseado", ancho: 256, alto: 28, repetir: "x", sitio: { y: 0, desde: "arriba" }, pintar: glaseado
-      }, ...llamas,
-        ...esquinas(68, 56, (l) => { tarta(l, l.ancho - CX, l.alto - 8); }, ["abajo-derecha"]),
-        ...esquinas(76, 42, (l) => {
-          magdalena(l, l.ancho - 14, l.alto - 8, ["#7ac8e8", "#4a9cc8"], ["#fff4e0", "#ffffff", "#ecd4b0"]);
-          magdalena(l, l.ancho - 35, l.alto - 8, ["#f7a03c", "#d87a20"], ["#ffa8cc", "#ffd6e6", "#e880a8"]);
-          macaron(l, l.ancho - 56, l.alto - 8, ["#b89af0", "#d8c6ff", "#9474d4"]);
-          macaron(l, l.ancho - 55, l.alto - 17, ["#f7c04a", "#ffe29a", "#d89a28"]);
-        }, ["abajo-izquierda"]),
-        { nombre: "mostrador", ancho: 64, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true, pintar: mostrador }, {
-          nombre: "fideos-cerca", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
-          pintar(l, azar) {
-            const COLORES = ["#ff6fa4", "#ffb82e", "#4ab8e0", "#9c6ee0", "#5cc46a"];
-            for (let i = 0; i < 9; i++) {
-              const [x, y] = [Math.floor(azar() * 128), Math.floor((i * 128) / 9 + azar() * 8)];
-              const [dx, dy] = [[1, 0], [0, 1], [1, 1], [1, -1]][i % 4];
-              for (let k = 0; k < 5; k++) for (const j of [0, 1]) l.poner(x + dx * k + (dy ? j : 0), y + dy * k + (dy ? 0 : j), COLORES[i % COLORES.length]);
-            }
-          }
-        }, {
-          nombre: "fideos-lejos", ancho: 64, alto: 64, repetir: "xy", sitio: { x: 21, y: 11, desde: "arriba" }, sinBordar: true,
-          pintar(l, azar) {
-            for (let i = 0; i < 6; i++) fideo(l, Math.floor(azar() * 64), Math.floor((i * 64) / 6 + azar() * 5), ["#ff9cc0", "#ffd070", "#8cd4ec"][i % 3], i + 1);
-          }
-        }, {
-          nombre: "estampado", ancho: 32, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
-          pintar(l) {
-            rect(l, 0, 0, 8, 32, "#ffffff", 0.4);
-            rect(l, 16, 0, 8, 32, "#ffffff", 0.4);
-            for (const [x, y] of [[10, 5], [26, 21]]) mapa(l, x, y, [".a.a.", "aaaaa", "aaaaa", ".aaa.", "..a.."], { a: "#ff9cc0" }, 0.55);
+        nombre: "burbujas", ancho: 256, alto: 128, repetir: "xy", sitio: { x: 0, y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) { 
+          for (const [x, y, r, que] of [[34, 24, 8, 0], [104, 92, 7, 1], [168, 46, 7, 2], [226, 108, 8, 3]]) burbujaDelMundo(l, x, y, r, que);
+          // (y las chicas, que no llevan nada dentro)
+          for (const [x, y, r] of [[52, 40, 3], [90, 74, 2], [140, 10, 2], [186, 62, 3], [210, 92, 2], [18, 104, 2]]) for (let g = 0; g < 360; g += 12) l.poner(Math.round(x + Math.cos((g * Math.PI) / 180) * r), Math.round(y + Math.sin((g * Math.PI) / 180) * r), g > 170 && g < 290 ? "#ffffff" : "#a8c8ff", g > 170 && g < 290 ? 0.95 : 0.7);
+         }
+      }, {
+        nombre: "esquirlas-cerca", ancho: 128, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          for (const [x, y, tipo] of [[12, 14, 0], [96, 40, 2], [54, 74, 1]]) {
+            mapa(l, x, y, [["..l..", ".llm.", "llmms", ".mms.", "..s.."], [".ll..", "llmm.", ".lmms", "..ms."], ["..lm", ".lms", "lms.", "ms.."]][tipo], { l: "#c8b0f4", m: "#8a6cc8", s: "#54408c" });
           }
         }
-      ]
+      }, ...techo, ...aguas, suelo, {
+        nombre: "bruma-arriba", ancho: 256, alto: 14, repetir: "x", sitio: { x: 0, y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) { brumaDelBorde(l, 13, ["#7ce0e8", "#3c8cc0", "#2c4c9c"], [0.4, 1.1]); }
+      }, {
+        nombre: "bruma-abajo", ancho: 256, alto: 18, repetir: "x", sitio: { x: 0, y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { brumaDelBorde(espejado(l, false, true), 17, ["#ff9ce4", "#b050c8", "#6a2ca0"], [2.2, 0.3]); }
+      }, ...ida, ...venida, {
+        nombre: "islas-lejos", ancho: 256, alto: 96, repetir: "x", sitio: { x: 0, y: 0, desde: "medio" }, sinCostura: true,
+        pintar(l, azar) {
+          const LEJOS = [["#6e58b8", "#54409a", "#3e2c7c"], ["#33708f", "#56a8b4"]];
+          const RAMAS = [["#3e2c7c", "#6e58b8"], ["#33708f", "#56a8b4"]];
+          const t = espejado(l, false, true);
+          arbolEnroscado(t, 34, 59, 15, 1, 1, ...RAMAS);
+          islaRota(t, 38, 60, 16, 12, azar, ...LEJOS);
+          // Las tumbadas: la hierba, de lado
+          const [izquierda, derecha] = [tumbado(l), tumbado(l, true)];
+          arbolEnroscado(izquierda, 42, 108, 13, -1, 1, ...RAMAS);
+          islaRota(izquierda, 46, 109, 17, 13, azar, ...LEJOS);
+          arbolEnroscado(derecha, 58, l.ancho - 204, 12, 1, 1, ...RAMAS);
+          islaRota(derecha, 54, l.ancho - 203, 14, 11, azar, ...LEJOS);
+        }
+      }, ...remolinos, {
+        nombre: "motas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 22; i++) l.poner(Math.floor(azar() * 96), Math.floor(azar() * 96), i % 3 ? "#b89cf0" : "#8cf0e4", 0.6); }
+      }]
+    };
+  })(),
+
+  faro: (() => {
+    // Ampharos es la lámpara del faro de Ciudad Olivo: está dentro de la sala, detrás de la barandilla, y la luz sale de la bola de su cola.
+    // Cuando la levanta, el haz pasa de frente y se ilumina. La sala, donde se ve en la fila de «Amigos», entre el nombre y el marcador
+    const HX = 44;
+    const PISO = 34;
+    const SALA = 28;
+    const TOPE = PISO + SALA + 12; // (en las tarjetas bajas se hunde la torre, no Ampharos)
+    const VUELTAS = 12; // (posturas del haz en media vuelta: por el otro lado sale igual)
+    const giro = (k) => ((k + 0.5) / VUELTAS) * Math.PI;
+    // Dónde queda la bola de la cola en cada postura: [desde el centro, desde abajo]; y qué postura y cuánta luz tocan con cada posición del haz
+    const BOLA = [[13, PISO + 9], [10, PISO + 13], [6, PISO + 15]];
+    const CUANDO = [[0, 0], [0, 0], [0, 0], [0, 1], [1, 1], [2, 2], [2, 2], [1, 1], [0, 1], [0, 0], [0, 0], [0, 0]];
+    const DISTINTAS = [[0, 0], [0, 1], [1, 1], [2, 2]];
+    const ampharos = DISTINTAS.map(([postura, luz], k) => ({
+      nombre: `ampharos-${k}`, ancho: 52, alto: SALA + 6, repetir: "no", recortar: true, apartada: k > 0, sinBordar: true, sitio: { x: HX, lado: "centro", y: PISO - 1, desde: "abajo", tope: TOPE },
+      pintar(l) {
+        const filas = AMPHAROS[postura];
+        const [bx, by] = [26 + BOLA[postura][0], l.alto - 1 - (BOLA[postura][1] - PISO + 1)];
+        conLuz(l, (t) => bordadoDe(t, filas, COLORES_AMPHAROS, 26 - Math.round(filas[0].length / 2), l.alto - SALA - 2 + filas.length, () => 0), (x, y, color) => {
+          if (y > l.alto - 2) return null;
+          const d = Math.hypot(x - bx, y - by);
+          return tenir(tenir(color, "#8a3c50", [0.14, 0.08, 0][luz] * Math.min(1, d / 24), x, y), "#fff4b4", [0.45, 0.55, 0.62][luz] * Math.max(0, 1 - d / [15, 21, 40][luz]), x, y);
+        });
+        // La bola, encendida
+        const r = [5, 6, 9][luz];
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d <= r && y + by < l.alto - 1 && umbral(bx + x, by + y) < 1.15 - d / r) l.poner(bx + x, by + y, d < 2.6 ? "#ffffff" : "#ffe88a", d < 2.6 ? 1 : 0.75); }
+        if (luz === 2) for (let j = 3; j < 13; j++) for (const [x, y] of [[j, 0], [-j, 0], [0, j], [0, -j]]) if (by + y < l.alto - 1 && by + y >= 0) l.poner(bx + x, by + y, j < 8 ? "#ffffff" : "#fff0a0", 0.9 - j * 0.05);
+      }
+    }));
+    const haces = Array.from({ length: VUELTAS }, (_, k) => ({
+      nombre: `haz-${k}`, ancho: 380, alto: 84, repetir: "no", sitio: { x: HX, lado: "centro", y: PISO + 11 - 42, desde: "abajo", tope: TOPE }, sinBordar: true,
+      pintar(l) { const [dx, dy] = BOLA[CUANDO[k][0]]; hazDelFaro(l, 190 + dx, 41 + PISO + 11 - dy, giro(k), 188); }
+    }));
+    const destellos = Array.from({ length: VUELTAS / 2 }, (_, k) => ({
+      nombre: `destellos-${k}`, ancho: 380, alto: 17, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true,
+      pintar(l) { destellosDelFaro(l, 190, giro(k * 2 + 0.5), azarFijo("destellos-del-faro")); }
+    }));
+    return {
+      comentario: "Faro en la noche: el faro de Ciudad Olivo, con Ampharos dentro de la sala, tras la barandilla, haciendo de lámpara: la luz sale de la bola de su cola, da vueltas barriendo el cielo y las nubes, le ilumina a él cuando pasa de frente y va encendiendo destellos en el mar; las olas rompen en la roca y, a lo lejos, se ven las luces de la ciudad",
+      tejido: "canutillo",
+      cielo: "linear-gradient(to bottom, #0a1238, #1a2a68 45%, #38488e 75%, #7466a6)",
+      animacion: [
+        { nombre: "mar", eje: "x", duracion: 40, pasos: 512, mueve: { "olas-cerca": [512, 0], "olas-lejos": [-128, 0], nubes: [-256, 0] } },
+        turnos(25.2, [
+          { capas: haces, pasos: ciclo(VUELTAS * 7, VUELTAS) },
+          { capas: destellos, pasos: ciclo((VUELTAS / 2) * 7, VUELTAS / 2) },
+          { capas: ampharos, pasos: ciclo(VUELTAS * 7, VUELTAS).map(([desde, k]) => [desde, DISTINTAS.findIndex(([p, luz]) => p === CUANDO[k][0] && luz === CUANDO[k][1])]) }
+        ])
+      ],
+      capas: [{
+        nombre: "olas-cerca", ancho: 128, alto: 9, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) { olas(l, { base: 7, alto: 4, crestas: 4, color: "#24408a", claro: "#4a78c8", espuma: "#d4ecff", a: 1 }); }
+      }, ...destellos, {
+        nombre: "linterna", ancho: 52, alto: SALA + 6, repetir: "no", sitio: { x: HX, lado: "centro", y: PISO - 3, desde: "abajo", tope: TOPE }, sinBordar: true,
+        pintar(l) { frenteDelFaro(l, 26, l.alto - 3, SALA); }
+      }, ...ampharos, ...haces, {
+        nombre: "faro", ancho: 84, alto: 82, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo", tope: TOPE }, sinCostura: true,
+        pintar(l, azar) {
+          const [cx, b] = [42, l.alto - 1];
+          faro(l, cx, b - 4, PISO - 4, SALA);
+          // La roca
+          for (let dx = -34; dx <= 34; dx++) { const alto = Math.round((1 - (Math.abs(dx) / 34) ** 2) * 9 + Math.sin(dx * 1.1) * 1.4 + azar()); for (let j = 0; j < alto; j++) l.poner(cx + dx, b - j, j >= alto - 1 ? "#8a90c8" : umbral(cx + dx, j) < 0.4 ? "#2c3064" : "#454c8c"); }
+        }
+      }, {
+        nombre: "ciudad", ancho: 92, alto: 34, repetir: "no", sitio: { x: 0, y: 14, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          const b = l.alto - 1;
+          for (let x = 0; x < 92; x++) { const alto = Math.round(12 * Math.cos((x / 92) * Math.PI * 0.5) ** 0.8 + 2); rect(l, x, b - alto, 1, alto + 1, "#1a2356"); l.poner(x, b - alto, "#33407e"); }
+          for (const [x, w, alto] of [[6, 11, 19], [20, 9, 16], [32, 12, 18], [47, 9, 13], [59, 8, 10], [70, 7, 7]]) {
+            const y = b - alto;
+            rect(l, x, y, w, 9, "#26306c");
+            for (let k = 0; k < Math.ceil(w / 2); k++) rect(l, x - 1 + k, y - 1 - k, w + 2 - k * 2, 1, k % 2 ? "#6a3e78" : "#7e4a88");
+            for (let vx = x + 2; vx < x + w - 2; vx += 4) rect(l, vx, y + 2, 2, 3, "#ffd87a");
+          }
+        }
+      }, {
+        nombre: "olas-lejos", ancho: 128, alto: 18, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 1, ["#4a5cae", "#30489a", "#1e3078"], 1);
+          rect(l, 0, 0, 128, 1, "#a8a4dc");
+          for (let i = 0; i < 26; i++) rect(l, Math.floor(azar() * 128), 2 + Math.floor(azar() * 14), 3 + Math.floor(azar() * 5), 1, i % 3 ? "#6a86d0" : "#22357e");
+        }
+      }, {
+        nombre: "nubes", ancho: 256, alto: 60, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          for (const [cx, base, w] of [[30, 17, 15], [102, 33, 19], [170, 14, 13], [226, 29, 11]]) nubeEsponjosa(l, cx, base, w, ["#6676ba", "#4c5ca6", "#38488a"]);
+        }
+      }, {
+        nombre: "estrellas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          for (let i = 0; i < 24; i++) l.poner(Math.floor(azar() * 96), Math.floor(azar() * 96), i % 4 ? "#c4ccff" : "#ffffff", 0.7);
+          for (const [x, y] of [[22, 30], [70, 74]]) mapa(l, x, y, [".a.", "aba", ".a."], { a: "#8a9cf0", b: "#ffffff" }, 0.9);
+        }
+      }]
     };
   })(),
 
@@ -6542,6 +9130,1525 @@ const TIENDA = {
         }
       }]
     };
+  })(),
+
+  // ----- 2026-12-23 -----
+
+  shaymin: (() => {
+    const HX = 46;
+    const TOPE = 48;
+    const shaymins = posturas("shaymin", SPRITE_SHAYMIN, COLORES_SHAYMIN, { x: HX, y: 11, tope: TOPE }, [{}, { ladea: -2 }, { ladea: 2 }, { sube: 4 }, { sube: 6 }]);
+    const PETALOS = ["#ff9ac4", "#ffc4dc", "#ffffff", "#ffe07a"];
+    const caen = (nombre, n, alto, a) => ({
+      nombre, ancho: 128, alto, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l, azar) {
+        for (let i = 0; i < n; i++) mapa(l, Math.floor(azar() * 128), Math.floor(azar() * alto), [[".aa", "aa."], ["aa", "aa"], ["aa.", ".aa"], ["a", "a", "a"]][i % 4], { a: PETALOS[i % 4] }, a);
+      }
+    });
+    // La mariposa que revolotea por las flores: abre y cierra las alas
+    const mariposas = [0, 1].map((k) => ({
+      nombre: `mariposa-${k}`, ancho: 512, alto: 34, repetir: "x", sitio: { x: 0, y: 30, desde: "abajo" }, sinBordar: true, apartada: k > 0,
+      pintar(l) {
+        for (const [x, y, c, d] of [[90, 10, "#7ac8ff", "#3a7ad0"], [330, 20, "#ffd05a", "#e08a2a"]]) {
+          mapa(l, x, y, k ? ["..aka..", "..aka..", "..bkb..", "...k..."] : ["aa.k.aa", "aabkbaa", ".abkba.", ".b.k.b."], { a: c, b: d, k: "#3a2a3a" });
+        }
+      }
+    }));
+    const viento = turnos(8, [
+      { capas: shaymins, pasos: [[0, 0], [0.16, 1], [0.22, 2], [0.28, 1], [0.34, 0], [0.5, 3], [0.525, 4], [0.56, 3], [0.585, 0], [0.62, 3], [0.645, 4], [0.68, 3], [0.705, 0], [0.84, 2], [0.92, 0]] },
+      { capas: mariposas, pasos: ciclo(32, 2) }
+    ]);
+    const sinMariposas = { ...viento.mueve };
+    return {
+      comentario: "Campo de gracídeas: Shaymin, con su flor, entre un mar de gracídeas rosas, en una loma; se balancea y da saltitos, el viento se lleva los pétalos y dos mariposas van de flor en flor; detrás, colinas de flores en franjas de colores y montañas nevadas al amanecer; ramos de gracídeas grandes en las esquinas",
+      tejido: "ochos",
+      cielo: "linear-gradient(to bottom, #9adcf0, #d8f2ee 50%, #ffe4ec)",
+      animacion: [
+        { nombre: "viento", eje: "x", duracion: 40, pasos: 512, mueve: { "petalos-cerca": [512, 0], "petalos-lejos": [256, 0], "mariposa-0": [-512, 0], "mariposa-1": [-512, 0], nubes: [256, 0] } },
+        yAdemas(viento, 32, {
+          "petalos-cerca": (t) => [0, Math.round(t * 128)],
+          "petalos-lejos": (t) => [0, Math.round(t * 96)],
+          "mariposa-0": (t) => [0, sinMariposas["mariposa-0"](t)[1] + Math.round(Math.sin(4 * Math.PI * t) * 4)],
+          "mariposa-1": (t) => [0, sinMariposas["mariposa-1"](t)[1] + Math.round(Math.sin(4 * Math.PI * t) * 4)]
+        })
+      ],
+      capas: [caen("petalos-cerca", 9, 128, 0.95), {
+        // Las hierbas y las gracídeas de delante, que le tapan los pies
+        nombre: "delante", ancho: 90, alto: 16, repetir: "no", sitio: { x: HX, lado: "centro", y: 6, desde: "abajo", tope: TOPE }, sinCostura: true,
+        pintar(l, azar) {
+          for (let x = 24; x < 67; x++) {
+            const suelo = 9 + Math.round((Math.abs(x - 45) / 22) ** 2 * 2);
+            const h = 2 + Math.floor(azar() * 4);
+            for (let k = 0; k < h; k++) l.poner(x, suelo - k, k > h - 2 ? "#c0f090" : k ? "#8cd86c" : "#6cc05a");
+          }
+          for (const [x, y, r] of [[29, 9, 4], [38, 10, 3], [57, 10, 4], [64, 10, 3]]) gracidea(l, x, y, r, azar());
+        }
+      }, ...shaymins, ...esquinas(84, 56, (l) => {
+        const [w, h] = [l.ancho, l.alto];
+        for (const [x, y, largo, ang] of [[w - 26, h, 26, -2.3], [w - 38, h + 2, 22, -2.8], [w - 14, h - 14, 24, -1.9], [w - 48, h + 2, 16, -1.7], [w - 4, h - 22, 20, -1.7]]) hojaAncha(l, x, y, largo, ang, VERDE_HOJA);
+        gracidea(l, w - 6, h - 32, 8, 0.4);
+        gracidea(l, w - 50, h - 8, 8, 0.2);
+        gracidea(l, w - 21, h - 25, 9, 0.9);
+        gracidea(l, w - 35, h - 14, 10, 0);
+        gracidea(l, w - 12, h - 10, 12, 0.5);
+        for (const [x, y] of [[w - 62, h - 5], [w - 46, h - 25]]) gracidea(l, x, y, 4, 0.3);
+      }, ["abajo-derecha", "abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), ...mariposas, {
+        // La loma en la que está, con hierba y flores al pie
+        nombre: "loma", ancho: 90, alto: 20, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo", tope: TOPE },
+        pintar(l, azar) {
+          for (let x = 2; x < 88; x++) {
+            const cima = 18 - Math.round(Math.sin(((x - 2) / 86) * Math.PI) ** 0.7 * 13);
+            for (let y = cima; y < l.alto; y++) l.poner(x, y, y < cima + 2 ? "#a8e47a" : umbral(x, y) < 0.4 ? "#6cc05a" : "#7ccc62");
+          }
+          sombraEnSuelo(l, 45, 7, 16, 1, "#2a6a34", 0.4);
+          for (const [x, y] of [[14, 14], [26, 10], [66, 10], [76, 14], [40, 14], [54, 15]]) gracidea(l, x, y, 3, azar());
+        }
+      }, {
+        nombre: "flores", ancho: 256, alto: 26, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 5, ["#7ccc62", "#5cb450", "#449a46"], 1);
+          for (let x = 0; x < l.ancho; x += 2) { const h = 1 + Math.floor(azar() * 4); for (let k = 0; k < h; k++) l.poner(x, 5 - k, k > h - 2 ? "#a8e47a" : "#7ccc62"); }
+          for (let i = 0; i < 46; i++) {
+            const y = 4 + Math.floor((i / 46) * 20);
+            gracidea(l, Math.floor(azar() * 256), y, y < 9 ? 2 : y < 16 ? 3 : 4, azar());
+          }
+        }
+      }, {
+        // Las colinas de lejos, con franjas de flores
+        nombre: "colinas", ancho: 256, alto: 30, repetir: "x", sitio: { y: 20, desde: "abajo" },
+        pintar(l) {
+          const FRANJAS = ["#ffb0d0", "#ff90bc", "#8cd47c", "#ffe08a", "#8cd47c", "#d8b0f4", "#8cd47c"];
+          for (let x = 0; x < l.ancho; x++) {
+            const cima = Math.round(12 - Math.sin((x * 2 * Math.PI * 2) / 256) * 6 - Math.sin((x * 2 * Math.PI * 3) / 256 + 1) * 3);
+            for (let y = cima; y < l.alto; y++) l.poner(x, y, y - cima < 2 ? "#a4e08c" : FRANJAS[Math.floor((y - cima - 2) / 3) % 7]);
+          }
+        }
+      }, {
+        nombre: "montanas", ancho: 256, alto: 40, repetir: "x", sitio: { y: 34, desde: "abajo" },
+        pintar(l) {
+          for (const [cx, media, alto] of [[30, 34, 22], [92, 44, 30], [150, 30, 18], [206, 46, 27]]) {
+            for (let x = -media; x <= media; x++) {
+              const cima = Math.round(l.alto - alto * (1 - Math.abs(x) / media));
+              for (let y = cima; y < l.alto; y++) l.poner(cx + x, y, y < l.alto - alto + 9 + Math.round(Math.sin(x * 1.3) * 2) ? (x < 0 ? "#ffffff" : "#dcecf8") : x < 0 ? "#a8c8e4" : "#8cb0d4");
+            }
+          }
+        }
+      }, {
+        nombre: "nubes", ancho: 256, alto: 180, repetir: "x", sitio: { y: 2, desde: "arriba" }, contornoClaro: "#b8d4e4",
+        pintar(l) { for (const [x, y, r] of [[36, 22, 11], [128, 16, 8], [208, 25, 12], [80, 110, 11], [190, 140, 9]]) nubeEsponjosa(l, x, y, r, ["#ffffff", "#fff4f8", "#f0d8e4"]); }
+      }, caen("petalos-lejos", 14, 96, 0.6)]
+    };
+  })(),
+
+  estadio: (() => {
+    const HX = 44;
+    // La grada: filas de público, que hace la ola (cuatro dibujos: en cada uno se levanta un trozo) y saca fotos (destellos)
+    const ROPA = ["#b8505c", "#b89048", "#4a84b4", "#5a9468", "#a8608e", "#8068b0", "#a4acc8", "#b47048"];
+    const PIEL = ["#d8b498", "#c09070", "#8a5c44", "#dcc0a8"];
+    const PELO = ["#2a2030", "#5a3c2c", "#b09858", "#3a3a54"];
+    const gradas = [0, 1, 2, 3].map((k) => ({
+      nombre: `grada-${k}`, ancho: 128, alto: 30, repetir: "x", sitio: { y: 19, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        // (de colores apagados, a la sombra de los focos: si no, el nombre no se leería encima)
+        rect(l, 0, 3, 128, 27, "#262b58");
+        const azar = azarFijo("grada-estadio");
+        for (let fila = 0; fila < 3; fila++) {
+          const y0 = 8 + fila * 8;
+          for (let i = 0; i < 16; i++) {
+            const x = i * 8 + (fila % 2) * 4 + 1;
+            const [ropa, piel, pelo] = [ROPA[Math.floor(azar() * 8)], PIEL[Math.floor(azar() * 4)], PELO[Math.floor(azar() * 4)]];
+            const enPie = Math.floor(vuelta(x + fila * 6, 128) / 32) === k;
+            const y = y0 - (enPie ? 2 : 0);
+            rect(l, x + 1, y - 2, 4, 3, piel);
+            rect(l, x + 1, y - 3, 4, 2, pelo);
+            rect(l, x, y + 1, 6, 5 + (enPie ? 2 : 0), ropa);
+            if (enPie) for (const dx of [-1, 6]) { rect(l, x + dx, y - 2, 1, 3, piel); l.poner(x + dx, y + 1, ropa); }
+          }
+          rect(l, 0, y0 + 5, 128, 1, "#4a5290");
+        }
+        rect(l, 0, 28, 128, 2, "#c8d0f0");
+        for (const [x, y] of [[[14, 9], [90, 21]], [[50, 15], [118, 10]], [[30, 23], [74, 8]], [[104, 23], [60, 16]]][k]) destello(l, x, y, ["#cfe8ff", "#ffffff"], true);
+      }
+    }));
+    // La pantalla gigante: la Poké Ball, «VS» y la estrella, por turnos
+    const pantallas = [0, 1, 2].map((k) => ({
+      nombre: `pantalla-${k}`, ancho: 66, alto: 40, repetir: "no", sitio: { x: HX, lado: "centro", y: 37, desde: "abajo" }, sinCostura: true,
+      pintar(l) {
+        rect(l, 12, 30, 4, 10, "#5a6488");
+        rect(l, 50, 30, 4, 10, "#5a6488");
+        rect(l, 2, 2, 62, 30, "#3a4270");
+        rect(l, 2, 2, 62, 1, "#8a94c8");
+        rect(l, 4, 4, 58, 26, ["#1a2a6a", "#7a1a3a", "#1a4a5a"][k]);
+        for (let y = 4; y < 30; y += 2) rect(l, 4, y, 58, 1, ["#22347e", "#8c2246", "#22586a"][k]);
+        if (k === 0) {
+          disco(l, 33, 17, 10, "#ffffff");
+          for (let y = -10; y < 0; y++) for (let x = -10; x <= 10; x++) if (x * x + y * y <= 106) l.poner(33 + x, 17 + y, "#ff5a5a");
+          rect(l, 23, 16, 21, 2, "#1a1a2a");
+          disco(l, 33, 17, 3, "#1a1a2a");
+          disco(l, 33, 17, 2, "#ffffff");
+        } else if (k === 1) {
+          mapa(l, 17, 10, ["aa....aa..aaaaaa", "aa....aa.aa....a", "aa....aa.aa.....", "aa....aa.aa.....", ".aa..aa...aaaaa.", ".aa..aa.......aa", ".aa..aa.......aa", "..aaaa........aa", "..aaaa...a....aa", "...aa....aaaaaa."].flatMap((fila) => [fila]), { a: "#ffe04a" });
+          for (const x of [39, 47, 55]) disco(l, x, 14, 2, "#ff8a5a");
+          for (const x of [39, 47, 55]) disco(l, x, 21, 2, "#5ac8ff");
+        } else estrella5Pixel(l, 33, 17, 11, ["#ffd84a", "#fff6b8", "#e0982a"]);
+      }
+    }));
+    const confeti = {
+      nombre: "confeti", ancho: 128, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l, azar) { for (let i = 0; i < 34; i++) mapa(l, Math.floor(azar() * 128), Math.floor(azar() * 96), [["aa"], ["a", "a"], [".a", "a."]][i % 3], { a: ["#ff7a8a", "#ffe05a", "#7ad8ff", "#a0f08a", "#e0a8ff"][i % 5] }, 0.9); }
+    };
+    return {
+      comentario: "Final de la Liga: el estadio de noche, lleno: el público hace la ola y saca fotos, hay confeti por el aire, la pantalla gigante va pasando la Poké Ball, el «VS» y una estrella, y abajo está el campo de combate, con la Poké Ball pintada en la hierba; torres de focos y banderas en las esquinas",
+      tejido: "gofre",
+      cielo: "linear-gradient(to bottom, #161a48, #2f3a86 55%, #6a62b8)",
+      animacion: turnos(6, [
+        { capas: gradas, pasos: ciclo(12, 4) },
+        { capas: pantallas, pasos: ciclo(3, 3) }
+      ]),
+      capas: [confeti, ...esquinas(60, 84, (l) => {
+        const [w, h] = [l.ancho, l.alto];
+        torreDeFocos(l, w - 14, h, 52);
+        for (const [x, color, luz] of [[w - 34, "#f0505a", "#ff9a9a"], [w - 50, "#4a90f0", "#9acbff"]]) {
+          rect(l, x, h - 34, 1, 34, "#d8dcec");
+          for (let k = 0; k < 13; k++) for (let y = 0; y < 9; y++) l.poner(x + 1 + k, h - 34 + y + Math.round(Math.sin(k / 2.4) * 1.3), k % 7 < 3 ? luz : color);
+        }
+      }, ["abajo-derecha", "abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+        // El campo: hierba a franjas, las líneas blancas y la Poké Ball del centro, en perspectiva
+        nombre: "circulo", ancho: 120, alto: 20, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          for (const [rx, ry] of [[52, 8.6], [51, 8], [12, 2.6], [11, 2]]) for (let g = 0; g < 360; g += 0.7) {
+            const a = (g * Math.PI) / 180;
+            l.poner(Math.round(60 + Math.cos(a) * rx), Math.round(11 + Math.sin(a) * ry), "#ffffff");
+          }
+          for (let x = 8; x < 112; x++) if (Math.abs(x - 60) > 12) l.poner(x, 11, "#ffffff");
+        }
+      }, {
+        nombre: "campo", ancho: 64, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          for (let y = 0; y < 20; y++) for (let x = 0; x < 64; x++) l.poner(x, y, y < 1 ? "#c8f08a" : Math.floor(x / 16) % 2 ? (umbral(x, y) < 0.2 ? "#6ac85a" : "#58b850") : umbral(x, y) < 0.2 ? "#58b850" : "#46a448");
+        }
+      }, ...gradas, ...pantallas, {
+        nombre: "estrellas", ancho: 128, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 26; i++) l.poner(Math.floor(azar() * 128), Math.floor(azar() * 96), i % 3 ? "#c8d0ff" : "#ffffff", 0.6); }
+      }]
+    };
+  })(),
+
+  biblioteca: (() => {
+    const HX = 44;
+    const MADERA = ["#4a2a1a", "#7a4a2c", "#a86c40"];
+    // Tres libros que vuelan, con las tapas de alas, cada uno con su aleteo a medias (quietos)
+    const libros = {
+      nombre: "voladores", ancho: 512, alto: 34, repetir: "x", sitio: { x: 0, y: 6, desde: "arriba" }, sinCostura: true,
+      pintar(l) { libroVolador(l, 40, 14, 0, ["#a83a44", "#ff8a8a"]); libroVolador(l, 210, 10, 1, ["#3a6ab0", "#8ac0ff"]); libroVolador(l, 384, 16, 2, ["#4a8a4c", "#9ae08a"]); }
+    };
+    const velas = [0, 1].map((k) => aLoAlto({
+      nombre: `velas-${k}`, ancho: 192, alto: 120, repetir: "xy", sitio: { x: 10, y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l) { [[16, 26, 7], [58, 14, 6], [96, 34, 8], [134, 16, 6], [172, 30, 7], [40, 88, 7], [84, 100, 6], [150, 84, 8]].forEach(([x, y, alto], i) => bordado(l, (t) => velaFlotante(t, x, y, alto, (k + i) % 2))); }
+    }, 3));
+    const chispas = [0, 1].map((k) => ({
+      nombre: `chispas-${k}`, ancho: 60, alto: 60, repetir: "no", sitio: { x: HX, lado: "centro", y: 16, desde: "abajo", tope: 74 }, sinBordar: true,
+      pintar(l) { for (const [x, y, g] of k ? [[12, 14, 1], [46, 8, 0], [30, 2, 1], [52, 24, 1]] : [[18, 6, 0], [40, 14, 1], [8, 26, 1], [50, 12, 0]]) destello(l, x, y, ["#ffe88a", "#ffffff"], g === 1); }
+    }));
+    return {
+      comentario: "Biblioteca encantada: estanterías de madera de suelo a techo, llenas de libros de colores; velas que flotan encendidas, tres libros que vuelan con las tapas de alas y, en el atril de la derecha, el libro grande abierto, que echa chispas; en las esquinas, pilas de libros con un tintero y su pluma, y un globo terráqueo",
+      tejido: "espiga",
+      cielo: "linear-gradient(to bottom, #3c241c, #4e3022 60%, #5e3c2a)",
+      animacion: turnos(6, [
+        { capas: velas, pasos: ciclo(24, 2) },
+        { capas: chispas, pasos: ciclo(8, 2) }
+      ]),
+      capas: [...chispas, {
+        // El atril con el libro abierto, sobre su tarima
+        nombre: "atril", ancho: 64, alto: 50, repetir: "no", sitio: { x: HX, lado: "centro", y: 3, desde: "abajo", tope: 56 }, sinCostura: true,
+        pintar(l) {
+          const b = l.alto - 2;
+          rect(l, 18, b - 4, 28, 5, MADERA[1]);
+          rect(l, 18, b - 4, 28, 1, MADERA[2]);
+          rect(l, 29, b - 24, 6, 20, MADERA[1]);
+          rect(l, 29, b - 24, 2, 20, MADERA[2]);
+          rect(l, 26, b - 14, 12, 2, "#e0a83a");
+          for (let y = 0; y < 5; y++) rect(l, 12 + y * 2, b - 26 + y, 40 - y * 4, 1, MADERA[y ? 1 : 2]);
+          for (const lado of [-1, 1]) for (let i = 0; i < 23; i++) {
+            const y = b - 40 - Math.round(Math.sin((i / 23) * Math.PI) * 3.4);
+            for (let j = 0; j < 15; j++) l.poner(32 + lado * i, y + j, j > 12 ? "#8a2e6a" : i === 22 ? "#d8c090" : j === 12 ? "#d8c090" : i < 2 ? "#dcc898" : j > 2 && j < 11 && j % 2 && i > 3 && i < 20 && (i * 3 + j) % 11 ? "#b09468" : "#fff6dc");
+          }
+          rect(l, 32, b - 40, 1, 14, "#b89a6a");
+          disco(l, 43, b - 36, 2, "#8a5ad0");
+          rect(l, 46, b - 28, 2, 9, "#e84a5a");
+        }
+      },
+      ...esquinas(66, 58, (l) => {
+        // La pila de libros, el tintero y la pluma
+        const [w, h] = [l.ancho, l.alto];
+        [[w - 2, 40, 7, 0], [w - 5, 34, 6, 4], [w - 1, 37, 7, 6], [w - 7, 28, 6, 2]].reduce((y, [x1, ancho, alto, k]) => {
+          const [c, luz] = LOMOS[k];
+          rect(l, x1 - ancho, y - alto + 1, ancho, alto, c);
+          rect(l, x1 - ancho, y - alto + 1, ancho, 1, luz);
+          rect(l, x1 - ancho + 3, y - alto + 3, 2, alto - 3, "#ffe0a0");
+          rect(l, x1 - 6, y - alto + 2, 5, alto - 2, "#fff0cc");
+          return y - alto;
+        }, h - 2);
+        const y0 = h - 2 - 26;
+        mapa(l, w - 28, y0 - 8, ["...kkkk..", "...kkkk..", "..bbbbbb.", ".blbbbbbb", ".blbbbbbb", ".bbbbbbbb", ".bbbbbbbb", "..bbbbbb."], { k: "#c8a04a", b: "#2a3a6a", l: "#8aa0e0" });
+        for (let k = 0; k < 17; k++) { const [x, y] = [w - 23 + Math.round(k * 0.5), y0 - 8 - k]; l.poner(x, y, "#c8b898"); if (k > 4) for (let j = 1; j <= 3 - Math.abs(k - 11) * 0.3; j++) { l.poner(x - j, y, "#ffffff"); l.poner(x + j, y, "#d8e0f0"); } }
+        // Un pergamino enrollado
+        rect(l, w - 62, h - 7, 18, 5, "#f4deae");
+        rect(l, w - 62, h - 7, 18, 1, "#fff6dc");
+        for (const x of [w - 63, w - 45]) { rect(l, x, h - 8, 2, 7, "#dcb878"); }
+        rect(l, w - 54, h - 7, 3, 5, "#d8404a");
+      }, ["abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), ...esquinas(58, 52, (l) => {
+        // El globo terráqueo
+        const [w, h] = [l.ancho, l.alto];
+        const [cx, cy, r] = [w - 24, h - 30, 14];
+        for (let a = -0.5; a < 3.7; a += 0.03) for (const d of [2, 3]) l.poner(Math.round(cx + Math.cos(a - 0.35) * (r + d)), Math.round(cy + Math.sin(a - 0.35) * (r + d)), d === 2 ? "#ffd86a" : "#c08a2a");
+        for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+          const d = Math.hypot(x, y);
+          if (d > r + 0.3) continue;
+          const tierra = Math.sin(x * 0.42 + 1.2) + Math.cos(y * 0.5 + x * 0.18) > 0.65;
+          l.poner(cx + x, cy + y, tierra ? (x + y < -4 ? "#a4dc84" : "#5cae5c") : x + y < -9 ? "#a8e4fa" : x + y > 11 ? "#2f74b4" : "#4a9cdc");
+        }
+        rect(l, cx - 1, cy + r + 3, 3, 9, "#c08a2a");
+        rect(l, cx - 11, h - 4, 23, 3, MADERA[1]);
+        rect(l, cx - 11, h - 4, 23, 1, MADERA[2]);
+      }, ["abajo-derecha"]), libros, ...velas, {
+        nombre: "suelo", ancho: 64, alto: 8, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 0, 64, 8, "#9c3444");
+          rect(l, 0, 0, 64, 1, "#ffcf6a");
+          for (let x = 0; x < 64; x += 8) mapa(l, x + 2, 2, ["..a..", ".aaa.", "aabaa", ".aaa.", "..a.."], { a: "#d8606a", b: "#ffcf6a" });
+        }
+      }, {
+        // Las estanterías: dos baldas distintas que se repiten hacia arriba, con un montante cada 64
+        nombre: "estanterias", ancho: 128, alto: 48, repetir: "xy", sitio: { y: 8, desde: "abajo" }, sinCostura: true, sinBordar: true,
+        pintar(l, azar) {
+          rect(l, 0, 0, 128, 48, "#2c1812");
+          for (const base of [20, 44]) {
+            for (const x0 of [4, 68]) filaDeLibros(l, azar, x0, x0 + 60, base, 18);
+            rect(l, 0, base + 1, 128, 3, MADERA[1]);
+            rect(l, 0, base + 1, 128, 1, MADERA[2]);
+            rect(l, 0, base + 3, 128, 1, "#1e100c");
+          }
+          for (const x of [0, 64]) { rect(l, x, 0, 4, 48, MADERA[1]); rect(l, x, 0, 1, 48, MADERA[2]); rect(l, x + 3, 0, 1, 48, MADERA[0]); }
+          // En penumbra: si no, con tantos libros no se leería lo de encima
+          for (let y = 0; y < 48; y++) for (let x = 0; x < 128; x++) l.poner(x, y, "#2a1620", 0.5);
+        }
+      }]
+    };
+  })(),
+
+  farolillos: (() => {
+    const HX = 46;
+    const suben = (nombre, lista, ancho, alto, a) => ({
+      nombre, ancho, alto, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l) { for (const [x, y, r] of lista) if (a === 1) bordado({ ...l }, (t) => farolilloVolador(t, x, y, r)); else farolilloVolador(l, x, y, r, a); }
+    });
+    const brillos = [0, 1, 2].map((k) => ({
+      nombre: `brillos-${k}`, ancho: 128, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        const azar = azarFijo("brillos-farolillos");
+        for (let i = 0; i < 26; i++) { const [x, y, largo] = [Math.floor(azar() * 128), 2 + Math.floor(azar() * 17), 2 + Math.floor(azar() * 5)]; if (i % 3 !== k) rect(l, x, y, largo, 1, i % 2 ? "#ffd07a" : "#ff9a5a", i % 3 === (k + 1) % 3 ? 0.9 : 0.5); }
+      }
+    }));
+    return {
+      comentario: "Noche de farolillos: cientos de farolillos de papel suben al cielo desde el lago, unos cerca y otros muy lejos; su luz tiembla en el agua, por donde pasa una barca; a la derecha, una pagoda encendida en su islita con un puente rojo; la luna, montañas en la niebla y ramas de arce y lotos en las esquinas",
+      tejido: "lino",
+      cielo: "linear-gradient(to bottom, #1c1846, #3c2a6e 45%, #8a4a84 80%, #d87a74)",
+      animacion: [
+        { nombre: "rio", eje: "x", duracion: 64, pasos: 512, mueve: { barca: [512, 0], "farolillos-lejos": [96, 0] } },
+        yAdemas(turnos(24, [{ capas: brillos, pasos: ciclo(48, 3) }]), 144, {
+          "farolillos-cerca": (t) => [0, -Math.round(t * 144)],
+          "farolillos-lejos": (t) => [0, -Math.round(t * 96)],
+          barca: (t) => [0, Math.round(Math.sin(16 * Math.PI * t))]
+        })
+      ],
+      capas: [...esquinas(72, 34, (l, azar) => {
+        const w = l.ancho;
+        for (let k = 0; k < 58; k++) for (let j = 0; j < (k < 26 ? 3 : 2); j++) l.poner(w - k, 7 + Math.round(Math.sin(k / 11) * 2.4 + k * 0.07) + j, j ? "#3a1e30" : "#5e3448");
+        [[w - 6, 3], [w - 16, 13], [w - 24, 2], [w - 34, 13], [w - 42, 4], [w - 52, 13], [w - 10, 21], [w - 60, 7], [w - 2, 14]].forEach(([x, y], i) => hojaArce(l, x - 4, y - 3, [["#f0503a", "#a82a34"], ["#ff8a3a", "#c04a2a"], ["#d8344a", "#8a1e3a"]][i % 3], i % 2 === 0));
+      }, ["arriba-derecha", "arriba-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), ...esquinas(70, 34, (l) => {
+        const [w, h] = [l.ancho, l.alto];
+        for (const [x, y, r] of [[w - 8, h - 6, 12], [w - 32, h - 3, 9], [w - 54, h - 2, 6]]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if ((dx / r) ** 2 + (dy / (r * 0.42)) ** 2 <= 1 && !(dy < 0 && Math.abs(dx) < -dy * 0.7)) l.poner(x + dx, y + dy, dy < -r * 0.15 ? "#4a9a7c" : "#2c6a64");
+        loto(l, w - 12, h - 13, 8);
+        loto(l, w - 34, h - 8, 6);
+      }, ["abajo-derecha", "abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })),
+      suben("farolillos-cerca", [[30, 20, 6], [108, 72, 5], [178, 34, 6], [60, 110, 5], [218, 112, 6], [142, 130, 4]], 256, 144, 1), {
+        nombre: "barca", ancho: 512, alto: 24, repetir: "x", sitio: { x: 60, y: 6, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          for (let y = 0; y < 5; y++) rect(l, 14 + y, 17 + y, 40 - y * 2, 1, y === 0 ? "#b87a4a" : "#6a3a30");
+          rect(l, 11, 15, 5, 2, "#b87a4a");
+          rect(l, 52, 15, 5, 2, "#b87a4a");
+          rect(l, 24, 7, 1, 10, "#4a2a2a"); rect(l, 42, 7, 1, 10, "#4a2a2a");
+          for (let y = 0; y < 4; y++) rect(l, 20 + y, 7 - y, 27 - y * 2, 1, "#8a4a3a");
+          disco(l, 49, 11, 2, "#ffd87a");
+          disco(l, 33, 13, 2, "#ff9a5a");
+          l.poner(33, 13, "#fff0b0");
+        }
+      }, {
+        nombre: "isla", ancho: 120, alto: 66, repetir: "no", sitio: { x: HX, lado: "centro", y: 16, desde: "abajo", tope: 74 }, sinCostura: true,
+        pintar(l) {
+          const b = l.alto - 3;
+          for (let x = 34; x < 96; x++) { const alto = Math.round(Math.sin(((x - 34) / 62) * Math.PI) ** 0.6 * 6); rect(l, x, b - alto, 1, alto + 2, x % 5 ? "#3a3a5a" : "#4e5078"); }
+          pagoda(l, 62, b - 5, 4);
+          for (const [x, r] of [[82, 6], [90, 4], [43, 5]]) { disco(l, x, b - 6 - r, r, "#3a5a5c"); disco(l, x - 1, b - 7 - r, r - 2, "#52807a"); }
+          // El puente rojo, en arco
+          for (let x = 2; x < 38; x++) {
+            const y = b - Math.round(Math.sin(((x - 2) / 36) * Math.PI) * 8);
+            rect(l, x, y - 1, 1, 3, "#c83a3a");
+            l.poner(x, y - 6, "#ff7a5a");
+            if (x % 6 === 2) rect(l, x, y - 7, 1, 7, "#e8503e");
+          }
+        }
+      }, ...brillos, {
+        nombre: "lago", ancho: 128, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 1, ["#7a4a80", "#503a78", "#302a60"], 1);
+          rect(l, 0, 0, 128, 1, "#ffb08a");
+          for (let i = 0; i < 16; i++) rect(l, Math.floor(azar() * 128), 3 + Math.floor(azar() * 15), 5, 1, "#8a6aa0");
+        }
+      }, {
+        nombre: "montanas", ancho: 256, alto: 34, repetir: "x", sitio: { y: 19, desde: "abajo" },
+        pintar(l, azar) {
+          monte(l, azar, { base: 16, alto: 22, ondas: [[2, 0.5], [5, 0.25]], color: "#8a5890", claro: "#b07aa4" });
+          monte(l, azar, { base: 24, alto: 16, ondas: [[3, 0.5], [4, 0.3]], color: "#5e3e78", claro: "#86609a" });
+        }
+      }, suben("farolillos-lejos", [[8, 10, 2], [34, 40, 2], [58, 22, 3], [84, 60, 2], [20, 74, 3], [70, 84, 2], [48, 58, 2]], 96, 96, 0.7), {
+        nombre: "luna", ancho: 50, alto: 50, repetir: "no", sitio: { x: -14, lado: "centro", y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) { brillo(l, 25, 22, 22, "#fff0d0", 0.6, 0.5); disco(l, 25, 22, 10, "#fff0cc"); disco(l, 24, 21, 8, "#fffbec"); disco(l, 28, 24, 2, "#f0dcb0"); disco(l, 21, 19, 1, "#f0dcb0"); }
+      }, {
+        nombre: "estrellas", ancho: 96, alto: 96, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 18; i++) l.poner(Math.floor(azar() * 96), Math.floor(azar() * 96), "#e8dcff", 0.55); }
+      }]
+    };
+  })(),
+
+  bambu: (() => {
+    const HX = 46;
+    const VERDE = ["#3a7a3a", "#5ca84a", "#a8dc74"];
+    const VERDE2 = ["#2f6a3e", "#4a944c", "#86c868"];
+    return {
+      comentario: "Bosque de bambú: cañas de bambú que se pierden en la bruma, un torii rojo a la derecha del centro sobre un jardín de arena rastrillada con sus piedras, una linterna de piedra encendida en una esquina, una fuente de bambú en la otra y ramas de hojas finas por arriba",
+      tejido: "canale",
+      cielo: "linear-gradient(to bottom, #d8f0c4, #eaf8dc 55%, #f8fbe8)",
+      capas: [...esquinas(60, 58, (l) => {
+        const [w, h] = [l.ancho, l.alto];
+        canaDeBambu({ ...l, poner: (x, y, c, a) => y > 4 && l.poner(x, y, c, a) }, w - 6, 7, 17, 3, VERDE);
+        linternaDePiedra(l, w - 25, h - 7);
+        for (const [x, r] of [[w - 42, 4], [w - 50, 3], [w - 10, 5]]) { disco(l, x, h - 3, r, "#5a8a4a"); disco(l, x - 1, h - 4, r - 1, "#8ab86a"); }
+      }, ["abajo-derecha"]).map((capa) => ({ ...capa, sinCostura: true })), ...esquinas(66, 46, (l) => {
+        // La fuente: el caño de bambú que llena la pila de piedra
+        const [w, h] = [l.ancho, l.alto];
+        for (let y = 0; y < 14; y++) { const m = 15 - Math.round(Math.max(0, y - 6) * 0.5); rect(l, w - 30 - m, h - 17 + y, m * 2, 1, y === 0 ? "#c4d0c0" : y > 9 ? "#6e7a72" : "#96a498"); }
+        for (let x = -11; x <= 11; x++) for (let y = 0; y < 4; y++) if ((x / 11.5) ** 2 + ((y - 1.5) / 2.2) ** 2 <= 1) l.poner(w - 30 + x, h - 18 + y, y === 0 ? "#dcf6ff" : "#6ac4e4");
+        rect(l, w - 7, h - 38, 5, 38, "#5ca84a"); rect(l, w - 7, h - 38, 1, 38, "#a8dc74"); rect(l, w - 7, h - 22, 5, 1, "#3a7a3a");
+        for (let k = 0; k < 25; k++) for (let j = 0; j < 4; j++) l.poner(w - 3 - k, h - 34 + Math.round(k * 0.22) + j, j === 0 ? "#dcec9a" : k % 11 === 5 || j === 3 ? "#8a9a3a" : "#bccc5a");
+        for (let y = h - 25; y < h - 16; y++) { l.poner(w - 29, y, "#ffffff"); l.poner(w - 28, y, "#9adcf0"); }
+        for (const [x, r] of [[w - 50, 4], [w - 58, 3], [w - 12, 4]]) { disco(l, x, h - 3, r, "#5a8a4a"); disco(l, x - 1, h - 4, r - 1, "#8ab86a"); }
+      }, ["abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), ...esquinas(86, 34, (l) => {
+        const w = l.ancho;
+        for (let k = 0; k < 66; k++) for (let j = 0; j < 2; j++) l.poner(w - k, 3 + Math.round(k * 0.09 + Math.sin(k / 9)) + j, j ? "#5a7a2a" : "#a8c84a");
+        [[w - 8, 3, 1], [w - 20, 4, -1], [w - 34, 5, 1], [w - 44, 6, -1], [w - 60, 8, -1], [w - 4, 8, -1]].forEach(([x, y, lado], i) => hojasDeBambu(l, x, y, lado, i % 2 ? VERDE : VERDE2));
+      }, ["arriba-derecha", "arriba-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+        nombre: "torii", ancho: 64, alto: 58, repetir: "no", sitio: { x: HX, lado: "centro", y: 11, desde: "abajo", tope: 62 }, sinCostura: true,
+        pintar(l) { torii(l, 32, l.alto - 3, 42); }
+      }, {
+        // Las piedras del jardín y los círculos que las rodean en la arena
+        nombre: "piedras", ancho: 256, alto: 20, repetir: "no", sitio: { x: 0, lado: "centro", y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          for (const [cx, cy, r] of [[88, 11, 7], [206, 9, 5]]) {
+            for (const d of [3, 6, 9]) for (let g = 0; g < 360; g += 2) { const a = (g * Math.PI) / 180; l.poner(Math.round(cx + Math.cos(a) * (r + d) * 1.3), Math.round(cy + Math.sin(a) * (r + d) * 0.52), "#c8b88c", 0.75); }
+            for (let y = -r; y <= 3; y++) for (let x = -Math.round(r * 1.3); x <= r * 1.3; x++) if ((x / (r * 1.3)) ** 2 + (y / (y > 0 ? 3.6 : r)) ** 2 <= 1) l.poner(cx + x, cy + y, x + y * 1.4 < -r * 0.6 ? "#b8c4b8" : x > r * 0.5 || y > 1 ? "#66726c" : "#8c998e");
+            for (const [dx, dy] of [[-3, -4], [-2, -5], [-4, -3], [0, -5]]) l.poner(cx + dx, cy + dy, "#8ab86a");
+          }
+        }
+      }, {
+        nombre: "arena", ancho: 64, alto: 20, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          rect(l, 0, 0, 64, 20, "#f0e8c8");
+          rect(l, 0, 0, 64, 1, "#8ab86a");
+          rect(l, 0, 1, 64, 1, "#5a8a4a");
+          for (let y = 4; y < 20; y += 3) for (let x = 0; x < 64; x++) { const o = Math.round(Math.sin((x * 2 * Math.PI) / 32) * 0.8); l.poner(x, y + o, "#d4c69a"); l.poner(x, y + 1 + o, "#fffae4"); }
+        }
+      }, {
+        nombre: "canas", ancho: 192, alto: 88, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) { for (const [x, ancho, tramo, fase, a] of [[12, 6, 22, 4, 0.85], [58, 5, 22, 15, 0.8], [83, 7, 44, 20, 0.85], [128, 5, 22, 9, 0.8], [164, 6, 44, 34, 0.85]]) canaDeBambu(l, x, ancho, tramo, fase, ["#6aa85a", "#8cc474", "#c0e49a"], a); }
+      }, {
+        nombre: "canas-lejos", ancho: 128, alto: 64, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) { for (const [x, ancho, tramo, fase] of [[4, 3, 16, 2], [22, 4, 32, 12], [37, 3, 16, 9], [52, 4, 32, 25], [70, 3, 16, 5], [88, 4, 32, 18], [104, 3, 16, 13], [118, 3, 32, 6]]) canaDeBambu(l, x, ancho, tramo, fase, ["#a8d096", "#bcdea6", "#d4eebc"], 0.75); }
+      }]
+    };
+  })(),
+
+  relojeria: (() => {
+    const HX = 46;
+    const LATON = ["#8a5a1e", "#d8a03a", "#ffe08a"];
+    const COBRE = ["#7a3a24", "#c86e42", "#f4ac7c"];
+    const PLATA = ["#5a6474", "#9aa8b8", "#dce6f0"];
+    // Cada grupo de engranajes, en cuatro dibujos: giran un cuarto de diente cada vez
+    const giran = (nombre, cuales, ancho, alto, lista) => [0, 1, 2, 3].map((k) => esquinas(ancho, alto, (l) => {
+      for (const [dx, dy, r, dientes, color, sentido, fase = 0] of lista) engranaje(l, l.ancho - dx, dy < 0 ? l.alto + dy : dy, r, dientes, sentido * ((k / 4) * 2 * Math.PI) / dientes + fase, color);
+    }, cuales).map((capa) => ({ ...capa, nombre: `${capa.nombre}-${nombre}-${k}`, sinCostura: true })));
+    const abajo = giran("g", ["abajo-derecha", "abajo-izquierda"], 74, 52, [[14, -13, 17, 14, LATON, 1], [41, -10, 9, 8, COBRE, -1, 0.2], [58, -5, 6, 6, PLATA, 1], [8, -39, 7, 7, PLATA, -1]]);
+    const arriba = giran("g", ["arriba-derecha", "arriba-izquierda"], 60, 36, [[8, 6, 13, 11, COBRE, 1], [30, 7, 8, 8, LATON, -1, 0.3], [46, 4, 6, 6, PLATA, 1], [5, 24, 4, 5, LATON, -1]]);
+    const relojes = [0, 1, -1].map((lado, k) => ({
+      nombre: `reloj-${k}`, ancho: 40, alto: 72, repetir: "no", sitio: { x: HX, lado: "centro", y: 4, desde: "abajo", tope: 74 }, sinCostura: true,
+      pintar(l) { relojDePendulo(l, 20, l.alto - 3, lado); }
+    }));
+    // El segundero de los relojes de la pared: cuatro posturas
+    const relojitos = [0, 1, 2, 3].map((k) => aLoAlto({
+      nombre: `relojitos-${k}`, ancho: 192, alto: 84, repetir: "xy", sitio: { x: 0, y: 6, desde: "arriba" }, sinCostura: true,
+      pintar(l) {
+        for (const [x, y, r, aro, cara] of [[66, 24, 9, "#c84a4a", "#fff8e8"], [106, 14, 7, "#3a8aa8", "#fff8e8"], [150, 30, 8, "#d8a03a", "#f0fff4"], [22, 60, 8, "#5a9a5a", "#fff8e8"], [92, 66, 7, "#d8a03a", "#fff8e8"], [160, 70, 7, "#8a5ab0", "#fff8e8"]]) {
+          disco(l, x, y, r, aro);
+          disco(l, x, y, r - 2, cara);
+          for (let h = 0; h < 4; h++) l.poner(Math.round(x + Math.cos((h * Math.PI) / 2) * (r - 3)), Math.round(y + Math.sin((h * Math.PI) / 2) * (r - 3)), "#4a3a2a");
+          rayaEntre(l, [x, y], [x - 2, y - 1], "#2a1a1a");
+          const a = (k * Math.PI) / 2 + (x % 3) - 1.2;
+          rayaEntre(l, [x, y], [Math.round(x + Math.cos(a) * (r - 4)), Math.round(y + Math.sin(a) * (r - 4))], "#d83a3a");
+        }
+      }
+    }, 4));
+    return {
+      comentario: "Relojería: el taller por dentro: engranajes de latón, cobre y plata que giran engranados en las cuatro esquinas; relojes de pared de colores, cada uno con su segundero en marcha, y, a la derecha del centro, el gran reloj de péndulo, que va de un lado a otro; papel pintado verde con flores y un zócalo de madera",
+      tejido: "panal",
+      cielo: "linear-gradient(to bottom, #2a5a54, #35706a 60%, #2c5e5a)",
+      animacion: turnos(4, [
+        { capas: relojes, pasos: [[0, 0], [0.09, 1], [0.41, 0], [0.59, 2], [0.91, 0]] },
+        { capas: relojitos, pasos: ciclo(4, 4) },
+        ...[0, 1].flatMap((lado) => [{ capas: abajo.map((par) => par[lado]), pasos: ciclo(32, 4) }, { capas: arriba.map((par) => par[lado]), pasos: ciclo(32, 4) }])
+      ]),
+      capas: [...relojes, ...abajo.flat(), ...arriba.flat(), {
+        nombre: "zocalo", ancho: 48, alto: 13, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          rect(l, 0, 0, 48, 13, "#7a4428");
+          rect(l, 0, 0, 48, 2, "#b8703e");
+          rect(l, 0, 2, 48, 1, "#4a2616");
+          for (const x of [2, 26]) { rect(l, x, 5, 20, 8, "#8e5232"); rect(l, x, 5, 20, 1, "#5a2e1a"); rect(l, x, 5, 1, 8, "#5a2e1a"); rect(l, x + 19, 6, 1, 7, "#b8703e"); }
+        }
+      }, ...relojitos, {
+        nombre: "papel", ancho: 32, alto: 32, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          for (const [x, y] of [[4, 4], [20, 20]]) mapa(l, x, y, ["...a...", "..aaa..", ".a.a.a.", "aaabaaa", ".a.a.a.", "..aaa..", "...a...", "...a...", ".aaaaa."], { a: "#7ac0a8", b: "#e8d890" }, 0.3);
+        }
+      }]
+    };
+  })(),
+
+  togepi: (() => {
+    const HX = 46;
+    const TOPE = 48;
+    // Una capa sin nada, para cuando en un turno no toca ninguna
+    const VACIA = { ancho: 1, alto: 1, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true, pintar() {} };
+    const HUEVOS = [["#fff4dc", "#e0cca4", "#6ac07a"], ["#eaf6ff", "#bcd4ec", "#4a9ae0"], ["#fff0f4", "#ecc4d4", "#f0709c"], ["#fffbe0", "#e8d894", "#f0a030"], ["#f4eeff", "#cfc0ec", "#9a6ad8"]];
+    // Togepi, dentro del nido, entre los huevos: se balancea, da saltitos y mira al otro lado
+    const togepis = posturas("togepi", SPRITE_TOGEPI, COLORES_TOGEPI, { x: HX, y: 9, tope: TOPE }, [{}, { ladea: -3 }, { ladea: 3 }, { sube: 4 }, { sube: 7 }, { reves: true }]);
+    // El huevo de al lado: se tambalea, se agrieta y sale Pichu, con media cáscara de gorro, a dar saltitos con él
+    const inquietos = [0, -2, 2, 0].map((ladea, k) => ({
+      nombre: `inquieto-${k}`, ancho: 22, alto: 22, repetir: "no", sitio: { x: HX + 21, lado: "centro", y: 9, desde: "abajo", tope: TOPE },
+      pintar(l) {
+        huevoPokemon(l, 11, l.alto - 4, HUEVOS[1], ladea);
+        if (k === 3) { mapa(l, 6, 10, ["a...a....a", ".a.a.a..a.", "..a...aa.."], { a: "#4a6a94" }); for (const [x, y] of [[2, 5], [19, 5], [11, 1]]) mapa(l, x - 1, y - 1, [".a.", "aaa", ".a."], { a: "#ffffff" }); }
+        else if (k) for (const [x, y] of k === 1 ? [[2, 5], [3, 3]] : [[19, 5], [18, 3]]) l.poner(x, y, "#ffffff");
+      }
+    }));
+    const pichus = [0, 4, 0].map((sube, k) => ({
+      nombre: `pichu-${k}`, ancho: 38, alto: 52, repetir: "no", recortar: true, sitio: { x: HX + 24, lado: "centro", y: 8, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: true,
+      pintar(l) {
+        const abajo = l.alto - 4 - sube;
+        const filas = PICHU[k === 2 ? "salta" : "quieto"];
+        bordadoDe(l, filas, COLORES_PICHU, 8, abajo, () => 0);
+        // La media cáscara, en la cabeza
+        mapa(l, 13, abajo - 31, ["..aaaaa..", ".abbmbba.", "abmmbbbsa", "abbbbmmsa", "aabaabaaa"], { a: "#8aa0c0", b: HUEVOS[1][0], m: HUEVOS[1][2], s: HUEVOS[1][1] });
+      }
+    }));
+    const paja = (l, cx, base, media, alto, caida) => {
+      for (let y = 0; y < alto; y++) {
+        const m = Math.round(media * Math.sqrt(Math.max(0, 1 - ((y - caida) / (alto - caida + 1)) ** 2 * (y > caida ? 0.75 : 0.2))));
+        for (let dx = -m; dx <= m; dx++) l.poner(cx + dx, base - alto + 1 + y, vuelta(dx * 2 + y * 3, 9) < 2 ? "#a8702a" : vuelta(dx - y * 2, 6) < 2 ? "#ffe08a" : vuelta(dx + y * 5, 11) < 2 ? "#c88a34" : "#e4b04e");
+      }
+    };
+    return {
+      comentario: "Guardería: en el prado de la guardería, con su valla blanca y su casita, un nido grande de paja; dentro, entre los huevos, Togepi se balancea; el huevo de al lado se tambalea, se agrieta y sale un Pichu con media cáscara en la cabeza, y los dos saltan de alegría; arriba, una guirnalda de estrellas y huevos",
+      tejido: "media",
+      cielo: "linear-gradient(to bottom, #8fd6f6, #c8eef8 55%, #fff6d8)",
+      animacion: [
+        { nombre: "viento", eje: "x", duracion: 80, pasos: 512, mueve: { nubes: [-512, 0] } },
+        turnos(12, [
+          { capas: togepis, pasos: [[0, 0], [0.05, 1], [0.09, 2], [0.13, 1], [0.17, 0], [0.24, 5], [0.4, 0], [0.44, 3], [0.455, 4], [0.475, 3], [0.49, 0], [0.52, 3], [0.535, 4], [0.555, 3], [0.57, 0], [0.62, 1], [0.66, 2], [0.7, 1], [0.74, 0], [0.8, 3], [0.815, 4], [0.835, 3], [0.85, 0]] },
+          { capas: [...inquietos, { ...VACIA, nombre: "sin-huevo" }], pasos: [[0, 0], [0.2, 1], [0.22, 2], [0.24, 1], [0.26, 0], [0.32, 1], [0.335, 2], [0.35, 1], [0.365, 2], [0.38, 3], [0.42, 4], [0.97, 0]] },
+          { capas: [{ ...VACIA, nombre: "sin-pichu" }, ...pichus], pasos: [[0, 0], [0.42, 2], [0.445, 1], [0.48, 2], [0.505, 1], [0.54, 2], [0.565, 1], [0.6, 3], [0.64, 1], [0.76, 2], [0.785, 1], [0.82, 2], [0.845, 1], [0.97, 0]] }
+        ])
+      ],
+      capas: [{
+        // El borde de delante del nido, que les tapa los pies
+        nombre: "nido", ancho: 96, alto: 22, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo", tope: TOPE }, sinCostura: true,
+        pintar(l) {
+          paja(l, 48, 19, 39, 13, 3);
+          for (const [x, y, dx, dy] of [[9, 9, -5, -3], [12, 13, -6, 1], [86, 9, 5, -4], [84, 14, 6, 1], [30, 7, -3, -3], [66, 7, 4, -3]]) rayaEntre(l, [x, y], [x + dx, y + dy], "#e4b04e");
+        }
+      }, ...togepis, ...inquietos, ...pichus, { ...VACIA, nombre: "sin-huevo" }, { ...VACIA, nombre: "sin-pichu" }, {
+        nombre: "huevos", ancho: 90, alto: 30, repetir: "no", sitio: { x: HX, lado: "centro", y: 8, desde: "abajo", tope: TOPE },
+        pintar(l) { huevoPokemon(l, 25, 25, HUEVOS[2]); huevoPokemon(l, 14, 27, HUEVOS[3]); huevoPokemon(l, 78, 27, HUEVOS[4]); }
+      }, {
+        nombre: "nido-detras", ancho: 96, alto: 14, repetir: "no", sitio: { x: HX, lado: "centro", y: 9, desde: "abajo", tope: TOPE }, sinCostura: true,
+        pintar(l) { for (let y = 0; y < 9; y++) { const m = Math.round(37 * Math.sqrt(1 - ((y - 9) / 10) ** 2)); for (let dx = -m; dx <= m; dx++) l.poner(48 + dx, 4 + y, vuelta(dx + y * 3, 7) < 3 ? "#8a5a22" : "#b8803a"); } }
+      }, {
+        // Lo que cuelga por arriba: huevos y estrellas de un cordel
+        nombre: "colgantes", ancho: 128, alto: 22, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          const cuerda = (x) => 2 + Math.round(Math.abs(Math.sin((x * Math.PI) / 64)) * 4);
+          for (let x = 0; x < 128; x++) { l.poner(x, cuerda(x), "#fff8ea"); l.poner(x, cuerda(x) - 1, "#d89a6a"); }
+          [[16, 0], [48, 1], [80, 2], [112, 3]].forEach(([x, k], i) => {
+            const y = cuerda(x);
+            if (i % 2) mapa(l, x - 4, y + 2, ["....y....", "....y....", "...yyy...", "yyyyyyyyy", ".yyyyyyo.", "..yyyyo..", "..yyoyo..", ".yo...oo."], { y: "#ffd84a", o: "#f0a83a" });
+            else mapa(l, x - 3, y + 2, ["...a...", "..www..", ".wwwww.", ".wmmww.", "wwmmmws", "wmwwwms", "mmmwmms", ".wwwss.", "..sss.."], { a: "#d89a6a", w: HUEVOS[k][0], s: HUEVOS[k][1], m: HUEVOS[k][2] });
+          });
+        }
+      }, {
+        nombre: "hierba", ancho: 256, alto: 22, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 5, ["#9ada6a", "#7cc858", "#62b04c"], 1);
+          for (let x = 0; x < l.ancho; x += 3) { const h = 1 + Math.floor(azar() * 3); for (let k = 0; k < h; k++) l.poner(x, 4 - k, "#9ada6a"); }
+          for (let i = 0; i < 18; i++) { const [x, y] = [Math.floor(azar() * 256), 8 + Math.floor(azar() * 12)]; mapa(l, x, y, ["a.a", ".a."], { a: i % 2 ? "#b8ec84" : "#4a9a3e" }); }
+          for (let i = 0; i < 7; i++) margarita(l, Math.floor(azar() * 256), 10 + Math.floor(azar() * 8));
+        }
+      }, {
+        nombre: "valla", ancho: 32, alto: 18, repetir: "x", sitio: { y: 17, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          for (const y of [6, 12]) { rect(l, 0, y, 32, 2, "#ffffff"); rect(l, 0, y + 2, 32, 1, "#c8d4e4"); }
+          for (const x of [3, 11, 19, 27]) { rect(l, x, 3, 4, 15, "#ffffff"); rect(l, x + 3, 4, 1, 14, "#c8d4e4"); rect(l, x + 1, 2, 2, 1, "#ffffff"); }
+        }
+      }, {
+        // La casita de la guardería
+        nombre: "casita", ancho: 60, alto: 46, repetir: "no", sitio: { x: 108, lado: "centro", y: 25, desde: "abajo" },
+        pintar(l) {
+          const b = l.alto - 1;
+          rect(l, 12, b - 19, 36, 20, "#fff4dc");
+          rect(l, 42, b - 19, 6, 20, "#ecd4ac");
+          for (let y = 0; y < 15; y++) { const m = 9 + y; rect(l, 30 - m, b - 34 + y, m * 2, 1, y % 4 === 3 ? "#d85a5a" : "#f47a70"); }
+          rect(l, 6, b - 20, 48, 2, "#c84a50");
+          rect(l, 40, b - 38, 5, 9, "#c8a08a");
+          rect(l, 25, b - 12, 10, 13, "#b87a4a");
+          rect(l, 26, b - 11, 8, 12, "#d89a62");
+          l.poner(32, b - 5, "#ffe08a");
+          for (const x of [15, 38]) { rect(l, x, b - 14, 7, 7, "#ffffff"); rect(l, x + 1, b - 13, 5, 5, "#9ae0f4"); rect(l, x + 3, b - 13, 1, 5, "#ffffff"); }
+          disco(l, 30, b - 26, 4, "#fff4dc");
+          mapa(l, 28, b - 28, ["..a..", ".aaa.", "aabaa", "aaaaa", ".aaa."], { a: "#6ac07a", b: "#fff4dc" });
+        }
+      }, {
+        nombre: "colinas", ancho: 256, alto: 32, repetir: "x", sitio: { y: 16, desde: "abajo" },
+        pintar(l, azar) { monte(l, azar, { base: 24, alto: 18, ondas: [[2, 0.6], [3, 0.25]], color: "#a4e08c", claro: "#c8f0a4" }); }
+      }, {
+        nombre: "nubes", ancho: 512, alto: 200, repetir: "x", sitio: { y: 4, desde: "arriba" }, contornoClaro: "#a8cce8",
+        pintar(l) { for (const [x, y, r] of [[40, 28, 12], [262, 30, 14], [390, 24, 10], [90, 118, 13], [330, 140, 11], [220, 172, 9]]) nubeEsponjosa(l, x, y, r, ["#ffffff", "#f4f9ff", "#d4e6f4"]); }
+      }]
+    };
+  })(),
+
+  weavile: (() => {
+    // Weavile deja sus señales en los árboles a zarpazos: con los pies hundidos en la nieve, coge impulso, salta al tronco, lo
+    // araña y aterriza; las marcas brillan un momento y la nieve de la rama se cae del golpe
+    const HX = 30;
+    const TOPE = 60;
+    const TRONCO = HX + 42;
+    const NIEVE = ["#ffffff", "#dcecfa", "#b8d4f0"];
+    const weaviles = dibujosDe("weavile", COLORES_WEAVILE, { x: HX, y: 5, tope: TOPE }, [
+      { filas: delReves(WEAVILE.quieto) }, { filas: delReves(WEAVILE.zarpazo), corre: 2 }, { filas: WEAVILE.salta, corre: 7, sube: 7 },
+      { filas: WEAVILE.acecha, corre: 14, sube: 8 }, { filas: delReves(WEAVILE.zarpazo), corre: 9, sube: 4 }, { filas: WEAVILE.acecha, corre: 5 }
+    ]);
+    const tajos = [0, 1, 2].map((k) => ({
+      nombre: `tajo-${k}`, ancho: 70, alto: 60, repetir: "no", sitio: { x: TRONCO - 16, lado: "centro", y: 8, desde: "abajo", tope: TOPE + 8 }, sinBordar: true, recortar: true,
+      pintar(l) { if (k) tajo(l, k === 1 ? 46 : 52, 28, 20, k === 1 ? 1 : -1); }
+    }));
+    const marcas = [0, 1, 2].map((k) => ({
+      nombre: `marcas-${k}`, ancho: 34, alto: 40, repetir: "no", sitio: { x: TRONCO, lado: "centro", y: 18, desde: "abajo", tope: TOPE }, sinBordar: true, recortar: true,
+      pintar(l) {
+        if (!k) return marcasDeGarra(l, 12, 14, 13, ["#1c2a4a", "#5a7098"]);
+        brillo(l, 17, 20, 16, "#a8f0ff", k === 1 ? 0.9 : 0.5, 0.6);
+        marcasDeGarra(l, 12, 14, 13, k === 1 ? ["#9af0ff", "#ffffff"] : ["#5ac0f0", "#c8f8ff"]);
+      }
+    }));
+    // La nieve de la rama: puesta, cayendo y en el suelo
+    const rama = [0, 1, 2].map((k) => ({
+      nombre: `rama-${k}`, ancho: 76, alto: 60, repetir: "no", sitio: { x: TRONCO - 33, lado: "centro", y: 12, desde: "abajo" }, sinCostura: true, contornoClaro: "#7ab0e0",
+      pintar(l) {
+        if (k === 0) for (const [x, y, r] of [[21, 21, 3], [30, 19, 4], [40, 19, 4], [50, 21, 3]]) { disco(l, x, y, r, NIEVE[0]); rect(l, x - r, y + 2, r * 2 + 1, 2, NIEVE[1]); }
+        else for (const [x, y, r] of k === 1 ? [[22, 24, 3], [31, 30, 3], [40, 24, 2], [48, 33, 3], [27, 38, 1], [44, 42, 1]] : [[21, 44, 2], [30, 50, 2], [41, 46, 1], [50, 52, 2]]) disco(l, x, y, r, NIEVE[r > 2 ? 0 : 1]);
+      }
+    }));
+    const nieva = (nombre, n, alto, tam, a) => ({
+      nombre, ancho: 128, alto, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+      pintar(l, azar) { for (let i = 0; i < n; i++) copo(l, Math.floor(azar() * 128), Math.floor(azar() * alto), i % 5 === 0 ? tam : tam - 1, a); }
+    });
+    return {
+      comentario: "Garras en la nieve: noche de luna llena en un bosque helado; Weavile, con los pies hundidos en la nieve, mira un tronco, coge impulso, salta y lo araña dos veces: las tres marcas brillan y la nieve de la rama se cae del golpe; por el suelo quedan sus huellas, nieva y la aurora ondea detrás de los pinos",
+      tejido: "espiga",
+      cielo: "linear-gradient(to bottom, #141c4a, #2a3f86 50%, #5a80bc)",
+      animacion: [
+        { nombre: "viento", eje: "x", duracion: 32, pasos: 256, mueve: { "nieve-cerca": [-256, 0], "nieve-lejos": [-128, 0], aurora: [256, 0] } },
+        yAdemas(turnos(7, [
+          { capas: weaviles, pasos: [[0, 0], [0.3, 1], [0.385, 2], [0.415, 3], [0.49, 4], [0.56, 3], [0.64, 5], [0.76, 0]] },
+          { capas: tajos, pasos: [[0, 0], [0.42, 1], [0.46, 0], [0.57, 2], [0.61, 0]] },
+          { capas: marcas, pasos: [[0, 0], [0.43, 1], [0.54, 2], [0.58, 1], [0.7, 2], [0.8, 0]] },
+          { capas: rama, pasos: [[0, 0], [0.44, 1], [0.48, 2], [0.96, 0]] }
+        ]), 48, { "nieve-cerca": (t) => [0, Math.round(t * 192)], "nieve-lejos": (t) => [0, Math.round(t * 96)] })
+      ],
+      capas: [nieva("nieve-cerca", 10, 96, 2, 0.95), ...tajos, {
+        // La nieve de delante, que le tapa los pies, y sus huellas
+        nombre: "nieve-delante", ancho: 256, alto: 11, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true, contornoClaro: "#8ab8e4",
+        pintar(l) {
+          for (let x = 0; x < 256; x++) {
+            const cima = 5 + Math.round(Math.sin((x * 2 * Math.PI * 3) / 256) * 1.2 + Math.sin((x * 2 * Math.PI * 8) / 256) * 0.8);
+            for (let y = cima; y < 11; y++) l.poner(x, y, y < cima + 2 ? NIEVE[0] : umbral(x, y) < (y - cima) / 14 ? NIEVE[2] : NIEVE[1]);
+          }
+          for (let i = 0; i < 9; i++) mapa(l, 20 + i * 14, 8 + (i % 2), ["a.a.", ".aa."], { a: "#8ab0dc" });
+        }
+      }, ...weaviles, ...marcas, ...rama, {
+        // El árbol: el tronco, con señales de otras veces, y la rama que sale hacia la izquierda
+        nombre: "tronco", ancho: 90, alto: 260, repetir: "no", sitio: { x: TRONCO - 20, lado: "centro", y: 2, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          const [cx, b] = [65, l.alto - 1];
+          for (let y = 0; y < l.alto; y++) {
+            const m = 9 + Math.max(0, 9 - y) * 0.7 + Math.sin(y / 9) * 0.7;
+            for (let dx = -Math.round(m); dx <= m; dx++) l.poner(cx + dx, b - y, dx < -m * 0.62 ? "#eaf4ff" : dx < -m * 0.35 ? "#6a80a8" : vuelta(dx * 3 + Math.floor(Math.sin(y / 8) * 2), 7) === 0 ? "#26365c" : dx > m * 0.5 ? "#2c3c66" : "#42568a");
+          }
+          rayaEntre(l, [cx - 6, b - 43], [cx - 34, b - 48], "#42568a", 4);
+          rayaEntre(l, [cx - 34, b - 48], [cx - 52, b - 45], "#42568a", 2);
+          rayaEntre(l, [cx - 24, b - 46], [cx - 33, b - 38], "#42568a", 2);
+          for (const y of [84, 128, 176]) { rayaEntre(l, [cx - 6, b - y], [cx - 40, b - y - 8], "#42568a", 4); for (const dx of [-14, -24, -34]) disco(l, cx + dx, b - y - 6 + Math.round(dx / 12), 4, NIEVE[0]); }
+          marcasDeGarra(l, cx - 3, b - 74, 11, ["#1c2a4a", "#5a7098"]);
+          marcasDeGarra(l, cx - 3, b - 110, 11, ["#1c2a4a", "#5a7098"]);
+        }
+      }, {
+        nombre: "luna", ancho: 72, alto: 72, repetir: "no", sitio: { x: HX - 14, lado: "centro", y: 14, desde: "abajo", tope: 78 }, sinCostura: true,
+        pintar(l) {
+          brillo(l, 36, 36, 35, "#dceaff", 0.6, 0.5);
+          disco(l, 36, 36, 18, "#e8e8d4");
+          disco(l, 35, 35, 16, "#fffdf0");
+          for (const [x, y, r] of [[28, 30, 3], [42, 38, 4], [32, 44, 2], [42, 26, 2]]) disco(l, x, y, r, "#e0e0c8");
+        }
+      }, {
+        nombre: "nieve", ancho: 256, alto: 16, repetir: "x", sitio: { y: 2, desde: "abajo" }, sinCostura: true, contornoClaro: "#8ab8e4",
+        pintar(l) { for (let x = 0; x < 256; x++) { const cima = 4 + Math.round(Math.sin((x * 2 * Math.PI * 2) / 256 + 1) * 2 + Math.sin((x * 2 * Math.PI * 5) / 256)); for (let y = cima; y < 16; y++) l.poner(x, y, y < cima + 2 ? NIEVE[0] : NIEVE[1]); } }
+      }, {
+        nombre: "pinos", ancho: 256, alto: 48, repetir: "x", sitio: { y: 11, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) { for (let x = 6; x < 252; x += 20 + Math.floor(azar() * 12)) pino(l, x, 46, 18 + Math.floor(azar() * 18), ["#1e4a6a", "#2f6a88", "#eaf6ff"], 1, true, true); }
+      }, {
+        nombre: "pinos-lejos", ancho: 256, alto: 40, repetir: "x", sitio: { y: 15, desde: "abajo" },
+        pintar(l, azar) { for (let x = 2; x < 254; x += 9 + Math.floor(azar() * 6)) pino(l, x, 38, 16 + Math.floor(azar() * 14), ["#34549a", "#3f62a8", "#6a90cc"], 1, true); }
+      }, {
+        nombre: "aurora", ancho: 256, alto: 70, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) {
+          cortina(l, azar, { base: 46, alto: 34, colores: ["#b0ffe8", "#5ae0c0", "#4a9ae0"], a: 0.5 });
+          cortina(l, azar, { base: 34, alto: 26, colores: ["#e0c8ff", "#9a7af0", "#5a6ae0"], a: 0.4 });
+        }
+      }, nieva("nieve-lejos", 22, 96, 1, 0.6)]
+    };
+  })(),
+
+  ruinas: (() => {
+    const HX = 42;
+    const PIEDRA = ["#6a4c34", "#a07a50", "#d0a876"];
+    const LOSA = 22;
+    // Los Unown que flotan delante de la pared: cada uno a su aire
+    const LETRAS = [["l", -40, 24], ["o", -19, 30], ["c", 3, 22], ["k", 24, 31], ["e", 46, 24]];
+    const unown = LETRAS.map(([letra, x, y]) => ({
+      nombre: `unown-${letra}`, ancho: 30, alto: 30, repetir: "no", sitio: { x: HX + x, lado: "centro", y, desde: "abajo", tope: 64 }, sinBordar: true, recortar: true,
+      pintar(l) { const filas = UNOWN[letra]; bordadoDe(l, filas, COLORES_UNOWN, 15 - Math.round(filas[0].length / 2), 15 + Math.ceil(filas.length / 2) - 1, () => 0); }
+    }));
+    // Las inscripciones de la pared, que se van encendiendo
+    const encendidas = [0, 1, 2].map((k) => aLoAlto({
+      nombre: `encendidas-${k}`, ancho: 176, alto: 88, repetir: "xy", sitio: { y: 14, desde: "arriba" }, sinBordar: true,
+      pintar(l) { [[1, 0], [5, 0], [3, 1], [7, 1], [0, 2], [4, 2], [2, 3], [6, 3]].forEach(([i, j], n) => { if (n % 3 === k) mapa(l, i * LOSA + (j % 2) * 11 + 7, j * LOSA + 6, SIGNOS_RUINAS[n % 8], { a: "#b0fff0", b: "#ffffff" }); }); }
+    }, 4));
+    const flotan = turnos(8, [{ capas: encendidas, pasos: ciclo(6, 3) }]);
+    const vaiven = (i) => (t) => Math.round(Math.sin(2 * Math.PI * (t * (i % 2 ? 2 : 1) + i * 0.23)) * 3);
+    return {
+      comentario: "Ruinas Alfa: la cámara de las ruinas, en penumbra: cinco Unown de letras distintas (L, O, C, K y E) flotan delante de la pared, cada uno a su aire, y las inscripciones de las losas se van encendiendo; columnas rotas en las esquinas y arena por el suelo",
+      tejido: "cesta",
+      fuerzaTela: 0.6,
+      cielo: "linear-gradient(to bottom, #6e5038, #94714a 60%, #b48c5c)",
+      animacion: yAdemas(flotan, 32, Object.fromEntries(unown.map(({ nombre }, i) => [nombre, (t) => [0, vaiven(i)(t)]]))),
+      capas: [...unown, ...esquinas(66, 52, (l) => {
+        const [w, h] = [l.ancho, l.alto];
+        columnaRota(l, w - 13, h - 3, 34, PIEDRA);
+        columnaRota(l, w - 40, h - 1, 13, PIEDRA);
+        for (const [x, y, r] of [[w - 27, h - 2, 3], [w - 55, h - 1, 2]]) { disco(l, x, y, r, PIEDRA[0]); disco(l, x - 1, y - 1, r - 1, PIEDRA[2]); }
+      }, ["abajo-derecha", "abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+        nombre: "cornisa", ancho: 128, alto: 32, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          for (const [x, largo] of [[18, 12], [101, 15]]) liana(l, x, 9, largo, [["#3a7a44", "#5aa858", "#9ad87a"], ["#2f6a3c", "#4a9a4c", "#86c86e"]]);
+          rect(l, 0, 0, 128, 10, PIEDRA[1]);
+          rect(l, 0, 0, 128, 1, PIEDRA[2]);
+          rect(l, 0, 8, 128, 2, PIEDRA[0]);
+          for (let x = 0; x < 128; x += 8) mapa(l, x, 2, ["aaaaaa..", "a....a..", "a.aa.a..", "a..a.aaa"], { a: PIEDRA[0] });
+        }
+      }, {
+        nombre: "arena", ancho: 128, alto: 14, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          for (let x = 0; x < 128; x++) { const c = 4 + Math.round(Math.sin((x * Math.PI * 2) / 64) * 1.6 + Math.sin((x * Math.PI * 2) / 32)); for (let y = c; y < 14; y++) l.poner(x, y, y === c ? "#f4dca8" : umbral(x, y) < 0.4 ? "#ccA66c" : "#dab87c"); }
+          for (let i = 0; i < 8; i++) rect(l, Math.floor(azar() * 128), 8 + Math.floor(azar() * 5), 3, 1, "#b08a54");
+        }
+      }, ...encendidas, {
+        nombre: "losas", ancho: 176, alto: 88, repetir: "xy", sitio: { y: 14, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) {
+            const [x, y] = [i * LOSA + (j % 2) * (LOSA / 2), j * LOSA];
+            const tono = ["#a47e50", "#9c764a", "#aa8456", "#987246"][(i * 3 + j * 5) % 4];
+            rect(l, x, y, LOSA, LOSA, "#74543a");
+            rect(l, x + 1, y + 1, LOSA - 2, LOSA - 2, tono);
+            rect(l, x + 1, y + 1, LOSA - 2, 1, "#c09a68");
+            rect(l, x + 1, y + 1, 1, LOSA - 2, "#c09a68");
+          }
+          [[1, 0], [5, 0], [3, 1], [7, 1], [0, 2], [4, 2], [2, 3], [6, 3]].forEach(([i, j], n) => mapa(l, i * LOSA + (j % 2) * 11 + 7, j * LOSA + 6, SIGNOS_RUINAS[n % 8], { a: "#6e4e34", b: "#6e4e34" }));
+        }
+      }]
+    };
+  })(),
+
+  safari: (() => {
+    const HX = 46;
+    const HIERBA = ["#6a8a2a", "#92b03a", "#cfe06a"];
+    return {
+      comentario: "Zona Safari: la sabana con el sol alto: acacias de copa plana, la cabaña de vigilancia con su bandera, una charca con juncos, la valla de madera y hierba alta en las esquinas, con unos ojillos que asoman, el sombrero y los prismáticos",
+      tejido: "jaspeado",
+      cielo: "linear-gradient(to bottom, #7ccbe8, #c8ecd8 45%, #fdf0b0)",
+      capas: [...esquinas(84, 44, (l, azar) => {
+        const [w, h] = [l.ancho, l.alto];
+        hierbaAlta(l, w - 58, h, 58, 32, azar, HIERBA);
+        // Los ojos que asoman
+        for (const x of [w - 30, w - 22]) { rect(l, x, h - 17, 4, 4, "#2a3a1a"); rect(l, x + 1, h - 16, 2, 2, "#ffffff"); l.poner(x + 1, h - 15, "#2a3a1a"); }
+        hierbaAlta(l, w - 66, h, 66, 17, azar, ["#587822", "#7a9c30", "#b8d058"]);
+      }, ["abajo-derecha"]).map((capa) => ({ ...capa, sinCostura: true })), ...esquinas(84, 44, (l, azar) => {
+        const [w, h] = [l.ancho, l.alto];
+        hierbaAlta(l, w - 34, h, 34, 34, azar, HIERBA);
+        // Una piedra con el sombrero y los prismáticos
+        roca(l, w - 42, h - 1, 44, 15, ["#8a7a62", "#b4a488", "#d8caac", "#9c8c70"]);
+        const s = [w - 54, h - 15];
+        for (let y = 0; y < 8; y++) { const m = y < 6 ? 6 + Math.floor(y / 3) : 0; for (let dx = -m; dx <= m; dx++) l.poner(s[0] + dx, s[1] - 9 + y, y > 3 ? "#5a3218" : dx < -2 ? "#d89a52" : "#b87838"); }
+        for (let dx = -13; dx <= 13; dx++) for (let y = 0; y < 3; y++) if (Math.abs(dx) < 13 - (y === 1 ? 0 : 2)) l.poner(s[0] + dx, s[1] - 3 + y, y === 0 ? "#d89a52" : y === 1 ? "#b87838" : "#8a5424");
+        mapa(l, w - 30, h - 24, ["..kk...kk..", ".kggk.kggk.", ".kkkkkkkkk.", ".kggkkkggk.", "kggggkggggk", "kggggkggggk", "kbbbbkbbbbk", "kblbbkblbbk", ".kkkk.kkkk."], { k: "#2a2e38", g: "#5a6274", b: "#6ab8e8", l: "#ffffff" });
+        hierbaAlta(l, w - 20, h, 20, 16, azar, ["#587822", "#7a9c30", "#b8d058"]);
+      }, ["abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+        nombre: "cabana", ancho: 60, alto: 64, repetir: "no", sitio: { x: HX, lado: "centro", y: 12, desde: "abajo", tope: 70 },
+        pintar(l) { cabanaDelSafari(l, 28, l.alto - 3); }
+      }, {
+        nombre: "charca", ancho: 100, alto: 16, repetir: "no", sitio: { x: HX + 4, lado: "centro", y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          for (let y = 0; y < 13; y++) for (let x = 0; x < 100; x++) {
+            const d = ((x - 50) / 42) ** 2 + ((y - 7) / 5.4) ** 2;
+            if (d < 1) l.poner(x, y, d > 0.8 ? "#b8ecf4" : vuelta(x + y * 7, 19) < 5 && y % 3 === 0 ? "#c8f4fa" : y < 7 ? "#6accdc" : "#48b0cc");
+          }
+          for (const [x, largo] of [[12, 12], [16, 9], [84, 11], [88, 13]]) { for (let k = 0; k < largo; k++) l.poner(x, 13 - k, "#6a8a2a"); rect(l, x - 1, Math.max(0, 13 - largo), 3, 4, "#8a5424"); }
+          for (const [x, y] of [[38, 6], [62, 9]]) { for (let dx = -4; dx <= 4; dx++) for (let dy = -1; dy <= 1; dy++) if (Math.abs(dx) + Math.abs(dy) * 2 < 6 && !(dx > 0 && dy === 0)) l.poner(x + dx, y + dy, "#5cb04a"); }
+        }
+      }, {
+        nombre: "valla", ancho: 48, alto: 16, repetir: "x", sitio: { y: 13, desde: "abajo" }, sinCostura: true, hilo: HILO_OSCURO,
+        pintar(l) {
+          for (const [y, c] of [[4, 0], [10, 1]]) for (let x = 0; x < 48; x++) { l.poner(x, y + c, "#d09a5c"); l.poner(x, y + 1 + c, "#a8703e"); }
+          rect(l, 6, 1, 4, 15, "#b87e46");
+          rect(l, 6, 1, 1, 15, "#e0b074");
+          rect(l, 30, 1, 4, 15, "#b87e46");
+          rect(l, 30, 1, 1, 15, "#e0b074");
+        }
+      }, {
+        nombre: "sabana", ancho: 256, alto: 24, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          suelo(l, 5, ["#e4d468", "#ccc454", "#acb048"], 1);
+          for (let x = 0; x < 256; x += 2) { const h = 1 + Math.floor(azar() * 4); for (let k = 0; k < h; k++) l.poner(x, 5 - k, k > h - 2 ? "#f4ea94" : "#e4d468"); }
+          for (let i = 0; i < 24; i++) mapa(l, Math.floor(azar() * 250), 9 + Math.floor(azar() * 11), ["a.b.a", ".aba.", "..a.."], { a: "#8a9a34", b: "#f4ea94" });
+          // Huellas que cruzan
+          for (let i = 0; i < 16; i++) mapa(l, i * 16 + 3, 14 + (i % 2) * 3, ["a.a.", ".aa.", ".aa."], { a: "#b8a040" });
+        }
+      }, {
+        nombre: "acacias", ancho: 256, alto: 46, repetir: "x", sitio: { y: 20, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          for (const [x, alto, ancho] of [[34, 26, 34], [96, 18, 22], [158, 30, 40], [226, 21, 26]]) acacia(l, x, 45, alto, ancho, ["#5a8a34", "#7eae44", "#b4d868"]);
+        }
+      }, {
+        nombre: "lomas", ancho: 256, alto: 26, repetir: "x", sitio: { y: 18, desde: "abajo" },
+        pintar(l, azar) { monte(l, azar, { base: 18, alto: 14, ondas: [[2, 0.5], [3, 0.3]], color: "#d8d878", claro: "#f0eea0" }); }
+      }, {
+        nombre: "sol", ancho: 50, alto: 50, repetir: "no", sitio: { x: 4, lado: "centro", y: 0, desde: "arriba" },
+        pintar(l) { brillo(l, 25, 20, 24, "#fff8c0", 0.8, 0.6); disco(l, 25, 20, 9, "#ffd84a"); disco(l, 24, 19, 7, "#fff0a0"); }
+      }, {
+        nombre: "aves", ancho: 256, alto: 170, repetir: "x", sitio: { y: 6, desde: "arriba" }, sinBordar: true,
+        pintar(l) { for (const [x, y] of [[60, 14], [72, 9], [84, 15], [196, 6], [208, 11], [120, 90], [134, 84], [40, 140]]) mapa(l, x, y, ["kk...kk", "..k.k..", "...k..."], { k: "#5a7a7a" }, 0.9); }
+      }]
+    };
+  })(),
+
+  naufragio: (() => {
+    const HX = 30;
+    const TOPE = 66;
+    // Los dos Frillish: uno sale por el boquete del casco y otro ronda la cubierta; al nadar, encogen y estiran los velos
+    const nada = (nombre, de, colores, x, y) => dibujosDe(nombre, colores, { x: HX + x, y, tope: TOPE }, [{ filas: de.a }, { filas: de.b }, { filas: de.c }, { filas: de.d }]);
+    const machos = nada("macho", FRILLISH_MACHO, COLORES_FRILLISH_MACHO, -14, 17);
+    const hembras = nada("hembra", FRILLISH_HEMBRA, COLORES_FRILLISH_HEMBRA, 40, 20);
+    const algas = [0, 1, 2, 3].flatMap((k) => esquinas(60, 64, (l) => {
+      const [w, h] = [l.ancho, l.alto];
+      for (const [x, alto, c] of [[w - 8, 54, 0], [w - 17, 40, 1], [w - 27, 48, 0], [w - 38, 26, 1]]) algaLarga(l, x, h, alto, k + x, c ? ["#1f6a5a", "#3f9c7c"] : ["#2a7a50", "#5cc088"]);
+    }, ["abajo-derecha", "abajo-izquierda"]).map((capa) => ({ ...capa, nombre: `alga-${capa.sitio.lado}-${k}`, sinCostura: true })));
+    const nadan = turnos(8, [
+      { capas: machos, pasos: [[0, 0], [0.1, 1], [0.2, 2], [0.3, 3], [0.36, 0], [0.5, 1], [0.6, 2], [0.7, 3], [0.76, 0], [0.88, 1], [0.95, 2]] },
+      { capas: hembras, pasos: [[0, 2], [0.08, 3], [0.14, 0], [0.26, 1], [0.36, 2], [0.46, 3], [0.52, 0], [0.64, 1], [0.74, 2], [0.84, 3], [0.9, 0]] },
+      { capas: algas.filter((_, i) => i % 2 === 0), pasos: ciclo(8, 4) },
+      { capas: algas.filter((_, i) => i % 2 === 1), pasos: ciclo(8, 4, 1) }
+    ]);
+    const deriva = (capas, amplia, fase) => Object.fromEntries(capas.map(({ nombre }) => [nombre, (t) => [Math.round(Math.sin(2 * Math.PI * (t + fase)) * amplia) - Math.round(Math.sin(2 * Math.PI * fase) * amplia), 0]]));
+    const flota = (capas, alto, fase) => Object.fromEntries(capas.map(({ nombre }) => [nombre, (t) => [0, nadan.mueve[nombre](t)[1] + Math.round(Math.sin(2 * Math.PI * (t * 2 + fase)) * alto)]]));
+    return {
+      comentario: "Barco hundido: el casco de un galeón recostado en el fondo del mar, con las velas hechas jirones, verdín y una luz rara en los ojos de buey; dos Frillish, él azul y ella rosa, lo habitan: uno ronda el boquete del casco y la otra, la cubierta; al nadar encogen y estiran los velos; las algas ondulan y suben burbujas",
+      tejido: "canutillo",
+      cielo: "linear-gradient(to bottom, #1f7a80, #125060 45%, #0a2c40)",
+      animacion: [
+        aLoAncho("deriva", 16, 48, { ...deriva(machos, 13, 0), ...deriva(hembras, 11, 0.5) }),
+        yAdemas(nadan, 32, { ...flota(machos, 4, 0.1), ...flota(hembras, 3, 0.3), burbujas: (t) => [0, -Math.round(t * 160)] })
+      ],
+      capas: [...machos, ...hembras, ...algas, {
+        nombre: "arena", ancho: 256, alto: 12, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l, azar) {
+          for (let x = 0; x < 256; x++) { const c = 4 + Math.round(Math.sin((x * Math.PI * 2 * 3) / 256) * 1.6 + Math.sin((x * Math.PI * 2 * 7) / 256) * 0.8); for (let y = c; y < 12; y++) l.poner(x, y, y === c ? "#8ac0a8" : umbral(x, y) < 0.4 ? "#3f7a78" : "#4c8c84"); }
+          for (let i = 0; i < 10; i++) rect(l, Math.floor(azar() * 256), 7 + Math.floor(azar() * 4), 3, 1, "#2f6468");
+        }
+      }, {
+        nombre: "pecio", ancho: 190, alto: 100, repetir: "no", sitio: { x: HX + 12, lado: "centro", y: 2, desde: "abajo" }, sinCostura: true, hilo: HILO_OSCURO,
+        pintar(l, azar) { pecio(l, 95, 64, azar); }
+      }, {
+        nombre: "burbujas", ancho: 160, alto: 160, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 15; i++) { const [x, y] = [Math.floor(azar() * 160), Math.floor(azar() * 160)]; if (i % 3) l.poner(x, y, "#c8fff0", 0.7); else mapa(l, x, y, [".aa.", "ab.a", "a..a", ".aa."], { a: "#b0f4e8", b: "#ffffff" }, 0.75); } }
+      }, {
+        nombre: "rayos", ancho: 192, alto: 100, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) { for (const [x0, ancho, f] of [[20, 14, 0.24], [66, 8, 0.16], [104, 18, 0.2], [160, 10, 0.16]]) for (let y = 0; y < 100; y++) for (let k = 0; k < ancho + y * 0.12; k++) l.poner(Math.round(x0 + y * 0.3 + k), y, "#a0ffe4", f * (1 - y / 100)); }
+      }, {
+        nombre: "rocas", ancho: 256, alto: 44, repetir: "x", sitio: { y: 6, desde: "abajo" }, sinBordar: true,
+        pintar(l, azar) { monte(l, azar, { base: 34, alto: 26, ondas: [[2, 0.4], [5, 0.25], [7, 0.15]], color: "#17566a", claro: "#1f6a7a" }); }
+      }]
+    };
+  })(),
+
+  pokedex: (() => {
+    // Medida para la fila de «Amigos» más pequeña (letra de 12px: 227x50): la lente rodea la foto; la pantalla, ancha, va de las lucecitas (y del
+    // nombre, hasta 102) al marcador (desde 182), y los mandos quedan detrás de él, asomando
+    const PANTALLA = 31;
+    const MANDOS = 87;
+    const [VW, VH] = [63, 38];
+    // Cada uno: su número, su tipo (la hoja, la gota, la llama) y sus renglones
+    const QUIENES = [
+      ["bulbasaur", "001", [".....aa", "...aaba", "..abbba", ".abbaba", ".ababba", "aabbaa.", "a.aa..."], [13, 9, 18, 14]],
+      ["squirtle", "007", ["...a...", "..aba..", "..aba..", ".abbba.", "abbbcba", "abbcbba", ".aaaaa."], [10, 13, 15, 19]],
+      ["charmander", "004", ["..a....", "..aa.a.", ".abaaa.", "aabbaba", "abbcbba", "abcccba", ".aaaaa."], [12, 10, 19, 16]]
+    ];
+    // (la pantalla mide 49 de alto y lo verde empieza en su fila 5: 0,5 por encima del centro)
+    const enPantalla = { ancho: VW, alto: VH, repetir: "no", sitio: { x: PANTALLA, lado: "centro", y: -0.5, desde: "medio" }, sinBordar: true };
+    const verde = (l) => { for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) l.poner(x, y, y % 3 === 0 ? "#a4c85c" : "#b0d268"); };
+    const fichas = QUIENES.map(([quien, numero, tipo, rayas], k) => ({
+      ...enPantalla, nombre: `ficha-${k}`,
+      pintar(l) {
+        verde(l);
+        const filas = INICIALES_PANTALLA[quien];
+        for (let x = 26; x < VW - 1; x++) if (x % 3) l.poner(x, VH - 2, "#7aa850");
+        mapa(l, VW - 1 - filas[0].length, VH - 1 - filas.length, filas, COLORES_PANTALLA);
+        letritas(l, 2, 2, numero, "#1c3a24");
+        mapa(l, 18, 1, ["..aaa..", ".abbba.", "abbbbba", "aaacaaa", "a.....a", ".a...a.", "..aaa.."], { a: "#1c3a24", b: "#5c9048", c: "#dcf09a" });
+        rect(l, 2, 10, 22, 1, "#7aa850");
+        mapa(l, 2, 13, tipo, { a: "#1c3a24", b: "#5c9048", c: "#dcf09a" });
+        rayas.forEach((largo, i) => rect(l, i < 2 ? 11 : 2, 14 + i * 4 + (i > 1 ? 2 : 0), i < 2 ? largo : largo + 2, 2, "#5c9048"));
+        rect(l, 2, 32, 11, 2, "#5c9048");
+      }
+    }));
+    // Al pasar de uno a otro, la pantalla parpadea con unas rayas
+    const pasa = [0, 1, 2].map((k) => ({
+      ...enPantalla, nombre: `pasa-${k}`, recortar: false,
+      pintar(l) {
+        if (!k) return;
+        for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) {
+          const raya = vuelta(y * 3 + (k === 1 ? 0 : 7) + Math.floor(x / 9) * (k === 1 ? 2 : 5), 11);
+          l.poner(x, y, raya < 3 ? "#dcf09a" : raya < 5 ? "#7aa850" : "#b8d870");
+        }
+        rect(l, 0, k === 1 ? 8 : 25, l.ancho, 3, "#f4ffc8");
+      }
+    }));
+    // Las tres lucecitas, encima del nombre, se encienden por turno
+    const LUCES = [["#c02030", "#ff6a6a", "#ffd0d0"], ["#c88a14", "#ffd84a", "#fffbd0"], ["#2a7a3c", "#6ae07a", "#dcffd8"]];
+    const luces = [0, 1, 2].map((k) => ({
+      nombre: `luces-${k}`, ancho: 34, alto: 12, repetir: "no", sitio: { x: -28, lado: "centro", y: 0, desde: "arriba" }, sinCostura: true,
+      pintar(l) { LUCES.forEach(([apagada, encendida, luz], i) => { const x = 6 + i * 11; disco(l, x, 5, 3, i === k ? encendida : apagada); l.poner(x - 1, 4, i === k ? "#ffffff" : luz); if (i === k) l.poner(x, 3, "#ffffff"); }); }
+    }));
+    return {
+      comentario: "Pokédex: la carcasa roja de la Pokédex, con su lente azul alrededor de la foto, sus lucecitas, su cruceta y sus botones; en la pantalla, en sus cuatro verdes, como en las primeras, van saliendo las fichas de Bulbasaur, Squirtle y Charmander",
+      tejido: "lino",
+      cielo: "linear-gradient(to bottom, #f2505a, #dc3444 55%, #c0283a)",
+      animacion: turnos(12, [
+        { capas: fichas, pasos: [[0, 0], [0.33, 1], [0.665, 2]] },
+        { capas: pasa, pasos: [[0, 0], [0.32, 1], [0.33, 2], [0.34, 0], [0.655, 1], [0.665, 2], [0.675, 0], [0.98, 1], [0.99, 2]] },
+        { capas: luces, pasos: ciclo(12, 3) }
+      ]),
+      capas: [...pasa, ...fichas, {
+        nombre: "pantalla", ancho: VW + 10, alto: 49, repetir: "no", sitio: { x: PANTALLA, lado: "centro", y: 0, desde: "medio" }, sinCostura: true,
+        pintar(l) {
+          const [w, h] = [l.ancho, l.alto];
+          // El marco, con la esquina de abajo a la izquierda cortada
+          for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const e = Math.min(x - 1, w - 2 - x) + Math.min(y - 1, h - 2 - y); if (e < 2 || x - 1 + (h - 2 - y) < 5) continue; l.poner(x, y, y < 3 || x < 3 ? "#ffffff" : y > h - 4 ? "#cdc8d8" : "#ece8f2"); }
+          rect(l, 4, 4, VW + 2, VH + 2, "#2a2836");
+          verde({ ancho: VW, alto: VH, poner: (x, y, c) => l.poner(x + 5, y + 5, c) });
+          rect(l, 8, 45, 3, 2, "#f0404c"); l.poner(8, 45, "#ffc0c0");
+          rect(l, 50, 45, 16, 1, "#9a94a8"); rect(l, 50, 47, 16, 1, "#9a94a8");
+        }
+      }, {
+        nombre: "mandos", ancho: 31, alto: 49, repetir: "no", sitio: { x: MANDOS, lado: "centro", y: 0, desde: "medio" }, sinCostura: true,
+        pintar(l) {
+          const [cx, cy] = [15, 23];
+          for (const [x, c, luz, sombra] of [[1, "#4a78e0", "#a8ccff", "#2c4ea8"], [17, "#ffb83a", "#ffe8a0", "#b87414"]]) { rect(l, x, 4, 13, 5, c); rect(l, x, 4, 13, 1, luz); rect(l, x, 8, 13, 1, sombra); }
+          rect(l, cx - 4, cy - 11, 9, 23, "#34303f"); rect(l, cx - 11, cy - 4, 23, 9, "#34303f");
+          for (const [x, y, w, h] of [[-4, -11, 9, 1], [-11, -4, 7, 1], [5, -4, 7, 1], [-4, -11, 1, 7], [-11, -4, 1, 9]]) rect(l, cx + x, cy + y, w, h, "#8a84a0");
+          for (const [x, y, filas] of [[-2, -8, ["..a..", ".aaa.", "aaaaa"]], [-2, 6, ["aaaaa", ".aaa.", "..a.."]], [-8, -2, ["..a", ".aa", "aaa", ".aa", "..a"]], [6, -2, ["a..", "aa.", "aaa", "aa.", "a.."]]]) mapa(l, cx + x, cy + y, filas, { a: "#6a6480" });
+          disco(l, cx, cy, 2, "#1e1b27");
+          rect(l, 1, 38, 29, 6, "#3aa05c"); rect(l, 1, 38, 29, 1, "#b0f0c0"); rect(l, 1, 43, 29, 1, "#23703c");
+        }
+      }, ...luces, {
+        // La lente, alrededor de la foto: la sigue, y crece y encoge con ella (ver sitioDe)
+        nombre: "lente", ancho: 72, alto: 72, repetir: "no", sitio: { foto: 1.42 }, sinCostura: true,
+        pintar(l) {
+          const [cx, cy] = [35, 35];
+          disco(l, cx, cy, 34, "#a8a2b4"); disco(l, cx, cy, 33, "#ffffff"); disco(l, cx, cy, 29, "#1c4690");
+          for (let y = -27; y <= 27; y++) for (let x = -27; x <= 27; x++) { const d = Math.hypot(x, y); if (d <= 27) { const u = (x + y) / 54 + umbral(x + 40, y + 40) * 0.3; l.poner(cx + x, cy + y, u < -0.28 ? "#8accff" : u < 0.18 ? "#4a9af0" : "#2f70cc"); } }
+          disco(l, cx - 9, cy - 11, 7, "#c4ecff"); disco(l, cx - 11, cy - 13, 4, "#ffffff"); disco(l, cx + 11, cy + 13, 3, "#6ab4f8");
+        }
+      }, {
+        // La tapa: más clara por arriba, hasta la línea que baja en diagonal
+        nombre: "tapa", ancho: 1400, alto: 64, repetir: "no", sitio: { x: 18, lado: "centro", y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          for (let x = 0; x < l.ancho; x++) {
+            const baja = Math.round(60 - Math.max(0, Math.min(1, (x - 700 + 112) / 52)) * 48);
+            for (let y = 0; y < baja; y++) l.poner(x, y, "#ff7a7e", 0.3);
+            l.poner(x, baja, "#8a1628", 0.75); l.poner(x, baja + 1, "#8a1628", 0.4); l.poner(x, baja - 1, "#ffb4b0", 0.7);
+          }
+        }
+      }, {
+        nombre: "bisagra", ancho: 24, alto: 5, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { rect(l, 0, 0, 24, 5, "#a01c30"); rect(l, 0, 0, 24, 1, "#7a1224"); rect(l, 0, 1, 24, 1, "#e0505c"); for (const x of [0, 12]) rect(l, x, 1, 1, 4, "#7a1224"); }
+      }]
+    };
+  })(),
+
+  medallas: (() => {
+    // El medallero de un Entrenador, abierto en la tarjeta: dos filas de cuatro, una región cada vez, en su orden. Se abre la tapa, las medallas
+    // se van poniendo una a una, un destello las recorre y se cierra. Lo de cada región (la tapa, los huecos, el destello) dura 4,5 s y va a lo
+    // ancho; cambiar de región, a lo alto, 36 s.
+    // Medido para la fila de «Amigos» más pequeña (227x50): caben las dos filas enteras, entre el nombre (hasta 102) y el marcador (desde 182),
+    // que solo tapa un poco la última columna
+    const HX = 37;
+    const [ANCHO, ALTO, PASO, FILA] = [94, 48, 22, 21];
+    const caja = { ancho: ANCHO, alto: ALTO, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "medio" }, sinBordar: true };
+    const centro = (i) => [3 + (i % 4) * PASO + 11, 3 + Math.floor(i / 4) * FILA + 10];
+    const regiones = RASOS_MEDALLAS.map(([raso, luz], r) => ({
+      ...caja, nombre: `region-${r}`,
+      pintar(l) {
+        for (let y = 3; y < ALTO - 3; y++) for (let x = 3; x < ANCHO - 3; x++) { const f = 0.5 + 0.5 * Math.sin((x * 0.6 + y) / 9); l.poner(x, y, umbral(x, y) < f * 0.45 ? luz : raso); }
+        marcoDorado(l, 0, 0, ANCHO, ALTO, 3);
+        for (let i = 0; i < 8; i++) {
+          const [cx, cy] = centro(i);
+          const [filas, colores] = MEDALLAS[r * 8 + i];
+          const [x0, y0] = [cx - Math.round(filas[0].length / 2), cy - Math.round(filas.length / 2)];
+          filas.forEach((f, y) => [...f].forEach((c, x) => { if (c !== ".") for (const [a, b] of [[1, 1], [0, 1], [1, 0]]) l.poner(x0 + x + a, y0 + y + b, tonoDe(raso, 0.45)); }));
+          mapa(l, x0, y0, filas, colores);
+        }
+      }
+    }));
+    // Los huecos que faltan por llenar (de la n en adelante), y la estrella de la que se acaba de poner
+    const huecos = Array.from({ length: 9 }, (_, n) => ({
+      ...caja, nombre: `huecos-${n}`,
+      pintar(l) {
+        for (let i = n; i < 8; i++) {
+          const [cx, cy] = centro(i);
+          const [x0, y0] = [cx - 11, cy - 10];
+          rect(l, x0, y0, PASO, FILA, "#2a2233");
+          disco(l, cx, cy, 8, "#1a1521"); disco(l, cx + 1, cy + 1, 7, "#3a3046"); disco(l, cx, cy, 6, "#221b2b");
+          for (const k of [0, PASO - 1]) rect(l, x0 + k, y0, 1, FILA, "#4a3e58");
+          for (const k of [0, FILA - 1]) rect(l, x0, y0 + k, PASO, 1, "#4a3e58");
+        }
+        if (n) {
+          const [cx, cy] = centro(n - 1);
+          for (let k = -10; k <= 10; k++) { const g = Math.max(0, 2 - Math.floor(Math.abs(k) / 4)); for (let j = -g; j <= g; j++) { l.poner(cx + k, cy + j, Math.abs(j) + Math.abs(k) / 5 < 1.4 ? "#ffffff" : "#fff0a0", 0.95); l.poner(cx + j, cy + k, Math.abs(j) + Math.abs(k) / 5 < 1.4 ? "#ffffff" : "#fff0a0", 0.95); } }
+        }
+      }
+    }));
+    const pasaLaLuz = [0, 1, 2, 3, 4].map((k) => ({
+      ...caja, nombre: `luz-${k}`,
+      pintar(l) { const c = -6 + k * 28; for (let y = 3; y < ALTO - 3; y++) for (let x = 3; x < ANCHO - 3; x++) { const d = x + y * 0.5 - c; if (d > 0 && d < 15) l.poner(x, y, "#ffffff", d < 9 ? 0.5 : 0.28); } }
+    }));
+    // La tapa: cerrada, a medio abrir y casi abierta (se encoge hacia arriba, donde tiene la bisagra)
+    const tapas = [ALTO, 34, 16].map((alto, k) => ({
+      ...caja, nombre: `tapa-${k}`,
+      pintar(l) {
+        const e = alto / ALTO;
+        const vista = { ancho: ANCHO, alto: ALTO, poner: (x, y, c, a) => l.poner(x, Math.round(y * e), c, a) };
+        for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) vista.poner(x, y, umbral(x, y) < 0.3 + (y / ALTO) * 0.3 ? "#7a1c30" : "#96283c");
+        marcoDorado(vista, 0, 0, ANCHO, ALTO, 3);
+        const [cx, cy] = [ANCHO / 2, ALTO / 2];
+        disco(vista, cx + 1, cy + 1, 19, "#4c0f1e"); disco(vista, cx, cy, 19, "#8a5a18"); disco(vista, cx, cy, 18, "#ffdc7a");
+        for (let y = -16; y <= 16; y++) for (let x = -16; x <= 16; x++) if (Math.hypot(x, y) <= 16) vista.poner(cx + x, cy + y, y < 0 ? "#b8344a" : "#f4e4c0");
+        rect(vista, cx - 17, cy - 1, 35, 3, "#ffdc7a"); disco(vista, cx, cy, 6, "#8a5a18"); disco(vista, cx, cy, 5, "#ffdc7a"); disco(vista, cx, cy, 3, "#fff8e0");
+        if (k) rect(l, 1, Math.round(alto) - 1, ANCHO - 2, 2, "#5a3a10");
+      }
+    }));
+    const { animacion: abreYCierra, acercan } = turnosALoAncho(4.5, [
+      { capas: tapas, pasos: [[0, 0], [0.88, 3], [0.9, 2], [0.92, 1], [0.985, 2]] },
+      { capas: huecos, pasos: [[0, 1], [0.05, 2], [0.11, 3], [0.17, 4], [0.23, 5], [0.29, 6], [0.35, 7], [0.41, 8], [0.47, 9], [0.52, 0], [0.92, 1]] },
+      { capas: pasaLaLuz, pasos: [[0, 0], [0.62, 1], [0.64, 2], [0.66, 3], [0.68, 4], [0.7, 5], [0.72, 0]] }
+    ]);
+    // Cada región se cambia con la tapa cerrada (casi al final de cada vuelta)
+    const cambian = turnos(36, [{ capas: regiones, pasos: [[0, 0], ...Array.from({ length: 8 }, (_, i) => [(i + 0.96) / 8, (i + 1) % 8])] }]);
+    return {
+      comentario: "Medallas de gimnasio: el medallero de un Entrenador, sobre terciopelo azul con botones dorados y ramas de laurel: se abre la tapa, las ocho medallas de una región se van poniendo una a una en sus huecos, con un destello, y al cerrarse y volverse a abrir toca la siguiente, de Kanto a Paldea, cada una con el raso de su color",
+      tejido: "arroz",
+      cielo: "linear-gradient(to bottom, #34489c, #27377e 60%, #1d2a64)",
+      animacion: [abreYCierra, { ...cambian, mueve: { ...cambian.mueve, ...acercan } }],
+      capas: [...tapas, ...pasaLaLuz, ...huecos, ...regiones, {
+        nombre: "cenefa", ancho: 16, alto: 4, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) { rect(l, 0, 0, 16, 3, "#d89a30"); rect(l, 0, 0, 16, 1, "#ffe08a"); rect(l, 0, 3, 16, 1, "#141d48"); for (const x of [3, 11]) l.poner(x, 1, "#8a5a18"); }
+      }, {
+        nombre: "cenefa-abajo", ancho: 16, alto: 4, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { rect(l, 0, 1, 16, 3, "#d89a30"); rect(l, 0, 1, 16, 1, "#ffe08a"); rect(l, 0, 0, 16, 1, "#141d48"); for (const x of [3, 11]) l.poner(x, 2, "#8a5a18"); }
+      }, {
+        // La sombra de la caja y el laurel, a los lados: del azul del terciopelo, para que el nombre se lea encima
+        nombre: "laurel", ancho: 160, alto: 60, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "medio" }, sinBordar: true,
+        pintar(l) {
+          rect(l, 80 - ANCHO / 2 + 2, 30 - ALTO / 2 + 2, ANCHO, ALTO, "#101a44", 0.6);
+          for (const s of [-1, 1]) for (let k = 0; k < 8; k++) {
+            const t = k / 7;
+            const [x, y] = [80 + s * (50 + Math.sin(t * Math.PI) * 11), 52 - t * 44];
+            const g = -Math.PI / 2 + s * (0.9 - t * 1.5);
+            for (const lado of [-1, 1]) hojaAncha(l, Math.round(x), Math.round(y), 10, g + lado * 0.75, ["#1f2c6c", "#3f54ac", "#5a70c8"]);
+            l.poner(Math.round(x), Math.round(y), "#1f2c6c");
+          }
+        }
+      }, {
+        // El terciopelo, acolchado: rombos con un botón dorado en cada cruce
+        nombre: "acolchado", ancho: 28, alto: 28, repetir: "xy", sitio: { y: 6, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) {
+            const [u, v] = [vuelta(x + y, 28), vuelta(x - y, 28)];
+            const d = Math.min(u, 28 - u, v, 28 - v);
+            if (d < 1) l.poner(x, y, "#111a48", 0.75); else if (d < 3) l.poner(x, y, "#111a48", 0.35);
+            else if ((u < 14 ? u : 28 - u) > 8 && v > 14 && umbral(x, y) < 0.45) l.poner(x, y, "#6a84dc", 0.45);
+          }
+          for (const [x, y] of [[0, 0], [14, 14]]) for (const [dx, dy, c] of [[0, 0, "#ffe08a"], [1, 0, "#d89a30"], [0, 1, "#d89a30"], [1, 1, "#8a5a18"]]) l.poner(x + dx, y + dy, c);
+        }
+      }]
+    };
+  })(),
+
+  vidriera: (() => {
+    // Las cuatro ventanas de la leyenda (Raikou, Entei, Ho-Oh y Suicune) caben entre la foto y el marcador de la fila de «Amigos»
+    const HX = 38;
+    const ORO = [["#fff8d0"], ["#ffe88a", "#ffdc6a"], ["#ffc84a", "#ffb83a", "#ffd45c"], ["#ff9a4a", "#ff8a4c", "#ffaa50"], ["#f4687a", "#ec5a84", "#ff7c74"], ["#c85ab8", "#b04cc0", "#d868a8"], ["#8a58d0", "#7a4cc4"]];
+    const BRASA = [["#fff0c0"], ["#ffd884", "#ffca70"], ["#ffa85c", "#ff9a54"], ["#f47a5c", "#ec6a64"], ["#d8547c", "#c84c88"], ["#9a4ca8", "#8a48b0"]];
+    const AGUA = [["#f0ffff"], ["#c4f4fa", "#b0ecf8"], ["#8adcf0", "#7cd0ee"], ["#5cb4ec", "#6cbcf0"], ["#5a8ce4", "#6a94ec"], ["#6a6cd8", "#7a70e0"]];
+    const RAYO = [["#fffff0"], ["#e8f8c0", "#dcf4b0"], ["#a8e8b0", "#94e0b4"], ["#5cc8bc", "#6cd0c0"], ["#4a9cd0", "#5aa8d8"], ["#6470d0", "#7078d8"]];
+    const NOCHE = [["#fff4d8"], ["#f4c8f0", "#eab8f0"], ["#c89cf0", "#b88cec"], ["#8c84ec", "#9a8cf0"], ["#5c94e4", "#6ca0ec"], ["#4c74cc", "#5a80d4"]];
+    const ALTO = 136;
+    // El muro, con sus columnas; y, encima de las ventanas, un rosetón
+    const muro = (l) => { for (let y = 0; y < l.alto; y++) for (let x = 0; x < l.ancho; x++) { const f = Math.floor(y / 9); const j = y % 9 === 0 || vuelta(x + (f % 2) * 9, 18) === 0; l.poner(x, y, j ? "#352a66" : umbral(x, y) < 0.18 ? "#4a3e86" : "#42367a"); } };
+    const columna = (l, x, base) => { rect(l, x - 2, base - 60, 5, 64, "#8a78c8"); rect(l, x - 2, base - 60, 1, 64, "#c4b4f4"); rect(l, x + 2, base - 60, 1, 64, "#5c4c98"); for (const y of [base - 38, base + 1]) { rect(l, x - 4, y, 9, 3, "#e8c060"); rect(l, x - 4, y, 9, 1, "#fff0b0"); } };
+    // Entre dos ventanas juntas, solo un pilar fino con su capitel dorado
+    const capitel = (l, x, base) => { rect(l, x - 1, base - 24, 3, 28, "#a894e4"); rect(l, x - 1, base - 24, 1, 28, "#d8ccff"); for (const y of [base - 26, base + 1]) { rect(l, x - 3, y, 7, 3, "#e8c060"); rect(l, x - 3, y, 7, 1, "#fff0b0"); } };
+    const roseton = (l, cx, cy, r, tonos) => {
+      for (let y = -r - 2; y <= r + 2; y++) for (let x = -r - 2; x <= r + 2; x++) {
+        const d = Math.hypot(x, y);
+        if (d > r + 2) continue;
+        if (d > r) { l.poner(cx + x, cy + y, d > r + 1 ? "#9a88d8" : "#e8c060"); continue; }
+        const aro = Math.min(tonos.length - 1, Math.floor(d / 5));
+        const u = ((Math.atan2(y, x) / (2 * Math.PI) + 1) % 1) * 8;
+        const i = Math.floor(u);
+        const orilla = Math.min(aro ? d - aro * 5 : 9, aro ? (Math.min(u - i, 1 - u + i) / 8) * 2 * Math.PI * d : 9);
+        const c = tonos[aro][i % tonos[aro].length];
+        l.poner(cx + x, cy + y, orilla < 0.55 ? tonoDe(c, 0.66) : c);
+      }
+    };
+    const SUELO = 9; // lo que se ve de suelo, bajo las ventanas
+    return {
+      comentario: "Vidriera: el interior de un templo en penumbra, con sus columnas y sus arcos, y en las ventanas, encendidas por el sol, la leyenda de Ciudad Iris: Ho-Oh en la grande, del dorado al violeta, y a los lados los tres a los que devolvió la vida, Raikou y Entei a la izquierda y Suicune a la derecha, cada uno en sus colores; el suelo recoge la luz de los cristales y arden unas velas",
+      tejido: "lino",
+      cielo: "linear-gradient(to bottom, #3a2f70, #2c2458)",
+      capas: [{
+        // Los rayos de luz que entran por las ventanas
+        nombre: "rayos", ancho: 340, alto: 62, repetir: "no", sitio: { x: HX - 14, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          for (const [cx, m, c] of [[184, 18, "#ffe9a0"], [137, 13, "#ffc090"], [231, 13, "#b0ecff"], [96, 13, "#d0ffd0"]]) for (let y = 14; y < 62; y++) for (let x = -m; x <= m; x++) {
+            const xx = Math.round(cx + x * (1 + (y - 14) / 90) - (y - 14) * 0.62);
+            if (Math.abs(x) % 7 < 4) l.poner(xx, y, c, 0.2 * ((y - 6) / 56));
+          }
+        }
+      }, ...esquinas(44, 46, (l) => {
+        // Un candelabro con tres velas
+        const [w, h] = [l.ancho, l.alto];
+        brillo(l, w - 16, 17, 14, "#ffd87a", 0.7, 0.5);
+        rect(l, w - 17, 20, 3, h - 22, "#e0ac40"); rect(l, w - 17, 20, 1, h - 22, "#fff0b0"); rect(l, w - 22, h - 4, 13, 3, "#e0ac40");
+        for (let k = -9; k <= 9; k++) l.poner(w - 16 + k, 24 - Math.round((k / 9) ** 2 * 5), "#e0ac40");
+        for (const [x, y] of [[-9, 19], [0, 17], [9, 19]]) { rect(l, w - 17 + x, y - 7, 3, 8, "#fff8e8"); mapa(l, w - 17 + x, y - 12, [".a.", "aba", "aba", ".b."], { a: "#ffa83a", b: "#fff4b0" }); }
+      }, ["abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+        nombre: "luces", ancho: 340, alto: SUELO, repetir: "no", sitio: { x: HX - 6, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) {
+          for (const [cx, m, tonos] of [[176, 23, ORO], [129, 16, BRASA], [223, 16, AGUA], [88, 16, RAYO]]) for (let y = 1; y < SUELO; y++) for (let x = -m; x <= m; x++) {
+            const t = tonos[1 + Math.min(tonos.length - 2, Math.floor(Math.abs(x) / (m / 4)))];
+            if (vuelta(x + y, 6) && umbral(x, y) < 0.86) l.poner(cx + x - y, y, t[y % t.length], 0.85);
+          }
+        }
+      }, {
+        nombre: "losas", ancho: 32, alto: SUELO, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { for (let y = 0; y < SUELO; y++) for (let x = 0; x < 32; x++) l.poner(x, y, y === 0 ? "#8a78c8" : y === 4 || vuelta(x + (y > 4 ? 8 : 0), 16) === 0 ? "#2c2256" : "#3c3070"); }
+      }, {
+        // Las ventanas de la leyenda
+        nombre: "leyenda", ancho: 224, alto: ALTO, repetir: "no", sitio: { x: HX, lado: "centro", y: SUELO, desde: "abajo" }, sinCostura: true,
+        pintar(l) {
+          const [cx, b] = [112, l.alto - 4];
+          muro(l);
+          const VENTANAS = [[-88, RAYO, { filas: RAIKOU.cristal, colores: COLORES_RAIKOU }], [-47, BRASA, { filas: ENTEI.cristal, colores: COLORES_ENTEI }], [47, AGUA, { filas: SUICUNE.cristal, colores: COLORES_SUICUNE }], [88, NOCHE, null]];
+          for (const [x] of [[0], ...VENTANAS]) brillo(l, cx + x, b - 26, x ? 30 : 40, x ? "#a88cf0" : "#ffcf8a", 0.8, 0.55);
+          for (const [x, tonos, dibujo] of VENTANAS) vidriera(l, cx + x, b, 18, 42, tonos, dibujo ? { ...dibujo, sube: 18, n: 12, paso: 7 } : { sube: 20, paso: 7 });
+          vidriera(l, cx, b, 24, 51, ORO, { filas: HO_OH_CRISTAL.cristal, colores: COLORES_HO_OH_CRISTAL, sube: 24, n: 16, paso: 7 });
+          for (const x of [-109, -67, -26, 26, 67, 109]) capitel(l, cx + x, b);
+          for (const [x] of [[0], ...VENTANAS]) roseton(l, cx + x, b - 88, x ? 14 : 20, x ? NOCHE : ORO);
+        }
+      }, {
+        // Y a los lados, y más arriba, más ventanas
+        nombre: "arcada", ancho: 56, alto: ALTO, repetir: "xy", sitio: { x: HX + 28, lado: "centro", y: SUELO, desde: "abajo" }, sinCostura: true,
+        pintar(l) { const b = l.alto - 4; muro(l); vidriera(l, 28, b, 21, 45, NOCHE, { sube: 22, paso: 7 }); roseton(l, 28, b - 92, 15, NOCHE); columna(l, 1, b); }
+      }]
+    };
+  })(),
+
+  tiendapoke: (() => {
+    const HX = 42;
+    const TOPE = 66;
+    const [ROJA, AZUL, NEGRA, MORADA] = [["#f0505a", "#ffb0b0", "#c02c3c"], ["#4a8ae8", "#b0d4ff", "#2c5cb0"], ["#4a4658", "#9a96ac", "#2e2a3a"], ["#9a5ad8", "#d8b0ff", "#6a34a4"]];
+    const rayasSuper = (l) => (cx, cy) => { for (const s of [-1, 1]) for (let k = 0; k < 3; k++) rect(l, cx + s * (2 + Math.floor(k * 0.7)) - (s < 0 ? 1 : 0), cy - 4 + k, 2, 1, "#f0505a"); };
+    const rayasUltra = (l) => (cx, cy) => { for (const s of [-1, 1]) rect(l, cx + s * 3 - (s < 0 ? 1 : 0), cy - 4, 2, 4, "#ffd23a"); };
+    // Kecleon atiende: se mece, saca la lengua cuando vende y, a ratos, se camufla (se queda en la raya y poco más)
+    const camuflado = (l) => ({ ...l, poner: (x, y, c, a) => l.poner(x, y, c, 1) });
+    const kecleones = [KECLEON.quieto, KECLEON.baja, KECLEON.lengua, KECLEON.quieto].map((filas, k) => ({
+      nombre: `kecleon-${k}`, ancho: 60, alto: 62, repetir: "no", recortar: true, sitio: { x: HX + 2, lado: "centro", y: 5, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: k > 0,
+      pintar(l) {
+        if (k < 3) { bordadoDe(camuflado(l), filas, COLORES_KECLEON, Math.round((60 - filas[0].length) / 2), l.alto - 4, () => 0); return; }
+        // Camuflado: la silueta a puntos y la raya, entera
+        const [x0, y0] = [Math.round((60 - filas[0].length) / 2), l.alto - 3 - filas.length];
+        filas.forEach((f, y) => [...f].forEach((c, x) => {
+          if (c === ".") return;
+          const [r, g, b] = rgb(COLORES_KECLEON[c]);
+          if (r > g * 1.3 && b > g) l.poner(x0 + x, y0 + y, COLORES_KECLEON[c]);
+          else { const orilla = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, d]) => ((filas[y + d] || "")[x + a] || ".") === "."); if (orilla) l.poner(x0 + x, y0 + y, (x + y) % 3 ? "#5aa878" : "#ffffff", 0.8); else if (umbral(x, y) < 0.13) l.poner(x0 + x, y0 + y, "#8ad0a0", 0.6); }
+        }));
+      }
+    }));
+    // Las monedas que saltan de la caja al cobrar
+    const monedas = [0, 1, 2, 3].map((k) => ({
+      nombre: `monedas-${k}`, ancho: 50, alto: 40, repetir: "no", recortar: true, sitio: { x: HX + 48, lado: "centro", y: 33, desde: "abajo", tope: TOPE + 4 }, sinCostura: true,
+      pintar(l) { if (k) for (const [x, y, s] of [[12, 32, 0], [24, 36, 4], [37, 31, 1]]) { const yy = y - k * 7 - s; disco(l, x, yy, 3, "#c8881a"); disco(l, x, yy, 2, "#ffd84a"); if (k !== 2) l.poner(x - 1, yy - 1, "#ffffff"); else rect(l, x, yy - 1, 1, 3, "#c8881a"); } }
+    }));
+    return {
+      comentario: "Tienda Pokémon: la pareja azul del Centro: por dentro, bajo el toldo a rayas, Kecleon atiende tras el mostrador, delante de media Super Ball enorme; en el escaparate del mostrador, una Poké Ball, una Super Ball, una Ultra Ball y una Master Ball; en las baldas, pociones y repelentes; se mece, saca la lengua cuando la caja cobra y saltan las monedas, y a ratos se camufla y solo se le ve la raya",
+      tejido: "ochos",
+      cielo: "linear-gradient(160deg, #eaf5ff, #d0e6ff 55%, #b8d6fa)",
+      animacion: [turnos(12, [
+        { capas: kecleones, pasos: [[0, 0], [0.06, 1], [0.12, 0], [0.18, 1], [0.24, 0], [0.3, 2], [0.42, 0], [0.48, 1], [0.54, 0], [0.6, 3], [0.62, 0], [0.64, 3], [0.8, 0], [0.82, 3], [0.84, 0], [0.9, 1], [0.95, 0]] },
+        { capas: monedas, pasos: [[0, 0], [0.3, 1], [0.33, 2], [0.36, 3], [0.39, 0]] }
+      ])],
+      capas: [...monedas, {
+        nombre: "mostrador", ancho: 136, alto: 46, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo", tope: TOPE }, sinCostura: true,
+        pintar(l) {
+          const h = l.alto;
+          rect(l, 3, h - 22, 130, 3, "#ffffff"); rect(l, 3, h - 19, 130, 1, "#7aa4dc");
+          rect(l, 6, h - 18, 124, 18, "#4a8ae0"); rect(l, 6, h - 18, 124, 1, "#2c5ca8"); rect(l, 6, h - 3, 124, 3, "#2c5ca8");
+          // El escaparate, con las cuatro bolas en sus cojines
+          rect(l, 27, h - 17, 82, 14, "#24407c"); rect(l, 28, h - 16, 80, 12, "#cfe6ff");
+          for (let k = 0; k < 12; k++) for (const x of [44, 48, 92]) l.poner(x - k, h - 16 + k, "#ffffff");
+          [[38, ROJA, null], [58, AZUL, rayasSuper(l)], [78, NEGRA, rayasUltra(l)], [98, MORADA, null]].forEach(([x, c, extra]) => { rect(l, x - 6, h - 6, 13, 2, "#e8606c"); bolaGrande(l, x, h - 11, 5, c, extra); });
+          for (const x of [12, 118]) { disco(l, x + 3, h - 11, 5, "#ffffff"); rect(l, x + 1, h - 14, 2, 7, "#4a8ae0"); mapa(l, x + 1, h - 14, ["aaa.", "a..a", "aaa.", "a...", "a...", "a..."], { a: "#4a8ae0" }); }
+          // La caja, el cartelito del precio y el timbre
+          rect(l, 104, h - 31, 24, 9, "#5a6484"); rect(l, 104, h - 31, 24, 1, "#98a4c8"); rect(l, 108, h - 39, 15, 8, "#48506e"); rect(l, 110, h - 37, 11, 4, "#9af0b0");
+          for (let i = 0; i < 4; i++) rect(l, 107 + i * 5, h - 28, 3, 2, i === 3 ? "#ffcf4a" : "#e8ecf8");
+          mapa(l, 20, h - 26, ["...a...", "..yyy..", ".ywyyo.", "yyyyyoo"], { a: "#8a5a14", y: "#ffd84a", w: "#ffffff", o: "#e0a01e" });
+          rect(l, 5, h - 33, 11, 11, "#ffffff"); rect(l, 5, h - 33, 11, 1, "#ff6a74"); mapa(l, 8, h - 31, [".aaa.", ".a..a", ".aaa.", "aaa..", ".a...", "aaa..", ".a..."], { a: "#e8404c" });
+        }
+      }, ...kecleones, {
+        // Media Super Ball, enorme, detrás de él
+        nombre: "superball", ancho: 64, alto: 44, repetir: "no", sitio: { x: HX, lado: "centro", y: 8, desde: "arriba" }, sigue: ["arriba"], sinCostura: true,
+        pintar(l) {
+          const [cx, cy, r] = [32, 12, 27];
+          for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+            const d = Math.hypot(x, y);
+            if (d > r + 0.3 || cy + y < 0) continue;
+            let c = y < 0 ? (Math.abs(Math.abs(x) - 15) < 4 ? "#f4707a" : "#6aa8f4") : x > r * 0.4 && umbral(cx + x, cy + y) < (x / r - 0.4) * 2 ? "#dce8fa" : "#ffffff";
+            if (d > r - 1.2 || Math.abs(y) <= 1) c = "#3a68b8";
+            l.poner(cx + x, cy + y, c);
+          }
+        }
+      }, {
+        // Las baldas, a los lados, con poca cosa en cada una
+        nombre: "baldas", ancho: 196, alto: 40, repetir: "no", sitio: { x: HX, lado: "centro", y: 26, desde: "abajo", tope: TOPE }, sinCostura: true,
+        pintar(l) {
+          for (const x of [14, 140]) { rect(l, x, 34, 42, 3, "#ffffff"); rect(l, x, 37, 42, 1, "#7aa4dc"); }
+          genero(l, 23, 33, "rosa"); genero(l, 35, 33, "azul"); genero(l, 47, 33, "amarilla");
+          genero(l, 150, 33, "repelente"); genero(l, 162, 33, "verde"); genero(l, 173, 33, "repelente");
+        }
+      }, ...esquinas(34, 44, (l) => {
+        const [cx, b] = [l.ancho - 14, l.alto - 2];
+        for (const [g, largo] of [[-2.6, 17], [-0.5, 17], [-2.1, 24], [-1.05, 24], [-1.57, 28]]) hojaAncha(l, cx, b - 10, largo, g, ["#2f8a5a", "#4ab070", "#9ae0a0"]);
+        for (let y = 0; y < 12; y++) { const m = 8 - Math.floor(y / 4); rect(l, cx - m, b - 11 + y, m * 2 + 1, 1, y < 3 ? "#ff8a7a" : "#e8605a"); }
+      }, ["abajo-derecha", "abajo-izquierda"]).map((capa) => ({ ...capa, sinCostura: true })), {
+        nombre: "toldo", ancho: 24, alto: 14, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinCostura: true,
+        pintar(l) {
+          for (let x = 0; x < 24; x++) {
+            const u = (x % 12) / 12;
+            const hondo = 6 + Math.round(Math.sin(u * Math.PI) * 4);
+            for (let y = 0; y < hondo; y++) l.poner(x, y, y < 2 ? "#2c5ca8" : x < 12 ? (u < 0.25 ? "#6aa8f0" : u > 0.8 ? "#3468b8" : "#4a8ae0") : u > 0.8 ? "#cfdff4" : "#ffffff");
+          }
+        }
+      }, {
+        nombre: "suelo", ancho: 32, alto: 8, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { rect(l, 0, 0, 32, 1, "#6a94cc"); for (let y = 1; y < 8; y++) for (let x = 0; x < 32; x++) l.poner(x, y, (Math.floor((x + y) / 8) + Math.floor(y / 4)) % 2 ? "#e4f0ff" : "#c0d8f4"); }
+      }, {
+        nombre: "estampado", ancho: 40, alto: 40, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l) {
+          mapa(l, 6, 8, [".rrr.", "rrrrr", "kkwkk", "wwwww", ".www."], { r: "#6aa8f0", k: "#5a88d0", w: "#ffffff" }, 0.5);
+          mapa(l, 26, 28, [".w.", "www", ".w."], { w: "#ffffff" }, 0.8);
+        }
+      }]
+    };
+  })(),
+
+  whimsicott: (() => {
+    // Una corriente de aire cruza la tarjeta, ondulando. Whimsicott flota en ella, bien alto, y se mece de lado a lado, ladeándose como una pluma;
+    // los Cottonee pasan llevados por el viento, dando tumbos. Todo lo que va a lo ancho, en una animación, y todo lo que sube y baja o cambia de
+    // dibujo, en otra: dos sobre el mismo eje no pueden ser (el navegador solo hace caso a la última)
+    const HX = 46;
+    const TOPE = 67;
+    const DUR = 14; // dos vueltas del dibujo de la corriente
+    const ALTURA = 39; // por dónde va, desde abajo
+    const lado = (t) => Math.sin(4 * Math.PI * t); // de -1 a 1, dos vaivenes por vuelta
+    const ladeado = (grados, filas = WHIMSICOTT.frente) => girado(filas, grados);
+    const whimsicotts = [ladeado(-11), ladeado(-5), WHIMSICOTT.frente, ladeado(5), ladeado(11), WHIMSICOTT.brinca].map((filas, k) => ({
+      nombre: `whimsicott-${k}`, ancho: 60, alto: 60, repetir: "no", recortar: true, sitio: { x: HX, lado: "centro", y: ALTURA - 30, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: k > 0,
+      pintar(l) { bordadoDe(l, filas, COLORES_WHIMSICOTT, 30 - Math.round(filas[0].length / 2), 30 + Math.round(filas.length / 2), () => 0); }
+    }));
+    const COTTONEE_OJOS = COTTONEE.vuela.map((f, y) => (y < 8 || y > 10 ? f : [...f].map((c, x) => ([9, 10, 16, 17].includes(x) ? "o" : c)).join("")));
+    const cottonee = (nombre, x, y) => [-24, 0, 24].map((grados, k) => ({
+      nombre: `${nombre}-${k}`, ancho: 512, alto: 40, repetir: "x", sitio: { x, lado: "centro", y, desde: "abajo", tope: TOPE }, sinBordar: true, apartada: k > 0,
+      pintar(l) { const filas = girado(COTTONEE_OJOS, grados); bordadoDe(l, filas, { ...COLORES_COTTONEE, o: "#f08a1e" }, 256 - Math.round(filas[0].length / 2), 20 + Math.round(filas.length / 2), () => 0); }
+    }));
+    const [uno, otro] = [cottonee("cottonee-a", -40, 25), cottonee("cottonee-b", 210, 12)];
+    const MOLINOS = [[HX + 92, 30, 13, 9], [HX - 52, 20, 9, 13], [HX + 134, 18, 8, 12], [HX - 150, 26, 11, 10]];
+    const giran = [0, 1, 2, 3, 4, 5].map((k) => ({
+      nombre: `aspas-${k}`, ancho: 330, alto: 60, repetir: "no", sitio: { x: 0, lado: "centro", y: 0, desde: "abajo" }, sinCostura: true, recortar: true, contornoClaro: "#8a9cc0",
+      pintar(l) { MOLINOS.forEach(([x, alto, r, y], i) => molinillo(l, 165 + x, 59 - y, alto, 0.3 * i + (k * Math.PI) / 12, r, true)); }
+    }));
+    // El campo de algodón, que el viento tumba por olas
+    const campos = [0, 1, 2].map((k) => ({
+      nombre: `campo-${k}`, ancho: 192, alto: 16, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinCostura: true,
+      pintar(l) {
+        const azar = azarFijo("campo-de-algodon");
+        suelo(l, 8, ["#a8cc6c", "#8cb858", "#70a04a"], 1);
+        for (let x = 0; x < 192; x += 2) {
+          const h = 2 + Math.floor(azar() * 4);
+          const tumba = 1 + Math.round((1 + Math.sin((x / 96 - k / 3) * 2 * Math.PI)) * 1.5);
+          for (let j = 0; j < h; j++) l.poner(x + Math.round((j / h) ** 1.6 * tumba), 8 - j, j > h - 3 ? "#e0ec9c" : "#a8cc6c");
+          if (x % 14 === 0) { const [xx, yy] = [x + tumba + 1, 8 - h]; mapa(l, xx, yy - 1, [".w.", "wws", ".s."], { w: "#ffffff", s: "#d8d4e8" }); }
+        }
+        for (let i = 0; i < 14; i++) mapa(l, Math.floor(azar() * 188), 11 + Math.floor(azar() * 3), [".w.", "wws"], { w: "#ffffff", s: "#c8d0c0" });
+      }
+    }));
+    // Se ladea hacia donde va: más cuanto más deprisa
+    const N = 56;
+    const posturaEn = (t) => { const v = Math.cos(4 * Math.PI * t); return t > 0.5 && t < 0.58 ? 5 : v > 0.7 ? 4 : v > 0.25 ? 3 : v > -0.25 ? 2 : v > -0.7 ? 1 : 0; };
+    const ordenadas = [2, 0, 1, 3, 4, 5].map((k) => whimsicotts[k]);
+    const T = turnos(DUR, [
+      { capas: ordenadas, pasos: Array.from({ length: N }, (_, i) => [i / N, ordenadas.indexOf(whimsicotts[posturaEn(i / N)])]) },
+      { capas: uno, pasos: Array.from({ length: N / 4 }, (_, i) => [(i * 4) / N, [0, 1, 2, 1][i % 4]]) },
+      { capas: otro, pasos: Array.from({ length: N / 4 }, (_, i) => [(i * 4) / N, [2, 1, 0, 1][i % 4]]) },
+      { capas: giran, pasos: ciclo(N, 6) },
+      { capas: campos, pasos: ciclo(N / 2, 3) }
+    ]);
+    const flota = (capas, alto, vueltas, fase = 0) => Object.fromEntries(capas.map(({ nombre }) => [nombre, (t) => [0, T.mueve[nombre](t)[1] - Math.round(Math.sin(2 * Math.PI * (t * vueltas + fase)) * alto)]]));
+    const meceA = (capas, cuanto) => Object.fromEntries(capas.map(({ nombre }) => [nombre, cuanto]));
+    return {
+      comentario: "Viento de algodón: al amanecer, sobre los campos de algodón, una corriente de aire cruza la tarjeta ondulando; en ella flota Whimsicott, que se mece de lado a lado como una pluma, y pasan dos Cottonee dando tumbos y bolas de algodón; los molinos dan vueltas y el campo se tumba por olas",
+      tejido: "arroz",
+      cielo: "linear-gradient(to bottom, #4a90dc, #84bcec 45%, #f8d4c8 82%, #ffe6b8)",
+      animacion: [
+        { nombre: "viento", eje: "x", duracion: DUR, pasos: 32, paradas: repartidos(16), mueve: { corriente: [512, 0], sueltos: [512, 0], hilachas: [768, 0], nubes: [256, 0], ...meceA(whimsicotts, (t) => [Math.round(lado(t) * 160) / 10, 0]), ...meceA([...uno, ...otro], [512, 0]) } },
+        yAdemas(T, N, { ...flota(whimsicotts, 4, 4), ...flota(uno, 5, 3), ...flota(otro, 5, 3, 0.4) })
+      ],
+      capas: [...whimsicotts, ...uno, ...otro, {
+        // Lo que arrastra la corriente: algodón y hojas
+        nombre: "sueltos", ancho: 256, alto: 60, repetir: "x", sitio: { x: 0, lado: "centro", y: ALTURA - 30, desde: "abajo", tope: TOPE }, contornoClaro: "#9aa8d0",
+        pintar(l) {
+          for (const [x, dy, r] of [[20, -5, 3], [96, -8, 2], [140, 4, 3], [226, 6, 3]]) algodon(l, x, 30 + corriente(x - 128, 0) + dy, r);
+          for (const [x, dy, k] of [[56, -9, 0], [116, 9, 1], [184, 8, 0], [244, -7, 1]]) mapa(l, x, 29 + corriente(x - 128, 0) + dy, k ? ["..aa", ".ab.", "ab..", "b..."] : ["ab..", ".aab", "..ab"], { a: "#8cc85a", b: "#5a9a3e" });
+        }
+      }, {
+        // La corriente: una banda ancha, con sus hebras y sus rizos
+        nombre: "corriente", ancho: 256, alto: 60, repetir: "x", sitio: { x: 0, lado: "centro", y: ALTURA - 30, desde: "abajo", tope: TOPE }, sinBordar: true,
+        pintar(l) {
+          const HEBRAS = [[-13, 1, 0.75, 40, 96], [-9, 2, 0.6, 150, 90], [-4, 2, 0.85, 0, 170], [0, 3, 0.6, 60, 256], [5, 2, 0.9, 110, 150], [10, 1, 0.8, 10, 90], [13, 2, 0.55, 190, 70]];
+          for (let x = 0; x < 256; x++) for (let dy = -7; dy <= 7; dy++) l.poner(x, 30 + corriente(x - 128, 0) + dy, "#ffffff", 0.24 * (1 - Math.abs(dy) / 8));
+          for (const [dy, grueso, a, desde, largo] of HEBRAS) for (let k = 0; k < largo; k++) {
+            const x = desde + k;
+            const punta = Math.min(1, k / 14, (largo - k) / 14);
+            const y = 30 + corriente(vuelta(x, 256) - 128, 0) + dy;
+            for (let g = 0; g < Math.ceil(grueso * punta); g++) l.poner(x, y + g, "#ffffff", a);
+            if (grueso > 1 && punta === 1) l.poner(x, y + grueso, "#7aa8dc", 0.4);
+          }
+          for (const [x, dy, r] of [[136, -13, 5], [242, -9, 5], [172, -4, 4], [100, 10, 4], [4, 5, 5]]) {
+            const y = 30 + corriente(vuelta(x, 256) - 128, 0) + dy;
+            for (let g = 0; g < 300; g += 6) { const a = ((90 - g) * Math.PI) / 180; const rr = r * (1 - g / 520); l.poner(Math.round(x + Math.cos(a) * rr), Math.round(y - r + Math.sin(a) * rr), "#ffffff", 0.9); }
+          }
+        }
+      }, ...campos, ...giran, {
+        nombre: "molinos", ancho: 330, alto: 60, repetir: "no", sitio: { x: 0, lado: "centro", y: 0, desde: "abajo" }, sinCostura: true,
+        pintar(l) { MOLINOS.forEach(([x, alto, r, y]) => molinillo(l, 165 + x, 59 - y, alto, 0, r, false)); }
+      }, {
+        nombre: "colinas", ancho: 256, alto: 24, repetir: "x", sitio: { y: 5, desde: "abajo" },
+        pintar(l, azar) {
+          monte(l, azar, { base: 14, alto: 9, ondas: [[1, 0.5], [3, 0.3]], color: "#c4d09a", claro: "#e8e8b4" });
+          monte(l, azar, { base: 20, alto: 8, ondas: [[2, 0.6], [3, 0.2]], color: "#b0cc7c", claro: "#d8e8a0" });
+          for (let i = 0; i < 40; i++) l.poner(Math.floor(azar() * 256), 16 + Math.floor(azar() * 6), "#ffffff");
+        }
+      }, {
+        // Por arriba, donde la tarjeta es alta, más rachas
+        nombre: "hilachas", ancho: 384, alto: 190, repetir: "x", sitio: { y: 2, desde: "arriba" }, sinBordar: true,
+        pintar(l) { for (const [x, y, largo, r] of [[30, 6, 70, 4], [230, 10, 60, 4], [100, 76, 80, 6], [300, 100, 66, 5], [180, 140, 80, 6]]) { racha(l, x, y, largo, r, 0.6); racha(l, x + 14, y + 4, Math.round(largo * 0.5), Math.max(2, r - 2), 0.4); } }
+      }, {
+        nombre: "nubes", ancho: 256, alto: 190, repetir: "x", sitio: { y: 0, desde: "arriba" }, contornoClaro: "#90b8e0",
+        pintar(l) { for (const [x, y, r] of [[60, 18, 13], [200, 24, 10], [120, 110, 12], [30, 150, 9], [220, 160, 11]]) nubeEsponjosa(l, x, y, r, ["#ffffff", "#fff6f4", "#f4d8dc"]); }
+      }]
+    };
+  })(),
+
+  reflejo: (() => {
+    // Un lago como un espejo: arriba, uno de los dos; en el agua, el otro, cintura con cintura. Cada tanto, una onda los cambia de sitio.
+    // Medido para la fila de «Amigos» más pequeña (227x50): el agua, a media altura, y los dos metidos hasta la cintura; así, grandes y bordados,
+    // se les ve la cara a los dos, entre el título (los largos, hasta 152) y el marcador (desde 182)
+    const HX = 48;
+    const AGUA = 25;
+    const TALLE = 24; // lo que asoma del agua: el resto, de la cintura para abajo, no se ve
+    const mezcla = (hex, con, k) => { const [a, b] = [rgb(hex), rgb(con)]; return `#${a.map((v, i) => Math.round(v * (1 - k) + b[i] * k).toString(16).padStart(2, "0")).join("")}`; };
+    // Cada uno, con la columna del centro de su cabeza: van siempre una encima de la otra
+    // Con las orejas tres filas más cortas, para que asome también el pecho y las caras no queden pegadas al agua
+    const sinFilas = (filas, quita) => filas.filter((_, y) => !quita.includes(y));
+    const [M, F] = [[sinFilas(MEOWSTIC_MACHO.frente, [4, 6, 8]), COLORES_MEOWSTIC_MACHO, 26], [sinFilas(MEOWSTIC_HEMBRA.frente.map((f, y) => (y < 25 ? f : f.slice(0, 24))), [4, 6, 9]), COLORES_MEOWSTIC_HEMBRA, 13]]; // (ella, sin la cola: solo le asomaría la punta)
+    const enLago = { ancho: 68, alto: 30, repetir: "no", recortar: true, sinBordar: true };
+    // El borde de abajo del dibujo es el agua: de ahí para abajo se corta sin contorno
+    const arriba = [M, F].map(([filas, colores, medio], k) => ({
+      ...enLago, nombre: `arriba-${k}`, sitio: { x: HX, lado: "centro", y: AGUA, desde: "abajo" }, apartada: k > 0,
+      pintar(l) { bordadoDe(l, filas, colores, 34 - medio, l.alto - 1 + filas.length - TALLE, () => 0); }
+    }));
+    // El reflejo, boca abajo: igual de bordado, algo más azul, y temblando con el agua (más cuanto más lejos de la cintura, que no se mueve)
+    const abajo = [F, M].flatMap(([filas, colores, medio], q) => [0, 1, 2].map((k) => ({
+      ...enLago, nombre: `abajo-${q}${k}`, sitio: { x: HX, lado: "centro", y: AGUA - 30, desde: "abajo" }, apartada: q + k > 0,
+      pintar(l) {
+        const mece = (yy) => (yy < 3 ? 0 : Math.round(Math.sin(yy * 0.75 + (k * 2 * Math.PI) / 3) * (0.45 + yy / 40)));
+        bordado(l, (t) => filas.slice(0, TALLE).forEach((f, y) => [...f].forEach((c, x) => { if (c !== ".") t.poner(34 - medio + x, TALLE - 1 - y, mezcla(colores[c], "#4a78dc", 0.16 + (TALLE - y) / 260)); })), mece);
+        // Unos hilos de agua por encima
+        for (const [yy, x0, largo] of [[4, 16, 8], [4, 43, 7], [13, 13, 8], [13, 44, 9], [17, 26, 9], [21, 15, 10], [21, 40, 8]]) rect(l, x0 + mece(yy + 2) * 2, yy, largo, 1, "#c8f0ff", 0.5);
+      }
+    })));
+    // Un aro visto de lado (parte: lo aplastado que está), entero o de un ángulo a otro; cada píxel, una sola vez, para que se transparente
+    const aro = (l, cx, cy, r, color, a, parte, ve = () => true) => { const ya = new Set(); for (let g = 0; g < 360; g += 0.5) { if (!ve(g)) continue; const [x, y] = [Math.round(cx + Math.cos((g * Math.PI) / 180) * r), Math.round(cy + Math.sin((g * Math.PI) / 180) * r * parte)]; if (!ya.has(`${x},${y}`)) { ya.add(`${x},${y}`); l.poner(x, y, color, a); } } };
+    // El agua que les rodea la cintura, por delante
+    const cintura = {
+      nombre: "cintura", ancho: 70, alto: 10, repetir: "no", sitio: { x: HX, lado: "centro", y: AGUA - 5, desde: "abajo" }, sinBordar: true, recortar: true,
+      pintar(l) { aro(l, 35, 4, 12, "#ffffff", 0.75, 0.1, (g) => g < 180); aro(l, 35, 4, 20, "#bff4ff", 0.55, 0.1, (g) => g < 55 || (g > 125 && g < 180)); }
+    };
+    const ondas = [0, 1, 2, 3, 4].map((k) => ({
+      nombre: `onda-${k}`, ancho: 240, alto: 40, repetir: "no", sitio: { x: HX, lado: "centro", y: AGUA - 20, desde: "abajo" }, sinBordar: true, recortar: true,
+      pintar(l) { for (const r of k ? [k * 24, k * 24 - 14] : [21, 32]) aro(l, 120, 19, r, k ? "#ffffff" : "#bff4ff", k ? 0.95 - k * 0.17 : r > 21 ? 0.35 : 0.5, 0.11, (g) => k || g < 180); if (k === 1) brillo(l, 120, 19, 12, "#ffffff", 0.9, 0.6); }
+    }));
+    // Una estrella fugaz, a la vez en el cielo y en el agua, donde va al revés
+    const fugaces = [0, 1, 2, 3, 4].map((k) => ({
+      nombre: `fugaz-${k}`, ancho: 150, alto: AGUA * 2, repetir: "no", sitio: { x: HX + 34, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true, recortar: true,
+      pintar(l) {
+        if (!k) return;
+        const [cx, cy] = [146 - k * 27, 1 + k * 5];
+        for (let d = 0; d < 30; d++) { const [x, y] = [cx + d, cy - Math.round(d * 0.2)]; l.poner(x, y, d < 4 ? "#ffffff" : "#d8f4ff", 1 - d / 32); if (d < 9) l.poner(x, y + 1, "#d8f4ff", 0.6 - d / 16); const yy = AGUA * 2 - 1 - y; if (d % 5 !== 4) l.poner(x, yy, "#ffd0f4", 0.75 - d / 42); }
+        destello(l, cx, cy, ["#d8f4ff", "#ffffff"], false); l.poner(cx, AGUA * 2 - 1 - cy, "#ffffff", 0.9);
+      }
+    }));
+    // Flores de loto que se abren con luz, cada una con su reflejo
+    const LOTOS = [["a", -42, 5, 3, 0], ["b", 36, 5, 4, 1], ["c", 78, 13, 4, 0], ["d", -82, 14, 3, 1], ["e", 138, 8, 4, 1], ["f", -132, 6, 4, 0]];
+    const lotos = LOTOS.map(([n, x, y, r, rosa]) => ({
+      nombre: `loto-${n}`, ancho: 40, alto: 30, repetir: "no", sitio: { x: HX + x, lado: "centro", y: y - 14, desde: "abajo" }, sinBordar: true,
+      pintar(l) {
+        const [c1, c2, c3] = rosa ? ["#e06ac0", "#ff9ae0", "#ffe0f8"] : ["#5a9ae8", "#9ad4ff", "#eaf8ff"];
+        brillo(l, 20, 13, r * 3, c2, 0.9, 0.5);
+        for (let dx = -r - 4; dx <= r + 4; dx++) for (let dy = 0; dy < 2; dy++) if (Math.abs(dx) + dy * 2 < r + 4) l.poner(20 + dx, 16 + dy, dy ? "#1c5a68" : "#3a9a8c");
+        for (const [g, largo, c] of [[-2.75, r + 2, c1], [-0.4, r + 2, c1], [-2.25, r + 2, c2], [-0.9, r + 2, c2], [-1.57, r + 2, c3]]) for (let d = 0; d <= largo; d += 0.5) { const m = Math.sin((d / largo) * Math.PI) * 1.3; for (let j = -m; j <= m; j += 0.5) l.poner(Math.round(20 + Math.cos(g) * d - Math.sin(g) * j), Math.round(15 + Math.sin(g) * d + Math.cos(g) * j), c); }
+        l.poner(20, 14, "#fff4a8"); l.poner(19, 14, "#fff4a8");
+        for (let dy = 0; dy < r; dy++) for (let dx = -r + dy; dx <= r - dy; dx++) if ((dx + dy) % 2 === 0) l.poner(20 + dx, 19 + dy, c2, 0.5 - dy * 0.08);
+      }
+    }));
+    const T = turnos(12, [
+      { capas: arriba, pasos: [[0, 0], [0.48, 1], [0.98, 0]] },
+      { capas: abajo, pasos: Array.from({ length: 30 }, (_, i) => [i / 30, ((i + 1) / 30 > 0.49 && i / 30 < 0.97 ? 3 : 0) + (i % 3)]) },
+      { capas: ondas, pasos: [[0, 1], [0.025, 2], [0.05, 3], [0.075, 4], [0.1, 0], [0.48, 1], [0.505, 2], [0.53, 3], [0.555, 4], [0.58, 0], [0.98, 1]] },
+      { capas: fugaces, pasos: [[0, 0], [0.27, 1], [0.278, 2], [0.286, 3], [0.294, 4], [0.302, 0], [0.76, 1], [0.768, 2], [0.776, 3], [0.784, 4], [0.792, 0]] }
+    ]);
+    const cordillera = (l, base, lado, colores) => { for (let x = 0; x < l.ancho; x++) { const h = Math.round(8 + 5 * Math.sin((x * 2 * Math.PI * 2) / l.ancho + 1) + 2 * Math.sin((x * 2 * Math.PI * 5) / l.ancho) + 2 * Math.sin((x * 2 * Math.PI * 9) / l.ancho)); for (let y = 0; y < h; y++) l.poner(x, base + lado * y, y > h - 2 ? colores[1] : colores[0]); } };
+    // Los pinos de la otra orilla, y los mismos en el agua, del revés
+    const PINOS = [[4, 9], [11, 13], [18, 8], [27, 11], [58, 8], [66, 12], [73, 15], [81, 10], [89, 7], [124, 9], [131, 12], [162, 8], [170, 13], [177, 10], [186, 14], [194, 9], [228, 10], [236, 14], [244, 9], [251, 12]];
+    const pinos = (l, base, lado, colores) => { for (const [x, h] of PINOS) for (let y = 0; y < h; y++) { const m = Math.floor(((h - y) / h) * (h * 0.32) + (y % 3 === 0 ? 0.9 : 0)); for (let dx = -m; dx <= m; dx++) l.poner(x + dx, base + lado * y, dx < 0 && y % 3 === 0 ? colores[1] : colores[0]); } };
+    // La aurora: dos cintas de luz, lisas y en escalones, más vivas por abajo
+    const cortinas = (l, reves, fuerza) => {
+      for (const [base, amp, ondula, alto, bajo, alta] of [[25, 4, 1, 17, "#5af0d0", "#3a9ae8"], [14, 3, 2, 13, "#f08af0", "#8a6af0"]]) for (let x = 0; x < 256; x++) {
+        const y0 = Math.round(base + Math.sin((x * 2 * Math.PI * ondula) / 256 + base) * amp + Math.sin((x * 2 * Math.PI * (ondula + 2)) / 256) * 2);
+        const largo = alto * (0.72 + 0.28 * Math.sin((x * 2 * Math.PI * 11) / 256 + Math.sin((x * 2 * Math.PI * 3) / 256) * 2));
+        for (let k = 0; k < largo; k++) { const y = y0 - k; if (y >= 0) l.poner(x, reves ? 33 - y : y, k < largo * 0.35 ? bajo : alta, fuerza * (k === 0 ? 1 : 0.75 - 0.6 * (Math.floor((k / largo) * 5) / 5))); }
+      }
+    };
+    return {
+      // En pausa (2026-12-23, pedido: hasta tener claro cómo tiene que ser el de Meowstic): no se genera. Para que vuelva, quitar esto y ponerlo
+      // en js/comun/fondos.js (id "tienda-reflejo"), con sus traducciones (js/idiomas/*/juegos.js) y sus créditos (legal.html)
+      enPausa: true,
+      comentario: "El reflejo: de noche, un lago quieto entre montañas y pinos; metido en el agua hasta la cintura está Meowstic macho y, en el reflejo, Meowstic hembra, bordados los dos; cada tanto una onda recorre el agua y se cambian de sitio. Ondea una aurora que se ve también en el lago, pasa una estrella fugaz por arriba y otra por abajo, y flotan lotos encendidos y lucecitas",
+      tejido: "lino",
+      cielo: "linear-gradient(to bottom, #131a4c, #2a4a90)",
+      animacion: [
+        { nombre: "agua", eje: "x", duracion: 48, pasos: 512, mueve: { brillos: [256, 0], bruma: [-256, 0], aurora: [256, 0], "aurora-agua": [256, 0] } },
+        yAdemas(T, 32, { "luces-suben": (t) => [0, -Math.round(t * 128)], ...Object.fromEntries(lotos.map(({ nombre }, i) => [nombre, (t) => [0, Math.round(Math.sin(2 * Math.PI * (t * 2 + i * 0.3)) * 0.8)]])) })
+      ],
+      capas: [cintura, ...arriba, ...ondas, ...abajo, ...lotos, ...fugaces, {
+        nombre: "luces-suben", ancho: 128, alto: 128, repetir: "xy", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 9; i++) mapa(l, Math.floor(azar() * 128), Math.floor(azar() * 128), [".a.", "aba", ".a."], { a: i % 2 ? "#8af0ff" : "#ffb0ec", b: "#ffffff" }, 0.85); }
+      }, {
+        nombre: "bruma", ancho: 256, alto: 12, repetir: "x", sitio: { y: AGUA - 4, desde: "abajo" }, sinBordar: true,
+        pintar(l) { for (let x = 0; x < 256; x++) for (let y = 0; y < 12; y++) { const f = (1 - Math.abs(y - 6) / 6) * (0.5 + 0.5 * Math.sin((x * 2 * Math.PI * 3) / 256)); if (umbral(x, y) < f * 0.8) l.poner(x, y, "#c8f0f8", 0.5); } }
+      }, {
+        nombre: "brillos", ancho: 256, alto: AGUA, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 40; i++) { const y = 2 + Math.floor(azar() * (AGUA - 2)); rect(l, Math.floor(azar() * 256), y, 4 + Math.floor((y / AGUA) * 12 * azar()), 1, i % 3 ? "#7ad0e8" : "#ffffff", 0.5); } }
+      }, {
+        nombre: "luna-agua", ancho: 90, alto: AGUA, repetir: "no", sitio: { x: HX, lado: "centro", y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { for (let y = 0; y < AGUA; y++) { const m = Math.sqrt(Math.max(0, 22 ** 2 - (y - 8) ** 2)) + Math.sin(y * 1.7) * 2; if (y % 3 !== 2) for (let dx = -Math.round(m); dx <= m; dx++) l.poner(45 + dx, y, "#a8b4ff", 0.6 - y / 90); } }
+      }, {
+        nombre: "aurora-agua", ancho: 256, alto: AGUA, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { cortinas(l, true, 0.34); }
+      }, {
+        nombre: "lago", ancho: 256, alto: AGUA, repetir: "x", sitio: { y: 0, desde: "abajo" }, sinBordar: true,
+        pintar(l) { for (let y = 0; y < AGUA; y++) for (let x = 0; x < 256; x++) l.poner(x, y, umbral(x, y) < (y / AGUA) * 1.1 - 0.1 ? "#1c3478" : "#264c94"); cordillera(l, 1, 1, ["#22457c", "#3466a0"]); pinos(l, 1, 1, ["#17305e", "#22457c"]); for (let x = 0; x < 256; x++) l.poner(x, 0, "#8ac4e8", 0.6); }
+      }, {
+        nombre: "orilla", ancho: 256, alto: 24, repetir: "x", sitio: { y: AGUA, desde: "abajo" }, sinBordar: true,
+        pintar(l) { cordillera(l, 23, -1, ["#22397c", "#4a78b8"]); pinos(l, 23, -1, ["#12214e", "#2a4a88"]); }
+      }, {
+        nombre: "luna", ancho: 90, alto: 90, repetir: "no", sitio: { x: HX, lado: "centro", y: AGUA - 37, desde: "abajo" }, sinCostura: true,
+        pintar(l) { for (const [r, a] of [[36, 0.1], [31, 0.12], [27, 0.16]]) disco(l, 45, 45, r, "#a8b4ff", a); disco(l, 45, 45, 23, "#7f8ee4"); disco(l, 44, 44, 21, "#9aa8f4"); disco(l, 42, 42, 17, "#a9b6fa"); for (const [x, y, r] of [[28, 40, 3], [60, 47, 3], [57, 32, 3], [41, 27, 2]]) disco(l, x, y, r, "#8a98ea"); }
+      }, {
+        nombre: "aurora", ancho: 256, alto: 34, repetir: "x", sitio: { y: AGUA, desde: "abajo" }, sinBordar: true,
+        pintar(l) { cortinas(l, false, 0.7); }
+      }, {
+        nombre: "estrellas", ancho: 256, alto: 200, repetir: "x", sitio: { y: 0, desde: "arriba" }, sinBordar: true,
+        pintar(l, azar) { for (let i = 0; i < 70; i++) { const [x, y] = [Math.floor(azar() * 256), Math.floor(azar() * 200)]; if (i % 9 === 0) destello(l, x, y, ["#d0f4ff", "#ffffff"], false, 0.9); else l.poner(x, y, "#ffffff", 0.7); } }
+      }]
+    };
   })()
 };
 
@@ -7272,8 +11379,8 @@ const METAL = {
 // Todos los fondos en una lista: { id (el de js/comun/fondos.js), comentario, cielo (opaco),
 // tinte (opcional, encima del cielo), capas, animacion }. Los archivos: <grupo>-<id>-<capa>.png
 
-// Los de metal se llaman como siempre (plata, oro, platino: es lo que guarda el perfil), sin el grupo
-const deGrupo = (grupo, lista, conGrupo = true) => Object.entries(lista).map(([id, fondo]) => ({
+// Los de metal se llaman como siempre (plata, oro, platino: es lo que guarda el perfil), sin el grupo. Los que llevan enPausa no se generan
+const deGrupo = (grupo, lista, conGrupo = true) => Object.entries(lista).filter(([, fondo]) => !fondo.enPausa).map(([id, fondo]) => ({
   ...fondo,
   id: conGrupo ? `${grupo}-${id}` : id,
   cielo: fondo.cielo || (fondo.cieloDeDia ? CIELO_DE_DIA : null),
@@ -7351,6 +11458,13 @@ const REPETIR = { x: "repeat-x", y: "repeat-y", xy: "repeat", no: "no-repeat" };
 // si la animación trae el suyo, el de ahí (por el nombre de la capa).
 const animacionesDe = (fondo) => (fondo.animacion ? [].concat(fondo.animacion) : []);
 
+// Dos animaciones no pueden mover el mismo eje: el navegador solo hace caso a la última y lo de las otras se queda quieto (en «Viento de
+// algodón», las ráfagas). Si hace falta, se juntan en una
+for (const fondo of FONDOS) {
+  const ejes = animacionesDe(fondo).flatMap(({ eje }) => (eje === "x" || eje === "y" ? [eje] : ["x", "y"]));
+  if (new Set(ejes).size < ejes.length) throw new Error(`${fondo.id}: dos animaciones mueven el mismo eje`);
+}
+
 // Lo que va debajo de las capas: los tintes, si los hay, y el cielo (opaco, el último)
 const debajoDe = (fondo) => [...(fondo.tinte || []), fondo.cielo];
 
@@ -7366,6 +11480,12 @@ function desplazado(capa, t, animacion) {
 function sitioDe(capa, [dx, dy], eje = "xy") {
   // Las finas dicen su sitio en CSS tal cual (no se mueven)
   if (capa.donde) return eje === "x" ? capa.donde.x : eje === "y" ? capa.donde.y : `${capa.donde.x} ${capa.donde.y}`;
+  // foto: alrededor de la foto, y tantas veces su tamaño (la lente de la Pokédex); la sigue aunque cambie el tamaño de la letra. Dónde va
+  // y cuánto mide, --foto-x y --foto-lado: lo de la fila de «Amigos», si no se dice otra cosa (css/amigos.css, la portada). No se mueve
+  if (capa.sitio.foto) {
+    const [horizontal, vertical] = [`left calc(var(--foto-x, 2.29rem) - var(--foto-lado, 3.25rem) * ${capa.sitio.foto / 2})`, "top var(--foto-y, 50%)"];
+    return eje === "x" ? horizontal : eje === "y" ? vertical : `${horizontal} ${vertical}`;
+  }
   dy += apartadaDe(capa);
   const { x = 0, y = 0, lado = "izquierda", desde = "arriba" } = capa.sitio;
   // lado "centro": centrada (x, lo que se aparta del centro hacia la derecha)
@@ -7379,7 +11499,8 @@ function sitioDe(capa, [dx, dy], eje = "xy") {
   // es el alto de la tarjeta menos el suyo. (Las apartadas, tal cual: si no, el min() las sacaría a la vista)
   const hunde = desde === "abajo" && capa.sitio.tope && Math.abs(dy) < FUERA / 2;
   const sobra = y - dy + capa.alto - capa.sitio.tope - 1;
-  const vertical = hunde
+  // desde "medio": centrada a lo alto (y, lo que se aparta del centro hacia abajo)
+  const vertical = desde === "medio" ? (Math.round((y + dy) * 100) === 0 ? "top 50%" : `top calc(50% + ${px(y + dy)})`) : hunde
     ? `bottom min(calc(${y - dy} * var(--px)), calc(100% ${sobra < 0 ? "-" : "+"} ${Math.abs(sobra)} * var(--px)))`
     : desde === "abajo" ? `bottom ${px(y - dy)}` : `top ${px(y + dy)}`;
   return eje === "x" ? horizontal : eje === "y" ? vertical : `${horizontal} ${vertical}`;
@@ -7427,7 +11548,7 @@ const css = [
 for (const fondo of FONDOS) {
   const imagenes = [...fondo.capas.map((capa) => `url("../img/fondos/${capa.archivo}.png?v=${huella(capa.archivo)}")`), ...debajoDe(fondo)];
   const fino = (n) => `calc(${n} * var(--px-fino))`;
-  const tamanos = [...fondo.capas.map((capa) => capa.tamano || (capa.fino ? `${fino(capa.ancho)} ${fino(capa.alto)}` : `${px(capa.ancho)} ${px(capa.alto)}`)), ...debajoDe(fondo).map(() => "auto")];
+  const tamanos = [...fondo.capas.map((capa) => capa.tamano || (capa.sitio.foto ? `calc(var(--foto-lado, 3.25rem) * ${capa.sitio.foto}) calc(var(--foto-lado, 3.25rem) * ${capa.sitio.foto})` : capa.fino ? `${fino(capa.ancho)} ${fino(capa.alto)}` : `${px(capa.ancho)} ${px(capa.alto)}`)), ...debajoDe(fondo).map(() => "auto")];
   const repetir = [...fondo.capas.map((capa) => REPETIR[capa.repetir]), ...debajoDe(fondo).map(() => "no-repeat")];
   const reglas = [
     `  background-image:\n    ${imagenes.join(",\n    ")};`,
@@ -7573,10 +11694,10 @@ function componer(fondo, TW0, TH0, momento, pxCss = 1, vista = "") {
       for (let k = 0; k < TW * TH; k++) mezclar(k, datos, datos[3] / 255);
       continue;
     }
-    const x0 = Math.round(lado === "derecha" ? TW0 - capa.ancho - (x - dx) : lado === "centro" ? (TW0 - capa.ancho) / 2 + x + dx : x + dx);
+    const x0 = Math.round(capa.sitio.foto ? 35 - capa.ancho / 2 : lado === "derecha" ? TW0 - capa.ancho - (x - dx) : lado === "centro" ? (TW0 - capa.ancho) / 2 + x + dx : x + dx);
     // (las de «tope», hundidas en las tarjetas bajas, como en el CSS: ver sitioDe)
     const hunde = desde === "abajo" && capa.sitio.tope && Math.abs(dy) < FUERA / 2 ? Math.max(0, capa.sitio.tope + 1 - TH0) : 0;
-    const y0 = Math.round(desde === "abajo" ? TH0 - capa.alto - (y - dy) + hunde : y + dy);
+    const y0 = Math.round(capa.sitio.foto ? (TH0 - capa.alto) / 2 : desde === "medio" ? (TH0 - capa.alto) / 2 + y + dy : desde === "abajo" ? TH0 - capa.alto - (y - dy) + hunde : y + dy);
     for (let ty = 0; ty < TH; ty++) {
       for (let tx = 0; tx < TW; tx++) {
         let sx = Math.floor(tx / k) - x0;
