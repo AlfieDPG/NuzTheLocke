@@ -28,7 +28,7 @@ const DIBUJOS = [
     sombrero-serena tique-largo tirita tubo-clon tubo-escape ultima-pieza varita vasija-pala yunque`],
   [0.048, `arceus bola-espejos bolas-caidas cabeza-dragon calavera campana cana-pescar cima corazon-der corazon-izq mochila noria-pie pokedex-lente trebol-suerte
     vela`],
-  [0.037, `barra-ps cola-rayquaza corona huevo impacto maleta-viaje mariposa-huida masterball pico-tetera`],
+  [0.037, `barra-ps cola-rayquaza corona huevo impacto maleta-viaje mariposa-huida pico-tetera`],
   [0.054, `confeti corriente-gracidea fichas pelos-psyduck tablas`],
   [0.062, `ciudad gemas hojas-arce monedas-caen`],
   [0.023, `cintas-jirachi flor-gracidea timon-dhelmise velas-proa`],

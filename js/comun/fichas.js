@@ -284,7 +284,8 @@ export const MARCOS = [
   // Espacio
   { id: "marco-estelar", nombre: t("Estelar"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-orbita", nombre: t("Órbita"), precio: PRECIO_MARCO_ANIMADO },
-  { id: "marco-noche", nombre: t("Noche estrellada"), precio: PRECIO_MARCO_ANIMADO },
+  // («marco-noche» es el liso de Siniestro, arriba: con ese id repetido no se podía comprar, 2026-12-23)
+  { id: "marco-nocheestrellada", nombre: t("Noche estrellada"), precio: PRECIO_MARCO_ANIMADO },
   { id: "marco-aurora", nombre: t("Aurora boreal"), precio: PRECIO_MARCO_SENCILLO },
   // Magia
   { id: "marco-aura", nombre: t("Aura"), precio: PRECIO_MARCO_ANIMADO },
