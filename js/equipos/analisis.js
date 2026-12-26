@@ -28,7 +28,7 @@
 
 import { calcularDanio, velocidad, statEnCombate, textoHabilidad, efectoObjeto, clave } from "../calculadora/danio.js";
 import { statsFinales, entrenoDe, NATURALEZAS } from "./entreno.js";
-import { TIPOS, tiposDeGen, claseEnTercera } from "../comun/efectividad.js";
+import { TIPOS, tiposDeGen, claseEnTercera, multiplicador } from "../comun/efectividad.js";
 import { tiposEs } from "../comun/tipos.js";
 import { t, nombre } from "../comun/idioma.js";
 import { filaDeEvolucion, requisitoDeEvolucion } from "./evoluciones-juego.js";
@@ -90,8 +90,14 @@ const RAPIDO = 1.1;
 
 const BASES_NORMALITO = [80, 80, 80, 80, 80, 80];
 
+const normalitos = new Map(); // "nivel|tipos" -> el suyo (se piden miles de veces al buscar mejoras)
+
 function normalito(nivel, tipos) {
-  return { especie: 0, stats: statsFinales({ id: 0, entreno: { nivel } }, BASES_NORMALITO), nivel, tipos };
+  const cual = `${nivel}|${tipos}`;
+  if (!normalitos.has(cual)) {
+    normalitos.set(cual, { especie: 0, stats: statsFinales({ id: 0, entreno: { nivel } }, BASES_NORMALITO), nivel, tipos });
+  }
+  return normalitos.get(cual);
 }
 
 // Lo que se toma como «normal»: un ataque de su tipo de potencia 80, de un normalito a otro
@@ -113,6 +119,85 @@ function referencia(nivel, gen) {
 function porcentaje({ tiradas }, defensor) {
   const media = tiradas.reduce((suma, d) => suma + d, 0) / tiradas.length;
   return Math.min(100, (media / defensor.stats[0]) * 100);
+}
+
+// Lo que hace y lo que recibe cada Pokémon contra los normalitos, apuntado: al buscar mejoras se analiza al mismo
+// cientos de veces cambiándole un solo ataque, y casi todas las cuentas son las de antes.
+//
+// OJO: las claves llevan todo lo que calcularDanio mira del Pokémon (combatienteDe) y del ataque. Si allí se empieza a
+// mirar algo más, hay que añadirlo aquí o saldrán las cuentas de otro.
+const MAX_APUNTADOS = 2000;
+const apuntados = new Map(); // el Pokémon -> { golpes: Map(el ataque -> lo de golpeContraTodos), defensa }
+
+// Con estas, el tipo del rival cuenta por algo más que la eficacia del ataque (le cambian el tipo o dan a los Fantasma)
+const CAMBIAN_EFICACIA = ["aerilate", "pixilate", "refrigerate", "galvanize", "normalize", "scrappy"];
+
+function apuntadoDe(yo, gen) {
+  const cosa = (c) => (c ? `${c.en}/${c.es}` : "");
+  const cual = [gen, yo.especie, yo.nivel, yo.stats, yo.tipos, cosa(yo.objeto), cosa(yo.habilidad)].join("|");
+  if (!apuntados.has(cual)) {
+    if (apuntados.size >= MAX_APUNTADOS) apuntados.clear();
+    apuntados.set(cual, { golpes: new Map(), defensa: null });
+  }
+  return apuntados.get(cual);
+}
+
+// Si la fórmula ha usado su habilidad en esa cuenta (Puño Férreo sin puñetazos, no)
+const usaHabilidad = (yo, { extras }) => Boolean(yo.habilidad) && extras.some((e) => e.startsWith(`${nombre(yo.habilidad)} (`));
+
+// Lo que le quita un ataque suyo al normalito de cada tipo:
+//   { quita: [% por tipo, en el orden de tiposDeGen], stab, habilidad (si ha contado) }
+function golpeContraTodos(yo, { golpes }, datos, gen) {
+  const cual = [
+    datos.id, datos.tipo, datos.potencia, datos.clase, datos.contacto, datos.punetazo, datos.mordisco, datos.pulso,
+    datos.sonido, datos.secundario
+  ].join("|");
+  if (golpes.has(cual)) return golpes.get(cual);
+
+  const porEficacia = !CAMBIAN_EFICACIA.includes(clave(yo.habilidad && yo.habilidad.en));
+  const hechos = new Map(); // a los tipos con la misma eficacia les quita lo mismo: una cuenta para todos
+  const golpe = { quita: [], stab: false, habilidad: false };
+  for (const tipo of tiposDeGen(gen)) {
+    const igual = porEficacia ? multiplicador(datos.tipo, [tipo], gen) : tipo;
+    if (!hechos.has(igual)) {
+      const rival = normalito(yo.nivel, [tipo]);
+      const resultado = calcularDanio(yo, rival, datos, { gen });
+      if (resultado.stab) golpe.stab = true;
+      if (usaHabilidad(yo, resultado)) golpe.habilidad = true;
+      hechos.set(igual, porcentaje(resultado, rival));
+    }
+    golpe.quita.push(hechos.get(igual));
+  }
+  golpes.set(cual, golpe);
+  return golpe;
+}
+
+// Lo que le quitan a él un físico y un especial de cada tipo:
+//   { recibido (la suma de lo de cada tipo), efectividad: { tipo: lo que le hace }, habilidad (si ha contado) }
+function defensaContraTodos(yo, apuntado, gen) {
+  if (apuntado.defensa) return apuntado.defensa;
+
+  // Con una habilidad que cuenta (Sebo, Levitación...) o una baya, cada tipo es distinto
+  const efecto = efectoObjeto(yo.objeto, yo.especie, gen);
+  const porEficacia = !textoHabilidad(yo.habilidad, gen) && !(efecto && efecto.baya);
+  const hechos = new Map();
+  const defensa = { recibido: 0, efectividad: {}, habilidad: false };
+  for (const tipo of tiposDeGen(gen)) {
+    const clases = gen === 3 ? [claseEnTercera(tipo)] : ["fisico", "especial"];
+    for (const clase of clases) {
+      const igual = `${clase}|${porEficacia ? multiplicador(tipo, yo.tipos, gen) : tipo}`;
+      if (!hechos.has(igual)) {
+        const resultado = calcularDanio(normalito(yo.nivel, [tipo]), yo, ataqueNormal(tipo, clase), { gen });
+        if (usaHabilidad(yo, resultado)) defensa.habilidad = true;
+        hechos.set(igual, { quita: porcentaje(resultado, yo), efectividad: resultado.efectividad });
+      }
+      const { quita, efectividad } = hechos.get(igual);
+      defensa.recibido += quita / clases.length;
+      defensa.efectividad[tipo] = efectividad;
+    }
+  }
+  apuntado.defensa = defensa;
+  return defensa;
 }
 
 // De «cuántas veces lo del normalito» a una nota: 1 vez = 50, el doble = 85, la mitad = 15
@@ -634,44 +719,28 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   const ref = referencia(nivel, gen);
   const TIPOS = tiposDeGen(gen); // los que hay en su juego
   const { danio, estado, fallan, supuestos } = repartirAtaques(poke, ataques, yo, gen);
-  // Si la fórmula ha usado su habilidad en alguna cuenta (Puño Férreo sin puñetazos, no)
-  const marcaHabilidad = poke.habilidad ? `${nombre(poke.habilidad)} (` : null;
-  let habilidadCuenta = false;
-  const mirarHabilidad = ({ extras }) => {
-    if (marcaHabilidad && !habilidadCuenta) habilidadCuenta = extras.some((e) => e.startsWith(marcaHabilidad));
-  };
+  const apuntado = apuntadoDe(yo, gen);
 
   // Ataque: su mejor golpe contra cada tipo
+  const contraTodos = danio.map((golpe) => golpeContraTodos(yo, apuntado, golpe.datos, gen));
+  const conStab = contraTodos.some((c) => c.stab);
   const cobertura = {};
-  let conStab = false;
-  for (const tipo of TIPOS) {
-    const rival = normalito(nivel, [tipo]);
+  TIPOS.forEach((tipo, i) => {
     let mejor = { porcentaje: 0, veces: 0, golpe: null };
-    for (const golpe of danio) {
-      const resultado = calcularDanio(yo, rival, golpe.datos, { gen });
-      if (resultado.stab) conStab = true;
-      mirarHabilidad(resultado);
-      const quita = Math.min(100, porcentaje(resultado, rival) * golpe.golpes) * golpe.factor;
+    danio.forEach((golpe, j) => {
+      const quita = Math.min(100, contraTodos[j].quita[i] * golpe.golpes) * golpe.factor;
       if (quita > mejor.porcentaje) mejor = { porcentaje: quita, veces: quita / ref, golpe };
-    }
+    });
     cobertura[tipo] = mejor;
-  }
+  });
   let vecesAtaque = TIPOS.reduce((suma, tipo) => suma + cobertura[tipo].veces, 0) / TIPOS.length;
 
   // Aguante: lo que le quitan, de media, un físico y un especial de cada tipo
-  const efectividad = {};
-  let recibido = 0;
-  for (const tipo of TIPOS) {
-    const rival = normalito(nivel, [tipo]);
-    const clases = gen === 3 ? [claseEnTercera(tipo)] : ["fisico", "especial"];
-    for (const clase of clases) {
-      const resultado = calcularDanio(rival, yo, ataqueNormal(tipo, clase), { gen });
-      recibido += porcentaje(resultado, yo) / clases.length;
-      mirarHabilidad(resultado);
-      efectividad[tipo] = resultado.efectividad;
-    }
-  }
-  recibido /= TIPOS.length;
+  const defensa = defensaContraTodos(yo, apuntado, gen);
+  const efectividad = { ...defensa.efectividad };
+  const recibido = defensa.recibido / TIPOS.length;
+  // Si la fórmula ha usado su habilidad en alguna cuenta
+  const habilidadCuenta = defensa.habilidad || contraTodos.some((c) => c.habilidad);
   let vecesAguante = recibido > 0 ? ref / recibido : 4;
 
   let vecesVelocidad = velocidad(yo, { gen }) / velocidad(normalito(nivel, []), { gen });
@@ -945,7 +1014,8 @@ export function mejorEvolucion(m, contexto) {
 // Los tipos que hay en su juego (todos los del equipo se analizan con el mismo)
 const tiposDelEquipo = (miembros) => (miembros.length ? miembros[0].tiposDelJuego : TIPOS);
 
-// Las cuentas de la nota del equipo, sin textos (buscarEquipos las hace miles de veces):
+// Las cuentas de la nota del equipo, sin textos (la nota sola, mucho más deprisa: notaRapida, que repite estas
+// mismas cuentas: si aquí se cambia algo de la nota, allí también):
 //   { mejores: [por tipo, el miembro que más le quita o null], debiles: [por tipo],
 //     aguantan: [por tipo], todosFisicos, todosEspeciales, nadieRapido,
 //     nadieAguanta, nadiePega, repetidos: [{ tipo, cuantos }], sinSuClima: [miembros con
@@ -1147,6 +1217,142 @@ export function conClausulaDeObjetos(miembros) {
   return miembros.map((m) => (sinEl.has(m) ? m.sinObjeto || m : m));
 }
 
+// La nota de cuentasEquipo, exactamente la misma, sin crear listas ni objetos: buscarEquipos la pide para decenas de miles
+// de equipos. OJO: son las mismas cuentas escritas dos veces; lo que se cambie en una hay que cambiarlo en la otra.
+// todos: los miembros posibles. Da { indice: Map(miembro -> su número), especie: [por número], nota(números, cuántos) }
+function notaRapida(todos, clausula) {
+  const lista = [];
+  const indice = new Map();
+  const meter = (m) => {
+    if (!indice.has(m)) {
+      indice.set(m, lista.length);
+      lista.push(m);
+    }
+    return indice.get(m);
+  };
+  for (const m of todos) meter(m);
+  if (clausula) for (const m of todos) if (m.sinObjeto) meter(m.sinObjeto);
+  const N = lista.length;
+  const TIPOS = tiposDelEquipo(todos);
+  const T = TIPOS.length;
+  const cubre = new Float64Array(N * T); // min(1, veces / FUERTE)
+  const aguanta = new Uint8Array(N * T); // 8: débil; 1: aguanta
+  const notas = new Float64Array(N);
+  const tipos = new Int32Array(N); // sus tipos, en bits
+  const marcas = new Uint8Array(N); // 1 rápido, 2 duro, 4 pegador, 8 físico, 16 especial, 32 ataca
+  const especie = new Int32Array(N);
+  const objeto = new Int32Array(N);
+  const sin = new Int32Array(N).fill(-1);
+  const da = new Float64Array(N);
+  const climas = [];
+  const pone = new Int32Array(N);
+  const usa = new Int32Array(N);
+  const puntos = new Float64Array(N);
+  const bit = (c) => {
+    if (!climas.includes(c)) climas.push(c);
+    return 1 << climas.indexOf(c);
+  };
+  const objetos = new Map([["", 0]]);
+  const especies = new Map();
+  lista.forEach((m, k) => {
+    for (let i = 0; i < T; i++) {
+      cubre[k * T + i] = Math.min(1, m.veces[i] / FUERTE);
+      aguanta[k * T + i] = m.recibe[i] > 1 ? 8 : m.recibe[i] < 1 ? 1 : 0;
+      if ((m.poke.tipos || []).includes(TIPOS[i])) tipos[k] |= 1 << i;
+    }
+    notas[k] = m.nota;
+    marcas[k] = (m.rapido || m.frena ? 1 : 0) | (m.aguante >= DURO ? 2 : 0) | (m.ataque >= PEGADOR ? 4 : 0) |
+      (m.clase === "fisico" ? 8 : 0) | (m.clase === "especial" ? 16 : 0) | (m.clase ? 32 : 0);
+    if (!especies.has(m.poke.id)) especies.set(m.poke.id, especies.size);
+    especie[k] = especies.get(m.poke.id);
+    const o = clave(m.poke.objeto && m.poke.objeto.en);
+    if (!objetos.has(o)) objetos.set(o, objetos.size);
+    objeto[k] = objetos.get(o);
+    if (clausula && m.sinObjeto) sin[k] = indice.get(m.sinObjeto);
+    da[k] = loQueLeDa(m);
+    for (const c of m.clima.pone) pone[k] |= bit(c);
+    if (m.clima.usa) {
+      usa[k] = bit(m.clima.usa.clima);
+      puntos[k] = m.clima.usa.puntos;
+    }
+  });
+  // Lo que se quita en defensa por un tipo, según cuántos son débiles (x8) y cuántos lo aguantan
+  const quitaDe = (n) => Float64Array.from({ length: 64 }, (_, x) => {
+    const d = x >> 3;
+    const a = x & 7;
+    return d >= 3 ? PESOS.tresDebiles : d === 2 && !a ? PESOS.dosSinAguante : !a && n > 1 ? PESOS.sinAguante : 0;
+  });
+  const quitas = Array.from({ length: 8 }, (_, n) => quitaDe(n));
+  const quien = new Int32Array(8);
+  const nota = (equipo, n) => {
+    for (let j = 0; j < n; j++) quien[j] = equipo[j];
+    if (clausula) {
+      for (let j = 0; j < n; j++) {
+        const o = objeto[equipo[j]];
+        if (!o) continue;
+        let primero = true;
+        for (let x = 0; x < j && primero; x++) primero = objeto[equipo[x]] !== o;
+        if (!primero) continue;
+        let loLleva = j;
+        let veces = 1;
+        for (let x = j + 1; x < n; x++) if (objeto[equipo[x]] === o) {
+          veces++;
+          if (da[equipo[x]] > da[equipo[loLleva]]) loLleva = x;
+        }
+        if (veces > 1) for (let x = j; x < n; x++) if (x !== loLleva && objeto[equipo[x]] === o && sin[equipo[x]] >= 0) quien[x] = sin[equipo[x]];
+      }
+    }
+    const quita = quitas[n];
+    let cobertura = 0;
+    let defensa = 100;
+    for (let i = 0; i < T; i++) {
+      let mejor = 0;
+      let cuantos = 0;
+      for (let j = 0; j < n; j++) {
+        const x = quien[j] * T + i;
+        if (cubre[x] > mejor) mejor = cubre[x];
+        cuantos += aguanta[x];
+      }
+      cobertura += mejor;
+      defensa -= quita[cuantos];
+    }
+    let suma = 0;
+    let clima = 0;
+    for (let j = 0; j < n; j++) clima |= pone[quien[j]];
+    let hay = 0;
+    let atacantes = 0;
+    let fisicos = 0;
+    let especiales = 0;
+    let una = 0; // tipos que llevan 1 o más, 2 o más y 3 o más
+    let dos = 0;
+    let tres = 0;
+    for (let j = 0; j < n; j++) {
+      const k = quien[j];
+      suma += notas[k];
+      if (usa[k] & clima) suma += puntos[k];
+      const m = marcas[k];
+      hay |= m;
+      fisicos += (m >> 3) & 1;
+      especiales += (m >> 4) & 1;
+      atacantes += m >> 5;
+      const suyos = tipos[k];
+      tres |= dos & suyos;
+      dos |= una & suyos;
+      una |= suyos;
+    }
+    let equilibrio = 100;
+    for (; tres; tres &= tres - 1) equilibrio -= PESOS.tipoRepetido;
+    if (atacantes >= 3 && (fisicos === atacantes || especiales === atacantes)) equilibrio -= PESOS.todosIguales;
+    if (n >= 3) {
+      if (!(hay & 1)) equilibrio -= PESOS.nadieRapido;
+      if (!(hay & 2)) equilibrio -= PESOS.nadieAguanta;
+      if (!(hay & 4)) equilibrio -= PESOS.nadiePega;
+    }
+    return limitar(PESOS.miembros * (suma / n) + PESOS.cobertura * ((cobertura / T) * 100) + PESOS.defensa * Math.max(0, defensa) + PESOS.equilibrio * Math.max(0, equilibrio));
+  };
+  return { indice, nota, especie };
+}
+
 function combinaciones(n, k) {
   let total = 1;
   for (let i = 0; i < k; i++) total = (total * (n - i)) / (i + 1);
@@ -1178,10 +1384,33 @@ export function buscarEquipos(fijos, candidatos, { tamano = 6, cuantos = 3, repe
     }
     return cuantos;
   };
-  // Cada repetido resta 100: así, cambiando de uno en uno, se van quitando
-  const nota = (elegidos) => cuentasEquipo(equipo([...fijos, ...elegidos])).nota - 100 * repetidos(elegidos);
   const sinRestar = (elegidos) => cuentasEquipo(equipo([...fijos, ...elegidos])).nota;
   if (!libres) return fijos.length ? [{ miembros: equipo([...fijos]), nota: cuentasEquipo(equipo(fijos)).nota }] : [];
+
+  // Los equipos se prueban con números (notaRapida): delante los fijos y detrás los elegidos
+  const rapida = notaRapida([...fijos, ...candidatos], clausulaObjetos);
+  const F = fijos.length;
+  const numeros = new Int32Array(F + libres);
+  fijos.forEach((m, i) => (numeros[i] = rapida.indice.get(m)));
+  // La nota de los que hay en «numeros». Cada repetido resta 100: así, cambiando de uno en uno, se van quitando
+  const notaPuesta = () => {
+    let repite = 0;
+    if (!repetirEspecie) {
+      for (let j = F; j < numeros.length; j++) {
+        const suya = rapida.especie[numeros[j]];
+        for (let x = 0; x < j; x++) {
+          if (rapida.especie[numeros[x]] !== suya) continue;
+          repite++;
+          break;
+        }
+      }
+    }
+    return rapida.nota(numeros, numeros.length) - 100 * repite;
+  };
+  const nota = (elegidos) => {
+    for (let i = 0; i < elegidos.length; i++) numeros[F + i] = rapida.indice.get(elegidos[i]);
+    return notaPuesta();
+  };
 
   // De más a menos nota, pero primero el mejor de cada especie (si no, entre los que se prueban
   // podría haber ocho Garchomp)
@@ -1204,11 +1433,12 @@ export function buscarEquipos(fijos, candidatos, { tamano = 6, cuantos = 3, repe
   // Todas las combinaciones de los «probados» primeros: se guardan las GUARDADOS mejores
   const mejores = [];
   const indices = Array.from({ length: libres }, (_, i) => i);
+  const deOrden = Int32Array.from(orden, (m) => rapida.indice.get(m));
   for (;;) {
-    const elegidos = indices.map((i) => orden[i]);
-    const suya = nota(elegidos);
+    for (let j = 0; j < libres; j++) numeros[F + j] = deOrden[indices[j]];
+    const suya = notaPuesta();
     if (mejores.length < GUARDADOS || suya > mejores[mejores.length - 1].nota) {
-      mejores.push({ elegidos, nota: suya });
+      mejores.push({ elegidos: indices.map((i) => orden[i]), nota: suya });
       mejores.sort((a, b) => b.nota - a.nota);
       if (mejores.length > GUARDADOS) mejores.pop();
     }

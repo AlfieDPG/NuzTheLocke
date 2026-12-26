@@ -100,7 +100,9 @@ export async function sincronizarPartidas() {
   if (!a) return false;
   const { bd, fn, usuario } = a;
   const { listaDePartidas, ponerDesdeLaNube, borrarSoloAqui } = await import("./partidas.js");
-  const instantanea = await fn.getDocs(fn.collection(bd, "usuarios", usuario.uid, "jugar"));
+  // Siempre al servidor: con getDocs, sin conexión contesta la copia local, que puede estar vacía, y las partidas de
+  // aquí se borrarían como si se hubieran borrado desde otro sitio
+  const instantanea = await fn.getDocsFromServer(fn.collection(bd, "usuarios", usuario.uid, "jugar"));
   const enLaNube = new Map(instantanea.docs.map((documento) => [documento.id, documento.data()]));
   const locales = await listaDePartidas();
   const aqui = new Map(locales.map((p) => [p.id, p]));
@@ -114,7 +116,7 @@ export async function sincronizarPartidas() {
     if (local && !masNueva) continue;
     let sav = null;
     if (remota.savActualizado) {
-      const documento = await fn.getDoc(fn.doc(bd, "usuarios", usuario.uid, "jugarSav", id));
+      const documento = await fn.getDocFromServer(fn.doc(bd, "usuarios", usuario.uid, "jugarSav", id));
       if (documento.exists()) sav = deBase64(documento.data().sav);
     }
     await ponerDesdeLaNube(id, { ...datosBajados(remota.datos || {}), id }, sav, {

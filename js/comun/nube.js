@@ -219,13 +219,26 @@ async function juntar() {
   const dueñoAnterior = leer(CLAVE_DUENO, null);
   const otraPersona = Boolean(dueñoAnterior) && dueñoAnterior !== usuario.uid;
 
-  if (otraPersona) vaciarSincronizadas();
-  escribir(CLAVE_DUENO, usuario.uid);
+  if (otraPersona) {
+    vaciarSincronizadas();
+    escribir(CLAVE_DUENO, null);
+  }
 
   const locales = tiempos();
-  const instantanea = await funcionesBD.getDocs(
-    funcionesBD.collection(bd, "usuarios", usuario.uid, "datos")
-  );
+  // Siempre al servidor: con getDocs, si el navegador no llega a él, contesta la copia local, que puede estar vacía o
+  // vieja. Entonces parecía que en la cuenta no había nada y se subía lo de aquí encima de lo bueno
+  let instantanea;
+  try {
+    instantanea = await funcionesBD.getDocsFromServer(
+      funcionesBD.collection(bd, "usuarios", usuario.uid, "datos")
+    );
+  } catch (error) {
+    if (otraPersona) return true; // las secciones siguen pintadas con lo del anterior: se recarga igual
+    throw error;
+  }
+  // El dueño se apunta solo ahora: si se apuntara antes y la lectura fallase, la próxima vez lo usado sin haber entrado
+  // pasaría por ser de la cuenta y podría pisar lo que hay en ella
+  escribir(CLAVE_DUENO, usuario.uid);
 
   const enLaNube = new Map();
   instantanea.forEach((d) => enLaNube.set(d.id, d.data()));
@@ -446,7 +459,7 @@ export async function iniciarNube() {
     if (!usuario) return;
     pendientes.add(clave);
     clearTimeout(temporizador);
-    temporizador = setTimeout(vaciarPendientes, RETRASO_SUBIDA);
+    temporizador = setTimeout(subirPendientes, RETRASO_SUBIDA);
   });
 
   // Si se cierra la pestaña dentro de ese segundo, se sube ya (sin esto se quedaría solo
@@ -454,7 +467,7 @@ export async function iniciarNube() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden" || !pendientes.size) return;
     clearTimeout(temporizador);
-    vaciarPendientes();
+    subirPendientes();
   });
 
   funcionesAuth.onAuthStateChanged(auth, async (nuevo) => {
@@ -481,9 +494,19 @@ export async function iniciarNube() {
       }
     } catch (error) {
       console.error("No se han podido sincronizar los datos", error);
+      // Sin llegar al servidor no está juntado: no se avisa a los que esperan para escribir por su cuenta (escribirían
+      // sobre lo viejo con fecha de ahora). Se junta la próxima vez que se entre con conexión
+      if (error && error.code === "unavailable") return;
     }
     marcarSincronizado();
+    if (pendientes.size) subirPendientes(); // lo que se guardó mientras se juntaba
   });
+}
+
+// Mientras lo de aquí no se haya juntado con la cuenta (no está apuntada como dueña) no se sube nada: pisaría lo que
+// hay en ella. Se queda en el navegador y se junta la próxima vez
+function subirPendientes() {
+  if (usuario && leer(CLAVE_DUENO, null) === usuario.uid) vaciarPendientes();
 }
 
 async function vaciarPendientes() {

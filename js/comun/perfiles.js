@@ -836,7 +836,9 @@ async function apuntarTerminados() {
   );
 
   const referencia = fn.doc(bd, "perfiles", usuario.uid);
-  const guardado = (await fn.getDoc(referencia)).data() || {};
+  // Al servidor, como en asegurarPerfil: ganados y perdidos se vuelven a escribir enteros, y con la copia local (vacía
+  // o vieja) se borrarían los que faltasen en ella
+  const guardado = (await fn.getDocFromServer(referencia)).data() || {};
   let ganados = guardado.ganados || [];
   let perdidos = guardado.perdidos || [];
   const apuntados = idsApuntados(guardado);

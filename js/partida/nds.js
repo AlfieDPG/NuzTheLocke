@@ -458,6 +458,19 @@ export function leerPartidaDS(bytes) {
 
 const TAM_EN_EQUIPO = { 4: TAM_EQUIPO_GEN4, 5: TAM_EQUIPO_GEN5 };
 
+// Si cuadra la suma del Pokémon cifrado que empieza en «o», sin copiar ni ordenar nada (la suma no depende del orden de
+// los trozos). Al buscar en la memoria casi ningún sitio vale, y descifrarlos para verlo era casi todo lo que tardaba
+function cuadraDS(b, o) {
+  const suma = b[o + 6] | (b[o + 7] << 8);
+  let semilla = suma;
+  let total = 0;
+  for (let i = 8; i < TAM_POKEMON; i += 2) {
+    semilla = (Math.imul(semilla, 0x41c64e6d) + 0x6073) >>> 0;
+    total += (b[o + i] | (b[o + i + 1] << 8)) ^ (semilla >>> 16);
+  }
+  return (total & 0xffff) === suma;
+}
+
 // El equipo que empieza en «inicio» (en los bytes «b»), o null si ahí no hay uno
 export function equipoEnEstadoDS(b, inicio, gen) {
   const tam = TAM_EN_EQUIPO[gen];
@@ -467,6 +480,7 @@ export function equipoEnEstadoDS(b, inicio, gen) {
   const equipo = [];
   for (let k = 0; k < cuantos; k++) {
     const o = inicio + 8 + k * tam;
+    if (!cuadraDS(b, o)) return null;
     const v = descifrarDS(b.slice(o, o + tam).buffer);
     if (!v) return null;
     const p = interpretarDS(v, gen, true);
