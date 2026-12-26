@@ -660,5 +660,9 @@ export default {
   "Gratitud de Shaymin": "Gratidão de Shaymin",
   "Polvo de estrellas": "Poeira estelar",
   "Hora del té": "Hora do chá",
-  "A toda vela": "A todo pano"
+  "A toda vela": "A todo pano",
+  // Novedades (2026-12-26)
+  "Pruébate lo que quieras. Con una cuenta ganas Pokédólares con los logros, los retos del día y los lockes.": "Experimente o que quiser. Com uma conta você ganha Pokédólares com as conquistas, os desafios do dia e os lockes.",
+  "Apuntado en «{locke}»": "Anotado em “{locke}”",
+  "Ningún locke": "Nenhum locke"
 };

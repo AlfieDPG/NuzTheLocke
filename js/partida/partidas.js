@@ -27,9 +27,11 @@ import { revisar, nivelTope } from "./arbitro.js";
 import { marcarMedallasNuevas } from "../comun/medallas.js";
 import { claveDeProgreso } from "../comun/lockes.js";
 import { cambiarDificultadDeCaps } from "../levelcaps/datos.js";
-import { hierbaEnPueblos } from "../randomizer/reglas.js";
+import { hierbaEnPueblos, completarReglas } from "../randomizer/reglas.js";
 import { CLAVE_HIERBA_RUTAS } from "../comun/selector-juego.js";
-import { nombreDeJuego } from "../comun/juegos.js";
+import { nombreDeJuego, generacionDeJuego } from "../comun/juegos.js";
+import { tiposEnGeneracion } from "../comun/tipos.js";
+import { usuarioActual } from "../comun/nube.js";
 import { t } from "../comun/idioma.js";
 
 // NO cambiar esta clave: si se cambia, se pierden las partidas vinculadas
@@ -107,9 +109,9 @@ export function alternarCajaMuertos(idLocke, posicion) {
   guardarPartida(idLocke, partida);
 }
 
-// Para el árbitro: la primera especie de cada línea evolutiva (datos/familias.json) y qué
-// especies son legendarias o singulares (de la Pokédex). Si no se pueden bajar, el árbitro
-// sigue sin ellas (y se vuelve a intentar la próxima vez).
+// Para el árbitro: la primera especie de cada línea evolutiva (datos/familias.json), qué
+// especies son legendarias o singulares y los tipos de cada una (de la Pokédex). Si no se pueden
+// bajar, el árbitro sigue sin ellas (y se vuelve a intentar la próxima vez).
 const URL_FAMILIAS = new URL("../../datos/familias.json", import.meta.url);
 let datosArbitro = null;
 
@@ -123,14 +125,38 @@ async function datosDelArbitro() {
     // sin red ni archivo: sin líneas evolutivas
   }
   const clases = {};
+  const tipos = new Map(); // clave de la Pokédex (la especie o su forma) -> tipos de hoy
   try {
-    for (const fila of await cargarPokedex()) if (!fila.forma && fila.clase) clases[fila.numero] = fila.clase;
+    for (const fila of await cargarPokedex()) {
+      if (!fila.forma && fila.clase) clases[fila.numero] = fila.clase;
+      tipos.set(fila.clave, fila.tipos);
+    }
   } catch (error) {
-    // sin Pokédex: sin clases
+    // sin Pokédex: sin clases ni tipos
   }
-  const datos = { familias: familias || {}, clases };
-  if (familias) datosArbitro = datos;
+  const datos = { familias: familias || {}, clases, tipos };
+  if (familias && tipos.size) datosArbitro = datos;
   return datos;
+}
+
+// Los tipos de cada Pokémon del equipo para la norma «Monotipo»: los del juego en su generación o, si las
+// normas del randomizer del locke los cambian, los que apuntó tu ROM (js/comun/randomizados.js). null, sin saberse.
+async function tiposParaElArbitro(locke, juego, tipos) {
+  const alAzar = Boolean(locke.randomizer && completarReglas(locke.randomizer.reglas).tipos.modo !== "no");
+  let mios = null;
+  if (alAzar) {
+    const usuario = usuarioActual();
+    const { leerRandomizados } = await import("../comun/randomizados.js");
+    mios = usuario ? await leerRandomizados(locke.id, usuario.uid).catch(() => null) : null;
+  }
+  const gen = generacionDeJuego(juego);
+  return (p) => {
+    // (de las formas, en una ROM con los tipos al azar, no se sabe cuál es la suya)
+    if (alAzar) return (!p.idForma && mios && mios[p.id] && mios[p.id].tipos) || null;
+    if (p.imagenForma && p.showdown) return [p.showdown]; // Arceus y Silvally: del tipo de su tabla o su disco
+    const suyos = tipos.get(p.idForma || p.id) || tipos.get(p.id);
+    return suyos ? tiposEnGeneracion(suyos.filter(Boolean), gen, p.idForma) : null;
+  };
 }
 
 // En Rojo Fuego, el PID (la llave de cada Pokémon) cambia al usar una menta del randomizer (el juego le busca otro
@@ -225,6 +251,7 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
   // El árbitro de normas (./arbitro.js). La primera lectura solo toma nota: lo que ya había
   // antes de vincular no se acusa
   const primera = !anterior.juego;
+  const paraArbitro = locke.arbitro ? await datosDelArbitro() : null;
   const revision = locke.arbitro
     ? revisar({
         arbitro: locke.arbitro,
@@ -233,7 +260,9 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
         repetidasEnZona: hallazgos.repetidasEnZona,
         deEvento: hallazgos.deEvento,
         tope: locke.arbitro.nivel ? nivelTope(locke) : null,
-        ...(await datosDelArbitro()),
+        familias: paraArbitro.familias,
+        clases: paraArbitro.clases,
+        tiposDe: locke.arbitro.monotipo ? await tiposParaElArbitro(locke, leida.juego, paraArbitro.tipos) : undefined,
         antes: { vistas: anterior.arbitroVistas, sinMote: primera ? [] : anterior.arbitroSinMote }
       })
     : null;

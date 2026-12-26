@@ -13,6 +13,9 @@
 //   localStorage «poketeams-randomizer-v1»: { reglas } (las tuyas)
 //   localStorage «poketeams-randomizer-semillas-v1»: { idLocke: semilla } (la tuya de cada
 //     locke: volver a randomizar da la misma ROM)
+//   localStorage «poketeams-randomizer-registro-v1»: si con la ROM se baja el registro (./registro.js)
+//
+// Las normas también se comparten con un código («Compartir» y «Pegar código»: ./reglas.js, codigoDeNormas).
 
 import { escaparHTML } from "../comun/utilidades.js";
 import { icono } from "../comun/iconos.js";
@@ -24,7 +27,7 @@ import { JUEGOS } from "../comun/juegos.js";
 import { datos, cargarDatos } from "../comun/datos.js";
 import { preguntar, confirmar, avisar } from "../comun/ventanas.js";
 import {
-  completarReglas, hayAlgo, misReglas, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas
+  completarReglas, hayAlgo, misReglas, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo
 } from "./reglas.js";
 import { t, LOCALE, nombre as nombreDe } from "../comun/idioma.js";
 
@@ -34,6 +37,7 @@ const ULTIMA_ESPECIE = { frlg: 386, dp: 493, platino: 493, hgss: 493, bw: 649, b
 const ULTIMA_DE_TODAS = Math.max(...Object.values(ULTIMA_ESPECIE));
 
 const CLAVE_SEMILLAS = "poketeams-randomizer-semillas-v1";
+const CLAVE_REGISTRO = "poketeams-randomizer-registro-v1";
 
 // Juego de js/comun/juegos.js por las tres primeras letras del código de la ROM (las de GBA: Rojo Fuego y Verde Hoja)
 const JUEGO_DE_CODIGO = {
@@ -416,6 +420,8 @@ function plantillaNormas() {
         ? `<button class="random-boton-normas" data-normas="copiar">${t("Copiar a las mías")}</button>`
         : `<button class="random-boton-normas" data-normas="guardar">${guardada ? t("Guardar copia") : t("Guardar")}</button>
            ${guardada ? `<button class="random-boton-normas" data-normas="borrar">${t("Borrar")}</button>` : ""}`}
+      <button class="random-boton-normas con-icono" data-normas="compartir" title="${t("Copia un código con estas normas, para que las ponga otra persona")}" ${hayAlgo(reglasActuales()) ? "" : "disabled"}>${icono("enlace")} ${t("Compartir")}</button>
+      <button class="random-boton-normas con-icono" data-normas="pegar" title="${t("Pon las normas de un código que te hayan pasado")}">${icono("importar")} ${t("Pegar código")}</button>
     </div>`;
 }
 
@@ -452,12 +458,31 @@ async function accionNormas(que) {
     const locke = lockePorId(idLocke);
     if (!locke || !locke.randomizer) return;
     mias = completarReglas(locke.randomizer.reglas);
-    idLocke = null;
-    guardada = null;
-    escribir(CLAVE, { reglas: mias });
-    if (rom) revisarRom();
-    else pintar();
+    ponerSueltas();
+  } else if (que === "compartir") {
+    const codigo = codigoDeNormas(reglasActuales());
+    const { copiarAlPortapapeles } = await import("../equipos/exportar.js");
+    if (await copiarAlPortapapeles(codigo)) avisar(t("Código copiado. Quien lo pegue en su Randomizer tendrá estas mismas normas (la ROM y la semilla no van en él)."));
+    else await preguntar(t("Copia este código:"), codigo);
+  } else if (que === "pegar") {
+    const texto = await preguntar(t("Pega el código de las normas:"), "");
+    if (!texto || !texto.trim()) return;
+    const nuevas = normasDeCodigo(texto);
+    if (!nuevas) return void avisar(t("Eso no es un código de normas. Empieza por «NTL1-»."));
+    // (las guardadas con nombre no se tocan: pasan a ser las sueltas)
+    if (hayAlgo(misReglas()) && !(await confirmar(t("¿Cambiar tus normas sin guardar por las del código?")))) return;
+    mias = nuevas;
+    ponerSueltas();
   }
+}
+
+// Lo que hay en «mias» pasa a ser las normas sueltas, y son las que se ven
+function ponerSueltas() {
+  idLocke = null;
+  guardada = null;
+  escribir(CLAVE, { reglas: mias });
+  if (rom) revisarRom();
+  else pintar();
 }
 
 // ---------- Empezar con: ajustes de un clic ----------
@@ -569,11 +594,31 @@ function plantillaLado(reglas) {
               </div>`).join("")
           : `<p class="random-sin">${t("Todo está sin cambios: la ROM saldría igual que la del juego.")}</p>`}
       </div>
+      ${plantillaRegistro()}
       <div class="random-acciones">
         ${rom && !rom.es3DS && !rom.carpeta ? `<button class="random-jugar" ${!rom.error && !trabajando && hayAlgo(reglas) ? "" : "disabled"} title="${t("Sin descargar nada: se queda en «Jugar», lista para jugar")}">${icono("consola")} ${t("Randomizar y jugar")}</button>` : ""}
         <button class="random-ir" ${rom && !rom.error && !trabajando && hayAlgo(reglas) ? "" : "disabled"} title="${hayAlgo(reglas) ? "" : t("Cambia algo primero")}">${icono("mezclar")} ${trabajando ? t("Randomizando...") : t("Randomizar")}</button>
       </div>
     </aside>`;
+}
+
+// Con la ROM, un .txt con todo lo que ha cambiado y la semilla (./registro.js). Con él a la vista, también se puede
+// poner una semilla: la de otro registro, para repetir su ROM. (Desde un locke es siempre la suya)
+let semillaPuesta = "";
+const conRegistro = () => Boolean(leer(CLAVE_REGISTRO, false));
+function plantillaRegistro() {
+  const si = conRegistro();
+  const que = t("Con un registro de los cambios");
+  return `
+    <div class="random-registro">
+      <div class="random-fila">
+        <span class="random-nombre">${que}${botonInfo(t("Con la ROM se descarga un archivo de texto con la semilla y todo lo que ha cambiado: iniciales, tipos, estadísticas, ataques, salvajes, entrenadores, tiendas... Lleva spoilers: ábrelo solo si quieres saberlo."))}</span>
+        <button class="random-interruptor ${si ? "activa" : ""}" role="switch" aria-checked="${si}" aria-label="${que}" data-registro="${!si}"><i></i></button>
+      </div>
+      ${si && !idLocke ? `
+        <label class="random-fila"><span class="random-nombre">${t("Semilla")}</span>
+          <input class="random-semilla" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="${t("Al azar")}" value="${escaparHTML(semillaPuesta)}"></label>` : ""}
+    </div>`;
 }
 
 // ---------- Pintar ----------
@@ -912,7 +957,7 @@ const modulos = {};
 
 function semillaPara() {
   const { nuevaSemilla } = modulos.azar;
-  if (!idLocke) return nuevaSemilla();
+  if (!idLocke) return (conRegistro() && semillaPuesta.trim()) || nuevaSemilla();
   const semillas = leer(CLAVE_SEMILLAS, {}) || {};
   if (!semillas[idLocke]) {
     semillas[idLocke] = nuevaSemilla();
@@ -950,6 +995,25 @@ async function descargarEvoluciones(resultado, nombreRom) {
   }
 }
 
+// El registro entero, si se ha pedido (lleva también las evoluciones). Devuelve si se ha bajado
+async function descargarRegistro(resultado, nombreRom, semilla) {
+  if (!resultado || !resultado.registro) return false;
+  try {
+    const [{ textoDeRegistro }, { descargarTexto }] = await Promise.all([import("./registro.js"), import("../comun/evoluciones-rom.js")]);
+    const reglas = reglasActuales();
+    const texto = await textoDeRegistro({
+      registro: resultado.registro, evoluciones: resultado.evoluciones, juego: (rom && rom.nombre) || resultado.juego || "", semilla, codigo: codigoDeNormas(reglas),
+      opciones: cambiosDe(reglas).map(({ pestana: p, lineas }) => ({ titulo: p.titulo, lineas }))
+    });
+    await new Promise((resolver) => setTimeout(resolver, 400));
+    descargarTexto(texto, `${nombreRom.replace(/\.[^.]+$/, "")} (${t("registro")}).txt`);
+    return true;
+  } catch (error) {
+    console.error("No se ha podido preparar el registro", error);
+    return false;
+  }
+}
+
 // jugar: las de GBA, a una partida nueva de «Jugar» en lugar de descargarla
 async function randomizar(jugar = false) {
   if (!rom || rom.error || trabajando) return;
@@ -963,6 +1027,8 @@ async function randomizar(jugar = false) {
     let bytes;
     let nombre;
     let resultado = null;
+    const semilla = semillaPara();
+    const extras = { conRegistro: conRegistro() };
     // Que se vea «Randomizando...» antes de que el navegador se ponga a trabajar
     await new Promise((resolver) => setTimeout(resolver, 30));
     if (rom.es3DS) {
@@ -971,7 +1037,7 @@ async function randomizar(jugar = false) {
       const juego3DS = await import("./juego-3ds.js");
       const sesion = new Sesion3DS(await new Rom3DS(lectorDeArchivo(rom.archivo)).abrir());
       await juego3DS.prepararRom(sesion);
-      resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semillaPara());
+      resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
       const nuevo = await sesion.construirRom();
       nombre = rom.archivo.name.replace(/(\.3ds)?$/i, " (random).3ds");
@@ -983,14 +1049,13 @@ async function randomizar(jugar = false) {
       const motor = await import(rom.juego === "bdsp" ? "./juego-bdsp.js" : "./juego-swsh.js");
       const sesion = new SesionSwitch(rom.rutas, rom.juego, rom.nombre);
       await motor.prepararRom(sesion);
-      resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semillaPara());
+      resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
       bytes = sesion.zip();
       nombre = `${rom.nombre.replace(/\s*\/\s*/g, " y ")} (random).zip`;
     } else {
       bytes = new Uint8Array(await rom.archivo.arrayBuffer());
-      const semilla = semillaPara();
-      resultado = await modulos.randomizar.randomizarROM(bytes, reglasActuales(), semilla);
+      resultado = await modulos.randomizar.randomizarROM(bytes, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
       if (jugar) {
         const { crearPartida } = await import("../jugar/partidas.js");
@@ -1005,6 +1070,7 @@ async function randomizar(jugar = false) {
         sumarContador("randomizar");
         if (idLocke) sumarContador("randomizar-locke");
         sumarContador(`randomizar-${extension}`);
+        await descargarRegistro(resultado, archivo, semilla);
         trabajando = false;
         pintar();
         // La misma clave que CLAVE_ELEGIDO de js/jugar/index.js: «Jugar» la abre y empieza
@@ -1020,8 +1086,8 @@ async function randomizar(jugar = false) {
     enlace.download = nombre;
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
-    // Con ella, un .txt con las evoluciones que han cambiado (si las cambia alguna opción)
-    await descargarEvoluciones(resultado, nombre);
+    // Con ella, un .txt: el registro o, sin él, las evoluciones que han cambiado (si las cambia alguna opción)
+    if (!(await descargarRegistro(resultado, nombre, semilla))) await descargarEvoluciones(resultado, nombre);
     // Para los logros: cuántas, desde un locke y de qué consola
     sumarContador("randomizar");
     if (idLocke) sumarContador("randomizar-locke");
@@ -1093,6 +1159,10 @@ export function iniciar() {
     else if (boton.classList.contains("random-jugar")) randomizar(true);
     else if (boton.dataset.normas) accionNormas(boton.dataset.normas);
     else if (boton.dataset.rapido) aplicarRapido(boton.dataset.rapido);
+    else if (boton.dataset.registro) {
+      escribir(CLAVE_REGISTRO, boton.dataset.registro === "true");
+      pintar();
+    }
   });
 
   vista.addEventListener("change", (e) => {
@@ -1111,6 +1181,7 @@ export function iniciar() {
 
   // Mientras se arrastra una barra, su valor al lado (se guarda al soltar)
   vista.addEventListener("input", (e) => {
+    if (e.target.matches(".random-semilla")) semillaPuesta = e.target.value;
     if (!e.target.matches("input[type=range][data-campo]")) return;
     const campo = buscarCampo(e.target.dataset.apartado, e.target.dataset.campo);
     const salida = e.target.parentElement.querySelector("output");

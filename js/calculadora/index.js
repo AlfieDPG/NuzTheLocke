@@ -10,6 +10,10 @@
 // el daño que hace cada uno y, del elegido, el daño en % y en PS, la barra de vida del
 // defensor, si lo deja KO (y en cuántos golpes) y quién ataca antes. La fórmula está en
 // ./danio.js.
+//
+// Al lado del título se elige el juego (./elegir-juego.js): se calcula con las reglas de su generación
+// (tipos, estadísticas, ataques y fórmula) y, en un locke, con los Pokémon de tu ROM (./generaciones.js).
+// Cada Pokémon guarda lo de hoy (c.tipos, c.stats) y lo de su juego sale al usarlo (tiposDe, basesDe).
 
 import { icono } from "../comun/iconos.js";
 import { escaparHTML, quitarAcentos } from "../comun/utilidades.js";
@@ -30,6 +34,8 @@ import {
 import { cargarAtaques, TIPOS_POR_ID } from "./ataques.js";
 import { VARIABLES, cargarPesos, pesoDe } from "./variables.js";
 import { calcularDanio, resumenKO, efectoObjeto, textoHabilidad, velocidad, statEnCombate, habilidadAnulada } from "./danio.js";
+import { juegoElegido, guardarJuegoElegido, firmaDeJuego, reglasDe, plantillaJuego } from "./elegir-juego.js";
+import { alCambiarLockes } from "../comun/lockes.js";
 import { t, LOCALE, enIngles, nombre } from "../comun/idioma.js";
 import { etiquetaEnIngles } from "../comun/formas.js";
 import { nombreDeFila } from "../pokedex/datos.js";
@@ -49,23 +55,68 @@ const arribaCentro = vista.querySelector(".calc-arriba-centro");
 
 const HUECOS = 4;
 
-// Sin ninguno marcado, no hay clima
-const CLIMAS = [["sol", `☀️ ${t("Sol")}`], ["lluvia", `🌧️ ${t("Lluvia")}`], ["arena", `🏜️ ${t("Arena")}`], ["nieve", `❄️ ${t("Nieve")}`]];
+// Sin ninguno marcado, no hay clima (hasta la 8.ª generación, la nieve era granizo)
+const climas = () => [
+  ["sol", `☀️ ${t("Sol")}`], ["lluvia", `🌧️ ${t("Lluvia")}`], ["arena", `🏜️ ${t("Arena")}`],
+  ["nieve", `❄️ ${campo.gen && campo.gen < 9 ? t("Granizo") : t("Nieve")}`]
+];
 
 const ESTADOS = [["quemado", `🔥 ${t("Quemado")}`], ["paralizado", `⚡ ${t("Paralizado")}`]];
 
 // { id, idForma, formaPMD, es, mote, tipos, stats (base), entreno, objeto y habilidad
-//   ({ id, es, en } o null), habilidades (las que puede tener, de PokeAPI), estado ("" |
+//   ({ id, es, en } o null), habilidades (las que puede tener en su juego), habilidadesDeHoy (las de
+//   PokeAPI), habilidadSola (si la que lleva se ha puesto sola, sin elegirla), estado ("" |
 //   "quemado" | "paralizado"), etapas: [6], psActual (%),
 //   ataques: [4] ({ id, es, tipo, potencia, clase, prioridad, categoria... } o null) }
 const lados = { atacante: null, defensor: null };
 let elegido = -1;       // el hueco (0..3) del ataque elegido del atacante
-const campo = { clima: "", reflejo: false, luz: false, critico: false };
+const campo = { clima: "", reflejo: false, luz: false, critico: false }; // y gen, la del juego elegido (sin ella, las reglas de hoy)
+let juego = "";         // el valor del desplegable (./elegir-juego.js)
+let reglas = null;      // las de ese juego (./generaciones.js)
 
 let ataquesConDatos = new Map(); // id -> { tipo, potencia, clase, prioridad } (./ataques.js)
 let listaPokemon = [];           // para el buscador: filas de la Pokédex
 let tiposAtaques = {};           // id -> [tipo, clase] (datos/tipos-ataques.json; clase 1: estado)
 let listaAtaques = [];           // para los huecos vacíos: todos (en un random puede llevar cualquiera)
+
+// ---------- El juego ----------
+
+const tiposDe = (c) => (reglas ? reglas.tipos(c) : c.tipos) || [];
+const basesDe = (c) => (c.stats && reglas ? reglas.bases(c) : c.stats) || null;
+
+let firmaPuesta = null; // la de las reglas puestas (o de las que se están haciendo)
+
+async function ponerJuego(valor) {
+  const firma = firmaDeJuego(valor);
+  firmaPuesta = firma;
+  juego = valor;
+  pintarJuego();
+  let nuevas = null;
+  try {
+    nuevas = await reglasDe(valor);
+  } catch (error) {
+    console.error("No se han podido cargar las reglas del juego", error); // con las de hoy
+  }
+  if (firmaPuesta !== firma) return; // mientras, se ha elegido otro
+  reglas = nuevas;
+  campo.gen = (reglas && reglas.gen) || undefined;
+  for (const c of Object.values(lados)) {
+    if (!c) continue;
+    c.ataques = c.ataques.map((a) => a && conDatos(a));
+    ponerHabilidades(c, c.habilidadSola);
+  }
+  pintarJuego();
+  pintarTodo();
+}
+
+function pintarJuego() {
+  const caja = vista.querySelector(".calc-juego");
+  const nuevo = plantillaJuego(juego, reglas);
+  // (sin volver a pintar lo mismo: se cerraría el desplegable abierto)
+  if (caja.dataset.pintado === nuevo) return;
+  caja.dataset.pintado = nuevo;
+  caja.innerHTML = nuevo;
+}
 
 // ---------- Combatientes ----------
 
@@ -104,18 +155,25 @@ async function cargarHabilidades(c, cambiandoForma = false) {
   try {
     const p = await pedirJSON(`${URL_API}pokemon/${c.idForma || c.id}`);
     if (c.forma !== forma) return; // mientras llegaba, se ha vuelto a cambiar de forma
-    const porId = new Map(datos.habilidades.map((h) => [h.id, h]));
-    c.habilidades = [...p.abilities]
+    c.habilidadesDeHoy = [...p.abilities]
       .sort((a, b) => a.slot - b.slot)
-      .map((h) => porId.get(Number((h.ability.url.match(/\/(\d+)\/?$/) || [])[1])))
-      .filter(Boolean)
-      .map((h) => ({ id: h.id, es: h.es, en: h.en }));
-    const sigueValiendo = c.habilidad && c.habilidades.some((h) => h.id === c.habilidad.id);
-    if ((!c.habilidad || (cambiandoForma && !sigueValiendo)) && c.habilidades.length) c.habilidad = c.habilidades[0];
+      .map((h) => ({ id: Number((h.ability.url.match(/\/(\d+)\/?$/) || [])[1]), oculta: h.is_hidden }));
+    ponerHabilidades(c, !c.habilidad || cambiandoForma);
     if (lados.atacante === c || lados.defensor === c) pintarTodo();
   } catch (error) {
     // sin conexión: se busca a mano
   }
+}
+
+// Las que puede tener en el juego elegido. cambiarla: si la que lleva no es de ellas, la primera
+function ponerHabilidades(c, cambiarla) {
+  if (!c.habilidadesDeHoy) return;
+  const porId = new Map(datos.habilidades.map((h) => [h.id, h]));
+  const ids = reglas ? reglas.habilidades(c, c.habilidadesDeHoy) : c.habilidadesDeHoy.map((h) => h.id);
+  c.habilidades = ids.map((id) => porId.get(id)).filter(Boolean).map((h) => ({ id: h.id, es: h.es, en: h.en }));
+  if (!cambiarla || !c.habilidades.length || (c.habilidad && c.habilidades.some((h) => h.id === c.habilidad.id))) return;
+  c.habilidad = c.habilidades[0];
+  c.habilidadSola = true;
 }
 
 // ---------- Formas ----------
@@ -200,7 +258,7 @@ function conDatos(a) {
   const variable = VARIABLES[a.id];
   const [idTipo, idClase] = tiposAtaques[a.id] || [];
   return {
-    id: a.id, es: a.es, en: a.en, tipo: a.tipo || TIPOS_POR_ID[idTipo], categoria: a.categoria || (idClase === 1 ? "Estado" : ""), ...(ataquesConDatos.get(a.id) || {}),
+    id: a.id, es: a.es, en: a.en, tipo: a.tipo || TIPOS_POR_ID[idTipo], categoria: a.categoria || (idClase === 1 ? "Estado" : ""), ...((reglas ? reglas.ataques : ataquesConDatos).get(a.id) || {}),
     ...(variable ? { tipo: variable.tipo, clase: variable.clase, ...(variable.contacto ? { contacto: true } : {}), variable: true } : {})
   };
 }
@@ -272,9 +330,9 @@ function desdeEquipo(poke) {
 function paraCalcular(c) {
   return {
     especie: c.id,
-    stats: statsFinales(c) || c.stats || [1, 1, 1, 1, 1, 1],
+    stats: statsFinales(c, basesDe(c)) || [1, 1, 1, 1, 1, 1],
     nivel: entrenoDe(c).nivel,
-    tipos: c.tipos,
+    tipos: tiposDe(c),
     etapas: c.etapas,
     objeto: c.objeto,
     habilidad: c.habilidad,
@@ -335,7 +393,7 @@ function plantillaObjeto(c) {
   if (!c.objeto) {
     return `<div class="calc-buscar"><input class="calc-objeto-campo" type="search" placeholder="${t("Objeto...")}" autocomplete="off"></div>`;
   }
-  const efecto = efectoObjeto(c.objeto, c.id);
+  const efecto = efectoObjeto(c.objeto, c.id, campo.gen);
   return `
     <div class="calc-objeto">
       ${imagenConRespaldo(urlsIconoObjeto(c.objeto.en), `class="calc-objeto-icono" alt="" data-quitar-si-falla`)}
@@ -369,14 +427,14 @@ function pintarLado(lado) {
   const entreno = entrenoDe(c);
   const nat = naturaleza(entreno.naturaleza);
   const usados = entreno.evs.reduce((suma, v) => suma + v, 0);
-  const finales = statsFinales(c) || [];
+  const finales = statsFinales(c, basesDe(c)) || [];
   // Las que importan para el ataque elegido, resaltadas
   const ataque = ataqueElegido();
   const fisico = !ataque || ataque.clase !== "especial";
   const importantes = lado === "atacante" ? [fisico ? 1 : 3] : [0, fisico ? 2 : 4];
   // Al defensor, Rompemoldes del atacante le anula la habilidad (para la velocidad no importa,
   // pero así se ve lo mismo que cuenta en el daño)
-  const anulada = lado === "defensor" && habilidadAnulada(c, lados.atacante);
+  const anulada = lado === "defensor" && habilidadAnulada(c, lados.atacante, campo.gen);
 
   ficha.innerHTML = `
     ${plantillaRol(lado)}
@@ -389,7 +447,7 @@ function pintarLado(lado) {
           ${plantillaGenero(c)}
           ${plantillaForma(c)}
         </div>
-        <div class="calc-tipos">${chipsTipos(c.tipos)}</div>
+        <div class="calc-tipos">${chipsTipos(tiposDe(c))}</div>
       </div>
       <button class="calc-poke-quitar" title="${lado === "atacante" ? t("Quitar al atacante") : t("Quitar al defensor")}"
               aria-label="${lado === "atacante" ? t("Quitar al atacante") : t("Quitar al defensor")}">${icono("aspa")}</button>
@@ -456,6 +514,7 @@ function pintarLado(lado) {
   if (campoHabilidad) {
     activarAutocompletado(campoHabilidad, sinPropios(datos.habilidades), (entrada) => {
       c.habilidad = { id: entrada.id, es: entrada.es, en: entrada.en };
+      c.habilidadSola = false;
       buscandoHabilidad = null;
       pintarTodo();
     });
@@ -477,7 +536,7 @@ let buscandoHabilidad = null; // el combatiente con la casilla de «Otra...» ab
 function plantillaHabilidad(c) {
   const posibles = c.habilidades || [];
   const lista = c.habilidad && !posibles.some((h) => h.id === c.habilidad.id) ? [...posibles, c.habilidad] : posibles;
-  const efecto = textoHabilidad(c.habilidad);
+  const efecto = textoHabilidad(c.habilidad, campo.gen);
   const titulo = `<span class="calc-opciones-titulo">${t("Habilidad")} ${efecto ? `<span class="calc-efecto">${efecto}</span>` : ""}</span>`;
   if (buscandoHabilidad === c) {
     return `${titulo}<span class="calc-buscar calc-habilidad-buscar"><input class="calc-habilidad-campo" type="search" placeholder="${t("Habilidad...")}" autocomplete="off"></span>`;
@@ -556,7 +615,7 @@ function plantillaHueco(a, i) {
 
 function veredicto(r) {
   if (r.efectividad === 0) return { clase: "nada", texto: t("No le afecta") };
-  const banda = lados.defensor.psActual === 100 && efectoObjeto(lados.defensor.objeto, lados.defensor.id)?.banda;
+  const banda = lados.defensor.psActual === 100 && efectoObjeto(lados.defensor.objeto, lados.defensor.id, campo.gen)?.banda;
   const ko = resumenKO(r.tiradas, r.ps, banda);
   const salva = ko.banda ? ` ${t("(le salva la Banda Focus)")}` : "";
   if (!ko.golpes) return { clase: "lejos", texto: `${t("Necesita más de 4 golpes")}${salva}` };
@@ -609,7 +668,7 @@ function pintarCentro() {
     <button class="calc-chip ${campo.luz ? "activa" : ""}" data-campo="luz" title="${t("Ataques especiales ×½")}">${icono("escudo")} ${t("Pantalla de luz")}</button>
     <span class="calc-separador"></span>
     <span class="calc-climas">
-      ${CLIMAS.map(([id, texto]) => `<button class="calc-chip ${campo.clima === id ? "activa" : ""}" data-clima="${id}">${texto}</button>`).join("")}
+      ${climas().map(([id, texto]) => `<button class="calc-chip ${campo.clima === id ? "activa" : ""}" data-clima="${id}">${texto}</button>`).join("")}
     </span>`;
 
   const caja = centro.querySelector(".calc-resultado");
@@ -645,7 +704,7 @@ function pintarCentro() {
       <span class="calc-etiqueta calc-velocidad ${antes.clase}">${icono("rayo")} ${escaparHTML(antes.texto)}</span>
       <span class="calc-etiqueta">${textoEfectividad(r.efectividad)}</span>
       ${r.stab ? `<span class="calc-etiqueta">${t("STAB ×1,5")}</span>` : ""}
-      ${campo.critico ? `<span class="calc-etiqueta">${t("Crítico ×1,5")}</span>` : ""}
+      ${campo.critico ? `<span class="calc-etiqueta">${campo.gen && campo.gen < 6 ? t("Crítico ×2") : t("Crítico ×1,5")}</span>` : ""}
       ${r.extras.map((texto) => `<span class="calc-etiqueta">${escaparHTML(texto)}</span>`).join("")}
     </div>`;
 }
@@ -846,6 +905,7 @@ function prepararColumna(lado) {
     else if (boton.dataset.habilidad) {
       const id = Number(boton.dataset.habilidad);
       c.habilidad = c.habilidad && c.habilidad.id === id ? null : [...c.habilidades, c.habilidad].find((h) => h && h.id === id);
+      c.habilidadSola = false;
     } else if (boton.classList.contains("calc-otra")) {
       buscandoHabilidad = c;
       pintarLado(lado);
@@ -873,6 +933,7 @@ function prepararColumna(lado) {
         return;
       }
       c.habilidad = e.target.value ? [...(c.habilidades || []), c.habilidad].find((h) => h && String(h.id) === e.target.value) || null : null;
+      c.habilidadSola = false;
       pintarTodo();
     }
     if (e.target.matches(".calc-naturaleza") && lados[lado]) {
@@ -943,8 +1004,16 @@ function repintarSinPerderLaCasilla(columna, campo) {
 }
 
 export async function iniciar() {
-  // El nombre de la sección, arriba a la izquierda (estilo «Parches»)
-  vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("calculadora")} ${escaparHTML(t("Calculadora"))}</h2>`);
+  // El nombre de la sección, arriba a la izquierda (estilo «Parches»), y a su lado el juego
+  vista.insertAdjacentHTML("afterbegin", `
+    <div class="calc-titulo">
+      <h2 class="seccion-titulo">${icono("calculadora")} ${escaparHTML(t("Calculadora"))}</h2>
+      <div class="calc-juego"></div>
+    </div>`);
+  vista.querySelector(".calc-juego").addEventListener("change", (e) => {
+    guardarJuegoElegido(e.target.value);
+    ponerJuego(e.target.value);
+  });
   centro.innerHTML = `<p class="calc-vacio">${t("Cargando...")}</p>`;
   const [pokedex, conDatosCargados, , , tipos] = await Promise.all([
     cargarPokedex(), cargarAtaques(), cargarDatos(), cargarPesos(),
@@ -1009,9 +1078,20 @@ export async function iniciar() {
   const actual = leer("poketeams-equipo-v1", []) || [];
   pintarEquipos();
   ponerAtacante(actual.length ? desdeEquipo(actual[0]) : null);
+
+  // Los lockes llegan después (y cambian): el elegido, sus normas y la lista del desplegable
+  alCambiarLockes(() => {
+    const valor = juegoElegido();
+    if (firmaDeJuego(valor) !== firmaPuesta) ponerJuego(valor);
+    else pintarJuego();
+  });
 }
 
 export function mostrar() {
   // Los equipos pueden haber cambiado desde la última vez
-  if (elegires.atacante.querySelector(".calc-equipos")) pintarEquipos();
+  if (!elegires.atacante.querySelector(".calc-equipos")) return;
+  pintarEquipos();
+  // Y el juego, si se ha elegido otro en «Analizar» (el de un locke, siempre: puedes haber randomizado la ROM)
+  const valor = juegoElegido();
+  if (firmaPuesta !== null && (valor !== juego || valor.startsWith("locke:"))) ponerJuego(valor);
 }

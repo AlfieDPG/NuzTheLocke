@@ -401,5 +401,22 @@ export default {
   "Pedirlo": "Demander",
   "Ya no se puede cancelar: el combate ha terminado o ya no se pide.": "On ne peut plus annuler : le combat est terminé ou la demande a été retirée.",
   "No se ha podido (o faltan por publicar las reglas de Firestore).": "Ça n'a pas marché (ou il faut encore publier les règles de Firestore).",
-  "{quien} quiere cancelar vuestro combate": "{quien} veut annuler votre combat"
+  "{quien} quiere cancelar vuestro combate": "{quien} veut annuler votre combat",
+  // Novedades (2026-12-26)
+  "Un combate contra la máquina. No cuenta para nada: es para probar tu equipo.": "Un combat contre l'ordinateur. Il ne compte pour rien : c'est pour tester ton équipe.",
+  "Seguir la práctica": "Reprendre l'entraînement",
+  "Practicar": "S'entraîner",
+  "O practica contra la máquina: no hace falta cuenta.": "Ou entraîne-toi contre l'ordinateur : pas besoin de compte.",
+  "Como en un locke": "Comme dans un locke",
+  "Practicar contra la máquina": "S'entraîner contre l'ordinateur",
+  "dificultad|Fácil": "Facile",
+  "dificultad|Normal": "Normale",
+  "dificultad|Difícil": "Difficile",
+  "Equipo al azar": "Équipe au hasard",
+  "Uno de tus equipos": "Une de tes équipes",
+  "Tantos Pokémon como tú, de tu nivel y de una fuerza parecida.": "Autant de Pokémon que toi, de ton niveau et d'une force semblable.",
+  "La máquina": "L'ordinateur",
+  "Has perdido contra la máquina.": "Tu as perdu contre l'ordinateur.",
+  "Revancha": "Revanche",
+  "Otro rival": "Un autre adversaire"
 };

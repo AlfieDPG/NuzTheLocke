@@ -88,8 +88,8 @@ async function sacarDeRom(idLocke, formulario) {
   }
 }
 
-const cara = (id) =>
-  imagenConRespaldo([...urlsRetrato({ id, idForma: id }), urlSpritePixel(id)], `class="evo-cara" alt="" loading="lazy" data-quitar-si-falla`);
+const cara = (retrato) =>
+  imagenConRespaldo([...urlsRetrato(retrato), urlSpritePixel(retrato.idForma)], `class="evo-cara" alt="" loading="lazy" data-quitar-si-falla`);
 
 function plantillaCambio(c) {
   const como = {
@@ -100,8 +100,8 @@ function plantillaCambio(c) {
   }[c.tipo];
   return `
     <li class="evo-cambio evo-${c.tipo}" data-buscar="${escaparHTML(quitarAcentos(`${c.de} ${c.a}`).toLowerCase())}">
-      <span class="evo-especies">${cara(c.origen)}<span class="evo-nombre">${escaparHTML(c.de)}</span>
-        <span class="evo-flecha">→</span>${cara(c.destino)}<span class="evo-nombre">${escaparHTML(c.a)}</span></span>
+      <span class="evo-especies">${cara(c.retratos[0])}<span class="evo-nombre">${escaparHTML(c.de)}</span>
+        <span class="evo-flecha">→</span>${cara(c.retratos[1])}<span class="evo-nombre">${escaparHTML(c.a)}</span></span>
       <span class="evo-como">${como}</span>
     </li>`;
 }

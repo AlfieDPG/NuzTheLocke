@@ -61,7 +61,7 @@ export function pedirImagen(urls) {
 
 // ¿Queda alguna por llegar? (para esperar antes de descargar el PNG)
 export function quedanImagenes() {
-  return [...imagenes.values()].some((entrada) => entrada.estado === "cargando");
+  return caras === undefined || [...imagenes.values()].some((entrada) => entrada.estado === "cargando");
 }
 
 export function esperarImagenes(maximo = 6000) {
@@ -77,15 +77,15 @@ export function esperarImagenes(maximo = 6000) {
 const recortes = new WeakMap();
 const MUESTRA = 96;
 
-// { x, y, w, h } en píxeles de la imagen; opaco: es una foto o un retrato con fondo (llena su cuadro);
-// foco: { x, y }, por dónde cae la cabeza (el centro de lo de arriba)
+// { x, y, w, h } en píxeles de la imagen; area: cuántos de esos píxeles están pintados; opaco: es una foto o un
+// retrato con fondo (llena su cuadro); foco: { x, y }, por dónde suele caer la cabeza (el centro de lo de arriba)
 export function recorteDe(img) {
   const ya = recortes.get(img);
   if (ya) return ya;
   // (los .svg sin tamaño propio dan 0)
   const iw = img.naturalWidth || img.width || 64;
   const ih = img.naturalHeight || img.height || 64;
-  const entero = { x: 0, y: 0, w: iw, h: ih, opaco: true, foco: { x: iw / 2, y: ih * 0.3 } };
+  const entero = { x: 0, y: 0, w: iw, h: ih, area: iw * ih, opaco: true, foco: { x: iw / 2, y: ih * 0.3 } };
   let salida = entero;
   try {
     const e = Math.min(1, MUESTRA / Math.max(iw, ih));
@@ -128,7 +128,7 @@ export function recorteDe(img) {
       const medio = x0 + ancho / 2;
       const cabeza = cuantos ? suma / cuantos : medio;
       salida = {
-        x: x0 / e, y: y0 / e, w: ancho / e, h: alto / e,
+        x: x0 / e, y: y0 / e, w: ancho / e, h: alto / e, area: llenos / (e * e),
         opaco: llenos / (ancho * alto) > 0.93 && ancho * alto > w * h * 0.8,
         foco: { x: (medio + (cabeza - medio) * 0.75) / e, y: (y0 + alto * 0.27) / e }
       };
@@ -140,23 +140,63 @@ export function recorteDe(img) {
   return salida;
 }
 
+// ---------- Dónde tiene la cara ----------
+//
+// En los dibujos oficiales casi todos miran a un lado, y la cara cae donde le parece: abajo a la izquierda en
+// Onix, en una punta en Lugia, en medio en Diglett. Está apuntada la de cada Pokémon y cada forma, mirados uno a
+// uno, en datos/caras.json: { arte: { id: [x, y] }, sprite: { id: [x, y] } }, en % de lo dibujado (el arte
+// shiny es el mismo dibujo). Las demás imágenes (un entrenador, una de las tuyas) van con el «foco» de arriba.
+
+let caras; // (sin nada aún: está llegando; null: no ha podido ser)
+fetch(new URL("../../datos/caras.json", import.meta.url))
+  .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
+  .catch(() => null)
+  .then((datos) => {
+    caras = datos;
+    for (const funcion of avisar) funcion();
+  });
+
+const DE_POKEMON = /\/pokemon\/(other\/official-artwork\/)?(?:shiny\/)?(\d+)\.png$/;
+
+function caraDe(img, r) {
+  const quien = DE_POKEMON.exec(img.src || "");
+  if (!quien) return r.foco;
+  if (caras === undefined) pendientes += 1; // (se vuelve a pintar cuando lleguen)
+  const suya = caras && (caras[quien[1] ? "arte" : "sprite"] || {})[quien[2]];
+  return suya ? { x: r.x + (r.w * suya[0]) / 100, y: r.y + (r.h * suya[1]) / 100 } : r.foco;
+}
+
+// Dónde empieza el dibujo a lo largo de un lado de la caja, para que la cara quede lo más cerca de «meta»: si es
+// más grande que la caja, sin que falte dibujo; si cabe, sin que se salga. Y si aun así queda a más de «holgura»
+// de la meta, se acerca hasta ahí: antes un poco de fondo que la cara pegada al borde
+function empezarEn(desde, largo, mide, cara, meta, holgura) {
+  const sobra = largo - mide;
+  const inicio = Math.max(desde + Math.min(0, sobra), Math.min(desde + Math.max(0, sobra), meta - cara));
+  const lejos = inicio + cara - meta;
+  return Math.abs(lejos) > holgura ? inicio - lejos + Math.sign(lejos) * holgura : inicio;
+}
+
 // ---------- Encajarla ----------
 //
 // encuadre:
 //   entero   cabe entera en «dentro» (lo que queda libre en la caja)
-//   cubrir   llena la caja: se sale por donde sobre, dejando ver la cabeza
-//   cara     más cerca todavía, centrada en la cabeza
+//   cubrir   llena la caja: se sale por donde sobre, con la cara hacia el centro
+//   cara     más cerca todavía, centrada en la cara
 //   asoma    con los pies en la caja y la cabeza por fuera
 //   estirar  deformada a la caja (las imágenes sueltas)
+//
+// antes: como se colocaban hasta el 26-12-2026, sin saber dónde tienen la cara. Es para lo que se encuadró a mano
+// entonces (./piezas.js, encajeAlDia), que contaba con ello.
 //
 // Devuelve dónde va la imagen ENTERA: { x, y, w, h } (y el centro de lo dibujado, para girarla)
 
 export const ENCUADRES = { cubrir: "Llena la caja", entero: "Entera", cara: "De cerca", asoma: "Asoma por arriba" };
 
-export function encajar(img, encuadre, caja, dentro, { zoom = 1, despX = 0, despY = 0, recortar = true } = {}) {
+export function encajar(img, encuadre, caja, dentro, { zoom = 1, despX = 0, despY = 0, recortar = true, antes = false } = {}) {
   const iw = img.naturalWidth || img.width || 64;
   const ih = img.naturalHeight || img.height || 64;
-  const r = recortar ? recorteDe(img) : { x: 0, y: 0, w: iw, h: ih, opaco: true, foco: { x: iw / 2, y: ih / 2 } };
+  const r = recortar ? recorteDe(img) : { x: 0, y: 0, w: iw, h: ih, area: iw * ih, opaco: true, foco: { x: iw / 2, y: ih / 2 } };
+  const cara = antes || r.opaco ? r.foco : caraDe(img, r);
   let e; // con zoom 1
   let cx; // dónde cae el centro de lo dibujado
   let cy;
@@ -173,21 +213,31 @@ export function encajar(img, encuadre, caja, dentro, { zoom = 1, despX = 0, desp
   if (modo === "cubrir") {
     const llenar = Math.max(caja.w / r.w, caja.h / r.h);
     const caber = Math.min(caja.w / r.w, caja.h / r.h);
-    // Los muy largos o muy finos no se amplían sin fin: mejor un poco de fondo que solo un trozo de ala
-    e = r.opaco ? llenar : Math.min(llenar * 1.02, caber * 1.8);
     cx = caja.x + caja.w / 2;
-    if (r.w * e > caja.w) {
-      const sobra = (r.w * e - caja.w) / 2;
-      cx += Math.max(-sobra, Math.min(sobra, (r.x + r.w / 2 - r.foco.x) * e));
+    if (r.opaco || antes) {
+      // Los muy largos o muy finos no se amplían sin fin: mejor un poco de fondo que solo un trozo de ala
+      e = r.opaco ? llenar : Math.min(llenar * 1.02, caber * 1.8);
+      if (r.w * e > caja.w) {
+        const sobra = (r.w * e - caja.w) / 2;
+        cx += Math.max(-sobra, Math.min(sobra, (r.x + r.w / 2 - cara.x) * e));
+      }
+      if (r.opaco) cy = caja.y + caja.h / 2;
+      else if (r.h * e > caja.h * 0.96) cy = caja.y + caja.h * 0.05 + (r.h * e) / 2;
+      else cy = caja.y + caja.h * 0.97 - (r.h * e) / 2;
+    } else {
+      // Que todos se vean de un tamaño parecido: cuenta lo que hay dibujado, no lo que ocupa de punta a punta (una
+      // serpiente enroscada o unas alas abiertas son casi todo aire). Sin quedarse cortos ni ampliarse sin fin
+      const parejo = Math.sqrt((caja.w * caja.h * 0.62) / r.area);
+      e = Math.max(Math.min(llenar * 1.02, caber * 1.4), Math.min(parejo, llenar * 1.25, caber * 2));
+      const [w, h] = [r.w * e, r.h * e];
+      cx = empezarEn(caja.x, caja.w, w, (cara.x - r.x) * e, caja.x + caja.w / 2, caja.w * 0.12) + w / 2;
+      cy = empezarEn(caja.y, caja.h, h, (cara.y - r.y) * e, dentro.y + dentro.h * 0.48, caja.h * 0.14) + h / 2;
     }
-    if (r.opaco) cy = caja.y + caja.h / 2;
-    else if (r.h * e > caja.h * 0.96) cy = caja.y + caja.h * 0.05 + (r.h * e) / 2;
-    else cy = caja.y + caja.h * 0.97 - (r.h * e) / 2;
   } else if (modo === "cara") {
     e = Math.min(Math.max(caja.w / r.w, caja.h / r.h) * 1.35, Math.min(caja.w / r.w, caja.h / r.h) * 2.6);
     pivote = { x: pivote.x, y: caja.y + caja.h * 0.42 };
-    cx = caja.x + caja.w / 2 + (r.x + r.w / 2 - r.foco.x) * e;
-    cy = caja.y + caja.h * 0.42 + (r.y + r.h / 2 - r.foco.y) * e;
+    cx = caja.x + caja.w / 2 + (r.x + r.w / 2 - cara.x) * e;
+    cy = caja.y + caja.h * 0.42 + (r.y + r.h / 2 - cara.y) * e;
   } else if (modo === "asoma") {
     e = Math.min((caja.h * 1.22) / r.h, (caja.w * 1.16) / r.w);
     pivote = { x: pivote.x, y: caja.y + caja.h * 0.96 }; // los pies, en su sitio

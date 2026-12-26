@@ -123,5 +123,9 @@ export default {
   "Una casilla menos": "Une case de moins",
   "Una casilla más": "Une case de plus",
   "Separadas: varias casillas iguales. Pulsa para juntarlas en una": "Séparées : plusieurs cases égales. Clique pour les regrouper en une",
-  "Juntas: una casilla más grande. Pulsa para separarlas en varias iguales": "Regroupées : une case plus grande. Clique pour la séparer en plusieurs égales"
+  "Juntas: una casilla más grande. Pulsa para separarlas en varias iguales": "Regroupées : une case plus grande. Clique pour la séparer en plusieurs égales",
+  // Novedades (2026-12-26)
+  "Nuevo conjunto": "Nouvel ensemble",
+  "Capturas unidas con las de tus amigos": "Captures liées à celles de tes amis",
+  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "Ce que chaque joueur capture dans la même zone est lié : si l'un meurt, tous ceux de cette zone meurent. Si quelqu'un rate sa capture, les autres ne peuvent pas non plus utiliser la leur. Les Pokémon liés vont ensemble : tous dans l'équipe ou tous dans la boîte. En créant le locke, on peut activer « Soul Link » pour que le site suive les paires."
 };

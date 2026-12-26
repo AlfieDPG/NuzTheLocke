@@ -738,6 +738,12 @@ export function leerNombresEntrenadores(rom) {
   return { nombres, clases: {} };
 }
 
+// En palabras, por su número (para el registro: ./registro.js)
+export function nombresDeEntrenadores(rom) {
+  const v = rom.version;
+  return Array.from({ length: v.cuantosEntrenadores }, (_, i) => (i ? leerTexto(rom.bytes, v.entrenadores + i * 40 + 4, 12) : ""));
+}
+
 // Lo que dice Oak al elegir inicial (solo en español): «¡Así que BULBASAUR! … ¿quieres el POKéMON tipo PLANTA
 // BULBASAUR?», con la nueva y su tipo (sin la frase de en medio, que es de cada una)
 function textoIniciales(rom, { antes, ahora }, tipos) {

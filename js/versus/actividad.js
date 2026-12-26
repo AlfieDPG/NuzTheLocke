@@ -83,6 +83,13 @@ export function textoSuceso(suceso, locke) {
       return t("{quien} ha vencido a {detalle}", { ...datos, detalle: `<strong>${escaparHTML(textoDeCombate(suceso.detalle || ""))}</strong>` });
     case "edicion":
       return t("{quien} ha editado su partida: {detalle}", datos);
+    case "ruleta": {
+      // «ruleta|lo que ha salido» (js/ruleta/index.js)
+      const [ruleta, ...salido] = String(suceso.detalle || "").split("|");
+      return t("{quien} ha tirado la ruleta «{ruleta}»: {detalle}", {
+        ...datos, ruleta: escaparHTML(ruleta), detalle: `<strong>${escaparHTML(salido.join("|"))}</strong>`
+      });
+    }
     case "infraccion": {
       const caso = textoInfraccion(suceso.detalle, (dato) => `<strong>${escaparHTML(dato)}</strong>`);
       return caso ? t("El árbitro ve algo raro en {quien}: {caso}", { ...datos, caso }) : "";
@@ -108,6 +115,7 @@ export function iconoSuceso(suceso) {
     cap: "escudo",
     edicion: "lapiz",
     infraccion: "aviso",
+    ruleta: "ruleta",
     ganador: "corona"
   }[suceso.tipo];
   return nombre ? icono(nombre) : "";

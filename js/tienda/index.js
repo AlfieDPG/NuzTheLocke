@@ -17,6 +17,8 @@
 //     demás (al elegir uno sale en la ruleta de arriba, que gira) y, puesto, se guarda con tus ruletas (no en el perfil).
 //     Los diseños de la ruleta, en el suyo, «Ruleta» (2026-12-10: antes iban juntos).
 //
+//   · Sin sesión se ve todo igual (y te lo pruebas), con un perfil de muestra; al comprar, se pide entrar.
+//
 // Los Pokédólares (cómo se ganan, cómo se guardan, comprar, las ofertas) están en js/comun/fichas.js.
 
 import { icono } from "../comun/iconos.js";
@@ -92,6 +94,11 @@ function cargarRuleta() {
     .catch((error) => console.error(error));
 }
 
+// Quién mira: tu perfil o, sin sesión, uno de muestra (sin nada comprado ni Pokédólares)
+const INVITADO = { nombre: t("Tú"), foto: "" };
+const quienMira = () => (usuarioActual() ? miPerfil() : INVITADO);
+const entrar = () => document.querySelector(".sesion-boton").click();
+
 const numero = (n) => n.toLocaleString(LOCALE);
 const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${numero(n)}</span>`;
 
@@ -152,7 +159,7 @@ function plantillaArticulo(articulo, perfil, ofertas) {
   let pie;
   if (puesto) pie = `<span class="tp-tuyo">${t("Puesto")}</span>`;
   else if (tuyo) pie = `<span class="tp-tuyo">${t("Tuyo")}</span>`;
-  else pie = `<span class="tp-precio ${perfil && saldo(perfil) < precio ? "no-llega" : ""}">${oferta ? `<s>${numero(articulo.precio)}</s>` : ""}${moneda(precio)}</span>`;
+  else pie = `<span class="tp-precio ${perfil && perfil !== INVITADO && saldo(perfil) < precio ? "no-llega" : ""}">${oferta ? `<s>${numero(articulo.precio)}</s>` : ""}${moneda(precio)}</span>`;
   return `
     <button class="tp-articulo ${elegido ? "elegido" : ""} ${puesto ? "puesto" : ""}" data-elegir="${escaparHTML(articulo.id)}" title="${escaparHTML(articulo.nombre)}">
       ${muestraDe(articulo, tipo, perfil)}
@@ -213,13 +220,14 @@ function plantillaAsiTeVerian(perfil) {
           <span class="amigo-fila-marcador"><b>3 – 1</b><small>${t("contigo")}</small></span>
         </div>
       </div>
+      ${perfil === INVITADO ? `<p class="tp-invitado">${t("Pruébate lo que quieras. Con una cuenta ganas Pokédólares con los logros, los retos del día y los lockes.")}</p>` : `
       <div class="tp-personalizar">
         <span class="tp-donde">${t("Lo tuyo")}</span>
         <div class="tp-lo-tuyo">
           ${plantillaLoTuyo(perfil)}
           <button class="tp-ir-personalizar" data-accion="personalizar" title="${t("Personalizar mi perfil")}" aria-label="${t("Personalizar mi perfil")}">${icono("lapiz")}</button>
         </div>
-      </div>
+      </div>`}
     </div>
     </div>
     ${plantillaRuleta(perfil, probandoRuleta)}`;
@@ -290,7 +298,8 @@ function plantillaCarrito(perfil, ofertas) {
   const dentro = enCarrito();
   const comprar = porComprar(perfil);
   const total = comprar.reduce((suma, articulo) => suma + precioDeHoy(articulo), 0);
-  const faltan = total - saldo(perfil);
+  const invitado = perfil === INVITADO;
+  const faltan = invitado ? 0 : total - saldo(perfil);
   // Hasta 3, cada uno en su hueco; con más, los 2 primeros y «+n», que abre la lista entera
   const vistos = dentro.length > HUECOS_CARRITO ? dentro.slice(0, HUECOS_CARRITO - 1) : dentro;
   const mas = dentro.length - vistos.length;
@@ -305,8 +314,9 @@ function plantillaCarrito(perfil, ofertas) {
         ${faltan > 0 ? `<small class="no-llega">${t("Te faltan {n}", { n: numero(faltan) })}</small>` : ""}
       </span>
       <button class="tp-vaciar" data-accion="vaciar" ${dentro.length ? "" : "disabled"}>${t("Vaciar")}</button>
-      <button class="tp-comprar" data-accion="comprar" ${!comprar.length || faltan > 0 ? "disabled" : ""}>${
-        comprar.length > 1 ? t("Comprar los {n}", { n: comprar.length }) : t("Comprar")}</button>
+      ${invitado && hayNube() ? `<button class="tp-comprar" data-accion="entrar">${t("Iniciar sesión")}</button>` : `
+      <button class="tp-comprar" data-accion="comprar" ${invitado || !comprar.length || faltan > 0 ? "disabled" : ""}>${
+        comprar.length > 1 ? t("Comprar los {n}", { n: comprar.length }) : t("Comprar")}</button>`}
     </div>`;
 }
 
@@ -314,7 +324,7 @@ function plantillaCarrito(perfil, ofertas) {
 let dialogoCarrito = null;
 
 function abrirCarrito() {
-  const perfil = miPerfil();
+  const perfil = quienMira();
   if (!perfil) return;
   if (!dialogoCarrito) {
     dialogoCarrito = document.createElement("dialog");
@@ -334,7 +344,8 @@ function abrirCarrito() {
         else pintarVentanaCarrito();
       } else if (boton.dataset.accion === "comprar") {
         dialogoCarrito.close();
-        comprarCarrito();
+        if (usuarioActual()) comprarCarrito();
+        else entrar();
       } else if (boton.dataset.accion === "cerrar") dialogoCarrito.close();
     });
   }
@@ -343,7 +354,8 @@ function abrirCarrito() {
 }
 
 function pintarVentanaCarrito() {
-  const perfil = miPerfil();
+  const perfil = quienMira();
+  const invitado = perfil === INVITADO;
   const ofertas = ofertasDeHoy();
   const comprar = porComprar(perfil);
   const total = comprar.reduce((suma, articulo) => suma + precioDeHoy(articulo), 0);
@@ -356,8 +368,8 @@ function pintarVentanaCarrito() {
     <div class="dialogo-botones">
       <span class="tp-cuenta"><b>${moneda(total)}</b></span>
       <button class="boton-gris" data-accion="cerrar">${t("Cerrar")}</button>
-      <button class="tp-comprar" data-accion="comprar" ${!comprar.length || total > saldo(perfil) ? "disabled" : ""}>${
-        comprar.length > 1 ? t("Comprar los {n}", { n: comprar.length }) : t("Comprar")}</button>
+      <button class="tp-comprar" data-accion="comprar" ${invitado ? (hayNube() ? "" : "disabled") : !comprar.length || total > saldo(perfil) ? "disabled" : ""}>${
+        invitado ? t("Iniciar sesión") : comprar.length > 1 ? t("Comprar los {n}", { n: comprar.length }) : t("Comprar")}</button>
     </div>`;
 }
 
@@ -449,7 +461,7 @@ const apuntarDondeEstas = () => guardarEstado("tienda", { pestana, estante, orde
 
 function pintarEstante() {
   apuntarDondeEstas();
-  const perfil = miPerfil();
+  const perfil = quienMira();
   const caja = cuerpo.querySelector(".tp-estante-contenido");
   if (!perfil || !caja) return pintarCuerpo();
   for (const boton of cuerpo.querySelectorAll(".tp-segmentos [data-estante]")) boton.classList.toggle("activo", boton.dataset.estante === estante);
@@ -467,7 +479,7 @@ function pintarEstante() {
 
 // Lo de arriba (cómo te verían y el carrito), sin tocar el estante
 function pintarArriba() {
-  const perfil = miPerfil();
+  const perfil = quienMira();
   const asi = cuerpo.querySelector(".tp-asi");
   const caja = cuerpo.querySelector(".tp-carrito");
   if (!perfil || !asi || !caja) return pintarCuerpo();
@@ -483,7 +495,7 @@ function pintarArriba() {
 
 function pintarCuerpo() {
   apuntarDondeEstas();
-  const perfil = usuarioActual() ? miPerfil() : null;
+  const perfil = quienMira();
   cuerpo.classList.toggle("es-probador", pestana === "probador");
   if (pestana === "huevos") {
     cuerpo.innerHTML = `<div class="tienda-principal"><div class="coleccion"></div></div>`;
@@ -495,16 +507,13 @@ function pintarCuerpo() {
       });
     return;
   }
+  // Con sesión pero con el perfil todavía de camino: al llegar se vuelve a pintar (alCambiarMiPerfil)
   if (!perfil) {
-    // Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar
-    cuerpo.innerHTML = `
-      <div class="tienda-sin-sesion">
-        ${icono("tienda")}
-        <p>${t("Inicia sesión para comprar.")}</p>
-        ${hayNube() ? `<button type="button" class="tienda-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
-      </div>`;
+    cuerpo.innerHTML = `<p class="juego-cargando">${t("Cargando...")}</p>`;
     return;
   }
+  // Lo que metiste en el carrito sin sesión y resulta que ya era tuyo, fuera
+  if (!ocupado) carrito = carrito.filter((id) => articuloDe(id) && !esTuyo(perfil, articuloDe(id)));
   const ofertas = ofertasDeHoy();
   cuerpo.innerHTML = `
     <div class="tp-probador">
@@ -524,7 +533,7 @@ function pintarTodo() {
 // Tocar algo: te lo pruebas (se ve arriba y, un efecto, encima de su tarjeta); si se vende y no es tuyo, además
 // entra en el carrito. Tocar lo que ya se ve (también lo que llevas puesto): te ves sin él (y sale del carrito).
 function elegir(id) {
-  const perfil = miPerfil();
+  const perfil = quienMira();
   const articulo = articuloDe(id);
   if (!articulo) return;
   const tipo = tipoDe(id);
@@ -604,10 +613,7 @@ function alPulsar(e) {
   }
   const boton = e.target.closest("button");
   if (!boton) return;
-  if (boton.classList.contains("tienda-entrar")) {
-    document.querySelector(".sesion-boton").click();
-    return;
-  }
+
   if (boton.hasAttribute("data-de-logros")) {
     verLosDeLogros();
     return;
@@ -636,7 +642,8 @@ function alPulsar(e) {
     carrito = [];
     probando = {};
     pintarArriba();
-  } else if (boton.dataset.accion === "comprar") comprarCarrito();
+  } else if (boton.dataset.accion === "entrar") entrar();
+  else if (boton.dataset.accion === "comprar") comprarCarrito();
   else if (boton.dataset.accion === "ver-carrito") abrirCarrito();
   else if (boton.dataset.accion === "personalizar") irAPersonalizar();
 }
@@ -674,9 +681,15 @@ export function iniciar() {
       pintarEstante();
     } else pintarCuerpo();
   });
-  alCambiarSesion(() => {
-    carrito = [];
-    probando = {};
+  // Al cambiar de cuenta, el carrito empieza de cero; al entrar desde sin sesión, se queda lo que habías metido
+  let uidAntes = "";
+  alCambiarSesion((usuario) => {
+    const uid = usuario ? usuario.uid : "";
+    if (uidAntes && uidAntes !== uid) {
+      carrito = [];
+      probando = {};
+    }
+    uidAntes = uid;
     if (!vista.hidden) pintarTodo();
   });
 }
@@ -699,7 +712,7 @@ export function mostrar(_vista, opciones = {}) {
 
 // Desde «Personalización»: lo probado va al carrito (si se vende y no es tuyo) y se ve puesto
 export function llevarAlCarrito(ids) {
-  const perfil = miPerfil();
+  const perfil = quienMira();
   pestana = "probador";
   for (const id of ids) {
     const articulo = articuloDe(id);

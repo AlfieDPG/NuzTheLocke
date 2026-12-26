@@ -237,5 +237,8 @@ export default {
   "Logro": "Achievement",
   "Ver la imagen": "View the image",
   "Quitar la imagen": "Remove the image",
-  "Añadir una imagen": "Add an image"
+  "Añadir una imagen": "Add an image",
+  // Novedades (2026-12-26)
+  "Esta gente busca compañeros para un locke. Inicia sesión para unirte, responder y ver el resto del foro.": "These people are looking for players for a locke. Sign in to join, reply and see the rest of the forum.",
+  "Iniciar sesión para unirte": "Sign in to join"
 };

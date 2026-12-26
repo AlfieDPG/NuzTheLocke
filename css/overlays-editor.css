@@ -35,7 +35,7 @@
 /* ---- Botones y casillas, del tamaño de la mesa ---- */
 #vista-overlays .ov-editor :is(.boton-gris, .boton-seccion):not(#_) {
   height: 2.1rem;
-  padding: 3px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border-radius: 0.6rem;
   font-size: 0.82rem;
 }
@@ -44,7 +44,7 @@
   height: var(--alto-mando);
   box-sizing: border-box;
   min-width: 0;
-  padding: 2px 0.5rem 0;
+  padding: 1px 0.5rem 0;
   border: none;
   border-radius: 0.5rem;
   background-color: var(--t-hundido);
@@ -306,7 +306,7 @@
   gap: 0.3rem;
   min-width: 0;
   height: 1.9rem;
-  padding: 2px 0.3rem 0;
+  padding: 1px 0.3rem 0;
   border: none;
   border-radius: 0.55rem;
   background: transparent;
@@ -619,7 +619,7 @@
 
 .ov-piezas .ov-pieza-todos {
   width: auto;
-  padding: 2px 0.6rem 0;
+  padding: 1px 0.6rem 0;
   font-size: 0.76rem;
   font-weight: 800;
 }
@@ -707,7 +707,7 @@
   flex: 1 1 auto;
   min-width: 0;
   height: 1.8rem;
-  padding: 2px 0.4rem 0;
+  padding: 1px 0.4rem 0;
   border: none;
   border-radius: 0.45rem;
   background: var(--t-control);
@@ -746,7 +746,7 @@
   justify-content: space-between;
   width: 100%;
   height: 2rem;
-  padding: 2px 0.6rem 0 0.7rem;
+  padding: 1px 0.6rem 0 0.7rem;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -882,7 +882,7 @@
 
 #vista-overlays .ov-editor .ov-deslizador input[type="number"]:not(#_) {
   width: 100%;
-  padding: 2px 0.25rem 0;
+  padding: 1px 0.25rem 0;
   text-align: center;
 }
 
@@ -1707,7 +1707,7 @@
 
 #vista-overlays .ov-editor .ov-mezcla input[type="number"]:not(#_) {
   width: 2.7rem;
-  padding: 2px 0.8rem 0 0.25rem;
+  padding: 1px 0.8rem 0 0.25rem;
   text-align: right;
 }
 
@@ -1982,7 +1982,7 @@
   align-items: center;
   gap: 0.55rem;
   height: 1.85rem;
-  padding: 2px 0.6rem 0;
+  padding: 1px 0.6rem 0;
   border: none;
   border-radius: 0.5rem;
   background: transparent;

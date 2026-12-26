@@ -176,6 +176,14 @@
   grid-template-columns: minmax(0, 1fr) clamp(12rem, 24%, 17rem);
 }
 
+/* Sin sesión: qué se gana con una cuenta, en el sitio de «Lo tuyo» */
+.tp-invitado {
+  margin: 0;
+  color: var(--t-gris-2);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
 .tp-asi-perfil {
   display: flex;
   flex-direction: column;
@@ -250,6 +258,17 @@
   flex: none;
   width: var(--foto, 2.7rem);
   height: var(--foto, 2.7rem);
+}
+
+/* Sin foto, su inicial, como en la lista de amigos */
+.tp-fila .jugador-foto .sin-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: rgba(var(--t-tinte), 0.35);
+  font-size: calc(var(--foto, 2.7rem) * 0.42);
+  font-weight: bold;
 }
 
 /* ---- El carrito ---- */
@@ -1291,7 +1310,7 @@
   display: inline-flex;
   align-items: center;
   height: 2.1rem;
-  padding: 3px 0.95rem 0;
+  padding: 1px 0.95rem 0;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -1316,7 +1335,7 @@
 }
 
 #vista-tienda > .tienda-pestanas button.elegido {
-  padding-top: 3px;
+  padding-top: 1px;
   background: transparent;
   color: #fff;
   font-weight: 800;
@@ -1497,7 +1516,7 @@
   position: relative;
   height: 2.6rem;
   box-sizing: border-box;
-  padding: 3px 1.1rem 0;
+  padding: 1px 1.1rem 0;
   border-radius: 0.7rem;
 }
 
@@ -1595,7 +1614,7 @@
 
 #vista-tienda .tp-segmentos button {
   height: 2.1rem;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border-radius: 0.7rem;
   color: var(--t-gris-2);
 }
@@ -1631,12 +1650,12 @@
 }
 
 #vista-tienda .tp-orden-boton {
-  padding: 3px 0.5rem 0 0.8rem;
+  padding: 1px 0.5rem 0 0.8rem;
 }
 
 #vista-tienda .tp-orden-boton .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #vista-tienda :is(.tp-orden-boton, .tp-paginas button):hover:not(:disabled) {
@@ -1647,7 +1666,7 @@
    botón y adónde lleva (2026-12-17) */
 #vista-tienda .tp-orden-boton.tp-de-logros {
   justify-content: center;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   background: #f1c40f;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, #f1c40f 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
   color: #22201f;
@@ -1752,7 +1771,7 @@
   position: relative;
   min-height: 2.6rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -1840,7 +1859,7 @@
   gap: 0.35rem;
   height: 2.1rem;
   box-sizing: border-box;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -1869,7 +1888,7 @@
 #vista-tienda .coleccion-todas-shiny {
   min-height: 2.4rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   border-radius: 0.7rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -1946,7 +1965,7 @@
   gap: 0.45rem;
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 1.2rem 0;
+  padding: 1px 1.2rem 0;
   border: none;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -1974,7 +1993,7 @@
 
 #vista-tienda .tienda-entrar .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* Las ranuras del carrito, un poco más bajas: así la cabecera de color no le quita sitio al estante */

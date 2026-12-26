@@ -7,6 +7,7 @@
 // campana de notificaciones (js/avisos.js). El texto de los avisos está en ./infracciones.js.
 //
 //   locke.arbitro: { nivel, captura, motes, repetidos }   (cada una true o false)
+//                  y monotipo: false, un tipo («water») o "libre" (el que elija cada uno)
 //
 //   · nivel: un Pokémon del equipo por encima del level cap. Se mira con el level cap de la
 //     web ya puesto al día con las medallas de esta misma lectura (ver nivelTope).
@@ -19,6 +20,10 @@
 //     de muertos). Un repetido es el que no puede acabar siendo otra cosa que lo que ya tienes
 //     (ver chocan): un Pikachu con un Raichu vivo, sí; un Eevee con un Jolteon vivo, no, porque
 //     puede evolucionar en otro; dos Jolteon, sí.
+//   · monotipo: uno del equipo que no es del tipo elegido. Con "libre" no hace falta decir cuál: es el que
+//     comparten más Pokémon de su equipo (si empatan, el del que se capturó antes), y se avisa del que no lo
+//     tenga. Cuentan los tipos que tienen en ese juego (sin Hada hasta la 5.ª generación) y, con una ROM
+//     randomizada, los suyos; si no se saben, no se acusa.
 //
 // No cuentan como captura de la zona: los variocolor, la inicial, los regalos y estáticos de la
 // lista de eventos de «Rutas» de ese sitio, los legendarios y singulares, los fósiles y los
@@ -36,10 +41,12 @@ import { tieneMedallas } from "../comun/medallas.js";
 import { combatesDelJuego, claveCombate, dificultadDeCaps, nivelDeCombate } from "../levelcaps/datos.js";
 import { conKanto, claveDeProgreso } from "../comun/lockes.js";
 import { completarReglas } from "../randomizer/reglas.js";
+import { TIPOS_ES } from "../comun/tipos.js";
 
 const CLAVE_SUPERADOS = "poketeams-levelcaps-v2"; // la de js/levelcaps/index.js
 
-export const REGLAS_ARBITRO = ["nivel", "captura", "motes", "repetidos"];
+export const REGLAS_ARBITRO = ["nivel", "captura", "motes", "repetidos", "monotipo"];
+export const MONOTIPO_LIBRE = "libre";
 
 // Los Pokémon que se revivieron de un fósil (la primera de su línea): se consiguen, no se capturan
 const FOSILES = new Set([138, 140, 142, 345, 347, 408, 410, 564, 566, 696, 698, 880, 881, 882, 883]);
@@ -76,6 +83,7 @@ function lineas(padres) {
 export function arbitroLimpio(arbitro) {
   if (!arbitro) return null;
   const limpio = Object.fromEntries(REGLAS_ARBITRO.map((regla) => [regla, Boolean(arbitro[regla])]));
+  if (limpio.monotipo) limpio.monotipo = arbitro.monotipo in TIPOS_ES ? arbitro.monotipo : MONOTIPO_LIBRE;
   return REGLAS_ARBITRO.some((regla) => limpio[regla]) ? limpio : null;
 }
 
@@ -116,6 +124,17 @@ export function nivelTope(locke) {
   return Math.max(...pendientes.slice(0, pendientes.indexOf(hasta) + 1).map((c) => nivelDeCombate(c, multiplicador)));
 }
 
+// Monotipo con el tipo que elija cada uno: el que comparten más del equipo; si empatan, el primero del que
+// se capturó antes. Con uno solo todavía no se sabe ("").
+function tipoDelEquipo(conTipos) {
+  if (conTipos.length < 2) return "";
+  const cuenta = new Map();
+  const porFecha = [...conTipos].sort((uno, otro) => String(uno.p.fecha).localeCompare(String(otro.p.fecha)));
+  for (const { tipos } of porFecha) for (const tipo of tipos) cuenta.set(tipo, (cuenta.get(tipo) || 0) + 1);
+  // (el orden del Map es el de captura: con el mismo número, gana el que entró antes)
+  return [...cuenta].reduce((mejor, cada) => (cada[1] > mejor[1] ? cada : mejor))[0];
+}
+
 // Qué ha visto el árbitro en esta lectura.
 //   arbitro: locke.arbitro
 //   partida: la partida convertida (equipo y cajas)
@@ -125,11 +144,12 @@ export function nivelTope(locke) {
 //   tope: el level cap de ahora (nivelTope), o null
 //   familias: { especie: especie de la que viene } (datos/familias.json)
 //   clases: { especie: "legendario" | "singular" | "bebe" } (de la Pokédex)
+//   tiposDe(p): los tipos de un Pokémon en ese juego (y esa ROM), o null si no se saben
 //   antes: { vistas: [ids ya apuntados], sinMote: [llaves sin mote en la lectura anterior] }
 // Devuelve { infracciones: [{ id, regla, detalle }], vistas, sinMote }
 export function revisar({
   arbitro, partida, cajasMuertos = [], repetidasEnZona = [], deEvento = new Set(), tope = null,
-  familias = {}, clases = {}, antes = {}
+  familias = {}, clases = {}, tiposDe = () => null, antes = {}
 }) {
   const vistas = new Set(antes.vistas || []);
   const encontradas = [];
@@ -174,6 +194,15 @@ export function revisar({
       if (!primeros.length || ![...finalesDe(p.id)].every((final) => ocupados.has(final))) continue;
       const primero = primeros.find((otro) => finalesDe(p.id).has(ocupa(otro)));
       apuntar(`repetido|${p.llave}`, "repetidos", nombreDe(p), nombreDe(primero));
+    }
+  }
+
+  if (arbitro.monotipo) {
+    const conTipos = equipo.map((p) => ({ p, tipos: tiposDe(p) })).filter(({ tipos }) => tipos && tipos.length);
+    const elegido = arbitro.monotipo === MONOTIPO_LIBRE ? tipoDelEquipo(conTipos) : arbitro.monotipo;
+    for (const { p, tipos } of conTipos) {
+      if (!elegido || tipos.includes(elegido)) continue;
+      apuntar(`monotipo|${p.llave}`, "monotipo", nombreDe(p), elegido, arbitro.monotipo === MONOTIPO_LIBRE ? "libre" : "");
     }
   }
 

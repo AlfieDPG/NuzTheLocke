@@ -70,5 +70,9 @@ export default {
   // Level caps, «El próximo, en grande» (2026-11-27)
   "Superado": "Beaten",
   "Gimnasios": "Gyms",
-  "Pruebas": "Trials"
+  "Pruebas": "Trials",
+  // Novedades (2026-12-26)
+  "No te queda ningún lugar pendiente.": "You have no locations left.",
+  "Ningún lugar pendiente coincide.": "No location left matches.",
+  "Ningún lugar coincide.": "No location matches."
 };

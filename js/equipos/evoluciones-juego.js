@@ -53,7 +53,8 @@ export function regionDeFila(fila) {
   return encontrada ? encontrada[1] : "";
 }
 
-const suma = (fila) => ((fila && fila.bases) || []).reduce((a, b) => a + b, 0);
+// (total: el del juego original, si las estadísticas de la fila son las de una ROM randomizada)
+const suma = (fila) => (fila && fila.total) || ((fila && fila.bases) || []).reduce((a, b) => a + b, 0);
 
 // Lo que pide una evolución en su partida: { nivel (0: no es por nivel), objetos (con cualquiera de estos; null: ninguno) }.
 // Si el randomizer las facilita, como lo hace él (randomizarEvoluciones en js/randomizer/randomizar.js): los niveles,

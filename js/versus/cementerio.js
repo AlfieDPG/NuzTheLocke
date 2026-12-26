@@ -32,6 +32,7 @@ let idCementerio = null; // locke del cementerio abierto
 
 let idMuerte = null;     // locke en el que se apunta el muerto
 let desdeVidas = false;  // se abrió con el «−» de las vidas
+let lugarMuerte = "";    // dónde se capturó, si se abrió desde «Soul Link»
 let elegido = null;      // Pokémon elegido: { id, es, texto (lo que sale en la casilla), es/en (con la forma), forma }
 let eligiendo = null;    // promesa mientras se pregunta la forma (al guardar se espera a que acabe)
 let listaPokemon = [];   // la que mira el autocompletado (se rellena al cargar los datos)
@@ -190,7 +191,8 @@ export function abrirCementerio(id) {
 
 // desdeLasVidas: con el «−» de las vidas (siempre quita vida y el Pokémon es opcional).
 // Si no, desde el cementerio (el Pokémon hace falta y lo de la vida se elige).
-export function abrirMuerte(id, desdeLasVidas) {
+// previo: con ese Pokémon ya puesto ({ id, es, en, mote, idForma..., lugar }: js/versus/soullink.js).
+export function abrirMuerte(id, desdeLasVidas, previo = null) {
   const locke = lockePorId(id);
   if (!locke) return;
 
@@ -212,8 +214,15 @@ export function abrirMuerte(id, desdeLasVidas) {
   for (const selector of [".muerte-pokemon", ".muerte-mote"]) {
     dialogoMuerte.querySelector(selector).value = "";
   }
-  dialogoMuerte.querySelector(".muerte-shiny").checked = false;
+  dialogoMuerte.querySelector(".muerte-shiny").checked = Boolean(previo && previo.shiny);
   dialogoMuerte.querySelector(".muerte-error").textContent = "";
+  lugarMuerte = (previo && previo.lugar) || "";
+  if (previo) {
+    const { idForma, formaPMD, imagenForma } = previo;
+    elegido = { id: previo.id, es: previo.es, en: previo.en || "", texto: nombreDe(previo), forma: { idForma, formaPMD, imagenForma } };
+    dialogoMuerte.querySelector(".muerte-pokemon").value = elegido.texto;
+    dialogoMuerte.querySelector(".muerte-mote").value = previo.mote || "";
+  }
 
   // La casilla de la vida solo desde el cementerio, y solo si el locke tiene vidas
   const casilla = dialogoMuerte.querySelector(".muerte-vida");
@@ -222,7 +231,7 @@ export function abrirMuerte(id, desdeLasVidas) {
   casilla.checked = !locke.vidasIlimitadas;
 
   dialogoMuerte.showModal();
-  dialogoMuerte.querySelector(".muerte-pokemon").focus();
+  dialogoMuerte.querySelector(previo ? ".muerte-ok" : ".muerte-pokemon").focus();
   cargarDatos()
     .then(() => (listaPokemon.splice(0, listaPokemon.length, ...datos.pokemon)))
     .catch((error) => console.error(error));
@@ -293,7 +302,8 @@ async function guardarMuerte() {
       idForma,
       formaPMD,
       imagenForma,
-      shiny: dialogoMuerte.querySelector(".muerte-shiny").checked
+      shiny: dialogoMuerte.querySelector(".muerte-shiny").checked,
+      lugar: lugarMuerte
     },
     desdeVidas || dialogoMuerte.querySelector(".muerte-vida").checked
   );
@@ -344,7 +354,11 @@ export function iniciarCementerio(alFallar) {
   autocompletado = activarAutocompletado(campo, listaPokemon, (pokemon) => {
     eligiendo = elegirEspecie(pokemon).finally(() => (eligiendo = null));
   }, { icono: iconoPokemon });
-  campo.addEventListener("input", () => (elegido = null));
+  // (escribir otro Pokémon: ya no es el que venía puesto)
+  campo.addEventListener("input", () => {
+    elegido = null;
+    lugarMuerte = "";
+  });
 
   dialogoMuerte.querySelector(".muerte-formulario").addEventListener("submit", (e) => {
     e.preventDefault();

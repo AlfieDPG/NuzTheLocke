@@ -12,8 +12,10 @@ import { completarReglas } from "./reglas.js";
 import { cargarDatosRandomizer, montarDatosRandomizer, clasificarObjetos, deGeneracion } from "./datos.js";
 import { multiplesDe } from "./multiples.js";
 import { TIPOS_ES } from "../comun/tipos.js"; // en español: van dentro del juego
+import { formaDeJuego } from "../comun/formas-juego.js";
 import { ULTIMA_ESPECIE, ULTIMO_ATAQUE, ULTIMA_HABILIDAD, EVO, TIPOS } from "./juego-gen5.js";
 import { esGen4 } from "./juego-gen4-ident.js";
+import { prepararFormas, previasDeFormas, formasEnOrden, formaDestino } from "./formas.js";
 
 // El módulo de cada generación (todos exportan lo mismo): se carga el que toca
 async function cargarMotor(rom) {
@@ -130,6 +132,9 @@ function finalDe(azar, datos, id) {
 const tieneDosEvoluciones = (datos, e) =>
   !e.previa && e.evoluciones.some((evo) => datos.especies[evo.especie] && datos.especies[evo.especie].evoluciones.length);
 
+// De quién evoluciona (las formas pueden venir de otra forma: ver ./formas.js), o null
+const madreDe = (datos, e) => e.previaDe || (e.previa && datos.especies[e.previa]) || null;
+
 // Quién evoluciona de quién, otra vez (tras cambiar las evoluciones)
 function recalcularPrevias(datos) {
   for (const e of todas(datos)) e.previa = 0;
@@ -165,63 +170,82 @@ function statsDeGeneracion(datos, modernas) {
   }
 }
 
-// Su total, repartido al azar (con un mínimo en cada una)
+// Un total, repartido al azar (con un mínimo en cada una). ps: los PS, si ya están puestos (los de las formas que
+// comparten los de su especie: cambian en mitad del combate). Devuelve null si no da ni para los mínimos
+const MINIMOS_STATS = [20, 10, 10, 10, 10, 10];
+
+function repartirStats(total, azar, ps = 0) {
+  const minimos = ps ? [ps, ...MINIMOS_STATS.slice(1)] : MINIMOS_STATS;
+  const resto = total - sumar(minimos);
+  if (resto <= 0) return null;
+  const pesos = minimos.map((_, k) => (ps && !k ? 0 : azar.numero() + 0.2));
+  const peso = sumar(pesos);
+  const stats = minimos.map((m, k) => Math.min(255, m + Math.floor((resto * pesos[k]) / peso)));
+  for (let falta = total - sumar(stats); falta > 0; ) {
+    const k = azar.entero(6);
+    if (stats[k] < 255 && !(ps && !k)) {
+      stats[k]++;
+      falta--;
+    }
+  }
+  return stats;
+}
+
 function randomizarStats(datos, azar) {
-  const MINIMOS = [20, 10, 10, 10, 10, 10];
   for (const e of todas(datos)) {
     if (e.id === SHEDINJA) continue; // 1 PS siempre
-    const resto = e.total - sumar(MINIMOS);
-    if (resto <= 0) continue;
-    const pesos = MINIMOS.map(() => azar.numero() + 0.2);
-    const peso = sumar(pesos);
-    const stats = MINIMOS.map((m, k) => Math.min(255, m + Math.floor((resto * pesos[k]) / peso)));
-    for (let falta = e.total - sumar(stats); falta > 0; ) {
-      const k = azar.entero(6);
-      if (stats[k] < 255) {
-        stats[k]++;
-        falta--;
-      }
-    }
-    e.stats = stats;
+    e.stats = repartirStats(e.total, azar) || e.stats;
   }
 }
 
 // «familia»: la base saca tipos nuevos y sus evoluciones los heredan (si la evolución ganaba un
 // segundo tipo, gana otro al azar). «cualquiera»: cada uno los suyos. Quien tenía dos, sigue con dos.
-function randomizarTipos(datos, reglas, azar) {
+function sorteoDeTipos(datos, azar) {
   const tipos = datos.perfil.tipos || TIPOS;
   const otro = (menos) => azar.elegir(tipos.filter((t) => t !== menos && t));
   const nuevos = (cuantos) => {
     const uno = azar.elegir(tipos.filter(Boolean));
     return cuantos === 2 ? [uno, otro(uno)] : [uno];
   };
+  // Los de su preevolución («cuantos»: los que tenía en el juego)
+  const heredados = (cuantos, madre) => (cuantos === 2 && madre.tipos.length === 1 ? [madre.tipos[0], otro(madre.tipos[0])] : madre.tipos.slice());
+  return { otro, nuevos, heredados };
+}
+
+function randomizarTipos(datos, reglas, azar) {
+  const { nuevos, heredados } = sorteoDeTipos(datos, azar);
   const antes = new Map(todas(datos).map((e) => [e.id, e.tipos.length]));
   for (const e of todas(datos)) if (!reglas.tipos.familia || !e.previa) e.tipos = nuevos(antes.get(e.id));
   if (!reglas.tipos.familia) return;
-  porFamilias(datos, (hija, madre) => {
-    const ganaUno = antes.get(hija.id) === 2 && madre.tipos.length === 1;
-    hija.tipos = ganaUno ? [madre.tipos[0], otro(madre.tipos[0])] : madre.tipos.slice();
-  });
+  porFamilias(datos, (hija, madre) => (hija.tipos = heredados(antes.get(hija.id), madre)));
 }
 
 // ---------- Habilidades ----------
 
-function randomizarHabilidades(datos, reglas, azar) {
+function habilidadesPosibles(datos, reglas) {
   const buenas = [];
   for (let id = 1; id <= (datos.perfil.ultimaHabilidad || ULTIMA_HABILIDAD); id++) {
     if (!HABILIDADES_NUNCA.has(id) && !(datos.perfil.habilidadesNunca || []).includes(id) && !(reglas.habilidades.sinMalas && HABILIDADES_MALAS.has(id))) buenas.push(id);
   }
-  for (const e of todas(datos)) {
-    const [uno, dos, oculta] = e.habilidades;
-    const nueva1 = azar.elegir(buenas);
-    let nueva2 = dos && dos !== uno ? azar.elegir(buenas) : 0;
-    if (reglas.habilidades.dos && !nueva2) nueva2 = azar.elegir(buenas.filter((h) => h !== nueva1));
-    if (nueva2 === nueva1) nueva2 = azar.elegir(buenas.filter((h) => h !== nueva1));
-    e.habilidades = [nueva1, nueva2, oculta ? azar.elegir(buenas) : 0];
-    // Si no le ha tocado una segunda y no se pide, la repite (así el juego no mira a una vacía)
-    if (!e.habilidades[1]) e.habilidades[1] = nueva1;
-    if (reglas.habilidades.dos && e.habilidades[1] === nueva1) e.habilidades[1] = azar.elegir(buenas.filter((h) => h !== nueva1));
-  }
+  return buenas;
+}
+
+// Las nuevas de una especie (tantas como tenía; con «dos», al menos dos)
+function habilidadesAlAzar([uno, dos, oculta], reglas, buenas, azar) {
+  const nueva1 = azar.elegir(buenas);
+  let nueva2 = dos && dos !== uno ? azar.elegir(buenas) : 0;
+  if (reglas.habilidades.dos && !nueva2) nueva2 = azar.elegir(buenas.filter((h) => h !== nueva1));
+  if (nueva2 === nueva1) nueva2 = azar.elegir(buenas.filter((h) => h !== nueva1));
+  const nuevas = [nueva1, nueva2, oculta ? azar.elegir(buenas) : 0];
+  // Si no le ha tocado una segunda y no se pide, la repite (así el juego no mira a una vacía)
+  if (!nuevas[1]) nuevas[1] = nueva1;
+  if (reglas.habilidades.dos && nuevas[1] === nueva1) nuevas[1] = azar.elegir(buenas.filter((h) => h !== nueva1));
+  return nuevas;
+}
+
+function randomizarHabilidades(datos, reglas, azar) {
+  const buenas = habilidadesPosibles(datos, reglas);
+  for (const e of todas(datos)) e.habilidades = habilidadesAlAzar(e.habilidades, reglas, buenas, azar);
   // Las evoluciones, las mismas que su base
   if (reglas.habilidades.familia) porFamilias(datos, (hija, madre) => (hija.habilidades = madre.habilidades.slice()));
   // Los de los primeros combates, sin Huida (si les toca, otra al azar)
@@ -320,14 +344,15 @@ function metodosDe(datos) {
 //   tabla (7 evoluciones, 8 en 3DS: Eevee las llena).
 // · Bajar niveles, como mucho: 24 la primera de tres fases, 30 las de dos (36 si el destino suma
 //   500 o más) y 36 la segunda de tres (45 si suma 600 o más).
-function randomizarEvoluciones(datos, reglas) {
+// lista: las especies o, aparte, las formas (./formas.js)
+function randomizarEvoluciones(datos, reglas, lista = todas(datos)) {
   const { dificiles, objetos, niveles } = reglas.evoluciones;
   const { nivel: METODOS_NIVEL, amistad: METODOS_AMISTAD, objeto: METODOS_OBJETO, complejos: METODOS_COMPLEJOS } = metodosDe(datos);
   const cabe = datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
   const destino = (evo) => `${evo.especie}/${evo.forma || 0}`;
   // El suyo si ya lo llevaba (Pancham, Sliggo...); si no, el que tiene sentido por la fuerza del destino
   const nivelDe = (evo) => (METODOS_NIVEL.has(evo.metodo) && evo.dato > 0 && evo.dato <= 100 ? evo.dato : nivelParaEvolucion(datos.especies[evo.especie]));
-  for (const e of todas(datos)) {
+  for (const e of lista) {
     const originales = e.evoluciones.filter((evo) => datos.especies[evo.especie]);
     const yaLlega = (evo, metodo) => e.evoluciones.some((x) => destino(x) === destino(evo) && (x.metodo === EVO.nivel || x.metodo === metodo));
     const anadir = (evo, metodo, dato) => e.evoluciones.length < cabe && e.evoluciones.push({ ...evo, metodo, dato, nueva: true });
@@ -377,28 +402,29 @@ function randomizarEvoluciones(datos, reglas) {
     }
   }
   if (niveles) {
-    for (const e of todas(datos)) {
+    for (const e of lista) {
       if (LEGENDARIOS.has(e.id)) continue;
       for (const evo of e.evoluciones) {
         const a = datos.especies[evo.especie];
         if (!a || !METODOS_NIVEL.has(evo.metodo) || !evo.dato) continue;
         const fuerza = a.totalOriginal || a.total;
-        const tope = e.previa ? (fuerza >= 600 ? 45 : 36) : a.evoluciones.length ? 24 : fuerza >= 500 ? 36 : 30;
+        const tope = madreDe(datos, e) ? (fuerza >= 600 ? 45 : 36) : a.evoluciones.length ? 24 : fuerza >= 500 ? 36 : 30;
         evo.dato = Math.min(evo.dato, tope);
       }
     }
   }
   // Una segunda evolución nunca antes (ni al mismo nivel) que la primera: se mueve la añadida (si
   // es la segunda, más tarde; si es la primera, antes), nunca la del juego
-  for (const e of todas(datos)) {
-    const previa = e.previa && datos.especies[e.previa];
+  for (const e of lista) {
+    const previa = madreDe(datos, e);
     if (!previa) continue;
     for (const antes of previa.evoluciones) {
       if (antes.especie !== e.id || !METODOS_NIVEL.has(antes.metodo) || !antes.dato) continue;
+      if (e.entrada && formaDestino(datos, previa, antes) !== e.forma) continue;
       for (const evo of e.evoluciones) {
         if (!METODOS_NIVEL.has(evo.metodo) || !evo.dato || evo.dato > antes.dato) continue;
         if (evo.nueva) evo.dato = Math.min(60, antes.dato + 8);
-        else if (antes.nueva) antes.dato = Math.max(1, evo.dato - 8);
+        else if (antes.nueva && (!e.entrada || previa.entrada)) antes.dato = Math.max(1, evo.dato - 8); // (por una forma no se mueve lo de una especie)
       }
     }
   }
@@ -420,7 +446,8 @@ function randomizarEvoluciones(datos, reglas) {
 //   a:246 sabiendo el ataque · e:223 con la especie en el equipo · magn / musgo / hielo / afecto · x:43 otra
 // Objetos con su número de 5.ª generación (el de la web), ataques y especies con el nacional.
 //
-// Texto: "origen>destino|claves de antes|claves de ahora", separadas por «,» y las entradas por «;».
+// Texto: "origen>destino|claves de antes|claves de ahora", separadas por «,» y las entradas por «;». Las formas con nombre
+// (Alola, Hisui...: ../comun/formas-juego.js), con su id de PokeAPI (Typhlosion de Hisui es el 10233).
 
 const CLAVE_NIVEL = {
   4: "n", 9: "ata", 10: "igual", 11: "def", 12: "n", 13: "n", 14: "n", 15: "shed", 23: "nm", 24: "nh", 28: "reves",
@@ -463,32 +490,41 @@ function clavesDe(lista, perfil) {
   return [...claves].sort();
 }
 
-// antes: Map(especie -> sus evoluciones al leer la ROM). Devuelve el texto (vacío: no cambia ninguna)
+// Las evoluciones de todos (las especies y sus formas), tal cual están ahora: Map(clave -> evoluciones)
+const claveEvos = (e) => (e.entrada ? `${e.id}/${e.forma}` : e.id);
+const conFormas = (datos) => [...todas(datos), ...(datos.formas || [])];
+const evolucionesDeAhora = (datos) => new Map(conFormas(datos).map((e) => [claveEvos(e), e.evoluciones.map((evo) => ({ ...evo }))]));
+
+// antes: las que había al leer la ROM (evolucionesDeAhora). Devuelve el texto (vacío: no cambia ninguna)
 function cambiosDeEvoluciones(datos, antes) {
   const cabe = datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
   const valen = (lista) => lista.filter((evo) => evo.especie && datos.especies[evo.especie]).slice(0, cabe);
-  const porDestino = (lista) => {
+  const conNombre = (id, forma) => (forma && (formaDeJuego(datos.perfil.id, id, forma) || [])[0]) || id;
+  const porDestino = (e, lista) => {
     const grupos = new Map();
     for (const evo of valen(lista)) {
-      const clave = `${evo.especie}/${evo.forma || 0}`;
-      if (!grupos.has(clave)) grupos.set(clave, []);
-      grupos.get(clave).push(evo);
+      const destino = conNombre(evo.especie, formaDestino(datos, e, evo));
+      if (!grupos.has(destino)) grupos.set(destino, []);
+      grupos.get(destino).push(evo);
     }
     return grupos;
   };
   const entradas = [];
-  for (const e of todas(datos)) {
-    const viejas = porDestino(antes.get(e.id) || []);
-    const nuevas = porDestino(e.evoluciones);
-    const destinos = [...new Set([...viejas.keys(), ...nuevas.keys()])].sort((a, b) => parseInt(a) - parseInt(b));
+  for (const e of todas(datos).flatMap((x) => [x, ...(datos.formas || []).filter((f) => f.id === x.id)])) {
+    const origen = e.entrada ? conNombre(e.id, e.forma) : e.id;
+    const viejas = porDestino(e, antes.get(claveEvos(e)) || []);
+    const nuevas = porDestino(e, e.evoluciones);
+    const destinos = [...new Set([...viejas.keys(), ...nuevas.keys()])].sort((a, b) => a - b);
     for (const destino of destinos) {
+      // (las formas sin nombre evolucionan como su especie: solo si llevan a una que lo tiene, como el Rockruff de Lycanroc Crepuscular)
+      if (e.entrada && origen === e.id && destino <= (datos.perfil.ultimaEspecie || 1025)) continue;
       const de = clavesDe(viejas.get(destino) || [], datos.perfil);
       const a = clavesDe(nuevas.get(destino) || [], datos.perfil);
       if (de.join(",") === a.join(",")) continue;
-      entradas.push(`${e.id}>${parseInt(destino)}|${de.join(",")}|${a.join(",")}`);
+      entradas.push(`${origen}>${destino}|${de.join(",")}|${a.join(",")}`);
     }
   }
-  return entradas.join(";");
+  return [...new Set(entradas)].join(";");
 }
 // ---------- Iniciales ----------
 
@@ -630,6 +666,8 @@ function capturaMasFacil(datos, nivel) {
     const suyo = LEGENDARIOS.has(e.id) && nivel < MINIMOS_CAPTURA.length - 1 ? Math.round(minimo / 2) : minimo;
     e.captura = Math.max(e.captura, suyo);
   }
+  // Sus otras formas (las de Alola, por ejemplo), igual de fáciles
+  for (const f of datos.formas) f.captura = Math.max(f.captura, datos.especies[f.id].captura);
 }
 
 function ataquesPosibles(datos) {
@@ -660,58 +698,60 @@ const MAX_APRENDE = 20;
 
 function randomizarAtaques(datos, reglas, azar) {
   const pos = ataquesPosibles(datos);
+  for (const e of todas(datos)) datos.aprende[e.id] = listaDeAtaques(e, datos.aprende[e.id] || [], pos, reglas, azar);
+}
+
+// Los ataques por nivel nuevos de una especie o una forma, [[ataque, nivel]]
+function listaDeAtaques(e, viejos, pos, reglas, azar) {
   // Cualquiera, todos igual de probables; con «deSuTipo», de sus tipos con esa probabilidad
   const { inicio } = reglas.ataques;
   const tipo = reglas.ataques.deSuTipo ? reglas.ataques.tipo : 0;
-  for (const e of todas(datos)) {
-    const viejos = datos.aprende[e.id] || [];
-    const usados = new Set();
-    let nuevos = viejos.map(([, nivel]) => {
-      const a = ataqueAlAzar(azar, e, pos, tipo, usados);
-      usados.add(a.id);
-      return { id: a.id, nivel, potencia: a.potencia };
-    });
-    // Que empiecen con al menos «inicio» ataques: los que falten, nuevos a nivel 1. Los niveles de
-    // la lista no se tocan: sigue aprendiendo en los mismos niveles que en el juego. Sin pasar de
-    // MAX_APRENDE en total (o de los que ya tenía, si eran más), por si el juego tiene tope
-    if (inicio) {
-      let enNivelUno = nuevos.filter((a) => a.nivel <= 1).length;
-      const tope = Math.max(MAX_APRENDE, viejos.length);
-      while (enNivelUno < inicio && nuevos.length < tope) {
-        const a = ataqueAlAzar(azar, e, pos, tipo, new Set(nuevos.map((x) => x.id)));
-        nuevos.push({ id: a.id, nivel: 1, potencia: a.potencia });
+  const usados = new Set();
+  let nuevos = viejos.map(([, nivel]) => {
+    const a = ataqueAlAzar(azar, e, pos, tipo, usados);
+    usados.add(a.id);
+    return { id: a.id, nivel, potencia: a.potencia };
+  });
+  // Que empiecen con al menos «inicio» ataques: los que falten, nuevos a nivel 1. Los niveles de
+  // la lista no se tocan: sigue aprendiendo en los mismos niveles que en el juego. Sin pasar de
+  // MAX_APRENDE en total (o de los que ya tenía, si eran más), por si el juego tiene tope
+  if (inicio) {
+    let enNivelUno = nuevos.filter((a) => a.nivel <= 1).length;
+    const tope = Math.max(MAX_APRENDE, viejos.length);
+    while (enNivelUno < inicio && nuevos.length < tope) {
+      const a = ataqueAlAzar(azar, e, pos, tipo, new Set(nuevos.map((x) => x.id)));
+      nuevos.push({ id: a.id, nivel: 1, potencia: a.potencia });
+      enNivelUno++;
+    }
+    // Con la lista ya llena no caben más: los primeros que aprende pasan a nivel 1
+    for (const a of nuevos.slice().sort((x, y) => x.nivel - y.nivel)) {
+      if (enNivelUno >= inicio) break;
+      if (a.nivel > 1) {
+        a.nivel = 1;
         enNivelUno++;
       }
-      // Con la lista ya llena no caben más: los primeros que aprende pasan a nivel 1
-      for (const a of nuevos.slice().sort((x, y) => x.nivel - y.nivel)) {
-        if (enNivelUno >= inicio) break;
-        if (a.nivel > 1) {
-          a.nivel = 1;
-          enNivelUno++;
-        }
-      }
     }
-    nuevos.sort((a, b) => a.nivel - b.nivel);
-    // Siempre algo con lo que pegar: a cualquier nivel sabe los cuatro últimos que ha aprendido
-    // (salvajes, regalos, fijos...), así que en cada cuatro seguidos de la lista, uno que haga daño.
-    // Si no lo hay, el último de esos cuatro sale por otro que sí (y sirve también a los siguientes)
-    for (let i = Math.min(3, nuevos.length - 1); i < nuevos.length; i++) {
-      if (nuevos.slice(Math.max(0, i - 3), i + 1).some((a) => a.potencia > 1)) continue;
-      const ya = new Set(nuevos.map((a) => a.id));
-      const daninos = pos.sueltos.filter((a) => a.potencia > 1 && !ya.has(a.id));
-      const danino = azar.elegir(daninos.filter((a) => !tipo || e.tipos.includes(a.tipo))) || azar.elegir(daninos);
-      if (danino) nuevos[i] = { id: danino.id, nivel: nuevos[i].nivel, potencia: danino.potencia };
-    }
-    // Los que hacen daño, de más flojo a más fuerte (en los mismos niveles; los huecos de los que
-    // hacen daño no se mueven, así que lo de arriba se sigue cumpliendo)
-    if (reglas.ataques.orden) {
-      const sitios = nuevos.map((a, i) => (a.potencia > 1 ? i : -1)).filter((i) => i >= 0);
-      const niveles = sitios.map((i) => nuevos[i].nivel);
-      const ordenados = sitios.map((i) => nuevos[i]).sort((a, b) => a.potencia - b.potencia);
-      sitios.forEach((i, k) => (nuevos[i] = { ...ordenados[k], nivel: niveles[k] }));
-    }
-    datos.aprende[e.id] = nuevos.map((a) => [a.id, a.nivel]);
   }
+  nuevos.sort((a, b) => a.nivel - b.nivel);
+  // Siempre algo con lo que pegar: a cualquier nivel sabe los cuatro últimos que ha aprendido
+  // (salvajes, regalos, fijos...), así que en cada cuatro seguidos de la lista, uno que haga daño.
+  // Si no lo hay, el último de esos cuatro sale por otro que sí (y sirve también a los siguientes)
+  for (let i = Math.min(3, nuevos.length - 1); i < nuevos.length; i++) {
+    if (nuevos.slice(Math.max(0, i - 3), i + 1).some((a) => a.potencia > 1)) continue;
+    const ya = new Set(nuevos.map((a) => a.id));
+    const daninos = pos.sueltos.filter((a) => a.potencia > 1 && !ya.has(a.id));
+    const danino = azar.elegir(daninos.filter((a) => !tipo || e.tipos.includes(a.tipo))) || azar.elegir(daninos);
+    if (danino) nuevos[i] = { id: danino.id, nivel: nuevos[i].nivel, potencia: danino.potencia };
+  }
+  // Los que hacen daño, de más flojo a más fuerte (en los mismos niveles; los huecos de los que
+  // hacen daño no se mueven, así que lo de arriba se sigue cumpliendo)
+  if (reglas.ataques.orden) {
+    const sitios = nuevos.map((a, i) => (a.potencia > 1 ? i : -1)).filter((i) => i >= 0);
+    const niveles = sitios.map((i) => nuevos[i].nivel);
+    const ordenados = sitios.map((i) => nuevos[i]).sort((a, b) => a.potencia - b.potencia);
+    sitios.forEach((i, k) => (nuevos[i] = { ...ordenados[k], nivel: niveles[k] }));
+  }
+  return nuevos.map((a) => [a.id, a.nivel]);
 }
 
 // Los cuatro últimos que aprende hasta ese nivel (como los salvajes)
@@ -787,8 +827,8 @@ function randomizarClaros(datos, reglas, azar) {
 }
 
 // Lo que llevan puesto los salvajes: un objeto común y uno raro
-function randomizarObjetosSalvajes(datos, azar, objetos) {
-  for (const e of todas(datos)) {
+function randomizarObjetosSalvajes(datos, azar, objetos, lista = todas(datos)) {
+  for (const e of lista) {
     const comun = azar.elegir(objetos.equipables);
     let raro = azar.elegir(objetos.equipables);
     if (raro === comun) raro = azar.elegir(objetos.equipables);
@@ -981,8 +1021,8 @@ function aprendeAlAzar(azar, e, ataque, { deSuTipo, tipo }) {
   return azar.numero() * 100 < (suyo ? Math.max(tipo, 50) : 50);
 }
 
-function compatibilidad(datos, parte, reglas, azar, ataqueDe) {
-  for (const e of todas(datos)) {
+function compatibilidad(datos, parte, reglas, azar, ataqueDe, lista = todas(datos)) {
+  for (const e of lista) {
     if (parte === "mt") {
       const bloques = datos.perfil.bloquesMT || BLOQUES_MT_DS;
       // Las MO (las que van detrás de las MT y, en Boundless, la MO07: moSueltas) no se tocan salvo en «total»; los bits
@@ -1131,7 +1171,7 @@ function venderSiempre(datos, azar, pedidos, primera) {
 // Todas las MO, para todos (las que van detrás de las 92 primeras MT)
 function moParaTodos(datos) {
   const { tm, hm, moSueltas = [] } = bitsMT(datos);
-  for (const e of todas(datos)) for (const i of [...Array.from({ length: hm }, (_, k) => tm + k), ...moSueltas]) e.mt[i >> 3] |= 1 << (i & 7);
+  for (const e of [...todas(datos), ...datos.formas]) for (const i of [...Array.from({ length: hm }, (_, k) => tm + k), ...moSueltas]) e.mt[i >> 3] |= 1 << (i & 7);
 }
 
 function equilibrarPrecios(datos, objetos) {
@@ -1143,9 +1183,152 @@ function equilibrarPrecios(datos, objetos) {
   });
 }
 
+// ---------- Las otras formas ----------
+//
+// Megas, regionales, Deoxys, Rotom... (./formas.js), con las mismas normas que las especies y su propio azar (así las especies
+// salen igual con la misma semilla). Se hace al final, con las especies ya hechas:
+// · Lo que en el juego es igual que en su especie (los ataques de una mega, todo lo de un Pikachu con gorra...), sigue igual
+//   que en ella. Lo demás, al azar.
+// · Las megas, siempre con su propia habilidad: una sola, y ni la del juego ni ninguna de las de su especie.
+// · Con «familia», las que vienen de una evolución heredan de quien evoluciona a ellas. Las demás (las megas), en los tipos,
+//   comparten con su especie el que compartían.
+// · Los PS, los de su especie si eran los mismos (una mega no puede cambiarlos en mitad del combate).
+
+function randomizarFormas(datos, reglas, azar) {
+  if (!datos.formas.length) return;
+  const r = reglas;
+  if (r.evoluciones.modo !== "no" || r.evoluciones.dificiles || r.evoluciones.objetos || r.evoluciones.niveles) evolucionesDeFormas(datos, reglas, azar("evoluciones-formas"));
+  if (r.stats.modo !== "no" || r.stats.generacion) statsDeFormas(datos, reglas, azar("stats-formas"));
+  if (r.tipos.modo !== "no") tiposDeFormas(datos, reglas, azar("tipos-formas"));
+  if (r.habilidades.modo !== "no") habilidadesDeFormas(datos, reglas, azar("habilidades-formas"));
+  if (r.ataques.modo !== "no") ataquesDeFormas(datos, reglas, azar("ataques-formas"));
+}
+
+function evolucionesDeFormas(datos, reglas, azar) {
+  // Donde la tabla no dice a qué forma se evoluciona, se conserva la que tenga: las que tienen evolución sacan siempre la
+  // suya, hacia una especie sin esa forma (si no, podría acabar en una mega para siempre)
+  const conserva = reglas.evoluciones.modo !== "no" && !datos.perfil.evoForma;
+  const propias = formasEnOrden(datos).filter((f) => !f.como.evoluciones || (conserva && f.evoluciones.length));
+  const hechas = new Set(propias);
+  if (reglas.evoluciones.modo !== "no") {
+    // Otra especie de fuerza parecida, con el mismo método, sin legendarios y sin pasar de tres fases
+    const lista = todas(datos).filter((e) => !LEGENDARIOS.has(e.id));
+    const abajo = (e) => Math.max(0, ...e.evoluciones.filter((evo) => datos.especies[evo.especie]).map((evo) => 1 + abajo(datos.especies[evo.especie])));
+    const arriba = (e) => (madreDe(datos, e) ? 1 + arriba(madreDe(datos, e)) : 0);
+    const existe = new Set(datos.formas.map((f) => `${f.id}/${f.forma}`));
+    previasDeFormas(datos);
+    for (const f of propias) {
+      const vale = (c) => c.id !== f.id && arriba(f) + 1 + abajo(c) <= 2 && !(conserva && existe.has(`${c.id}/${f.forma}`));
+      const posibles = f.evoluciones.length ? lista.filter(vale) : [];
+      for (const evo of f.evoluciones) {
+        const antes = datos.especies[evo.especie];
+        if (antes && posibles.length) evo.especie = sustituta(azar, antes, posibles, "parecida").id;
+        else if (antes) evo.quitar = true;
+      }
+      f.evoluciones = f.evoluciones.filter((evo) => !evo.quitar);
+    }
+    previasDeFormas(datos);
+  }
+  if (reglas.evoluciones.dificiles || reglas.evoluciones.objetos || reglas.evoluciones.niveles) randomizarEvoluciones(datos, reglas, propias);
+  for (const f of datos.formas) if (!hechas.has(f)) f.evoluciones = datos.especies[f.id].evoluciones.map((evo) => ({ ...evo }));
+  previasDeFormas(datos);
+}
+
+function statsDeFormas(datos, reglas, azar) {
+  for (const f of datos.formas) {
+    const e = datos.especies[f.id];
+    const ps = f.como.ps ? e.stats[0] : 0;
+    if (f.como.stats) f.stats = e.stats.slice();
+    else if (reglas.stats.modo !== "no") f.stats = repartirStats(f.total, azar, ps) || f.stats;
+    else if (ps) f.stats[0] = ps; // (las de otra generación: solo se saben las de las especies)
+    f.total = sumar(f.stats);
+  }
+}
+
+function tiposDeFormas(datos, reglas, azar) {
+  const { otro, nuevos, heredados } = sorteoDeTipos(datos, azar);
+  for (const f of formasEnOrden(datos)) {
+    const e = datos.especies[f.id];
+    const cuantos = f.tipos.length;
+    if (!cuantos) continue;
+    if (f.como.tipos) f.tipos = e.tipos.slice();
+    else if (!reglas.tipos.familia) f.tipos = nuevos(cuantos);
+    else if (f.previaDe) f.tipos = heredados(cuantos, f.previaDe);
+    else {
+      const [uno, dos] = f.como.ranuras.map((comparte, k) => (comparte && e.tipos[k]) || null);
+      const primero = uno || otro(dos);
+      f.tipos = cuantos === 2 ? [primero, dos && dos !== primero ? dos : otro(primero)] : [primero];
+    }
+  }
+}
+
+function habilidadesDeFormas(datos, reglas, azar) {
+  const buenas = habilidadesPosibles(datos, reglas);
+  for (const f of formasEnOrden(datos)) {
+    const e = datos.especies[f.id];
+    if (f.mega) {
+      const suya = azar.elegir(buenas.filter((h) => !e.habilidades.includes(h) && !f.habilidades.includes(h)));
+      f.habilidades = [suya, suya, suya];
+    } else if (f.como.habilidades) f.habilidades = e.habilidades.slice();
+    else if (reglas.habilidades.familia && f.previaDe) f.habilidades = f.previaDe.habilidades.slice();
+    else f.habilidades = habilidadesAlAzar(f.habilidades, reglas, buenas, azar);
+  }
+}
+
+function ataquesDeFormas(datos, reglas, azar) {
+  const pos = ataquesPosibles(datos);
+  for (const f of datos.formas) {
+    if (f.como.aprende) f.aprende = (datos.aprende[f.id] || []).map((par) => par.slice());
+    else if (f.aprende.length) f.aprende = listaDeAtaques(f, f.aprende, pos, reglas, azar);
+  }
+}
+
+// Lo que va aparte (las MT, los tutores y los objetos que llevan los salvajes): parte es "mt", "tutor" u "objetos";
+// sortear(formas) lo cambia en las que no lo tienen igual que su especie
+function parteDeFormas(datos, parte, sortear) {
+  const suyas = datos.formas.filter((f) => f[parte].length);
+  sortear(suyas.filter((f) => !f.como[parte]));
+  for (const f of suyas) if (f.como[parte]) f[parte] = datos.especies[f.id][parte].slice();
+}
+
+// ---------- El registro ----------
+//
+// Cómo están los datos en un momento, para comparar lo de antes con lo de ahora (./registro.js lo pone en palabras).
+// Los objetos, con los números de la web (en Boundless no son los del juego)
+function fotoDe(datos, movimientos) {
+  const web = (id) => (id && datos.perfil.objetoWeb ? datos.perfil.objetoWeb(id) : id) || 0;
+  const especie = (e) => ({ tipos: e.tipos.slice(), stats: e.stats.slice(), habilidades: e.habilidades.slice(), captura: e.captura || 0, objetos: (e.objetos || []).map(web) });
+  const precios = [];
+  (datos.precios || []).forEach((precio, id) => {
+    if (precio && web(id)) precios[web(id)] = datos.perfil.preciosEnDecenas === false ? precio : precio * 10;
+  });
+  return {
+    especies: datos.especies.map((e) => (e ? especie(e) : null)),
+    formas: datos.formas.map((f) => ({ id: f.id, forma: f.forma, web: (formaDeJuego(datos.perfil.id, f.id, f.forma) || [])[0] || 0, ...especie(f) })),
+    aprende: (datos.aprende || []).map((lista) => (lista ? lista.map((par) => par.slice(0, 2)) : null)),
+    ataques: datos.ataques.map((a) => (a ? [a.tipo, a.potencia, a.precision, a.pp] : null)),
+    mt: movimientos ? movimientos.mt.slice() : null,
+    tutor: movimientos && movimientos.tutor && datos.perfil.tutores ? movimientos.tutor.slice() : null,
+    iniciales: (datos.iniciales || []).slice(),
+    estaticos: datos.estaticos.map((e) => ({ de: e.actual, a: e.nueva || e.actual, nivel: e.nivelActual || 0 })),
+    totems: (datos.totems || []).filter((e) => !e.sinUso).map((e) => ({ de: e.actual, a: e.nueva || e.actual })),
+    intercambios: datos.intercambios.map((x) => ({ da: x.da, pide: x.pide, objeto: web(x.objeto) })),
+    salvajes: datos.salvajes.map((area) => area.estaciones.flat().map(({ zona, huecos }) => ({ zona: String(zona), huecos: huecos.map((h) => [h.vacio ? 0 : h.especie, h.min || 0, h.max || 0]) }))),
+    claros: ((datos.claros && datos.claros.huecos) || []).map((h) => h.especie),
+    entrenadores: datos.entrenadores.map((x) => ({
+      indice: x.indice, grupo: grupoDe(datos, x),
+      pokemon: x.pokemon.map((p) => ({ especie: p.especie, nivel: p.nivel, objeto: x.conObjetos ? web(p.objeto) : 0, ataques: x.conAtaques ? (p.ataques || []).filter(Boolean) : [] }))
+    })),
+    tiendas: (datos.tiendas || []).map((tienda) => tienda.objetos.filter(Boolean).map(web)),
+    suelo: (datos.objetosSuelo || []).map((o) => web(o.objeto)),
+    precios: Array.from(precios, (precio) => precio || 0)
+  };
+}
+
 // ---------- Todo ----------
 
-export async function randomizarROM(bytes, reglasEntrada, semilla) {
+// conRegistro: también devuelve «registro» ({ antes, ahora, nombres }): todo lo que ha cambiado, con spoilers
+export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro = false } = {}) {
   const reglas = completarReglas(reglasEntrada);
   // Una ROM de DS o de GBA (los bytes) o un juego de 3DS ya preparado (ver ./rom-3ds.js)
   const rom = bytes.es3DS || bytes.esSwitch ? bytes : esRomGBA(bytes) ? new RomGBA(bytes) : new RomNDS(bytes);
@@ -1155,9 +1338,22 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   const conHierba = reglas.salvajes.pueblos && M.ponerHierbaEnPueblos ? (await M.ponerHierbaEnPueblos(rom)).length > 0 : false;
   const datos = M.leerBW2(rom);
   datos.multiples = multiplesDe(datos.perfil, rom.codigo);
+  prepararFormas(datos);
   for (const id of datos.perfil.legendarios || []) LEGENDARIOS.add(id);
   // Las evoluciones del juego, tal cual (para la lista de las que cambian)
-  const evolucionesAntes = new Map(todas(datos).map((e) => [e.id, e.evoluciones.map((evo) => ({ ...evo }))]));
+  const evolucionesAntes = evolucionesDeAhora(datos);
+  // (si algo del registro falla, la ROM sale igual)
+  const paraElRegistro = (hacer) => {
+    if (!conRegistro) return null;
+    try {
+      return hacer();
+    } catch (error) {
+      console.error("No se ha podido preparar el registro", error);
+      return null;
+    }
+  };
+  const fotoAntes = paraElRegistro(() => fotoDe(datos, datos.perfil.sinMT ? null : M.leerMovimientos(rom)));
+  const nombresAntes = paraElRegistro(() => (M.nombresDeEntrenadores ? M.nombresDeEntrenadores(rom) : null));
   let datosObjetos = await cargarDatosRandomizer();
   // Un datos/randomizer.json viejo (de la caché) no trae estadísticas ni ataques: a PokeAPI
   if (!datosObjetos.statsAntes || !datosObjetos.ataquesAntes || !datosObjetos.objetosGen) datosObjetos = await montarDatosRandomizer();
@@ -1199,7 +1395,8 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   hacer("captura más fácil", r.captura.minimo > 0, () => capturaMasFacil(datos, r.captura.minimo));
   hacer("estadísticas de otra generación", r.stats.generacion, () => statsDeGeneracion(datos, deGeneracion(datosObjetos, r.stats.generacion).stats));
   hacer("estadísticas", r.stats.modo !== "no", () => randomizarStats(datos, azar("stats")));
-  hacer("evoluciones al azar", r.evoluciones.modo !== "no", () => randomizarEvolucionesAlAzar(datos, azar("evoluciones")));
+  datos.evolucionesAlAzar = r.evoluciones.modo !== "no";
+  hacer("evoluciones al azar", datos.evolucionesAlAzar, () => randomizarEvolucionesAlAzar(datos, azar("evoluciones")));
   hacer("evoluciones", r.evoluciones.dificiles || r.evoluciones.objetos || r.evoluciones.niveles, () => randomizarEvoluciones(datos, reglas));
   hacer("tipos", r.tipos.modo !== "no", () => randomizarTipos(datos, reglas, azar("tipos")));
   hacer("habilidades", r.habilidades.modo !== "no", () => randomizarHabilidades(datos, reglas, azar("habilidades")));
@@ -1207,6 +1404,7 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   hacer("iniciales", r.iniciales.modo !== "no" && datos.perfil.iniciales !== false, () => randomizarIniciales(datos, reglas, azar("iniciales")));
   // (antes de los entrenadores: el rival lleva los mismos ataques)
   if (r.ataques.modo !== "no") primerosCombatesSeguros(datos, reglas, azar("primeros-combates"));
+  randomizarFormas(datos, reglas, azar);
   hacer("estáticos", r.estaticos.modo !== "no", () => randomizarEstaticos(datos, reglas, azar("estaticos")));
   hacer("tótems", datos.totems && datos.totems.length && (r.estaticos.totems !== "no" || r.estaticos.aliados !== "no" || r.estaticos.aura === "azar"), () => randomizarTotems(datos, reglas, azar("totems")));
   hacer("intercambios", r.intercambios.modo !== "no" || r.intercambios.objetos || r.intercambios.ivs, () =>
@@ -1214,7 +1412,10 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   hacer("salvajes", r.salvajes.modo !== "no" || r.salvajes.nivel, () => randomizarSalvajes(datos, reglas, azar("salvajes")));
   hacer("un solo Pokémon por zona", r.salvajes.unico && datos.salvajes.some((a) => a.campo), () => unSoloPorZona(datos, azar("unico")));
   hacer("claros ocultos", r.salvajes.modo !== "no" && datos.perfil.claros, () => randomizarClaros(datos, reglas, azar("claros")));
-  hacer("objetos de los salvajes", r.salvajes.objetos, () => randomizarObjetosSalvajes(datos, azar("objetos-salvajes"), objetos));
+  hacer("objetos de los salvajes", r.salvajes.objetos, () => {
+    randomizarObjetosSalvajes(datos, azar("objetos-salvajes"), objetos);
+    parteDeFormas(datos, "objetos", (formas) => randomizarObjetosSalvajes(datos, azar("objetos-salvajes-formas"), objetos, formas));
+  });
   const rival = r.iniciales.modo !== "no" && r.iniciales.rivalInicial;
   const entrenadores = r.entrenadores.modo !== "no" || r.entrenadores.extras.length || r.entrenadores.objetos.length ||
     r.entrenadores.evolucionados || r.entrenadores.nivel || r.entrenadores.dobles || rival || r.ataques.modo !== "no";
@@ -1253,8 +1454,15 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
       const k = i < tm ? i : i >= tm + hm ? tm + (i - tm - hm) : -1;
       return k >= 0 ? datos.ataques[movimientos.mt[k]] : null;
     };
-    hacer("MT", r.mt.compat !== "no", () => compatibilidad(datos, "mt", reglas, azar("mt"), mtDe));
-    hacer("tutores", r.tutores.compat !== "no" && datos.perfil.tutores, () => compatibilidad(datos, "tutor", reglas, azar("tutores"), (k) => datos.ataques[movimientos.tutor[k]]));
+    const tutorDe = (k) => datos.ataques[movimientos.tutor[k]];
+    hacer("MT", r.mt.compat !== "no", () => {
+      compatibilidad(datos, "mt", reglas, azar("mt"), mtDe);
+      parteDeFormas(datos, "mt", (formas) => compatibilidad(datos, "mt", reglas, azar("mt-formas"), mtDe, formas));
+    });
+    hacer("tutores", r.tutores.compat !== "no" && datos.perfil.tutores, () => {
+      compatibilidad(datos, "tutor", reglas, azar("tutores"), tutorDe);
+      parteDeFormas(datos, "tutor", (formas) => compatibilidad(datos, "tutor", reglas, azar("tutores-formas"), tutorDe, formas));
+    });
     if (mtAtaques || tutoresAtaques) M.escribirMovimientos(rom, movimientos, datos.ataques);
   }
   hacer("MO para todos", r.mt.mo && !datos.perfil.sinMT, () => moParaTodos(datos));
@@ -1282,6 +1490,8 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
   });
   // (antes de escribir los scripts)
   hacer("Pokédex Nacional", r.varios.pokedex, () => M.ponerPokedexNacional(datos));
+  // (sin tocar ni las MT ni los tutores, no se han leído otra vez: los de antes)
+  const fotoAhora = fotoAntes && paraElRegistro(() => fotoDe(datos, movimientos || { mt: fotoAntes.mt || [], tutor: fotoAntes.tutor || [] }));
   M.escribirBW2(rom, datos);
   if (mentas) M.ponerMentas(rom);
   // Las evoluciones que han quedado distintas (para el .txt y el locke)
@@ -1319,24 +1529,48 @@ export async function randomizarROM(bytes, reglasEntrada, semilla) {
     mt: movimientos && r.mt.ataques && !datos.perfil.mtFijas ? movimientos.mt : null,
     iniciales: textoIniciales ? Object.assign(datos.iniciales.map((id) => ({ tipo: TIPOS_ES[datos.especies[id].tipos[0]], clave: datos.especies[id].tipos[0] })), { antes: inicialesAntes, ahora: datos.iniciales }) : null,
     intercambios: cambiosIntercambio,
+    estaticos: datos.estaticos,
     entrenadores: nombresEntrenadores
   });
   // Cómo han quedado los tipos y las estadísticas (para los combates del locke: js/comun/randomizados.js)
-  const cambianLuchas = r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion);
+  // (también con solo las habilidades al azar: la de cada mega)
+  const cambianLuchas = r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion) || r.habilidades.modo !== "no";
   const especies = cambianLuchas ? especiesParaLuchas(datos) : {};
   return {
     juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos), niveles: tablaNiveles(datos.aprende),
-    evoluciones
+    evoluciones, registro: fotoAntes && fotoAhora ? { antes: fotoAntes, ahora: fotoAhora, nombres: nombresAntes } : null
   };
 }
 
-// { id: "tipo1/tipo2|PS,Ata,Def,AtE,DfE,Vel" } de todas las especies (lo que guarda js/comun/randomizados.js)
+// { id: "tipo1/tipo2|PS,Ata,Def,AtE,DfE,Vel|formas" } de todas las especies (lo que guarda js/comun/randomizados.js).
+// formas: las suyas (megas, regionales...) que no son iguales que ella, separadas por «;»: "1=tipos=estadísticas=habilidad",
+// con el número que tienen en los juegos y, si solo pueden tener una habilidad (las megas), cuál es
+const ULTIMA_HABILIDAD_LUCHAS = 307;
+function formasParaLuchas(datos) {
+  const porEspecie = new Map();
+  const oficiales = datos.perfil.formasOficiales || {};
+  for (const f of datos.formas) {
+    const e = datos.especies[f.id];
+    const numero = oficiales[f.id] ? oficiales[f.id][f.forma] : f.forma;
+    if (!numero || !f.tipos.length || f.stats.length !== 6) continue;
+    const como = (x) => `${x.tipos.join("/")}=${x.stats.join(",")}`;
+    if (como(f) === como(e) && f.habilidades.join() === e.habilidades.join()) continue;
+    const [una, dos, oculta] = f.habilidades;
+    const sola = una && una <= ULTIMA_HABILIDAD_LUCHAS && (!dos || dos === una) && (!oculta || oculta === una);
+    if (!porEspecie.has(f.id)) porEspecie.set(f.id, []);
+    porEspecie.get(f.id).push(`${numero}=${como(f)}${sola ? `=${una}` : ""}`);
+  }
+  return porEspecie;
+}
+
 export function especiesParaLuchas(datos) {
   const especies = {};
   const ultima = datos.perfil.ultimaEspecie || 1025;
+  const formas = datos.formas ? formasParaLuchas(datos) : null;
   for (let id = 1; id <= ultima; id++) {
     const e = datos.especies[id];
-    if (e && e.tipos && e.tipos.length && e.stats && e.stats.length === 6) especies[id] = `${e.tipos.join("/")}|${e.stats.join(",")}`;
+    if (!e || !e.tipos || !e.tipos.length || !e.stats || e.stats.length !== 6) continue;
+    especies[id] = `${e.tipos.join("/")}|${e.stats.join(",")}${formas ? `|${(formas.get(id) || []).join(";")}` : ""}`;
   }
   return especies;
 }
@@ -1352,9 +1586,11 @@ export async function evolucionesFacilitadas(entrada, evoluciones) {
   const M = await cargarMotor(rom);
   const datos = M.leerBW2(rom);
   for (const id of datos.perfil.legendarios || []) LEGENDARIOS.add(id);
-  const antes = new Map(todas(datos).map((e) => [e.id, e.evoluciones.map((evo) => ({ ...evo }))]));
+  prepararFormas(datos);
+  const antes = evolucionesDeAhora(datos);
   const reglas = completarReglas({ evoluciones: { modo: "no", dificiles: Boolean(evoluciones.dificiles), objetos: Boolean(evoluciones.objetos), niveles: Boolean(evoluciones.niveles) } });
   randomizarEvoluciones(datos, reglas);
+  evolucionesDeFormas(datos, reglas);
   return { juego: rom.titulo, evoluciones: cambiosDeEvoluciones(datos, antes) };
 }
 

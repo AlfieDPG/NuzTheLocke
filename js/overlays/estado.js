@@ -21,7 +21,7 @@
 import { guardarOverlay, datosDelLocke, tamanoDe, MAX_TAMANO } from "./datos.js";
 import { datosDeEjemplo, TIPOS, MAX_CAPAS, idNuevo } from "./capas.js";
 import { rellenarTexto } from "./pintar.js";
-import { piezasDe, listaDe } from "./piezas.js";
+import { piezasDe, listaDe, encajeAlDia } from "./piezas.js";
 import { avisar } from "../comun/ventanas.js";
 import { t } from "../comun/idioma.js";
 
@@ -56,6 +56,7 @@ let alGuardar = () => {};
 
 export function abrir(overlay, { alGuardado = () => {} } = {}) {
   abierto = copia({ id: overlay.id, nombre: overlay.nombre || "", ancho: overlay.ancho || 1920, alto: overlay.alto || 1080, capas: overlay.capas || [], idLocke: overlay.idLocke || "" });
+  abierto.capas = encajeAlDia(abierto.capas);
   // Las de hace tiempo pueden no traer id (o repetirlo): hace falta uno para cada una
   const vistos = new Set();
   for (const capa of abierto.capas) {

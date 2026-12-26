@@ -3000,17 +3000,16 @@
   height: auto;
 }
 
-/* La letra de «Nueva partida» y «Seguir jugando» quedaba 1,5px por encima del centro (medido en una
-   captura, 2026-11-27): se baja la letra con el relleno de arriba y el icono, que ya estaba bien, se queda */
+/* La letra de «Nueva partida» y «Seguir jugando», centrada a lo alto (ver base.css) */
 #vista-jugar .jugar-barra > .jugar-nueva-boton:not(#_),
 #vista-jugar .jugar-vacio .jugar-nueva-boton,
 #vista-jugar .jugar-partidas .jj-seguir-boton {
-  padding-top: 3px;
+  padding-top: 1px;
 }
 
 #vista-jugar :is(.jugar-barra > .jugar-nueva-boton, .jugar-vacio .jugar-nueva-boton, .jugar-partidas .jj-seguir-boton) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* «En la caja» y «Caídos»: los retratos, con el aro blanco de toda la web (2026-11-27) */

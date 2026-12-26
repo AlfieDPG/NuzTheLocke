@@ -155,5 +155,10 @@ export default {
   "Explicación": "Explication",
   "Añadir al locke": "Ajouter au locke",
   "Elige la forma": "Choisis la forme",
-  "Ver la guía de esta sección": "Voir le guide de cette section"
+  "Ver la guía de esta sección": "Voir le guide de cette section",
+  // Novedades (2026-12-26)
+  "Solo pendientes": "Seulement à faire",
+  "Esconde los lugares que ya has marcado": "Cache les lieux que tu as déjà cochés",
+  "Apuntar lo que salga en": "Noter le résultat dans",
+  "Este mensaje lo puede leer cualquiera, también sin cuenta. Tu nombre y las respuestas, solo quien haya iniciado sesión.": "Tout le monde peut lire ce message, même sans compte. Ton nom et les réponses, seulement les personnes connectées."
 };

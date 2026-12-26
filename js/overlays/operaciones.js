@@ -8,7 +8,7 @@ import {
   abierto, elegidas, copia, redondo, capaDe, capasElegidas, capaElegida, delGrupo, elegir, cambiar, caben, temaDelOverlay, nombreDeCapa, datosActuales, piezaElegida, elegirPieza
 } from "./estado.js";
 import { TIPOS, capaNueva, idNuevo, cambiosDe, opcionesDePieza, propsDeTipo } from "./capas.js";
-import { comoSeVe, escribirEn, quitarLoSuyo, ponerATodas, enLosPropios, esEfecto } from "./piezas.js";
+import { comoSeVe, escribirEn, quitarLoSuyo, ponerATodas, enLosPropios, esEfecto, cajaSuya } from "./piezas.js";
 import { elementosDe } from "./pintar.js";
 import { TEMAS, vestir, variar } from "./temas.js";
 import { idioma, t } from "../comun/idioma.js";
@@ -25,7 +25,9 @@ export function cajaDe(capa) {
 }
 
 export function cajaDeVarias(capas) {
-  const cajas = capas.map(cajaDe);
+  // (una imagen dentro de su caja no asoma: la medida la da la caja)
+  const sueltas = capas.filter((capa) => !(capa.enCaja && capas.includes(cajaSuya(abierto.capas, capa))));
+  const cajas = sueltas.map(cajaDe);
   const x = Math.min(...cajas.map((c) => c.x));
   const y = Math.min(...cajas.map((c) => c.y));
   return { x, y, an: Math.max(...cajas.map((c) => c.x + c.an)) - x, al: Math.max(...cajas.map((c) => c.y + c.al)) - y };
@@ -156,7 +158,8 @@ export function pegar() {
 const NO_ESTILO = new Set([
   "id", "tipo", "propios", "x", "y", "an", "al", "giro", "oculta", "bloqueada", "nombreCapa", "grupo", "nombreGrupo", "recortada", "voltearX", "voltearY", "rol", "sinTema",
   "texto", "src", "campo", "titulo", "antes", "despues", "posicion", "maximo", "cuales", "columnas", "ajustes", "trazos", "anB", "alB", "zoom", "despX", "despY",
-  "giroImagen", "espejo", "textoTope", "estilo", "disposicion", "tamano", "tamanoTema", "imagen", "solo", "trozo", "marco", "de", "cuenta", "desde"
+  "giroImagen", "espejo", "textoTope", "estilo", "disposicion", "tamano", "tamanoTema", "imagen", "solo", "trozo", "marco", "de", "cuenta", "desde",
+  "encaje", "encajeAntes", "imagenEntera", "enCaja"
 ]);
 let estilo = null;
 export const hayEstilo = () => Boolean(estilo);

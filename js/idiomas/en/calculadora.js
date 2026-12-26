@@ -150,5 +150,27 @@ export default {
   "Con estado: Defensa ×1,5": "With a status: Defense ×1.5",
   "Mismo género ×1,25; contrario ×0,75": "Same gender ×1.25; opposite ×0.75",
   "Sin habilidad": "No ability",
-  "Otra...": "Other..."
+  "Otra...": "Other...",
+  // Novedades (2026-12-26)
+  "At. Esp. y Def. Esp. ×1,5": "Sp. Atk and Sp. Def ×1.5",
+  "{tipo} ×1,05": "{tipo} ×1.05",
+  "{tipo} ×1,1": "{tipo} ×1.1",
+  "{tipo} ×1,5": "{tipo} ×1.5",
+  "Crítico ×2": "Critical ×2",
+  "Crítico ×3": "Critical ×3",
+  "Normal → Volador ×1,3": "Normal → Flying ×1.3",
+  "Normal → Hada ×1,3": "Normal → Fairy ×1.3",
+  "Normal → Hielo ×1,3": "Normal → Ice ×1.3",
+  "Todo → Normal": "Everything → Normal",
+  "Eléctrico ×1,5": "Electric ×1.5",
+  "Con granizo: Velocidad ×2": "In hail: Speed ×2",
+  "Paralizado: Velocidad ×¼": "Paralyzed: Speed ×¼",
+  "Defensa del rival ×½": "Target's Defense ×½",
+  "Los juegos de ahora": "Current games",
+  "Tus lockes": "Your lockes",
+  "Reglas de la {n}.ª generación": "Generation {n} rules",
+  "Reglas de la {n}.ª generación, con los Pokémon de tu ROM": "Generation {n} rules, with the Pokémon in your ROM",
+  "Con los Pokémon de tu ROM": "With the Pokémon in your ROM",
+  "No sé cómo ha quedado tu ROM: los tipos y las estadísticas son los del juego": "I don't know how your ROM turned out: the types and stats are the game's",
+  "Los datos de los ataques son los del juego, no los de tu ROM": "Move data is the game's, not your ROM's"
 };

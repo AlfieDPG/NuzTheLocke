@@ -22,10 +22,13 @@
 //
 //   · buscarEquipos: los mejores equipos de una caja, con los que quieras fijos (./buscar.js)
 //   · sugerirMejoras: el objeto o el tipo de ataque que más subiría la nota (./analizar.js)
+//
+// Con contexto.gen, todo con las reglas de esa generación (../calculadora/generaciones.js): hasta la 5.ª no
+// hay ataques de Hada que cubrir ni que aguantar, y en la 3.ª cada tipo es o físico o especial.
 
 import { calcularDanio, velocidad, statEnCombate, textoHabilidad, efectoObjeto, clave } from "../calculadora/danio.js";
 import { statsFinales, entrenoDe, NATURALEZAS } from "./entreno.js";
-import { TIPOS } from "../comun/efectividad.js";
+import { TIPOS, tiposDeGen, claseEnTercera } from "../comun/efectividad.js";
 import { tiposEs } from "../comun/tipos.js";
 import { t, nombre } from "../comun/idioma.js";
 import { filaDeEvolucion, requisitoDeEvolucion } from "./evoluciones-juego.js";
@@ -96,14 +99,15 @@ function ataqueNormal(tipo, clase = "fisico") {
   return { tipo, potencia: 80, clase };
 }
 
-const referencias = new Map(); // nivel -> % que quita el normalito al normalito
+const referencias = new Map(); // "generación|nivel" -> % que quita el normalito al normalito
 
-function referencia(nivel) {
-  if (!referencias.has(nivel)) {
+function referencia(nivel, gen) {
+  const cual = `${gen}|${nivel}`;
+  if (!referencias.has(cual)) {
     const uno = normalito(nivel, ["normal"]);
-    referencias.set(nivel, porcentaje(calcularDanio(uno, uno, ataqueNormal("normal")), uno));
+    referencias.set(cual, porcentaje(calcularDanio(uno, uno, ataqueNormal("normal"), { gen }), uno));
   }
-  return referencias.get(nivel);
+  return referencias.get(cual);
 }
 
 function porcentaje({ tiradas }, defensor) {
@@ -179,6 +183,11 @@ export const OBJETOS_HABITUALES = [
   "Soft Sand", "Sharp Beak", "Twisted Spoon", "Silver Powder", "Hard Stone", "Spell Tag", "Dragon Fang",
   "Black Glasses", "Metal Coat", "Silk Scarf", "Fairy Feather"
 ];
+// La generación en la que salieron los que no estaban ya en la 3.ª
+export const OBJETOS_DESDE = {
+  "Choice Specs": 4, "Choice Scarf": 4, "Life Orb": 4, "Expert Belt": 4, "Focus Sash": 4, "Muscle Band": 4, "Wise Glasses": 4,
+  "Black Sludge": 4, "Eviolite": 5, "Assault Vest": 6, "Fairy Feather": 9
+};
 
 // Ataques de estado que cuentan. sube: los ataques a los que ayuda («ambos»: todos)
 const ESTADO = {
@@ -602,9 +611,9 @@ function repartirAtaques(poke, ataques, yo, gen) {
   // de sus dos estadísticas de ataque
   const supuestos = !(poke.ataques || []).some(Boolean);
   if (supuestos) {
-    const clase = statEnCombate(yo, 1).valor >= statEnCombate(yo, 3).valor ? "fisico" : "especial";
+    const clase = statEnCombate(yo, 1, { gen }).valor >= statEnCombate(yo, 3, { gen }).valor ? "fisico" : "especial";
     for (const tipo of yo.tipos) {
-      danio.push({ nombre: t("un ataque de tipo {tipo} y potencia 80", { tipo: tiposEs[tipo] }), datos: ataqueNormal(tipo, clase), golpes: 1, factor: 1 });
+      danio.push({ nombre: t("un ataque de tipo {tipo} y potencia 80", { tipo: tiposEs[tipo] }), datos: ataqueNormal(tipo, gen === 3 ? claseEnTercera(tipo) : clase), golpes: 1, factor: 1 });
     }
   }
   return { danio, estado, fallan, supuestos };
@@ -622,7 +631,8 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   const apuntar = (texto, bien) => notas.push({ texto, bien });
   const yo = combatienteDe(poke, familias);
   const nivel = yo.nivel;
-  const ref = referencia(nivel);
+  const ref = referencia(nivel, gen);
+  const TIPOS = tiposDeGen(gen); // los que hay en su juego
   const { danio, estado, fallan, supuestos } = repartirAtaques(poke, ataques, yo, gen);
   // Si la fórmula ha usado su habilidad en alguna cuenta (Puño Férreo sin puñetazos, no)
   const marcaHabilidad = poke.habilidad ? `${nombre(poke.habilidad)} (` : null;
@@ -638,7 +648,7 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
     const rival = normalito(nivel, [tipo]);
     let mejor = { porcentaje: 0, veces: 0, golpe: null };
     for (const golpe of danio) {
-      const resultado = calcularDanio(yo, rival, golpe.datos);
+      const resultado = calcularDanio(yo, rival, golpe.datos, { gen });
       if (resultado.stab) conStab = true;
       mirarHabilidad(resultado);
       const quita = Math.min(100, porcentaje(resultado, rival) * golpe.golpes) * golpe.factor;
@@ -653,17 +663,18 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   let recibido = 0;
   for (const tipo of TIPOS) {
     const rival = normalito(nivel, [tipo]);
-    for (const clase of ["fisico", "especial"]) {
-      const resultado = calcularDanio(rival, yo, ataqueNormal(tipo, clase));
-      recibido += porcentaje(resultado, yo);
+    const clases = gen === 3 ? [claseEnTercera(tipo)] : ["fisico", "especial"];
+    for (const clase of clases) {
+      const resultado = calcularDanio(rival, yo, ataqueNormal(tipo, clase), { gen });
+      recibido += porcentaje(resultado, yo) / clases.length;
       mirarHabilidad(resultado);
       efectividad[tipo] = resultado.efectividad;
     }
   }
-  recibido /= TIPOS.length * 2;
+  recibido /= TIPOS.length;
   let vecesAguante = recibido > 0 ? ref / recibido : 4;
 
-  let vecesVelocidad = velocidad(yo) / velocidad(normalito(nivel, []));
+  let vecesVelocidad = velocidad(yo, { gen }) / velocidad(normalito(nivel, []), { gen });
 
   const fisicos = danio.filter((g) => g.datos.clase === "fisico");
   const especiales = danio.filter((g) => g.datos.clase === "especial");
@@ -722,10 +733,10 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
         : t("{habilidad}: solo sirve con {clima}; hace falta que alguien del equipo lo ponga", datos), null);
     } else if (necesita && !necesita.cumple({ claves, ko, danio, deEstado, poke })) {
       apuntar(`${nombre(habilidad)}: ${t(necesita.texto)}`, null);
-    } else if (textoHabilidad(habilidad)) {
+    } else if (textoHabilidad(habilidad, gen)) {
       // La fórmula ya la ha tenido en cuenta: solo se dice (y si con sus ataques no hace nada, también)
-      if (necesita || habilidadCuenta || SIEMPRE_SIRVEN.includes(k)) apuntar(`${nombre(habilidad)}: ${textoHabilidad(habilidad)}`, notaShowdown >= 2);
-      else apuntar(t("{habilidad} ({texto}): con sus ataques no le sirve", { ...datosHabilidad, texto: textoHabilidad(habilidad) }), null);
+      if (necesita || habilidadCuenta || SIEMPRE_SIRVEN.includes(k)) apuntar(`${nombre(habilidad)}: ${textoHabilidad(habilidad, gen)}`, notaShowdown >= 2);
+      else apuntar(t("{habilidad} ({texto}): con sus ataques no le sirve", { ...datosHabilidad, texto: textoHabilidad(habilidad, gen) }), null);
     } else {
       extra += (notaShowdown - 2) * PESOS.habilidad;
       if (notaShowdown >= 3.5) apuntar(t("{habilidad}: de las mejores habilidades", { habilidad: nombre(habilidad) }), true);
@@ -736,7 +747,7 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
 
   // El objeto: si le sirve con sus ataques (un Carbón sin ataques de Fuego no hace nada)
   const objeto = poke.objeto;
-  const efecto = yo.objeto && efectoObjeto(yo.objeto, yo.especie);
+  const efecto = yo.objeto && efectoObjeto(yo.objeto, yo.especie, gen);
   if (objeto && !yo.objeto) apuntar(t("{objeto} no le hace nada: ya no evoluciona", { objeto: nombre(objeto) }), false);
   else if (efecto && !efecto.baya && !efecto.banda) {
     const stats = efecto.stats || {};
@@ -822,8 +833,8 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
   }
 
   // Los que usan la estadística que no es (cuenta Potencia, Cinta Elección...)
-  const atq = statEnCombate(yo, 1).valor;
-  const esp = statEnCombate(yo, 3).valor;
+  const atq = statEnCombate(yo, 1, { gen }).valor;
+  const esp = statEnCombate(yo, 3, { gen }).valor;
   const nombresGolpes = (lista) => lista.map((g) => g.nombre).join(", ");
   if (!supuestos && fisicos.length && esp > atq * 1.25) {
     apuntar(t("Su At. Esp. es mucho mejor que su Ataque: le rinden poco los físicos ({ataques})", { ataques: nombresGolpes(fisicos) }), false);
@@ -899,7 +910,8 @@ export function analizarPokemon(poke, { ataques, notas: notasHabilidad, familias
     espacioRaro: !bloqueado && claves.has("trickroom"),
     clima: { pone, habilidad: PONEN_CLIMA[k] || null, usa },
     cobertura, efectividad, notas,
-    // Lo mismo en listas por tipo (en el orden de TIPOS), para las cuentas rápidas del equipo
+    tiposDelJuego: TIPOS,
+    // Lo mismo en listas por tipo (en el orden de tiposDelJuego), para las cuentas rápidas del equipo
     veces: TIPOS.map((tipo) => cobertura[tipo].veces),
     recibe: TIPOS.map((tipo) => efectividad[tipo])
   };
@@ -930,6 +942,9 @@ export function mejorEvolucion(m, contexto) {
 
 // ---------- El equipo ----------
 
+// Los tipos que hay en su juego (todos los del equipo se analizan con el mismo)
+const tiposDelEquipo = (miembros) => (miembros.length ? miembros[0].tiposDelJuego : TIPOS);
+
 // Las cuentas de la nota del equipo, sin textos (buscarEquipos las hace miles de veces):
 //   { mejores: [por tipo, el miembro que más le quita o null], debiles: [por tipo],
 //     aguantan: [por tipo], todosFisicos, todosEspeciales, nadieRapido,
@@ -937,6 +952,7 @@ export function mejorEvolucion(m, contexto) {
 //     Nado Rápido, Clorofila... sin nadie que ponga su clima], partes, nota }
 function cuentasEquipo(miembros) {
   const n = miembros.length;
+  const TIPOS = tiposDelEquipo(miembros);
   const mejores = [];
   const debiles = [];
   const aguantan = [];
@@ -1029,6 +1045,7 @@ export function analizarEquipo(miembros) {
   const avisar = (texto, grave) => avisos.push({ texto, grave });
   const nombreDe = (m) => m.poke.mote || nombre(m.poke);
   const cuentas = cuentasEquipo(miembros);
+  const TIPOS = tiposDelEquipo(miembros);
 
   if (!miembros.length) return { miembros, cobertura: [], defensa: [], avisos, nota: 0, partes: cuentas.partes };
 
@@ -1391,7 +1408,7 @@ function objetosPara(m, i, objetos, { contexto, puede, sube, sirve = () => true 
   for (const o of objetos) {
     const k = clave(o.objeto.en);
     if (k === clave(poke.objeto && poke.objeto.en) || !sirve(k, o)) continue;
-    if (!efectoObjeto(o.objeto, poke.id) && !UTILES[k]) continue;
+    if (!efectoObjeto(o.objeto, poke.id, contexto.gen) && !UTILES[k]) continue;
     const deEstado = ataquesQueSobran(poke, k, contexto);
     if (defensivo && deEstado.some((a) => esDeLosSuyos(a, true))) continue;
     if (deEstado.length) {
@@ -1433,10 +1450,13 @@ function ataquesPara(m, i, luego, { contexto, puede, sube }) {
   }
   // Sin saber qué aprende: solo el tipo que le vendría bien, para cuando encuentre uno
   if (!luego) return [];
+  const { gen } = contexto;
   const yo = combatienteDe(poke, contexto.familias);
-  const clase = statEnCombate(yo, 1).valor >= statEnCombate(yo, 3).valor ? "fisico" : "especial";
-  return TIPOS.flatMap((tipo) =>
-    enSuMejorHueco({ id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 }, { que: "ataque", tipo, clase }));
+  const mejor = statEnCombate(yo, 1, { gen }).valor >= statEnCombate(yo, 3, { gen }).valor ? "fisico" : "especial";
+  return tiposDeGen(gen).flatMap((tipo) => {
+    const clase = gen === 3 ? claseEnTercera(tipo) : mejor;
+    return enSuMejorHueco({ id: -1, es: "", en: "", tipo, categoria: clase === "fisico" ? "Físico" : "Especial", potencia: 80 }, { que: "ataque", tipo, clase });
+  });
 }
 
 // Su evolución: la que puede ya o, si no, la que podrá al pasar del level cap o al conseguir su objeto (luego)

@@ -14,6 +14,8 @@
 //   · No deja usar la Bolsa contra entrenadores si la dificultad no es Fácil: se puede quitar (abrirBolsa).
 // Sacado comparando con Negro 2, con lo que cambia el randomizer del propio hack (CoachDex) y con su código.
 
+import { formaDestino } from "./formas.js";
+
 // Especie nacional de cada número del hack, del 710 al 1085
 const ESPECIES = [
   656, 657, 658, 661, 662, 663, 669, 670, 671, 674, 675, 742, 743, 744, 745, 819, 820, 862, 919, 920,
@@ -159,6 +161,34 @@ export function compatExtra(archivo) {
   };
 }
 
+// ---------- De quién viene cada uno ----------
+//
+// El archivo 1536 de a/0/2/5: por dato de especie (formas incluidas), un u16 con su preevolución [especie | forma << 11]; las
+// formas sin una propia (las megas), la de su especie. Al recordar movimientos, el hack ofrece los de ese Pokémon y los del
+// anterior: con las evoluciones al azar hay que rehacerlo o recordarían los de quien ya no viene
+const ARCHIVO_PREVIAS = 1536;
+
+export function escribirPrevias(archivos, datos) {
+  const { especies, formas } = datos;
+  const tabla = archivos[ARCHIVO_PREVIAS];
+  if (!tabla) return;
+  // Las especies que solo vienen de una forma (Obstagoon, de Linoone de Galar)
+  const existe = new Set(formas.map((f) => `${f.id}/${f.forma}`));
+  const deForma = new Map();
+  for (const f of formas) {
+    for (const evo of f.evoluciones) if (!existe.has(`${evo.especie}/${formaDestino(datos, f, evo)}`) && !deForma.has(evo.especie)) deForma.set(evo.especie, f);
+  }
+  const deEspecie = (id) => especies[especies[id].previa] || deForma.get(id);
+  const valorDe = (e) => (e ? alJuego(e.id) | ((e.entrada ? e.forma : 0) << 11) : 0);
+  const poner = (entrada, valor) => {
+    if (entrada * 2 + 2 > tabla.length) return;
+    tabla[entrada * 2] = valor & 0xff;
+    tabla[entrada * 2 + 1] = valor >> 8;
+  };
+  for (const e of especies) if (e) poner(alJuego(e.id), valorDe(deEspecie(e.id)));
+  for (const f of formas) poner(f.entrada, valorDe(f.previaDe || deEspecie(f.id)));
+}
+
 // ---------- La Bolsa en los combates contra entrenadores ----------
 //
 // El hack la bloquea si la dificultad (la del Sistema Clave: 0 Fácil, 1 Normal, 2 Reto) no es Fácil: envuelve la
@@ -199,15 +229,31 @@ export function abrirBolsa(arm9) {
 //   0x174 combate         [especie] [nivel] [...]
 //   0x297 combate (forma) [especie] [nivel] [forma]
 //   0x10C / 0x10E regalo  [variable] [especie] [forma] [nivel]
+//   0x122 regalo al PC    [variable] [especie] [forma] [nivel]   (el mismo, cuando no cabe en el equipo)
 //   0x10F huevo           [variable] [especie]
 //   0x2EA regalo (Zorua)  [variable] [especie] [nivel]
-// y los fósiles: «fijar 0x8023 = especie» en el script que da el Pokémon de esa variable. Los combates, de nivel 5 o
+// y los fósiles: «fijar 0x8023 = especie» en el script que da el Pokémon de esa variable, y otros que también la llevan en
+// una variable (EN_VARIABLE). Los combates, de nivel 5 o
 // más (o con el nivel en una variable, como los Foongus que se hacen pasar por un objeto): así no se confunde con una
 // de esas órdenes un número cualquiera. En cada script, los de la misma especie son un mismo estático (el mismo
 // Pokémon en varias ramas del script), y también cambia su grito («ab 00 [especie]») en ese script.
 // Comprobado con la ROM: salen todos los que cambia CoachDex y 25 más (huevos, fósiles, formas, Zorua, Eevee...).
 const SALTAR = new Set([854, 1240, 1241]);
 const u16 = (b, i) => b[i] | (b[i + 1] << 8);
+
+// Los que llevan la especie en una variable: el script, la variable, dónde se le da cada especie («fijar variable = especie»;
+// la misma variable se usa para otras cosas en otras partes del script: esas no) y las órdenes que lo dan
+const EN_VARIABLE = [
+  // Solgaleo o Lunala, en el Boquete Gigante y en el Laboratorio P+P
+  { script: 464, variable: 0x8025, fijar: [0x20f, 0x22c], ordenes: [0x24f] },
+  { script: 478, variable: 0x8024, fijar: [0xac8, 0xadb], ordenes: [0xb72, 0xb03] },
+  // El huevo de Cástor (Mareep, Wooper o Slugma), en Ciudad Malva
+  { script: 1487, variable: 0x8026, fijar: [0x198, 0x1ce, 0x204], ordenes: [0x294] },
+  // Los premios del casino (sus nombres en el menú: textosPremios, en ./perfiles-gen5.js)
+  { script: 1717, variable: 0x8004, fijar: [0x4b8, 0x4d1, 0x4ea, 0x503, 0x51c, 0x52f], ordenes: [0x5b2] }
+];
+// Dónde va cada cosa en cada orden, desde su principio (especie, nivel y forma)
+const CAMPOS = { 0x174: [2, 4], 0x10c: [4, 8, 6], 0x10e: [4, 8, 6], 0x122: [4, 8, 6], 0x10f: [4] };
 
 export function estaticosBoundless(scripts) {
   const grupos = new Map();
@@ -231,7 +277,7 @@ export function estaticosBoundless(scripts) {
       if (orden === 0x174 && vale(s, i + 2) && (nivel(s, i + 4, 5) || variable(s, i + 4))) anadir(archivo, "combate", i + 2, nivel(s, i + 4, 5) ? i + 4 : undefined);
       else if (orden === 0x297 && vale(s, i + 2) && nivel(s, i + 4, 5) && forma(s, i + 6)) anadir(archivo, "combate", i + 2, i + 4, i + 6);
       else if ((orden === 0x10c || orden === 0x10e) && variable(s, i + 2) && u16(s, i + 4) === 0x8023 && nivel(s, i + 8, 1)) fosiles = i + 8;
-      else if ((orden === 0x10c || orden === 0x10e) && variable(s, i + 2) && vale(s, i + 4) && forma(s, i + 6) && nivel(s, i + 8, 1)) anadir(archivo, "regalo", i + 4, i + 8, i + 6);
+      else if ((orden === 0x10c || orden === 0x10e || orden === 0x122) && variable(s, i + 2) && vale(s, i + 4) && forma(s, i + 6) && nivel(s, i + 8, 1)) anadir(archivo, "regalo", i + 4, i + 8, i + 6);
       else if (orden === 0x10f && variable(s, i + 2) && vale(s, i + 4)) anadir(archivo, "huevo", i + 4);
       else if (orden === 0x2ea && variable(s, i + 2) && vale(s, i + 4) && nivel(s, i + 6, 1)) anadir(archivo, "regalo", i + 4, i + 6);
     }
@@ -241,6 +287,19 @@ export function estaticosBoundless(scripts) {
       }
     }
   });
+  for (const { script, variable: v, fijar, ordenes } of EN_VARIABLE) {
+    const s = scripts[script];
+    if (!s) continue;
+    const suyas = ordenes.filter((i) => CAMPOS[u16(s, i)] && u16(s, i + CAMPOS[u16(s, i)][0]) === v);
+    if (suyas.length !== ordenes.length) continue; // (un script distinto: se deja)
+    for (const i of fijar) {
+      if (u16(s, i) !== 0x28 || u16(s, i + 2) !== v || !vale(s, i + 4)) continue;
+      const [, deNivel] = CAMPOS[u16(s, suyas[0])];
+      anadir(script, u16(s, suyas[0]) === 0x10f ? "huevo" : "regalo", i + 4, deNivel && suyas[0] + deNivel);
+      const g = grupos.get(`${script}:${u16(s, i + 4)}`);
+      for (const orden of suyas) if (CAMPOS[u16(s, orden)][2]) g.forma.push([script, orden + CAMPOS[u16(s, orden)][2]]);
+    }
+  }
   // Su grito en el mismo script
   for (const g of grupos.values()) {
     const s = scripts[g.archivo];

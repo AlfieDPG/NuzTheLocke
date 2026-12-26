@@ -46,29 +46,32 @@ export function semillaDe(lucha) {
 
 export const GENERACIONES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-// "gen4customgame@@@Team Preview": hasta la 4.ª (y en DBPR) no la traen; desde la 5.ª, sí, y para
+// "gen4customgame@@@Team Preview": hasta la 4.ª no la traen; desde la 5.ª, sí, y para
 // quitarla hay que decirlo ("@@@!Team Preview")
 // Sin tera (solo cuenta en la 9.ª): la regla «Terastal Clause» del motor
-// Dobles: «gen9doublescustomgame» (desde la 3.ª; DBPR no tiene los suyos: con los de la 8.ª)
+// Dobles: «gen9doublescustomgame» (desde la 3.ª)
+// DBPR: el motor no tiene «Custom Game» suyo (con «gen8bdspcustomgame», el de las luchas de antes, acababa usando las
+// reglas de la 9.ª, con tera y todo), así que van con el de la 8.ª sin Dinamax, que DBPR no tiene
 export const GEN_DOBLES = 3;
 
 export function formatoDe(gen, variante = "", vistaPrevia = true, tera = true, dobles = false) {
   const conDobles = dobles && gen >= GEN_DOBLES;
-  // DBPR en dobles: los de la 8.ª, pero sin Dinamax (que DBPR no tiene)
-  const sinDinamax = conDobles && variante === "bdsp";
-  if (conDobles) variante = "";
-  const base = `gen${gen}${variante}${conDobles ? "doubles" : ""}customgame`;
-  const deSerie = gen >= 5 && !variante;
+  const base = `gen${gen}${conDobles ? "doubles" : ""}customgame`;
+  const deSerie = gen >= 5;
   const reglas = [];
   if (vistaPrevia && !deSerie) reglas.push("Team Preview");
   if (!vistaPrevia && deSerie) reglas.push("!Team Preview");
   if (!tera && gen === 9) reglas.push("Terastal Clause");
-  if (sinDinamax) reglas.push("Dynamax Clause");
+  if (variante === "bdsp") reglas.push("Dynamax Clause");
   return reglas.length ? `${base}@@@${reglas.join(",")}` : base;
 }
 
 export function genDe(formato) {
   return Number((/^gen(\d)/.exec(formato || "") || [])[1]) || 9;
+}
+
+export function esDBPR(formato) {
+  return /bdsp|Dynamax Clause/.test(formato || "");
 }
 
 // ¿Es un combate doble?
@@ -122,33 +125,94 @@ export function revisarEquipo(paste, formato, nivel = "tal") {
 }
 
 // Los tipos y estadísticas del randomizer de cada jugador (lucha.random, ver js/comun/randomizados.js):
-// { uid: { "6": "fire/water|78,84,78,109,85,100" } } -> Map(número -> { tipos: ["Fire", "Water"], stats })
+// { uid: { "6": "fire/water|78,84,78,109,85,100|1=dragon=78,130,...=181" } }
+//   -> Map(número -> { tipos: ["Fire", "Water"], stats, formas: Map(número de la forma -> { tipos, stats, habilidad }) })
+// Sin la tercera parte (las luchas de antes), no hay «formas»: ahí las formas y las megas luchan con las del juego
+// El motor numera mal algunas habilidades de la 9.ª generación: estas, por su nombre («»: las que solo valen en un Pokémon)
+const HABILIDADES_9 = {
+  284: "Vessel of Ruin", 286: "Tablets of Ruin", 287: "Beads of Ruin", 299: "Mind's Eye", 300: "Supersweet Syrup",
+  301: "Hospitality", 302: "Toxic Chain", 303: "", 304: "", 305: "", 306: "", 307: "Poison Puppeteer"
+};
+function habilidadDelMotor(dex, numero) {
+  if (!numero) return "";
+  if (numero in HABILIDADES_9) return HABILIDADES_9[numero];
+  return (dex.abilities.all().find((cada) => cada.num === numero) || {}).name || "";
+}
+
+function unRandom(dex, tipos, stats, habilidad = "") {
+  const numeros = (stats || "").split(",").map(Number);
+  if (!tipos || numeros.length !== 6 || numeros.some((n) => !Number.isInteger(n) || n < 1 || n > 255)) return null;
+  const nombres = tipos.split("/").map((tipo) => dex.types.get(tipo)).filter((tipo) => tipo.exists).map((tipo) => tipo.name).slice(0, 2);
+  return nombres.length ? { tipos: nombres, stats: numeros, habilidad: habilidadDelMotor(dex, Number(habilidad)) } : null;
+}
+
 function randomDe(lucha, uid, dex) {
   const mapa = new Map();
   for (const [numero, texto] of Object.entries(((lucha.random || {})[uid]) || {})) {
-    const [tipos, stats] = String(texto || "").split("|");
-    const numeros = (stats || "").split(",").map(Number);
-    if (!tipos || numeros.length !== 6 || numeros.some((n) => !Number.isInteger(n) || n < 1 || n > 255)) continue;
-    const nombres = tipos.split("/").map((tipo) => dex.types.get(tipo)).filter((tipo) => tipo.exists).map((tipo) => tipo.name).slice(0, 2);
-    if (nombres.length) mapa.set(Number(numero), { tipos: nombres, stats: numeros });
+    const [tipos, stats, formas] = String(texto || "").split("|");
+    const dato = unRandom(dex, tipos, stats);
+    if (!dato) continue;
+    if (formas !== undefined) {
+      dato.formas = new Map();
+      for (const una of formas.split(";").filter(Boolean)) {
+        const [forma, ...suyo] = una.split("=");
+        const datoForma = unRandom(dex, ...suyo);
+        if (datoForma) dato.formas.set(Number(forma), datoForma);
+      }
+    }
+    mapa.set(Number(numero), dato);
   }
   return mapa;
 }
 
-// Un Pokémon del motor con otros tipos y estadísticas base (las de la ROM randomizada de su dueño). Solo la
-// especie tal cual (sin formas ni megas: esas luchan con las del juego). La especie del motor no se toca
-// (es de todos): se le pone una copia con lo cambiado, que se queda también al cambiar de Pokémon.
-function ponerRandom(pokemon, dato) {
-  const original = pokemon.baseSpecies;
+// Lo de una especie o forma concreta («Charizard-Mega-X»), o null si lucha con lo del juego. El motor da las formas de cada
+// especie en el orden de los juegos (formeOrder). La que no viene apuntada es que es igual que su especie (Vivillon...)
+function datoDe(dato, especie, dex) {
+  if (!dato.formas) return especie.forme ? null : dato;
+  const base = dex.species.get(especie.baseSpecies);
+  const orden = (base.formeOrder || [base.name, ...(base.otherFormes || [])]).map(toID);
+  if (orden[0] === especie.id) return dato;
+  const suya = orden.findIndex((id, i) => id === especie.id && dato.formas.has(i));
+  if (suya > 0) return dato.formas.get(suya);
+  if (!especie.forme) return dato;
+  const como = (cada) => JSON.stringify([cada.types, cada.baseStats]);
+  return como(dex.species.get(especie.id)) === como(base) ? dato : null;
+}
+
+// La especie del motor con otros tipos y estadísticas base (y la habilidad, si solo puede tener una: las megas). La del
+// motor no se toca (es de todos): se hace una copia con lo cambiado
+function conRandom(original, dato) {
   const [hp, atk, def, spa, spd, spe] = dato.stats;
-  const nueva = Object.create(original, {
+  return Object.create(original, {
     types: { value: dato.tipos, enumerable: true },
     baseStats: { value: { hp, atk, def, spa, spd, spe }, enumerable: true },
-    bst: { value: hp + atk + def + spa + spd + spe, enumerable: true }
+    bst: { value: hp + atk + def + spa + spd + spe, enumerable: true },
+    ...(dato.habilidad ? { abilities: { value: { 0: dato.habilidad }, enumerable: true } } : {})
   });
-  pokemon.baseSpecies = nueva;
+}
+
+// Un Pokémon del motor con lo de la ROM randomizada de su dueño, que se queda también al cambiar de Pokémon y, si vienen
+// sus formas, al megaevolucionar o cambiar de forma en mitad del combate
+function ponerRandom(pokemon, dato, dex) {
+  let suya = () => conRandom(pokemon.baseSpecies, dato);
+  if (dato.formas) {
+    const { num } = pokemon.baseSpecies;
+    const hechas = new Map();
+    suya = (especie) => {
+      if (especie.num !== num) return especie;
+      if (!hechas.has(especie.id)) {
+        const datoSuyo = datoDe(dato, especie, dex);
+        hechas.set(especie.id, datoSuyo ? conRandom(especie, datoSuyo) : especie);
+      }
+      return hechas.get(especie.id);
+    };
+    const { setSpecies } = pokemon;
+    // (transformado en otro, copia lo que tiene el otro)
+    pokemon.setSpecies = (especie, fuente, transformado) => setSpecies.call(pokemon, transformado ? especie : suya(especie), fuente, transformado);
+  }
+  pokemon.baseSpecies = suya(pokemon.baseSpecies);
   pokemon.maxhp = 0;
-  pokemon.setSpecies(nueva);
+  pokemon.setSpecies(pokemon.baseSpecies);
   pokemon.hp = pokemon.maxhp;
 }
 
@@ -158,7 +222,7 @@ export class Combate {
     this.dobles = esDoble(lucha.formato);
     this.puestos = this.dobles ? 2 : 1; // cuántos de cada lado a la vez
     this.sets = {};
-    this.random = {}; // lado -> Map(número de especie -> { tipos, stats }) de su randomizer
+    this.random = {}; // lado -> Map(número de especie -> { tipos, stats, formas }) de su randomizer
     this.indices = {}; // lado -> { nombre en el combate: posición en su equipo }
     const motor = new Battle({ formatid: lucha.formato, seed: semillaDe(lucha) });
     lucha.jugadores.forEach((uid, i) => {
@@ -168,8 +232,8 @@ export class Combate {
       motor.setPlayer(lado, { name: lado, team: sets });
       this.random[lado] = randomDe(lucha, uid, motor.dex);
       for (const pokemon of motor[lado].pokemon) {
-        const dato = !pokemon.baseSpecies.forme && this.random[lado].get(pokemon.baseSpecies.num);
-        if (dato) ponerRandom(pokemon, dato);
+        const dato = this.random[lado].get(pokemon.baseSpecies.num);
+        if (dato && (dato.formas || !pokemon.baseSpecies.forme)) ponerRandom(pokemon, dato, motor.dex);
       }
       // Con el nombre que le pone el motor (un «Tyranitar-Mega» sin mote se llama «Tyranitar»), que es
       // el que sale en lo que cuenta
@@ -183,11 +247,13 @@ export class Combate {
     this.decisiones = 0; // cuántas veces se ha elegido ya (= el turno de Firestore que toca)
   }
 
-  // Los tipos («fire») y las estadísticas base que tiene esa especie en el randomizer de ese lado, o null
+  // Los tipos («fire»), las estadísticas base y la habilidad (solo la de las megas) que tiene esa especie o forma en el
+  // randomizer de ese lado, o null
   datosRandom(lado, especieNombre) {
     const especie = this.motor.dex.species.get(especieNombre || "");
-    const dato = especie.exists && !especie.forme && (this.random[lado] || new Map()).get(especie.num);
-    return dato ? { tipos: dato.tipos.map((tipo) => tipo.toLowerCase()), stats: dato.stats } : null;
+    const general = especie.exists && (this.random[lado] || new Map()).get(especie.num);
+    const dato = general && datoDe(general, especie, this.motor.dex);
+    return dato ? { tipos: dato.tipos.map((tipo) => tipo.toLowerCase()), stats: dato.stats, habilidad: dato.habilidad } : null;
   }
 
   get terminado() {

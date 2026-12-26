@@ -30,7 +30,8 @@ import { perfilDe } from "./perfiles-gen5.js";
 import { IPS, aplicarIPS } from "./parches-gen5.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen5.js";
 import { ponerMentasGen5, mentasPosiblesGen5, mentasYaPuestasGen5, PRIMERA_MENTA_GEN5, MENTAS_GEN5 } from "./mentas-gen5.js";
-import { sitioMTExtra, compatExtra, ARCHIVO_COMPAT, FILAS_MT_EXTRA, FILA_MO07, abrirBolsa } from "./boundless.js";
+import { sitioMTExtra, compatExtra, ARCHIVO_COMPAT, FILAS_MT_EXTRA, FILA_MO07, abrirBolsa, escribirPrevias } from "./boundless.js";
+import { montarFormas } from "./formas.js";
 
 // Las mentas (./mentas-gen5.js): en la web, 1231-1251; en el juego, en los huecos del 505 al 525
 const PRIMERA_MENTA_WEB = 1231;
@@ -117,58 +118,83 @@ function escribirMT(d, mt, extra, especie) {
   extra.poner(FILA_MO07, especie, tiene(BIT_MO07));
 }
 
+// Lo de una entrada de los datos (la de una especie o la de una forma), o null si no la hay
+function leerEntrada(narcs, perfil, extra, entrada) {
+  const tipos = tiposDe(perfil);
+  const d = narcs.datos.archivos[entrada];
+  if (!d || d.length < 60) return null;
+  const stats = ORDEN_STATS.map((o) => d[o]); // PS, Ata, Def, AtE, DfE, Vel
+  const e = narcs.evoluciones.archivos[entrada];
+  const evoluciones = [];
+  for (let k = 0; e && k < 7; k++) {
+    const metodo = u16(e, k * 6);
+    const valor = u16(e, k * 6 + 4);
+    if (!metodo || !valor) continue;
+    // La especie (en Boundless, con la forma en los bits de arriba: la regional que da una piedra...); la que no se
+    // sabe traducir se escribe luego tal cual (crudo)
+    const especie = delJuego(perfil, valor & 0x7ff);
+    const dato = u16(e, k * 6 + 2);
+    evoluciones.push({
+      metodo, dato: metodo === EVO.otroEnEquipo ? delJuego(perfil, dato) || dato : dato, especie, especieOriginal: especie,
+      forma: valor >> 11, ...(especie ? {} : { crudo: [metodo, dato, valor] })
+    });
+  }
+  const alta = perfil.habilidad16 && conMarca16(d);
+  return {
+    stats, total: stats.reduce((a, b) => a + b, 0), totalOriginal: stats.reduce((a, b) => a + b, 0),
+    tipos: [...new Set([tipos[d[6]], tipos[d[7]]])].filter(Boolean),
+    habilidades: [0, 1, 2].map((k) => d[24 + k] | (alta ? d[0x35 + k] << 8 : 0)),
+    objetos: [u16(d, 12), u16(d, 14), u16(d, 16)],
+    genero: d[18],
+    captura: d[8], capturaOriginal: d[8],
+    mt: leerMT(d, perfil, extra, entrada),
+    tutor: d.length >= 76 ? d.slice(60, 76) : new Uint8Array(0),
+    evoluciones,
+    previa: 0
+  };
+}
+
 function leerEspecies(narcs, perfil) {
   const especies = [];
-  const tipos = tiposDe(perfil);
   const extra = compatDe(narcs, perfil);
   for (let id = 1; id <= ultimaDe(perfil); id++) {
-    const d = narcs.datos.archivos[alJuego(perfil, id)];
-    if (!d || d.length < 60) continue;
-    const stats = ORDEN_STATS.map((o) => d[o]); // PS, Ata, Def, AtE, DfE, Vel
-    const e = narcs.evoluciones.archivos[alJuego(perfil, id)];
-    const evoluciones = [];
-    for (let k = 0; k < 7; k++) {
-      const metodo = u16(e, k * 6);
-      const valor = u16(e, k * 6 + 4);
-      if (!metodo || !valor) continue;
-      // La especie (en Boundless, con la forma en los bits de arriba: la regional que da una piedra...); la que no se
-      // sabe traducir se escribe luego tal cual (crudo)
-      const especie = delJuego(perfil, valor & 0x7ff);
-      const dato = u16(e, k * 6 + 2);
-      evoluciones.push({
-        metodo, dato: metodo === EVO.otroEnEquipo ? delJuego(perfil, dato) || dato : dato, especie, especieOriginal: especie,
-        forma: valor >> 11, ...(especie ? {} : { crudo: [metodo, dato, valor] })
-      });
-    }
-    const alta = perfil.habilidad16 && conMarca16(d);
-    especies[id] = {
-      id, stats, total: stats.reduce((a, b) => a + b, 0), totalOriginal: stats.reduce((a, b) => a + b, 0),
-      tipos: [...new Set([tipos[d[6]], tipos[d[7]]])].filter(Boolean),
-      habilidades: [0, 1, 2].map((k) => d[24 + k] | (alta ? d[0x35 + k] << 8 : 0)),
-      objetos: [u16(d, 12), u16(d, 14), u16(d, 16)],
-      genero: d[18],
-      captura: d[8], capturaOriginal: d[8],
-      mt: leerMT(d, perfil, extra, alJuego(perfil, id)),
-      tutor: d.length >= 76 ? d.slice(60, 76) : new Uint8Array(0),
-      evoluciones,
-      previa: 0
-    };
+    const e = leerEntrada(narcs, perfil, extra, alJuego(perfil, id));
+    if (e) especies[id] = { id, ...e };
   }
   for (const e of especies) if (e) for (const evo of e.evoluciones) if (especies[evo.especie]) especies[evo.especie].previa = e.id;
   return especies;
+}
+
+// Las otras formas (./formas.js): la primera entrada de cada especie, en 28 (u16), y cuántas tiene, en 32
+function leerFormas(narcs, especies, perfil) {
+  const extra = compatDe(narcs, perfil);
+  return montarFormas(especies, {
+    sitio: (id) => {
+      const d = narcs.datos.archivos[alJuego(perfil, id)];
+      return [u16(d, 28), d[32]];
+    },
+    vale: (entrada) => (perfil.especies ? !delJuego(perfil, entrada) : entrada > ULTIMA_ESPECIE),
+    leer: (entrada) => {
+      const e = leerEntrada(narcs, perfil, extra, entrada);
+      return e && { ...e, aprende: leerListaAprende(narcs.aprende.archivos[entrada]) };
+    }
+  });
+}
+
+function leerListaAprende(a) {
+  const lista = [];
+  for (let i = 0; a && i + 3 < a.length; i += 4) {
+    if (u16(a, i) === 0xffff && u16(a, i + 2) === 0xffff) break;
+    lista.push([u16(a, i), u16(a, i + 2)]);
+  }
+  return lista;
 }
 
 function leerAprende(narcs, perfil) {
   const aprende = [];
   for (let id = 1; id <= ultimaDe(perfil); id++) {
     const a = narcs.aprende.archivos[alJuego(perfil, id)];
-    if (!a) continue;
-    const lista = [];
-    for (let i = 0; i + 3 < a.length; i += 4) {
-      if (u16(a, i) === 0xffff && u16(a, i + 2) === 0xffff) break;
-      lista.push([u16(a, i), u16(a, i + 2)]);
-    }
-    aprende[id] = lista;
+    if (a) aprende[id] = leerListaAprende(a);
   }
   return aprende;
 }
@@ -418,6 +444,7 @@ export function leerBW2(rom) {
     ({ tiendas, overlay: overlayTiendas } = leerTiendasOverlay(rom, perfil));
   }
   const precios = narcs.objetos.archivos.map((o) => (o.length >= 2 ? u16(o, 0) : 0));
+  const especies = leerEspecies(narcs, perfil);
 
   return {
     // Las mentas, si en esta versión se pueden poner: por el suelo, como en la 4.ª generación
@@ -427,7 +454,8 @@ export function leerBW2(rom) {
       mentasEnSuelo: true
     },
     narcs,
-    especies: leerEspecies(narcs, perfil),
+    especies,
+    formas: leerFormas(narcs, especies, perfil),
     aprende: leerAprende(narcs, perfil),
     ataques,
     salvajes: [...leerSalvajes(narcs, perfil), ...leerEnjambres(rom, perfil)],
@@ -551,15 +579,19 @@ function arreglarScriptIniciales(script, { orden, trozo, salto }) {
   new DataView(nuevo.buffer).setInt32(sitio + 2, script.length - (sitio + 6), true);
   return nuevo;
 }
-function escribirEspecies(narcs, especies, perfil) {
+// Las especies y sus otras formas (estas, en su entrada)
+function escribirEspecies(narcs, { especies, formas }, perfil) {
   const tipos = tiposDe(perfil);
   const extra = compatDe(narcs, perfil);
-  for (const e of especies) {
+  for (const e of [...especies, ...formas]) {
     if (!e) continue;
-    const d = narcs.datos.archivos[alJuego(perfil, e.id)];
+    const entrada = e.entrada || alJuego(perfil, e.id);
+    const d = narcs.datos.archivos[entrada];
     e.stats.forEach((s, k) => (d[ORDEN_STATS[k]] = s));
-    d[6] = tipos.indexOf(e.tipos[0]);
-    d[7] = tipos.indexOf(e.tipos[1] || e.tipos[0]);
+    if (e.tipos.length) {
+      d[6] = tipos.indexOf(e.tipos[0]);
+      d[7] = tipos.indexOf(e.tipos[1] || e.tipos[0]);
+    }
     e.habilidades.forEach((h, k) => (d[24 + k] = h & 0xff));
     // De 16 bits (Boundless): el byte alto, con su marca si alguna lo necesita
     if (perfil.habilidad16 && (conMarca16(d) || e.habilidades.some((h) => h > 0xff))) {
@@ -568,24 +600,18 @@ function escribirEspecies(narcs, especies, perfil) {
     }
     e.objetos.forEach((o, k) => poner16(d, 12 + k * 2, o));
     d[8] = e.captura;
-    // Captura más fácil: sus otras formas (sus datos van detrás de todas las especies), igual de fáciles
-    if (e.captura !== e.capturaOriginal && d[32] > 1 && u16(d, 28)) {
-      for (let k = 0; k < d[32] - 1; k++) {
-        const forma = narcs.datos.archivos[u16(d, 28) + k];
-        if (forma) forma[8] = Math.max(forma[8], e.captura);
-      }
-    }
-    escribirMT(d, e.mt, extra, alJuego(perfil, e.id));
+    escribirMT(d, e.mt, extra, entrada);
     if (e.tutor.length && d.length >= 76) d.set(e.tutor, 60);
-    const v = narcs.evoluciones.archivos[alJuego(perfil, e.id)];
+    const v = narcs.evoluciones.archivos[entrada];
+    if (!v) continue;
     v.fill(0);
     e.evoluciones.slice(0, 7).forEach((evo, k) => {
       if (evo.crudo && !evo.especie) {
         evo.crudo.forEach((x, i) => poner16(v, k * 6 + i * 2, x));
         return;
       }
-      // La forma (Boundless), solo si sigue siendo la misma especie
-      const forma = evo.especie === evo.especieOriginal ? evo.forma || 0 : 0;
+      // La forma (Boundless), solo si sigue siendo la misma especie; si no, la normal (1: con 0, una forma conservaría la suya)
+      const forma = evo.especie === evo.especieOriginal ? evo.forma || 0 : e.entrada && perfil.evoForma ? 1 : 0;
       poner16(v, k * 6, evo.metodo);
       poner16(v, k * 6 + 2, evo.metodo === EVO.otroEnEquipo ? alJuego(perfil, evo.dato) || evo.dato : evo.dato);
       poner16(v, k * 6 + 4, alJuego(perfil, evo.especie) | (forma << 11));
@@ -593,10 +619,11 @@ function escribirEspecies(narcs, especies, perfil) {
   }
 }
 
-function escribirAprende(narcs, aprende, perfil) {
-  for (let id = 1; id <= ultimaDe(perfil); id++) {
-    if (!aprende[id]) continue;
-    const lista = aprende[id];
+function escribirAprende(narcs, { aprende, formas }, perfil) {
+  const listas = [];
+  for (let id = 1; id <= ultimaDe(perfil); id++) if (aprende[id]) listas.push([alJuego(perfil, id), aprende[id]]);
+  for (const f of formas) if (f.aprende.length) listas.push([f.entrada, f.aprende]);
+  for (const [entrada, lista] of listas) {
     const a = new Uint8Array(lista.length * 4 + 4);
     lista.forEach(([ataque, nivel], k) => {
       poner16(a, k * 4, ataque);
@@ -604,7 +631,7 @@ function escribirAprende(narcs, aprende, perfil) {
     });
     poner16(a, lista.length * 4, 0xffff);
     poner16(a, lista.length * 4 + 2, 0xffff);
-    narcs.aprende.archivos[alJuego(perfil, id)] = a;
+    narcs.aprende.archivos[entrada] = a;
   }
 }
 
@@ -661,8 +688,10 @@ function escribirEntrenadores(narcs, entrenadores, perfil) {
 
 export function escribirBW2(rom, datos) {
   const { narcs, perfil } = datos;
-  escribirEspecies(narcs, datos.especies, perfil);
-  escribirAprende(narcs, datos.aprende, perfil);
+  escribirEspecies(narcs, datos, perfil);
+  escribirAprende(narcs, datos, perfil);
+  // Boundless: de quién viene cada uno (para recordar sus ataques), si las evoluciones han salido al azar
+  if (perfil.mtExtra && datos.evolucionesAlAzar) escribirPrevias(narcs.compatMT.archivos, datos);
   escribirSalvajes(narcs, datos.salvajes.filter((a) => !a.enjambre), perfil);
   escribirEntrenadores(narcs, datos.entrenadores, perfil);
   const tipos = tiposDe(perfil);
@@ -766,7 +795,7 @@ export function escribirBW2(rom, datos) {
 //   · la descripción de cada MT (en a/0/0/2, el 63 en Negro 2 y Blanco 2, el 53 en Negro y Blanco), la
 //     de su ataque nuevo (el 402 / el 202)
 //   · el tipo de cada inicial en la pantalla de elegir (a/0/0/3, el 169 / el 430)
-//   · los nombres de los Pokémon en lo que dicen los de los intercambios (a/0/0/3)
+//   · los nombres de los Pokémon en lo que dicen los de los intercambios (a/0/0/3) y, en Boundless, en los premios del casino
 //   · los nombres de los entrenadores y de sus clases (a/0/0/2, el 382 y el 383 / el 190 y el 191)
 // Los números de cada juego, en ./perfiles-gen5.js.
 // Todo lo de un archivo, de una vez: los textos del sistema son enormes (5 MB) y, si crecen,
@@ -782,7 +811,7 @@ export function nombresPokemon(rom) {
 
 // cambios: { mt (los 95 ataques nuevos), iniciales: [{ tipo }] (en español), intercambios: Map
 // (nombre viejo -> nuevo) }
-export function actualizarTextos(rom, { mt, iniciales, intercambios, entrenadores }) {
+export function actualizarTextos(rom, { mt, iniciales, intercambios, estaticos, entrenadores }) {
   const perfil = perfilDe(rom);
   const textos = perfil.textos;
   const sistema = leerNarc(rom.archivo(TEXTOS_SISTEMA));
@@ -827,6 +856,20 @@ export function actualizarTextos(rom, { mt, iniciales, intercambios, entrenadore
     for (const n of perfil.textosIntercambios(rom)) {
       poner(historia, n, leer(historia, n).map((t) => t.replace(patron, (viejo) => intercambios.get(viejo))));
     }
+    cambiaHistoria = true;
+  }
+
+  const premios = perfil.textosPremios;
+  const nuevosPremios = premios && estaticos ? estaticos.filter((e) => e.archivo === premios.script && e.nueva && e.nueva !== e.actual) : [];
+  if (nuevosPremios.length) {
+    const nombres = nombresPokemon(rom);
+    const nuevos = new Map(nuevosPremios.map((e) => [nombres[e.actual], nombres[e.nueva]]));
+    const lineas = leer(historia, premios.texto);
+    for (const n of premios.lineas) {
+      const [, nombre, precio] = /^(.*?)(\s+\d+)$/.exec(lineas[n] || "") || [];
+      if (nuevos.has(nombre)) lineas[n] = nuevos.get(nombre) + precio;
+    }
+    poner(historia, premios.texto, lineas);
     cambiaHistoria = true;
   }
 
@@ -877,6 +920,9 @@ export function leerNombresEntrenadores(rom) {
   const leer = (n) => leerTextos(narc.archivos[n]).entradas.map((e) => e.texto);
   return { nombres: leer(textos.nombresEntrenadores), clases: leer(textos.clasesEntrenadores) };
 }
+
+// En palabras, por su número (para el registro: ./registro.js)
+export const nombresDeEntrenadores = (rom) => leerNombresEntrenadores(rom).nombres;
 
 // ---------- Retoques del juego ----------
 

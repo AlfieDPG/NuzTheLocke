@@ -1308,8 +1308,76 @@
   --raya-suave: 1px solid rgba(var(--t-tinte), 0.1);
 }
 
-#vista-calculadora > .seccion-titulo {
+#vista-calculadora > .calc-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.6rem;
   margin-bottom: 0.85rem;
+}
+
+/* El desplegable «Juego» (también en «Analizar»: js/calculadora/elegir-juego.js) */
+.elige-juego {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  margin: 0;
+  color: var(--t-texto);
+  font-size: 0.95rem;
+}
+
+.elige-juego-nombre {
+  font-weight: 800;
+}
+
+.elige-juego select {
+  box-sizing: border-box;
+  height: 2.4rem;
+  width: 17rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit; /* (la letra de «Juego», para que las dos queden a la misma altura) */
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.elige-juego select:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+.elige-juego-reglas {
+  color: var(--t-gris);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.elige-juego-reglas:empty {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .calc-juego,
+  .elige-juego {
+    width: 100%;
+  }
+
+  .elige-juego select {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  .elige-juego-reglas {
+    flex: 1 1 100%;
+  }
 }
 
 /* ---- Los tres bloques ---- */
@@ -1387,13 +1455,13 @@
 
 #vista-calculadora :is(.calc-elegir-lado .calc-equipos-boton, .calc-intercambiar) {
   height: 2.4rem;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border-radius: 0.7rem;
 }
 
 #vista-calculadora :is(.calc-elegir-lado .calc-equipos-boton, .calc-intercambiar) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* El desplegable de equipos: un parche con reborde, canto y costura */

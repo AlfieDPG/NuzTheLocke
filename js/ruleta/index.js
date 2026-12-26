@@ -8,6 +8,9 @@
 //     simplemente gira hasta dejarlo bajo la flecha: todas las casillas tienen la misma
 //     probabilidad.
 //
+//   · Con lockes en marcha, «Apuntar lo que salga en»: cada tirada va a la actividad del locke elegido, y la ven
+//     los demás (quién, en qué ruleta y qué le ha salido). Lo elegido se queda en este navegador.
+//
 // Se guardan como los equipos (en el navegador y, con sesión, en tu cuenta).
 //
 //   localStorage «poketeams-ruletas-v1»:
@@ -36,9 +39,12 @@ import { aroSVG, lucesSVG, centroDe, extrasDeDiseno } from "../comun/formas-rule
 import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
 import { loTiene, deLaRuleta } from "../comun/fichas.js";
 import { AL_AZAR } from "../comun/azar.js";
+import { usuarioActual } from "../comun/nube.js";
+import { misLockes, estaEliminado, apuntarSuceso, alCambiarLockes } from "../comun/lockes.js";
 import { recordar, recordado } from "../comun/recordar.js";
 
 const CLAVE = "poketeams-ruletas-v1";
+const CLAVE_LOCKE = "poketeams-ruleta-locke-v1"; // el id del locke en el que se apuntan las tiradas («» = en ninguno)
 const MAX_RULETAS = 20;
 const MAX_OPCIONES = 60;
 const MAX_HISTORIAL = 8;
@@ -97,6 +103,7 @@ let modoAnadir = "texto"; // "texto", "poke" u "objeto": lo que se añade
 const botonResetear = vista.querySelector(".ruleta-resetear");
 const cajaHistorial = vista.querySelector(".ruleta-historial-caja");
 const historialLista = vista.querySelector(".ruleta-historial");
+const cajaLocke = vista.querySelector(".ruleta-en-locke");
 
 let rotacion = 0;      // grados que lleva girados la ruleta (se acumulan)
 let girando = false;
@@ -710,6 +717,7 @@ function terminar(casilla, elegida) {
   historial.splice(MAX_HISTORIAL);
   tilin();
   sumarContador("ruleta"); // para los logros
+  const apuntadoEn = apuntarEnLocke(texto);
 
   pintarRueda();
   pintarHistorial();
@@ -717,6 +725,7 @@ function terminar(casilla, elegida) {
     <button class="ruleta-cerrar-resultado" title="${t("Cerrar")}" aria-label="${t("Cerrar")}">${icono("aspa")}</button>
     <span class="ruleta-resultado-etiqueta">${t("Ha salido")}</span>
     <strong class="ruleta-resultado-texto" style="--letras: ${texto.length + (elegida.icono ? 5 : 0)}">${iconoDeOpcion(elegida, "ruleta-ico-grande")}${escaparHTML(texto)}</strong>
+    ${apuntadoEn ? `<small class="ruleta-apuntado">${icono("actividad")} ${t("Apuntado en «{locke}»", { locke: escaparHTML(apuntadoEn.nombre) })}</small>` : ""}
     <div class="ruleta-resultado-botones">
       <button class="ruleta-otra">${icono("ruleta")} ${t("Otra vez")}</button>
       <button class="ruleta-quitar-ganadora" data-casilla="${casilla}">${icono("papelera")} ${t("Quitarla de la ruleta")}</button>
@@ -726,6 +735,33 @@ function terminar(casilla, elegida) {
   resultado.style.animation = "none";
   void resultado.offsetWidth;
   resultado.style.animation = "";
+}
+
+// ---------- En un locke ----------
+
+const lockesEnMarcha = () => {
+  const usuario = usuarioActual();
+  return usuario ? misLockes().filter((locke) => locke.estado !== "cerrado" && !estaEliminado(locke, usuario.uid)) : [];
+};
+
+const lockeElegido = () => lockesEnMarcha().find((locke) => locke.id === leer(CLAVE_LOCKE, "")) || null;
+
+function pintarLockes() {
+  const lockes = lockesEnMarcha();
+  const elegido = lockeElegido();
+  cajaLocke.hidden = !lockes.length;
+  cajaLocke.querySelector("select").innerHTML =
+    `<option value="">${t("Ningún locke")}</option>` +
+    lockes.map((locke) => `<option value="${escaparHTML(locke.id)}" ${elegido === locke ? "selected" : ""}>${escaparHTML(locke.nombre)}</option>`).join("");
+}
+
+// La tirada, a la actividad del locke elegido («ruleta|lo que ha salido»: js/versus/actividad.js). Devuelve el locke.
+function apuntarEnLocke(texto) {
+  const locke = lockeElegido();
+  if (!locke) return null;
+  const sinBarra = (dato) => String(dato || "").replaceAll("|", "/");
+  apuntarSuceso(locke.id, "ruleta", { detalle: `${sinBarra(actual().nombre)}|${sinBarra(texto)}` }).catch((error) => console.error(error));
+  return locke;
 }
 
 // ---------- Opciones ----------
@@ -1209,6 +1245,9 @@ export function iniciar() {
     pintarOpciones();
     pintarRueda();
   });
+
+  cajaLocke.querySelector("select").addEventListener("change", (e) => escribir(CLAVE_LOCKE, e.target.value));
+  alCambiarLockes(pintarLockes);
 
   resultado.addEventListener("click", (e) => {
     if (e.target.closest(".ruleta-otra")) girar();

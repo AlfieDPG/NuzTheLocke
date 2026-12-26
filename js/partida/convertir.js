@@ -8,6 +8,7 @@ import { esPropio } from "../comun/propios.js";
 import { cargarPokedex, nombreDeFila } from "../pokedex/datos.js";
 import { cargarDatos, datos } from "../comun/datos.js";
 import { formasDeTipoDe } from "../comun/formas.js";
+import { FORMAS, formaDeJuego } from "../comun/formas-juego.js";
 import { LUGARES_GEN6, LUGARES_GEN7, OBJETOS_EN, CRECIMIENTO } from "./datos-3ds.js";
 import { LUGARES_GEN4, LUGARES_GEN4_OTROS, LUGARES_GEN5, LUGARES_GEN5_OTROS } from "./datos-ds.js";
 import { LUGARES_GEN8, LUGARES_BDSP, LUGARES_BDSP_OTROS } from "./datos-switch.js";
@@ -16,49 +17,9 @@ import { LUGARES_EN } from "./lugares-en.js";
 import { LUGARES_EN as LUGARES_RUTAS_EN } from "../rutas/lugares-en.js";
 import { lugarVitro } from "./vitro.js";
 import { lugarAnil } from "./anil.js";
-import { lugarBoundless } from "./boundless.js";
+import { lugarBoundless, nombreObjetoPropio, boundlessPreparado, PRIMER_OBJETO_PROPIO } from "./boundless.js";
 
-// Formas que importan (las que cambian el aspecto o los tipos), por el número que les da el
-// juego: [id de PokeAPI, nombre en Showdown]. Las que no están (Vivillon, Pikachu con gorra,
-// los dominantes...) salen como la normal.
-const ALOLA = (id, ...otras) => Object.fromEntries([1, ...otras].map((n) => [n, [id, "Alola"]]));
-const GALAR = (id) => ({ 1: [id, "Galar"] });
-export const FORMAS = {
-  19: ALOLA(10091), 20: ALOLA(10092, 2), 26: ALOLA(10100), 27: ALOLA(10101), 28: ALOLA(10102),
-  37: ALOLA(10103), 38: ALOLA(10104), 50: ALOLA(10105), 51: ALOLA(10106), 52: { ...ALOLA(10107), 2: [10161, "Galar"] },
-  53: ALOLA(10108), 74: ALOLA(10109), 75: ALOLA(10110), 76: ALOLA(10111), 88: ALOLA(10112),
-  89: ALOLA(10113), 103: ALOLA(10114), 105: ALOLA(10115, 2),
-  // Galar (Espada / Escudo)
-  77: GALAR(10162), 78: GALAR(10163), 79: GALAR(10164), 80: { 2: [10165, "Galar"] }, 83: GALAR(10166),
-  110: GALAR(10167), 122: GALAR(10168), 144: GALAR(10169), 145: GALAR(10170), 146: GALAR(10171),
-  199: GALAR(10172), 222: GALAR(10173), 263: GALAR(10174), 264: GALAR(10175), 554: GALAR(10176),
-  555: { 2: [10177, "Galar"], 3: [10178, "Galar-Zen"] }, 562: GALAR(10179), 618: GALAR(10180),
-  849: { 1: [10184, "Low-Key"] },
-  875: { 1: [10185, "Noice"] },
-  876: { 1: [10186, "F"] },
-  888: { 1: [10188, "Crowned"] },
-  889: { 1: [10189, "Crowned"] },
-  892: { 1: [10191, "Rapid-Strike"] },
-  898: { 1: [10193, "Ice"], 2: [10194, "Shadow"] },
-  386: { 1: [10001, "Attack"], 2: [10002, "Defense"], 3: [10003, "Speed"] },
-  413: { 1: [10004, "Sandy"], 2: [10005, "Trash"] },
-  479: { 1: [10008, "Heat"], 2: [10009, "Wash"], 3: [10010, "Frost"], 4: [10011, "Fan"], 5: [10012, "Mow"] },
-  487: { 1: [10007, "Origin"] },
-  492: { 1: [10006, "Sky"] },
-  550: { 1: [10016, "Blue-Striped"] },
-  641: { 1: [10019, "Therian"] },
-  642: { 1: [10020, "Therian"] },
-  645: { 1: [10021, "Therian"] },
-  646: { 1: [10022, "White"], 2: [10023, "Black"] },
-  647: { 1: [10024, "Resolute"] },
-  670: { 5: [10061, "Eternal"] },
-  678: { 1: [10025, "F"] },
-  718: { 1: [10181, "10%"], 3: [10181, "10%"] },
-  720: { 1: [10086, "Unbound"] },
-  741: { 1: [10123, "Pom-Pom"], 2: [10124, "Pa'u"], 3: [10125, "Sensu"] },
-  745: { 1: [10126, "Midnight"], 2: [10152, "Dusk"] },
-  800: { 1: [10155, "Dusk-Mane"], 2: [10156, "Dawn-Wings"] }
-};
+export { FORMAS };
 
 // Arceus y Silvally: el juego numera sus tipos en el mismo orden que formas.js
 const DE_TIPO = { 493: true, 773: true };
@@ -161,7 +122,7 @@ function convertir(p, gen, conDetalle, juego) {
     llave: p.llave
   };
 
-  const forma = (FORMAS[p.especie] || {})[p.forma];
+  const forma = formaDeJuego(juego, p.especie, p.forma);
   const fila = forma && formas.get(forma[0]);
   if (fila) {
     Object.assign(salida, { idForma: fila.clave, formaPMD: fila.forma, nombre: fila.nombre, nombreEn: nombreDeFila(fila, "en"), showdown: forma[1] });
@@ -249,13 +210,18 @@ export function pasteDeEquipo(equipo, { conPropios = false } = {}) {
   };
   const habilidad = (id) => nombreDe(datos.habilidades, id);
   const ataque = (id) => nombreDe(datos.ataques, id);
+  // Los objetos propios de Boundless (las megapiedras nuevas) que también existen fuera: por su nombre
+  const objetoPropio = (id) => {
+    const es = id >= PRIMER_OBJETO_PROPIO && boundlessPreparado() ? nombreObjetoPropio(id) : "";
+    return (es && (datos.objetos.find((o) => o.es === es) || {}).en) || "";
+  };
 
   return equipo
     .filter((p) => !p.huevo)
     .map((p) => {
       const en = (especies.get(p.id) || {}).en || "";
       const nombre = p.showdown ? `${en}-${p.showdown.charAt(0).toUpperCase()}${p.showdown.slice(1)}` : en;
-      const objeto = (p.objeto && OBJETOS_EN[p.objeto]) || "";
+      const objeto = (p.objeto && (OBJETOS_EN[p.objeto] || objetoPropio(p.objeto))) || "";
       const lineas = [
         `${p.mote ? `${p.mote} (${nombre})` : nombre}${p.genero ? ` (${p.genero})` : ""}${objeto ? ` @ ${objeto}` : ""}`,
         habilidad(p.habilidad) && `Ability: ${habilidad(p.habilidad)}`,

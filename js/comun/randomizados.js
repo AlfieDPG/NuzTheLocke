@@ -5,9 +5,10 @@
 // combates de ese locke (js/lucha/) los usan para que cada Pokémon luche con sus tipos y sus
 // estadísticas de verdad, y no con los del juego original.
 //
-//   lockes/{id}/randomizados/{uid}   { especies: { "6": "fire/water|78,84,78,109,85,100", ... }, juego, creado }
+//   lockes/{id}/randomizados/{uid}   { especies: { "6": "fire/water|78,84,78,109,85,100|1=...;2=...", ... }, juego, creado }
 //     tipos en inglés y en minúsculas, y las estadísticas en este orden: PS, Ata, Def, AtE, DfE, Vel.
-//     Solo las especies (sin formas): las formas y las megas luchan con las del juego.
+//     Detrás, sus megas y otras formas (randomizar.js, formasParaLuchas). Lo guardado antes del 26-12-2026 no lleva esa
+//     tercera parte: con eso, las formas y las megas luchan con las del juego, como entonces.
 
 //   y, si se pudo leer, mt: { objetos: [nº de objeto de cada MT], ataques: [lo que enseña cada una],
 //     compat: base64, por especie (1..n) ceil(MT/8) bytes con un bit por MT } (randomizar.js, tablaMT):
@@ -230,7 +231,7 @@ export function leerMT(mt) {
   };
 }
 
-// { numero: { tipos: ["fire", "water"], stats: [6 números] } } o null si no hay
+// { numero: { tipos: ["fire", "water"], stats: [6 números], formas (el texto, si lo lleva) } } o null si no hay
 export async function leerRandomizados(idLocke, uid) {
   const acceso = baseDeDatos();
   if (!acceso || !idLocke || !uid) return null;
@@ -245,12 +246,12 @@ export async function leerRandomizados(idLocke, uid) {
   return especies;
 }
 
-// "fire/water|78,84,78,109,85,100" -> { tipos, stats }
+// "fire/water|78,84,78,109,85,100|1=..." -> { tipos, stats, formas }
 export function leerUna(texto) {
-  const [tipos, stats] = String(texto || "").split("|");
+  const [tipos, stats, formas] = String(texto || "").split("|");
   const numeros = (stats || "").split(",").map(Number);
   if (!tipos || numeros.length !== 6 || numeros.some((n) => !Number.isInteger(n) || n < 1 || n > 255)) return null;
-  return { tipos: tipos.split("/").filter(Boolean).slice(0, 2), stats: numeros };
+  return { tipos: tipos.split("/").filter(Boolean).slice(0, 2), stats: numeros, ...(formas === undefined ? {} : { formas }) };
 }
 
 // Al borrar el locke

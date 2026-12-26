@@ -46,7 +46,7 @@ import { apuntarLockesGanados, hayLockesSinApuntar, miPerfil, alCambiarMiPerfil,
 import { borrarChatDeLocke, borrarMisMensajesDeLocke } from "./chat.js";
 import { quitarConjuntosAjenos, normasDeLocke } from "./normas.js";
 import { hoyComoTexto } from "./utilidades.js";
-import { leer, escribir } from "./almacen.js";
+import { leer, escribir, alCambiar } from "./almacen.js";
 import { JUEGOS } from "./juegos.js";
 import { t } from "./idioma.js";
 
@@ -140,6 +140,10 @@ export function iniciarLockes() {
 
   alCambiarMiPerfil(ponerMiNombre);
   alCambiarMiPerfil(() => liquidarApuestasLockes());
+  // Soul Link: al apuntar una captura, a los lockes que lo lleven
+  alCambiar((clave) => {
+    if (clave === CLAVE_CAPTURAS) subirMisAlmas();
+  });
 }
 
 // Cada locke guarda una copia del nombre y la foto de cada jugador. Si en alguno los míos no
@@ -382,6 +386,7 @@ function escuchar(usuario) {
       // Después de juntar con la nube, para que lo de la nube no lo vuelva a traer
       cuandoEsteSincronizado()
         .then(() => usuarioActual() && limpiarRutasDeCerrados(usuarioActual()))
+        .then(subirMisAlmas)
         .catch((error) => console.error(error));
     },
     (error) => {
@@ -419,7 +424,7 @@ function combatesNuevos(nombres, anteriores = []) {
 
 export async function crearLocke({
   nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
-  arbitro, publico, visible = false, cadena, combates, invitados, nombres, fotos, kanto = false,
+  arbitro, publico, visible = false, soulLink = false, cadena, combates, invitados, nombres, fotos, kanto = false,
   vidasPorJugador, aceptados = [], apuesta = 0
 }) {
   const usuario = usuarioActual();
@@ -469,6 +474,7 @@ export async function crearLocke({
     kanto: juego === "hgss" && Boolean(kanto),
     publico: Boolean(publico),
     visible: Boolean(visible),
+    ...(soulLink ? { soulLink: true } : {}),
     cadena: cadena || null,
     combates: combatesNuevos(combates),
     resultados: {},
@@ -610,6 +616,7 @@ export async function crearSiguienteEtapa(idPrevio, { nombre, juego, juegoOtro }
     arbitro: previo.arbitro,
     publico: previo.publico,
     visible: Boolean(previo.visible),
+    soulLink: Boolean(previo.soulLink),
     combates: combatesDe(previo).map((combate) => combate.nombre),
     invitados,
     aceptados: invitados,
@@ -987,13 +994,72 @@ export async function subirEquipoVisto(id, equipo) {
 }
 const equiposSubidos = new Map(); // id del locke -> el último equipo mandado (JSON)
 
+// ---------- Soul Link ----------
+//
+// Con soulLink (lo enciende quien crea el locke), lo que captura cada uno en la misma zona queda unido
+// (js/versus/soullink.js). Para eso cada uno sube sus capturas de «Rutas» de ese locke, las apuntadas a mano
+// y las de la partida vinculada:
+//   almas: { uid: '{"Ruta 1":{id,es,en,mote...},"Ruta 2":0}' }   (0: no consiguió capturar nada ahí)
+// Va como texto y no como mapa: así Firestore no hace un índice por cada captura. En los lockes sin Soul Link
+// no se sube nada: ahí las capturas son solo tuyas.
+
+const MAX_ALMAS = 60000; // letras (unas 400 capturas)
+const almasSubidas = new Map(); // id del locke -> lo último mandado
+let esperandoAlmas = null;
+
+export function almasDe(locke, uid) {
+  try {
+    const almas = JSON.parse(((locke && locke.almas) || {})[uid] || "{}");
+    return almas && typeof almas === "object" ? almas : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function misCapturasDe(locke) {
+  const guardadas = leer(CLAVE_CAPTURAS, {}) || {};
+  const almas = {};
+  // Las de la partida van con el juego de la web; las de unas rutas personalizadas, con el suyo
+  for (const idJuego of [locke.juego, locke.rutasPropias && locke.rutasPropias.id]) {
+    if (!idJuego) continue;
+    for (const [zona, captura] of Object.entries(guardadas[claveDeProgreso(idJuego, locke.id, "rutasPropias")] || {})) {
+      if (captura && captura.especie) almas[zona] = pokemonVisto(captura);
+      else if (captura && captura.fallada && !almas[zona]) almas[zona] = 0;
+    }
+  }
+  return almas;
+}
+
+// Un momento después del último cambio, y solo con lo de tu cuenta ya aquí y los lockes del servidor: si no,
+// un navegador recién estrenado (sin capturas todavía) borraría las tuyas
+function subirMisAlmas() {
+  clearTimeout(esperandoAlmas);
+  esperandoAlmas = setTimeout(async () => {
+    await cuandoEsteSincronizado();
+    const usuario = usuarioActual();
+    if (!usuario || !delServidor) return;
+    for (const locke of misLockes()) {
+      if (!locke.soulLink || locke.estado === "cerrado" || estaEliminado(locke, usuario.uid)) continue;
+      const texto = JSON.stringify(misCapturasDe(locke));
+      const antes = (locke.almas || {})[usuario.uid] || "{}";
+      if (texto === antes || texto.length > MAX_ALMAS || almasSubidas.get(locke.id) === texto) continue;
+      almasSubidas.set(locke.id, texto);
+      const { fn, ref } = referencia(locke.id);
+      await fn.updateDoc(ref, { [`almas.${usuario.uid}`]: texto, actualizado: Date.now() })
+        .catch((error) => console.error("No se han podido subir las capturas del Soul Link", error))
+        .finally(() => almasSubidas.delete(locke.id));
+    }
+  }, 1200);
+}
+
 // ---------- Cementerio ----------
 //
 // Los muertos de cada uno van en el propio locke, como sus vidas: muertos: { uid: [muerto] }.
 // Cada uno solo toca su lista (lo comprueban las reglas).
 //
 //   muerto: { id, especie (número de la Pokédex), nombre (de la especie, con su forma), mote,
-//             idForma?, formaPMD?, imagenForma? (si es una forma: para su retrato), shiny? (true), fecha }
+//             idForma?, formaPMD?, imagenForma? (si es una forma: para su retrato), shiny? (true), fecha,
+//             lugar? (dónde se capturó, si se apuntó desde «Soul Link») }
 //   Los de antes pueden llevar «causa» (contra quién): ya no se pregunta, pero se sigue enseñando.
 
 function nuevoIdMuerto() {
@@ -1018,6 +1084,7 @@ export async function apuntarMuerto(id, muerto, quitarVida) {
     ...(muerto.en ? { en: muerto.en } : {}), // en inglés (ver nombreMuerto en js/versus/cementerio.js)
     mote: muerto.mote || "",
     ...formaDelMuerto(muerto),
+    ...(muerto.lugar ? { lugar: String(muerto.lugar).slice(0, 120) } : {}),
     fecha: Date.now()
   };
   const cambios = {
@@ -1417,6 +1484,7 @@ export async function editarLocke(id, datos) {
     kanto: datos.juego === "hgss" && Boolean(datos.kanto),
     publico: Boolean(datos.publico),
     visible: Boolean(datos.visible),
+    ...(Boolean(datos.soulLink) !== Boolean(locke.soulLink) ? { soulLink: Boolean(datos.soulLink) } : {}),
     cadena: datos.cadena || null,
     actualizado: Date.now()
   };
@@ -1457,6 +1525,7 @@ export async function quitarDeLocke(id, uid) {
     [`marcador.${uid}`]: fn.deleteField(),
     [`muertos.${uid}`]: fn.deleteField(),
     [`rom.${uid}`]: fn.deleteField(),
+    ...(locke.almas && uid in locke.almas ? { [`almas.${uid}`]: fn.deleteField() } : {}),
     actualizado: Date.now()
   });
 }
@@ -1494,6 +1563,7 @@ export async function salirDeTodosMisLockes() {
         [`equipos.${usuario.uid}`]: fn.deleteField(),
         [`medallas.${usuario.uid}`]: fn.deleteField(),
         [`vistos.${usuario.uid}`]: fn.deleteField(),
+        ...(locke.almas && usuario.uid in locke.almas ? { [`almas.${usuario.uid}`]: fn.deleteField() } : {}),
         actualizado: Date.now()
       }));
     })

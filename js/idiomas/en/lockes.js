@@ -640,5 +640,27 @@ export default {
   "Con esa ROM no cambia ninguna evolución. ¿Seguro que es la original, sin randomizar?": "No evolution changes with that ROM. Are you sure it is the original, not randomized?",
   "No he podido leer esa ROM. Elige la del juego, sin randomizar ({extension}).": "I couldn't read that ROM. Choose the game's ROM, not randomized ({extension}).",
   "¿Opciones mal marcadas? Volver a sacarla": "Wrong options? Get it again",
-  "Es la lista de la ROM de otro jugador: con estas normas, las evoluciones son las mismas en todas.": "This is another player's ROM list: with these rules, evolutions are the same in every ROM."
+  "Es la lista de la ROM de otro jugador: con estas normas, las evoluciones son las mismas en todas.": "This is another player's ROM list: with these rules, evolutions are the same in every ROM.",
+  // Novedades (2026-12-26)
+  "{pokemon} no es de tipo {tipo}, como el resto de su equipo": "{pokemon} isn't {tipo} type, like the rest of their team",
+  "{pokemon} está en el equipo y no es de tipo {tipo}": "{pokemon} is in the team and isn't {tipo} type",
+  "{quien} ha tirado la ruleta «{ruleta}»: {detalle}": "{quien} spun the “{ruleta}” wheel: {detalle}",
+  "Las capturas unidas de cada zona": "The linked catches of each area",
+  "Lo que capturáis en la misma zona queda unido: si muere uno, mueren todos": "What you catch in the same area is linked: if one dies, they all die",
+  "Soul Link: te toca apuntar un muerto": "Soul Link: you have a death to write down",
+  "Un Pokémon del equipo que no es del tipo elegido": "A team Pokémon that isn't the chosen type",
+  "Tipo del monotipo": "Monotype type",
+  "El que elija cada uno": "Each player's choice",
+  "Lo que capture cada uno en la misma zona queda unido: si muere uno, la web avisa a los demás para que apunten también el suyo. Las parejas salen solas de lo que marcáis en «Rutas» o de la partida vinculada, así que todos veréis qué ha capturado cada uno.": "What each of you catches in the same area is linked: if one dies, the site tells the others to write theirs down too. The pairs come from what you mark in “Routes” or from the linked save file, so everyone will see what each player has caught.",
+  "Unir las capturas de la misma zona": "Link the catches of the same area",
+  "Ha muerto {suyo}, de {quien}. Está unido a {mio} por Soul Link ({zona}).": "{quien}'s {suyo} has died. It's linked to {mio} by Soul Link ({zona}).",
+  "Apuntarlo también": "Write it down too",
+  "Unidos": "Linked",
+  "Falta alguien": "Someone's missing",
+  "Rota": "Broken",
+  "No la consiguió": "Failed it",
+  "Todavía nada": "Nothing yet",
+  "Apuntar también el mío": "Write mine down too",
+  "El mío ha muerto": "Mine has died",
+  "Todavía no hay ninguna pareja. Salen solas: marca en «Rutas» dónde capturas y qué te ha salido, o vincula tu partida.": "There are no pairs yet. They show up on their own: mark in “Routes” where you catch and what you got, or link your save file."
 };

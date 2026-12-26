@@ -60,5 +60,9 @@ export default {
   "Sin el progreso de ningún locke": "Sans la progression d'aucun locke",
   "Superado": "Battu",
   "Gimnasios": "Arènes",
-  "Pruebas": "Épreuves"
+  "Pruebas": "Épreuves",
+  // Novedades (2026-12-26)
+  "No te queda ningún lugar pendiente.": "Il ne te reste aucun lieu.",
+  "Ningún lugar pendiente coincide.": "Aucun lieu restant ne correspond.",
+  "Ningún lugar coincide.": "Aucun lieu ne correspond."
 };

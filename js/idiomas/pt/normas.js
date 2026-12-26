@@ -123,5 +123,9 @@ export default {
   "Una casilla menos": "Uma casa a menos",
   "Una casilla más": "Uma casa a mais",
   "Separadas: varias casillas iguales. Pulsa para juntarlas en una": "Separadas: várias casas iguais. Clique para juntá-las em uma",
-  "Juntas: una casilla más grande. Pulsa para separarlas en varias iguales": "Juntas: uma casa maior. Clique para separá-la em várias iguais"
+  "Juntas: una casilla más grande. Pulsa para separarlas en varias iguales": "Juntas: uma casa maior. Clique para separá-la em várias iguais",
+  // Novedades (2026-12-26)
+  "Nuevo conjunto": "Novo conjunto",
+  "Capturas unidas con las de tus amigos": "Capturas unidas com as dos seus amigos",
+  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "O que cada jogador captura na mesma área fica unido: se um morre, morrem todos os dessa área. Se alguém não consegue a captura, os outros também não podem usar a sua. Os unidos vão juntos: ou todos no time ou todos na caixa. Ao criar o locke, dá para ligar o “Soul Link” para o site cuidar dos pares."
 };

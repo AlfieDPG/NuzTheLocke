@@ -435,5 +435,9 @@ export default {
   "Consigue un Pokémon singular en tu colección.": "Ottieni un Pokémon misterioso nella tua collezione.",
   "Categorías de logros": "Categorie di obiettivi",
   "{hechos} de {total}": "{hechos} su {total}",
-  "Qué logros ver": "Quali obiettivi mostrare"
+  "Qué logros ver": "Quali obiettivi mostrare",
+  // Novedades (2026-12-26)
+  "Buscar logro...": "Cerca obiettivo...",
+  "Ningún logro coincide.": "Nessun obiettivo corrisponde.",
+  "Buscar en todos": "Cerca in tutti"
 };

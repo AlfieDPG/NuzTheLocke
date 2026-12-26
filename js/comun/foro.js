@@ -187,6 +187,16 @@ export async function cargarHilos(despues = null) {
   };
 }
 
+// Sin sesión: los de «Busco compañeros» que siguen abiertos (lo único del foro que dejan leer las reglas).
+// Se ordenan aquí: filtrar y ordenar por campos distintos en la consulta pide un índice compuesto (dos «==», no).
+export async function cargarBusco() {
+  const base = baseDeDatos();
+  if (!base) return [];
+  const { bd, fn } = base;
+  const instantanea = await fn.getDocs(fn.query(fn.collection(bd, "foro"), fn.where("categoria", "==", "busco"), fn.where("cerrado", "==", false), fn.limit(100)));
+  return instantanea.docs.map(hiloLeido).sort((uno, otro) => otro.ultimo - uno.ultimo);
+}
+
 export async function cargarHilo(id) {
   const { bd, fn } = acceso();
   const documento = await fn.getDoc(fn.doc(bd, "foro", id));

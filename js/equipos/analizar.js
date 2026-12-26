@@ -4,18 +4,20 @@
 // en ./analisis.js.
 
 import { estado, guardarEquipo } from "./estado.js";
-import { analizarPokemon, analizarEquipo, palabraNota, sugerirMejoras, mejorEvolucion, OBJETOS_HABITUALES } from "./analisis.js";
+import { analizarPokemon, analizarEquipo, palabraNota, sugerirMejoras, mejorEvolucion, OBJETOS_HABITUALES, OBJETOS_DESDE } from "./analisis.js";
 import { cargarPokedex, nombreDeFila } from "../pokedex/datos.js";
 import { icono } from "../comun/iconos.js";
 import { cargarAtaques } from "../calculadora/ataques.js";
 import { clave } from "../calculadora/danio.js";
+import { pokemonDelJuego, contextoDelJuego, textoDeReglas } from "../calculadora/generaciones.js";
+import { juegoElegido, guardarJuegoElegido, reglasDe, plantillaJuego, valorDeLocke } from "../calculadora/elegir-juego.js";
 import { datos } from "../comun/datos.js";
 import { obtenerStats } from "../comun/pokemon.js";
 import { coloresTipo, tiposEs, iconoTipo } from "../comun/tipos.js";
 import { imagenConRespaldo, urlsRetrato, urlsIconoObjeto } from "../comun/imagenes.js";
 import { escaparHTML } from "../comun/tooltip.js";
 import { t, nombre, LOCALE } from "../comun/idioma.js";
-import { generacionDeJuego } from "../comun/juegos.js";
+
 import { formasRegionales } from "./evoluciones-juego.js";
 import { apuntarHecho } from "../comun/contadores.js";
 
@@ -48,16 +50,27 @@ let mochilaRecordada = null;
 
 // aprende: qué ataques puede ponerse cada uno (./aprende.js) o null
 // evoluciones: lo que hace falta para saber cuáles puede hacer: { juego (el del locke), evolucionesAzar, topeNivel,
-// tengo, facil } (ver ./evoluciones-juego.js)
-export function recordarMochila(objetos, nombreLocke, aprende = null, evoluciones = {}) {
-  mochilaRecordada = { objetos, nombre: nombreLocke, aprende, evoluciones };
+// tengo, facil } (ver ./evoluciones-juego.js) y las reglas de su juego (../calculadora/generaciones.js)
+// idLocke: el locke del que sale
+export function recordarMochila(objetos, nombreLocke, aprende = null, evoluciones = {}, idLocke = "") {
+  mochilaRecordada = { objetos, nombre: nombreLocke, aprende, evoluciones, idLocke };
+  juegoDelAnalisis = null;
 }
 
-// El contexto del análisis con el juego de la partida de la que sale el equipo (si se sabe)
-async function contextoCon(mochila) {
-  const base = await cargarContexto();
+// El contexto del análisis con las reglas de un juego y lo de la partida de la que sale el equipo (si se sabe)
+async function contextoCon(reglas, mochila) {
+  const base = contextoDelJuego(await cargarContexto(), reglas);
   const suyo = (mochila && mochila.evoluciones) || {};
-  return { ...base, ...suyo, juego: suyo.juego || null, gen: generacionDeJuego(suyo.juego || null) };
+  return { ...base, ...suyo, juego: base.juego, gen: base.gen };
+}
+
+// El juego con el que se analiza «Crear equipo» (../calculadora/elegir-juego.js): el elegido en la ventana, el del
+// locke del que se trajo el equipo con «Buscar equipo» o el de la calculadora
+let juegoDelAnalisis = null;
+
+function juegoParaAnalizar() {
+  if (juegoDelAnalisis !== null) return juegoDelAnalisis;
+  return mochilaRecordada && mochilaRecordada.idLocke ? valorDeLocke(mochilaRecordada.idLocke) : juegoElegido();
 }
 
 const URL_NOTAS = new URL("../../datos/habilidades.json", import.meta.url);
@@ -103,8 +116,11 @@ function mensaje(texto) {
   cuerpo.innerHTML = `<p class="analisis-mensaje">${texto}</p>`;
 }
 
+let turno = 0; // para no pintar lo de un juego si mientras se ha elegido otro
+
 async function abrirAnalisis() {
-  dialogo.showModal();
+  const esteTurno = ++turno;
+  if (!dialogo.open) dialogo.showModal();
   mostrado = null;
   const equipo = estado.equipo.filter((p) => p.tipos && p.tipos.length);
   if (!equipo.length) {
@@ -120,23 +136,32 @@ async function abrirAnalisis() {
       await Promise.all(sinStats.map(async (p) => (p.stats = await obtenerStats(p))));
       guardarEquipo();
     }
-    const contexto = await contextoCon(mochilaRecordada);
-    const miembros = equipo.map((p) => analizarPokemon(p, contexto));
+    const valor = juegoParaAnalizar();
+    const reglas = await reglasDe(valor);
+    // (la mochila, los ataques que aprende y el level cap son de su locke: con otro juego, no valen)
+    const mochila = mochilaRecordada && valor === valorDeLocke(mochilaRecordada.idLocke) ? mochilaRecordada : null;
+    const contexto = await contextoCon(reglas, mochila);
+    if (esteTurno !== turno) return;
+    const miembros = equipo.map((p) => analizarPokemon(pokemonDelJuego(p, reglas), contexto));
     for (const m of miembros) m.evolucion = mejorEvolucion(m, contexto);
-    mostrarAnalisis(miembros, mochilaRecordada);
+    mostrarAnalisis(miembros, mochila, { reglas, juego: valor });
   } catch (error) {
     console.error(error);
+    if (esteTurno !== turno) return;
     mensaje(t("No he podido analizar el equipo. Revisa tu conexión y vuelve a probar."));
   }
 }
 
 // La ventana con unos Pokémon ya analizados (analizarPokemon). mochila: { objetos, nombre } de
 // la partida de la que salen, para sugerir objetos que tienes (null: los habituales).
-// opciones: { clausulaObjetos } (no sugerir objetos repetidos)
+// opciones: { clausulaObjetos (no sugerir objetos repetidos), reglas (las del juego con las que se han analizado),
+//   juego (el del desplegable; sin él, no se puede cambiar: solo se dice con qué reglas es) }
 export function mostrarAnalisis(miembros, mochila = null, opciones = {}) {
   if (!dialogo.open) dialogo.showModal();
   mostrado = { miembros, mochila, opciones };
-  cuerpo.innerHTML = pintar(analizarEquipo(miembros));
+  const { reglas, juego } = opciones;
+  const deQueJuego = juego !== undefined ? plantillaJuego(juego, reglas) : `<p class="analisis-explica">${escaparHTML(textoDeReglas(reglas))}</p>`;
+  cuerpo.innerHTML = `<div class="analisis-juego">${deQueJuego}</div>${pintar(analizarEquipo(miembros))}`;
   cuerpo.scrollTop = 0;
   apuntarHecho("analizar");
   // Las mejoras tardan un poco más: se buscan con la ventana ya pintada
@@ -145,10 +170,11 @@ export function mostrarAnalisis(miembros, mochila = null, opciones = {}) {
 
 // ---------- Para mejorarlo ----------
 
-// Los objetos habituales, como los de la web ({ id, es, en }), por si no se sabe la mochila
-export function objetosHabituales() {
+// Los objetos habituales, como los de la web ({ id, es, en }), por si no se sabe la mochila. gen: los que ya
+// había en esa generación
+export function objetosHabituales(gen = null) {
   const porClave = new Map(datos.objetos.map((o) => [clave(o.en), o]));
-  return OBJETOS_HABITUALES.map((en) => ({ objeto: porClave.get(clave(en)) || { id: 0, es: en, en }, cantidad: 1, mochila: false }));
+  return OBJETOS_HABITUALES.filter((en) => !gen || (OBJETOS_DESDE[en] || 0) <= gen).map((en) => ({ objeto: porClave.get(clave(en)) || { id: 0, es: en, en }, cantidad: 1, mochila: false }));
 }
 
 const decimal = (n) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
@@ -245,7 +271,8 @@ async function pintarMejoras(miembros, mochila, opciones = {}) {
   try {
     const aprende = (mochila && mochila.aprende) || null;
     if (aprende) await aprende.preparar(miembros.map((m) => m.poke));
-    const { ahora, luego } = sugerirMejoras(miembros, await contextoCon(mochila), (mochila && mochila.objetos) || objetosHabituales(), { ...opciones, puede: aprende && aprende.puede });
+    const contexto = await contextoCon(opciones.reglas, mochila);
+    const { ahora, luego } = sugerirMejoras(miembros, contexto, (mochila && mochila.objetos) || objetosHabituales(contexto.gen), { ...opciones, puede: aprende && aprende.puede });
     if (!mostrado || mostrado.miembros !== miembros) return; // mientras, se ha abierto otro
     const deDonde = mochila && mochila.objetos
       ? t("Los objetos, de la mochila de «{locke}».", { locke: escaparHTML(mochila.nombre) })
@@ -420,5 +447,11 @@ function filaDefensa({ tipo, debiles, aguantan }, miembros) {
 
 export function iniciarAnalisis() {
   document.getElementById("analizar-equipo").addEventListener("click", abrirAnalisis);
+  cuerpo.addEventListener("change", (e) => {
+    if (!e.target.closest(".elige-juego")) return;
+    juegoDelAnalisis = e.target.value;
+    guardarJuegoElegido(e.target.value);
+    abrirAnalisis();
+  });
   document.getElementById("analisis-cerrar").addEventListener("click", () => dialogo.close());
 }

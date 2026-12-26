@@ -218,11 +218,11 @@ main {
 
   /* Si aun así no cabe (js/main.js, ajustarMenu), se aprieta por niveles hasta que quepa */
   .barra-lateral.apretado-1 .menu-lateral { gap: 0.04rem; padding-block: 0.3rem; }
-  .barra-lateral.apretado-1 .menu-lateral button { padding-block: 0.28rem; }
+  .barra-lateral.apretado-1 .menu-lateral button { --aire: 0.28rem; padding-block: var(--aire); }
   .barra-lateral.apretado-1 .logo { padding-block: 0.35rem; }
-  .barra-lateral.apretado-2 .menu-lateral button { padding-block: 0.2rem; font-size: 0.85rem; }
+  .barra-lateral.apretado-2 .menu-lateral button { --aire: 0.2rem; font-size: 0.85rem; }
   .barra-lateral.apretado-2 .menu-titulo { margin-top: 0.12rem; margin-bottom: 0.02rem; }
-  .barra-lateral.apretado-3 .menu-lateral button { padding-block: 0.14rem; font-size: 0.8rem; }
+  .barra-lateral.apretado-3 .menu-lateral button { --aire: 0.14rem; font-size: 0.8rem; }
   .barra-lateral.apretado-3 .menu-lateral .icono { width: 0.95rem; height: 0.95rem; }
 
   .menu-lateral .boton-destacado {
@@ -1947,7 +1947,17 @@ body {
   /* Lockes, un poco más alto que el resto para que la costura quepa con aire (si el menú se aprieta,
      .apretado-* le quita lo mismo que a los demás) */
   .menu-lateral .boton-destacado {
-    padding: calc(clamp(0.2rem, 0.8vh, 0.6rem) + 0.15rem) 0.95rem;
+    --aire: calc(clamp(0.2rem, 0.8vh, 0.6rem) + 0.15rem);
+  }
+
+  /* 1px más arriba que abajo: con lo mismo, la letra (Baloo 2) quedaba 1px alta. El icono no se mueve */
+  .barra-lateral .menu-lateral button.boton-destacado {
+    padding: calc(var(--aire) + 1px) 0.95rem calc(var(--aire) - 1px);
+  }
+
+  .menu-lateral .boton-destacado .icono {
+    position: relative;
+    top: -1px;
   }
 
   /* El contenido, cosido en su tarjeta: igual por todos lados (sin la raya ni el tinte de color de
@@ -2165,7 +2175,16 @@ dialog.ventana-parche:not(#_) .dialogo-botones .boton-gris:hover {
   white-space: nowrap;
 }
 
+/* (la letra pixelada cae un poco baja en su caja: se sube eso, y el icono se queda donde estaba. Así las
+   letras quedan centradas con el icono y con lo que haya al lado) */
+.seccion-titulo {
+  position: relative;
+  top: -0.0375em;
+}
+
 .seccion-titulo .icono {
+  position: relative;
+  top: 0.0375em;
   flex: none;
   width: 2.1rem;
   height: 2.1rem;
@@ -2366,7 +2385,10 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
    las sugerencias). Cada opción, redondeada; al pasar, --t-control; la elegida o marcada, del color de la
    sección con reborde y letra blanca. Vale para los «⋯», las sugerencias de los buscadores, elegir equipo,
    los desplegables de Normas, Pokédex y Calculadora, el «⋯» del foro, tus cuentas y la lista de los
-   <select>. :not(#_) dos veces: por encima de lo que cada sección les puso antes. */
+   <select>. :not(#_) dos veces: por encima de lo que cada sección les puso antes.
+   UNO NUEVO: un <select> normal (con <optgroup> si hay grupos) ya sale así; en su sección solo se le pone la
+   casilla cerrada (alto, ancho, --t-hundido y la letra a la altura de su etiqueta), nunca nada de la lista. Si tiene que ser
+   propio (con dibujos, que se despliegue...), su clase se añade a estos :is(...). */
 :is(.menu-mas-lista, .menu-grupos, .sugerencias:not(:empty), .normas-desplegable, .normas-menu-lista, .pokedex-tipo-lista, .calc-equipos-panel, .elegir-equipo, .foro-opciones, .menu-cuentas):not(#_):not(#_) {
   padding: calc(2 * 5px + 2px);
   border: none;
@@ -2419,6 +2441,7 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
 /* La lista de los <select> (donde el navegador deja darle estilo) */
 @supports (appearance: base-select) {
   ::picker(select) {
+    box-sizing: border-box; /* (del ancho de su casilla, no más ancha) */
     padding: calc(2 * 5px + 2px);
     border: none;
     border-radius: 1rem;
@@ -2429,10 +2452,48 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
       0 14px 34px rgba(0, 0, 0, 0.45);
   }
 
-  /* (sin fondo propio: con él, cada opción parecía un recuadro dentro de la lista) */
+  /* Su barra, la de toda la web (css/base.css): la de ahí no llega a la lista y salía la del navegador */
+  ::picker(select)::-webkit-scrollbar {
+    width: 0.7rem;
+  }
+
+  ::picker(select)::-webkit-scrollbar-track {
+    margin: 0.6rem 0;
+    background: transparent;
+  }
+
+  ::picker(select)::-webkit-scrollbar-thumb {
+    border: 0.2rem solid transparent;
+    border-radius: 1rem;
+    background: var(--t-control-2) padding-box;
+  }
+
+  ::picker(select)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--t-control-3);
+  }
+
+  ::picker(select)::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  /* (sin fondo propio, ni las opciones ni los grupos: con él parecían un recuadro negro dentro de la lista) */
+  select option,
+  select optgroup {
+    background: none;
+  }
+
   select option {
     border-radius: 0.6rem;
-    background: none;
+  }
+
+  /* El nombre del grupo, a la altura de la letra de sus opciones y con aire por arriba */
+  select optgroup {
+    padding-top: 0.45rem;
+    text-indent: calc(0.55rem - 0.5em);
+  }
+
+  select optgroup option {
+    text-indent: 0;
   }
 
   select option:hover,
@@ -2502,7 +2563,7 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
   position: relative;
   height: 2.3rem;
   box-sizing: border-box;
-  padding: 3px 0.95rem 0;
+  padding: 1px 0.95rem 0;
   border-radius: 0.6rem;
   font-weight: 800;
 }
@@ -2556,7 +2617,7 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
 }
 
 #dialogo-ajustes .ajustes-nombre {
-  padding-top: 2px;
+  padding-top: 1px;
   font-weight: 800;
 }
 
@@ -2580,13 +2641,13 @@ main :is(.lockes-nada, .versus-sin-sesion, .jugar-vacio, .normas-nada) > :is(h2,
 #dialogo-ajustes .ajustes-opciones button {
   height: 2.1rem;
   box-sizing: border-box;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   font-weight: 700;
 }
 
 #dialogo-ajustes .ajustes-opciones button .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #dialogo-ajustes .ajustes-opciones button.elegido {
@@ -2661,7 +2722,7 @@ dialog#dialogo-ayuda.ventana-parche:not(#_) .ayuda-buscar-caja input {
   position: relative;
   height: 2.1rem;
   box-sizing: border-box;
-  padding: 3px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border-radius: 0.55rem;
   background: transparent;
   color: var(--t-gris-2);
@@ -2675,7 +2736,7 @@ dialog#dialogo-ayuda.ventana-parche:not(#_) .ayuda-buscar-caja input {
 
 #dialogo-ayuda .ayuda-temas button .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #dialogo-ayuda .ayuda-temas button.activa {

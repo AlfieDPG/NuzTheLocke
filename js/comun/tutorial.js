@@ -31,6 +31,7 @@ const TUTORIALES = {
   lucha: [
     p(".lt-luchar", "Reta a un amigo a un combate con uno de tus equipos o con el de tu partida.", "Challenge a friend to a battle with one of your teams or your save file's."),
     p(".lt-torneos", "Organiza un torneo de 4 u 8 con tus amigos: cada partido es un combate y el cuadro avanza solo.", "Run a 4 or 8 player tournament with your friends: each match is a battle and the bracket moves on by itself."),
+    p(".lt-barra .lt-practicar", "O practica contra la máquina: no cuenta para nada, es para probar tu equipo.", "Or practice against the computer: it doesn't count for anything, it's for trying out your team."),
     p(".lt-col.lt-centro", "Aquí salen tus combates en marcha y los retos que te mandan.", "Your ongoing battles and the challenges you get show up here.")
   ],
   rutas: [
@@ -59,9 +60,10 @@ const TUTORIALES = {
   pokedex: [
     p(".pokedex-buscar", "Busca por nombre.", "Search by name."),
     p(".pokedex-filtros-boton", "Filtra por tipo, generación, estadísticas y más.", "Filter by type, generation, stats and more."),
-    p(".tabla-pokedex", "Pulsa un Pokémon para ver su ficha: estadísticas, debilidades, evoluciones y dónde se captura.", "Click a Pokémon to see its page: stats, weaknesses, evolutions and where to catch it.")
+    p(".tabla-pokedex", "Pulsa un Pokémon para ver su ficha: estadísticas, debilidades, evoluciones y ataques.", "Click a Pokémon to see its page: stats, weaknesses, evolutions and moves.")
   ],
   calculadora: [
+    p(".calc-juego", "Elige el juego o uno de tus lockes: se calcula con sus reglas.", "Pick the game or one of your lockes: it uses its rules."),
     p('.calc-lado[data-lado="atacante"]', "El que ataca: su Pokémon, nivel, objeto, habilidad y entrenamiento.", "The attacker: its Pokémon, level, item, ability and training."),
     p('.calc-lado[data-lado="defensor"]', "El que recibe el golpe.", "The one taking the hit."),
     p(".calc-centro", "Aquí sale cuánto quita cada ataque y en cuántos golpes cae.", "Here you see how much each move does and how many hits it takes.")

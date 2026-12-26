@@ -468,5 +468,9 @@ export default {
   // Álbum de logros: índice y página
   "Categorías de logros": "Achievement categories",
   "{hechos} de {total}": "{hechos} of {total}",
-  "Qué logros ver": "Which achievements to show"
+  "Qué logros ver": "Which achievements to show",
+  // Novedades (2026-12-26)
+  "Buscar logro...": "Search achievement...",
+  "Ningún logro coincide.": "No achievement matches.",
+  "Buscar en todos": "Search in all"
 };

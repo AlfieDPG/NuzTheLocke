@@ -21,6 +21,7 @@ const objetoAlJuego = (id) => (id >= PRIMERA_MENTA_WEB && id < PRIMERA_MENTA_WEB
 import { leerTextos6, escribirTextos6, aTexto } from "./textos-3ds.js";
 import { leerAmx, escribirAmx, leer16, poner16 as poner16Amx } from "./amx.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-3ds.js";
+import { montarFormas } from "./formas.js";
 
 export const ULTIMA_ESPECIE = 802;
 export const ULTIMO_ATAQUE = 719;
@@ -63,6 +64,10 @@ const MEGAS_ORAS = [
   ...MEGAS_XY, [15, [770]], [18, [762]], [80, [760]], [208, [761]], [254, [753]], [260, [752]], [302, [754]], [319, [759]],
   [323, [767]], [334, [755]], [362, [763]], [373, [769]], [376, [758]], [428, [768]], [475, [756]], [531, [757]], [719, [764]]
 ];
+
+// Todas las que cambian con una megapiedra (o como ellas: Kyogre y Groudon primigenios y Mega-Rayquaza), en los cuatro
+// juegos: para su habilidad (./formas.js)
+const MEGAEVOLUCIONAN = new Set([...MEGAS_ORAS.map(([id]) => id), 382, 383, 384]);
 
 const XY = {
   id: "xy", gen: 6,
@@ -322,6 +327,8 @@ export function perfilDe(sesion) {
     ultimaEspecie: base.ultimaEspecie, ultimoAtaque: base.ultimoAtaque, ultimaHabilidad: base.ultimaHabilidad, ultimoObjeto: base.ultimoObjeto,
     // Las que megaevolucionan, con sus piedras
     megas: base.megas ? new Map(base.megas) : null,
+    megaevolucionan: MEGAEVOLUCIONAN,
+    evoForma: base.gen === 7 ? "directa" : undefined,
     tipos: TIPOS, habilidadesNunca: base.habilidadesNunca, ataquesNunca: base.ataquesNunca, legendarios: base.legendarios, primerosCombates: base.primerosCombates,
     // Lo que todavía no se hace en 3DS
     sinObjetos: !base.objetos, sinMT: !base.tm, tutores: Boolean(base.tutores), tutorInfo: base.tutores ? { cuantos: totalTutores(base), bytes: Math.ceil(totalTutores(base) / 8), fijos: [] } : null, claros: false, iniciales,
@@ -389,61 +396,75 @@ export function nombresPokemon(sesion) {
   return nombresDe(sesion, perfilDe(sesion), "especies");
 }
 
-function leerEspecies(garcDatos, garcEvo, perfil) {
-  const especies = [];
+// Lo de una entrada de los datos (la de una especie o la de una forma)
+function leerEntrada(garcDatos, garcEvo, perfil, entrada) {
   const gen7 = perfil.gen === 7;
   const tamEvo = gen7 ? 8 : 6;
-  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
-    const d = garcDatos.archivos[id];
-    const stats = [d[0], d[1], d[2], d[4], d[5], d[3]]; // PS, Ata, Def, AtE, DfE, Vel
-    const suma = stats.reduce((a, b) => a + b, 0);
-    const e = garcEvo.archivos[id];
-    const evoluciones = [];
-    for (let k = 0; k < 8; k++) {
-      const metodo = u16(e, k * tamEvo);
-      const especie = u16(e, k * tamEvo + 4);
-      if (!metodo || !especie) continue;
-      const evo = { metodo, dato: u16(e, k * tamEvo + 2), especie };
-      if (gen7) {
-        // El nivel va en su propio byte; la forma, en otro
-        const nivel = e[k * 8 + 7];
-        evo.forma = e[k * 8 + 6];
-        evo.nivelOriginal = nivel;
-        evo.especieOriginal = especie;
-        evo.metodoOriginal = metodo;
-        evo.paramOriginal = evo.dato;
-        if (EVO_CON_NIVEL.has(metodo)) evo.dato = nivel;
-      }
-      evoluciones.push(evo);
+  const d = garcDatos.archivos[entrada];
+  const stats = [d[0], d[1], d[2], d[4], d[5], d[3]]; // PS, Ata, Def, AtE, DfE, Vel
+  const suma = stats.reduce((a, b) => a + b, 0);
+  const e = garcEvo.archivos[entrada];
+  const evoluciones = [];
+  for (let k = 0; e && k < 8; k++) {
+    const metodo = u16(e, k * tamEvo);
+    const especie = u16(e, k * tamEvo + 4);
+    if (!metodo || !especie) continue;
+    const evo = { metodo, dato: u16(e, k * tamEvo + 2), especie };
+    if (gen7) {
+      // El nivel va en su propio byte; la forma, en otro
+      const nivel = e[k * 8 + 7];
+      evo.forma = e[k * 8 + 6];
+      evo.nivelOriginal = nivel;
+      evo.especieOriginal = especie;
+      evo.metodoOriginal = metodo;
+      evo.paramOriginal = evo.dato;
+      if (EVO_CON_NIVEL.has(metodo)) evo.dato = nivel;
     }
-    especies[id] = {
-      id, stats, total: suma, totalOriginal: suma,
-      tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
-      habilidades: [d[24], d[25] === d[24] ? 0 : d[25], d[26]],
-      objetos: [u16(d, 12), u16(d, 14), 0],
-      genero: d[18],
-      captura: d[8], capturaOriginal: d[8],
-      mt: d.slice(40, 54),
-      tutor: leerCompatTutor(d, perfil),
-      evoluciones,
-      previa: 0
-    };
+    evoluciones.push(evo);
   }
+  return {
+    stats, total: suma, totalOriginal: suma,
+    tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
+    habilidades: [d[24], d[25] === d[24] ? 0 : d[25], d[26]],
+    objetos: [u16(d, 12), u16(d, 14), 0],
+    genero: d[18],
+    captura: d[8], capturaOriginal: d[8],
+    mt: d.slice(40, 54),
+    tutor: leerCompatTutor(d, perfil),
+    evoluciones,
+    previa: 0
+  };
+}
+
+function leerEspecies(garcDatos, garcEvo, perfil) {
+  const especies = [];
+  for (let id = 1; id <= perfil.ultimaEspecie; id++) especies[id] = { id, ...leerEntrada(garcDatos, garcEvo, perfil, id) };
   for (const e of especies) if (e) for (const evo of e.evoluciones) if (especies[evo.especie]) especies[evo.especie].previa = e.id;
   return especies;
 }
 
+// Las otras formas (./formas.js): la primera entrada de cada especie, en 0x1c (u16), y cuántas tiene, en 0x20. (La última
+// entrada no es de nadie: es la suma de todas)
+function leerFormas(garcs, especies, perfil) {
+  return montarFormas(especies, {
+    sitio: (id) => [u16(garcs.datos.archivos[id], 0x1c), garcs.datos.archivos[id][0x20]],
+    vale: (entrada) => entrada > perfil.ultimaEspecie && entrada < garcs.datos.archivos.length - 1,
+    leer: (entrada) => ({ ...leerEntrada(garcs.datos, garcs.evoluciones, perfil, entrada), aprende: leerListaAprende(garcs.aprende.archivos[entrada]) })
+  });
+}
+
+function leerListaAprende(a) {
+  const lista = [];
+  for (let i = 0; a && i + 3 < a.length; i += 4) {
+    if (u16(a, i) === 0xffff && u16(a, i + 2) === 0xffff) break;
+    lista.push([u16(a, i), u16(a, i + 2)]);
+  }
+  return lista;
+}
+
 function leerAprende(garc, perfil) {
   const aprende = [];
-  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
-    const a = garc.archivos[id];
-    const lista = [];
-    for (let i = 0; i + 3 < a.length; i += 4) {
-      if (u16(a, i) === 0xffff && u16(a, i + 2) === 0xffff) break;
-      lista.push([u16(a, i), u16(a, i + 2)]);
-    }
-    aprende[id] = lista;
-  }
+  for (let id = 1; id <= perfil.ultimaEspecie; id++) aprende[id] = leerListaAprende(garc.archivos[id]);
   return aprende;
 }
 
@@ -869,7 +890,7 @@ export function leerBW2(sesion) {
     ataques[id] = { id, tipo: TIPOS[d[0]], categoria: d[2], potencia: d[3], precision: d[4], pp: d[5] };
   }
   return {
-    perfil, garcs, especies, aprende, ataques,
+    perfil, garcs, especies, formas: leerFormas(garcs, especies, perfil), aprende, ataques,
     salvajes: [...(salvajesSM ? salvajesSM.salvajes : garcs.salvajes ? leerSalvajes(garcs.salvajes, perfil) : []), ...leerCaidos(sesion, perfil)],
     entrenadores: leerEntrenadores(garcs.entrenadores, garcs.equipos, perfil),
     iniciales: leerIniciales(sesion, perfil), inicialesOriginales: leerIniciales(sesion, perfil),
@@ -888,16 +909,20 @@ export function escribirBW2(sesion, datos) {
     sesion.cambiar(ruta, crearGarc(sesion.archivo(ruta), nuevos));
   };
 
+  // Las especies (por su número) y sus otras formas (en su entrada)
+  const entradas = [...datos.especies.filter(Boolean).map((e) => [e.id, e]), ...datos.formas.map((f) => [f.entrada, f])];
+
   // Datos de las especies
   const nuevosDatos = {};
   const tam = perfil.base.tamDatos;
-  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
-    const e = datos.especies[id];
+  for (const [id, e] of entradas) {
     const d = garcs.datos.archivos[id].slice();
     const antes = d.slice();
     [d[0], d[1], d[2], d[3], d[4], d[5]] = [e.stats[0], e.stats[1], e.stats[2], e.stats[5], e.stats[3], e.stats[4]];
-    d[6] = TIPOS.indexOf(e.tipos[0]);
-    d[7] = TIPOS.indexOf(e.tipos[1] || e.tipos[0]);
+    if (e.tipos.length) {
+      d[6] = TIPOS.indexOf(e.tipos[0]);
+      d[7] = TIPOS.indexOf(e.tipos[1] || e.tipos[0]);
+    }
     d[24] = e.habilidades[0];
     d[25] = e.habilidades[1] || e.habilidades[0];
     d[26] = e.habilidades[2];
@@ -907,19 +932,6 @@ export function escribirBW2(sesion, datos) {
     if (e.mt && e.mt.length === 14) d.set(e.mt, 40);
     if (perfil.base.tutores) escribirCompatTutor(d, e.tutor, perfil);
     if (d.some((v, i) => v !== antes[i])) nuevosDatos[id] = d;
-  }
-  // Captura más fácil: sus otras formas (las de Alola, por ejemplo), igual de fáciles
-  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
-    const e = datos.especies[id];
-    const d = garcs.datos.archivos[id];
-    if (!e || e.captura === e.capturaOriginal || d[0x20] < 2 || !u16(d, 0x1c)) continue;
-    for (let k = 0; k < d[0x20] - 1; k++) {
-      const i = u16(d, 0x1c) + k;
-      const forma = nuevosDatos[i] || (garcs.datos.archivos[i] && garcs.datos.archivos[i].slice());
-      if (!forma || i >= garcs.datos.archivos.length - 1) continue;
-      forma[8] = Math.max(forma[8], e.captura);
-      nuevosDatos[i] = forma;
-    }
   }
   if (Object.keys(nuevosDatos).length) {
     // El último archivo es la suma de todos los demás: se actualiza también
@@ -933,8 +945,8 @@ export function escribirBW2(sesion, datos) {
   // Evoluciones
   const nuevasEvo = {};
   const tamEvo = gen7 ? 8 : 6;
-  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
-    const e = datos.especies[id];
+  for (const [id, e] of entradas) {
+    if (!garcs.evoluciones.archivos[id]) continue;
     const d = garcs.evoluciones.archivos[id].slice();
     const antes = d.slice();
     for (let k = 0; k < 8; k++) {
@@ -961,8 +973,9 @@ export function escribirBW2(sesion, datos) {
 
   // Ataques que aprenden
   const nuevosAprende = {};
-  for (let id = 1; id <= perfil.ultimaEspecie; id++) {
-    const lista = datos.aprende[id];
+  for (const [id, e] of entradas) {
+    const lista = e.entrada ? e.aprende : datos.aprende[id];
+    if (e.entrada && !lista.length) continue;
     const d = new Uint8Array(lista.length * 4 + 4);
     lista.forEach(([ataque, nivel], k) => {
       poner16(d, k * 4, ataque);
@@ -1616,6 +1629,9 @@ export function leerNombresEntrenadores(sesion) {
   const n = nombresDe(sesion, perfil, "entrenadores").length;
   return { nombres: Array.from({ length: n + 1 }, (_, i) => i), clases: Array.from({ length: nombresDe(sesion, perfil, "clases").length }, (_, i) => i) };
 }
+// En palabras, por su número (para el registro: ./registro.js)
+export const nombresDeEntrenadores = (sesion) => nombresDe(sesion, perfilDe(sesion), "entrenadores");
+
 // Que lo que se lee cuadre: las iniciales (nombre y tipo, en la pantalla de elegir) y la descripción de cada MT
 export function actualizarTextos(sesion, { iniciales, mt, entrenadores }) {
   const perfil = perfilDe(sesion);

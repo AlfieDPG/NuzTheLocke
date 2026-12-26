@@ -139,5 +139,9 @@ export default {
   "Una casilla menos": "One slot fewer",
   "Una casilla más": "One slot more",
   "Separadas: varias casillas iguales. Pulsa para juntarlas en una": "Split: several equal slots. Click to merge them into one",
-  "Juntas: una casilla más grande. Pulsa para separarlas en varias iguales": "Merged: one bigger slot. Click to split it into several equal ones"
+  "Juntas: una casilla más grande. Pulsa para separarlas en varias iguales": "Merged: one bigger slot. Click to split it into several equal ones",
+  // Novedades (2026-12-26)
+  "Nuevo conjunto": "New set",
+  "Capturas unidas con las de tus amigos": "Catches linked with your friends' ones",
+  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "What each player catches in the same area is linked: if one dies, all the ones from that area die. If someone fails their catch, the others can't use theirs either. Linked Pokémon go together: all in the team or all in the box. When creating the locke you can turn on “Soul Link” so the site keeps track of the pairs."
 };

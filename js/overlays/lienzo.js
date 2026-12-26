@@ -25,8 +25,10 @@ import {
   pieza, piezaElegida, elegirPieza
 } from "./estado.js";
 import { cajaDe, cajaDeVarias, libres, escalarCapa, anadir, duplicar } from "./operaciones.js";
+import { cajaSuya } from "./piezas.js";
 import { TIPOS, capaNueva } from "./capas.js";
 import { crearPintor, prepararFuentes } from "./pintar.js";
+import { crearAvisador, sucesosDeMuestra } from "./avisos.js";
 import { claro } from "./colores.js";
 import { icono } from "../comun/iconos.js";
 import { idioma, t } from "../comun/idioma.js";
@@ -42,6 +44,7 @@ let canvas = null;
 let encima = null;    // lo de editar
 let reglas = null;
 let pintor = null;
+const avisador = crearAvisador(); // los avisos animados que se están probando
 
 export const vista = { zoom: 1, x: 0, y: 0, encajada: true };
 export let herramienta = "mover";
@@ -112,6 +115,7 @@ export function montarLienzo(escenario) {
 
 export function soltarLienzo() {
   if (pintor) pintor.soltar();
+  avisador.parar();
   if (observador) observador.disconnect();
   pintor = null;
   observador = null;
@@ -134,9 +138,18 @@ export function repintar() {
   requestAnimationFrame(() => {
     pedido = false;
     if (!pintor || !abierto) return;
-    pintor.pintar({ ...abierto, idioma }, datosActuales());
+    const probando = avisador.quedan();
+    pintor.pintar({ ...abierto, idioma }, datosActuales(), probando ? { avisos: avisador.ahora(performance.now()) } : {});
     pintarEncima();
+    if (probando) repintar();
   });
+}
+
+// «Probar» un aviso: sale como saldrá en el directo, con uno de cada cosa de las que avisa
+export function probarAvisos(capas) {
+  avisador.parar();
+  for (const capa of capas) if (capa.tipo === "aviso") avisador.lanzar([capa], sucesosDeMuestra(capa, datosActuales()));
+  repintar();
 }
 
 export const dibujoDe = (id) => (pintor ? pintor.dibujoDe(id) : null);
@@ -308,6 +321,17 @@ const enSuCaja = (capa, p) => {
   return d.x >= 0 && d.y >= 0 && d.x <= capa.an && d.y <= capa.al;
 };
 
+// Una imagen separada, dentro de su caja: lo que queda fuera no se ve, así que tampoco se coge por ahí. (La que
+// asoma, por arriba sí sale)
+const enElHueco = (caja, capa, p) => {
+  const d = dentroDeCapa(caja, p);
+  return d.x >= 0 && d.x <= caja.an && d.y <= caja.al && d.y >= (capa.encuadre === "asoma" ? -caja.al * 0.6 : 0);
+};
+const tapada = (capa, p) => {
+  const caja = capa.enCaja && cajaSuya(abierto.capas, capa);
+  return Boolean(caja) && !enElHueco(caja, capa, p);
+};
+
 // ¿Hay algo pintado ahí? (en los huecos entre los Pokémon de un equipo se coge lo de debajo)
 function pintadaEn(capa, p) {
   if (["pantalla", "camara"].includes(capa.tipo)) return true;
@@ -326,7 +350,7 @@ function pintadaEn(capa, p) {
 }
 
 export function capaEn(p) {
-  const candidatas = abierto.capas.filter((capa) => sePuedeTocar(capa) && capa.tipo !== "fondo" && enSuCaja(capa, p)).reverse();
+  const candidatas = abierto.capas.filter((capa) => sePuedeTocar(capa) && capa.tipo !== "fondo" && enSuCaja(capa, p) && !tapada(capa, p)).reverse();
   return candidatas.find((capa) => pintadaEn(capa, p)) || candidatas[0] || null;
 }
 
@@ -354,7 +378,7 @@ function objetivos(menos) {
   const x = [0, abierto.ancho / 2, abierto.ancho, ...guias.x];
   const y = [0, abierto.alto / 2, abierto.alto, ...guias.y];
   for (const capa of abierto.capas) {
-    if (menos.has(capa.id) || capa.oculta || capa.tipo === "fondo") continue;
+    if (menos.has(capa.id) || capa.oculta || capa.tipo === "fondo" || capa.enCaja) continue;
     const c = cajaDe(capa);
     x.push(c.x, c.x + c.an / 2, c.x + c.an);
     y.push(c.y, c.y + c.al / 2, c.y + c.al);
@@ -448,7 +472,10 @@ function alPulsar(e) {
   if (!capas.length) return undefined;
   if (Date.now() - clics.cuando > 450) clics.pieza = pieza;
   clics.cuando = Date.now();
-  return coger({ tipo: "mover", alt: e.altKey, alSoltarElegir, yaElegida: sobreMia && elegidas.length === 1, capas: capas.map((capa) => capa.id), originales: copia(capas), caja: cajaDeVarias(capas), objetivos: objetivos(new Set(elegidas)) });
+  // Una imagen separada, sola: por dentro de su caja se coloca; al sacarla o meterla con el ratón, sale o entra
+  const [imagen] = capas;
+  const hueco = capas.length === 1 && imagen.imagenEntera ? cajaSuya(abierto.capas, imagen) : null;
+  return coger({ tipo: "mover", hueco, enHueco: Boolean(hueco) && enElHueco(hueco, imagen, p), alt: e.altKey, alSoltarElegir, yaElegida: sobreMia && elegidas.length === 1, capas: capas.map((capa) => capa.id), originales: copia(capas), caja: cajaDeVarias(capas), objetivos: objetivos(new Set(elegidas)) });
 }
 
 function alMover(e) {
@@ -549,7 +576,14 @@ const GESTOS = {
       let dy = p.y - gesto.inicio.y;
       // Mayús: recto
       if (e.shiftKey) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0);
-      if (conImanes(e)) {
+      const imagen = gesto.hueco && capaDe(gesto.capas[0]);
+      if (imagen) {
+        const ahora = enElHueco(gesto.hueco, imagen, p);
+        if (ahora !== gesto.enHueco) imagen.enCaja = ahora;
+        gesto.enHueco = ahora;
+      }
+      // (dentro de su caja va suelta: ahí se coloca a ojo)
+      if (conImanes(e) && !(imagen && imagen.enCaja)) {
         const { x, y, an, al } = gesto.caja;
         const enX = dx || !e.shiftKey ? atraer("x", [x + dx, x + dx + an / 2, x + dx + an]) : null;
         const enY = dy || !e.shiftKey ? atraer("y", [y + dy, y + dy + al / 2, y + dy + al]) : null;
@@ -886,10 +920,13 @@ export function ponerAjuste(cambios) {
     a.y = (antes.y * a.zoom) / antes.zoom;
   }
   const limpio = { zoom: dosCifras(a.zoom), x: dosCifras(a.x), y: dosCifras(a.y), giro: redondo(a.giro), espejo: a.espejo };
-  if (!encuadre.clave) Object.assign(capa, { zoom: limpio.zoom, despX: limpio.x, despY: limpio.y, giroImagen: limpio.giro, espejo: limpio.espejo });
-  else {
-    const igual = limpio.zoom === 1 && !limpio.x && !limpio.y && !limpio.giro && !limpio.espejo;
+  const igual = limpio.zoom === 1 && !limpio.x && !limpio.y && !limpio.giro && !limpio.espejo;
+  if (!encuadre.clave) {
+    Object.assign(capa, { zoom: limpio.zoom, despX: limpio.x, despY: limpio.y, giroImagen: limpio.giro, espejo: limpio.espejo });
+    if (igual) delete capa.encajeAntes;
+  } else {
     capa.ajustes = { ...(capa.ajustes || {}) };
+    if ((capa.ajustes[encuadre.clave] || {}).antes) limpio.antes = true; // (./piezas.js, encajeAlDia)
     if (igual) delete capa.ajustes[encuadre.clave];
     else capa.ajustes[encuadre.clave] = limpio;
   }

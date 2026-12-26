@@ -18,6 +18,7 @@ import { ACABADOS, RELLENOS, RELLENOS_POKEMON, rellenoDe } from "./acabados.js";
 import { ENCUADRES } from "./imagenes.js";
 import { DISPOSICIONES, mejorRejilla } from "./pintar.js";
 import { esNada } from "./colores.js";
+import { ANIMACIONES } from "./avisos.js";
 
 export const MAX_CAPAS = 60;
 export const TAMANOS = [
@@ -48,7 +49,7 @@ const MARCO = {
   silueta: "tarjeta", grosor: 16, radio: 18, colorMarco: "#4b4341", borde: "", grosorBorde: 0, acabado: "liso",
   textura: "", texturaColor: "", texturaOpacidad: 1, texturaEscala: 1, adorno: "", adornoColor: "", adornoColor2: "", adornoTamano: 1
 };
-const FOTO = { imagen: "arte", encuadre: "cubrir", zoom: 1, despX: 0, despY: 0, giroImagen: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", imgSombra: false };
+const FOTO = { imagen: "arte", encuadre: "cubrir", encaje: 2, zoom: 1, despX: 0, despY: 0, giroImagen: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", imgSombra: false };
 const FICHA = { nombre: true, queNombre: "mote", nivel: true, nivelEn: "linea", tipos: false, tiposEn: "chips", textoEn: "encima", placa: "sombra", placaColor: "#1c1816" };
 const VIDAS = { icono: "corazon", colorLleno: "#e8483f", colorVacio: "#241f1d" };
 
@@ -136,6 +137,7 @@ const S_ADORNO = ["adorno", "Adorno", [
 const CAMPOS_ENCUADRE = [
   ["encuadre", "elegir", ENCUADRES],
   ["encuadrar", "encuadrar"],
+  ["enCaja", "si", {}, lleva("imagenEntera")],
   ["zoom", "deslizador", { min: 0.3, max: 4, paso: 0.02, por: 100, unidad: "%", defecto: 1 }],
   ["despX", "deslizador", { min: -100, max: 100, unidad: "%", defecto: 0 }],
   ["despY", "deslizador", { min: -100, max: 100, unidad: "%", defecto: 0 }],
@@ -345,7 +347,7 @@ export const TIPOS = {
   },
   proximo: {
     nombre: "Próximo combate", icono: "rayo", grupo: "locke",
-    nueva: () => ({ an: 420, al: 150, estilo: "tarjeta", titulo: t("Próximo combate"), textoTope: t("Tope"), verTope: true, zoom: 1, despX: 0, despY: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", encuadre: "entero", ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 34 }),
+    nueva: () => ({ an: 420, al: 150, estilo: "tarjeta", titulo: t("Próximo combate"), textoTope: t("Tope"), verTope: true, encaje: 2, zoom: 1, despX: 0, despY: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", encuadre: "entero", ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 34 }),
     variantes: [
       { nombre: "Tarjeta", cambios: { estilo: "tarjeta", encuadre: "entero" } },
       { nombre: "Tarjeta de cerca", cambios: { estilo: "tarjeta", encuadre: "cara" } },
@@ -412,6 +414,31 @@ export const TIPOS = {
     ],
     opciones: [
       ["contenido", "Marcador", [["verVidas", "si"], ["verVictorias", "si"], ["verMuertos", "si"], ["colorLleno", "color", {}, lleva("verVidas")], [...columnas(8, true), es("estilo", "tarjetas")], [...SEPARACION, noEs("estilo", "versus")]]],
+      S_CAJA, S_TEXTURA, S_LETRA
+    ]
+  },
+
+  // No se ve hasta que pasa algo (./avisos.js); al editar, con uno de muestra
+  aviso: {
+    nombre: "Avisos animados", icono: "campana", grupo: "locke",
+    nueva: () => ({
+      an: 620, al: 180, avisaMuerte: true, textoMuerte: t("Ha caído"), avisaMedalla: true, textoMedalla: t("¡Medalla nueva!"), animacion: "salto", segundos: 6, verFoto: true, gris: true,
+      imagen: "arte", imgTrazo: 0, imgTrazoColor: "#ffffff", ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 58
+    }),
+    variantes: [
+      { nombre: "Cartel", cambios: { fondoOpacidad: 1, silueta: "tarjeta", verFoto: true, imgTrazo: 0 } },
+      { nombre: "Píldora", cambios: { fondoOpacidad: 1, silueta: "pildora", verFoto: true, imgTrazo: 0 } },
+      { nombre: "Suelto", cambios: { fondoOpacidad: 0, grosorBorde: 0, acabado: "liso", bordado: false, verFoto: true, imgTrazo: 6 } },
+      { nombre: "Cinta", cambios: { fondoOpacidad: 1, silueta: "cinta", verFoto: false, imgTrazo: 0 } }
+    ],
+    opciones: [
+      ["contenido", "Avisos animados", [
+        ["probar", "probar"],
+        ["avisaMuerte", "si"], ["textoMuerte", "texto", {}, (capa) => capa.avisaMuerte !== false],
+        ["avisaMedalla", "si"], ["textoMedalla", "texto", {}, (capa) => capa.avisaMedalla !== false],
+        ["animacion", "elegir", ANIMACIONES], ["segundos", "deslizador", { min: 2, max: 20, defecto: 6 }], ["colorTitulo", "color"]
+      ]],
+      ["foto", "Imagen", [["verFoto", "si"], [...IMAGEN_POKEMON, lleva("verFoto")], ["gris", "si", {}, lleva("verFoto")], ["imgTrazo", "deslizador", { min: 0, max: 20, defecto: 0 }, lleva("verFoto")], ["imgTrazoColor", "color", {}, (capa) => capa.verFoto && capa.imgTrazo]]],
       S_CAJA, S_TEXTURA, S_LETRA
     ]
   },
@@ -540,8 +567,10 @@ export const NOMBRES_OPCION = () => ({
   verTope: t("Tope de nivel"), textoTope: t("Texto del tope"), alinear: t("Alinear"), verVidas: t("Vidas"), verVictorias: t("Victorias"), verMuertos: t("Caídos"),
   texto: t("Texto"), parrafo: t("Partir en líneas"), direccion: t("Dirección"), curva: t("Arco"), interlineado: t("Entre líneas"), espaciado: t("Entre letras"),
   src: t("Imagen"), ajuste: t("Encuadre"), recorteAuto: t("Recortar lo transparente"), pixel: t("Pixel art"),
-  encuadre: t("Encuadre"), encuadrar: t("A mano"), zoom: t("Zoom"), despX: t("Izquierda y derecha"), despY: t("Arriba y abajo"), giroImagen: t("Girar la imagen"), espejo: t("Mirar al otro lado"),
+  encuadre: t("Encuadre"), encuadrar: t("A mano"), enCaja: t("Solo dentro de su caja"), zoom: t("Zoom"), despX: t("Izquierda y derecha"), despY: t("Arriba y abajo"), giroImagen: t("Girar la imagen"), espejo: t("Mirar al otro lado"),
   imgTrazo: t("Contorno de pegatina"), imgTrazoColor: t("Color de la pegatina"), imgSombra: t("Sombra de la imagen"),
+  avisaMuerte: t("Al caer un Pokémon"), textoMuerte: t("Qué dice"), avisaMedalla: t("Al ganar una medalla"), textoMedalla: t("Qué dice"), animacion: t("Cómo entra"), segundos: t("Segundos"),
+  verFoto: t("Con imagen"), probar: t("Verlo en marcha"),
   cuenta: t("Se enciende"), desde: t("A partir de"), aireIconos: t("Entre uno y otro"), numeroY: t("Altura"), numeroEscala: t("Tamaño"), numeroColor: t("Color"),
   fuente: t("Letra"), fuentePropia: t("Tu letra"), tamano: t("Tamaño"), color: t("Color"), color2: t("Segundo color"), estiloLetra: t("Estilo"),
   contorno: t("Contorno"), grosorContorno: t("Grosor del contorno"), contorno2: t("Contorno de fuera"), grosorContorno2: t("Grosor del de fuera"),

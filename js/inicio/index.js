@@ -106,6 +106,46 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 
 const NOVEDADES = [
   {
+    fecha: "2026-12-26", vista: "lucha", icono: "consola", color: "196, 88, 34",
+    es: `<b>Practica contra la máquina</b> en Combates: tres dificultades, con un equipo al azar o con uno de los
+      tuyos, y con las reglas de tu locke. No cuenta para nada y no hace falta cuenta.`,
+    en: `<b>Practice against the computer</b> in Battles: three difficulties, against a random team or one of
+      yours, with your locke's rules. It doesn't count for anything and you don't need an account.`
+  },
+  {
+    fecha: "2026-12-26", vista: "calculadora", icono: "calculadora", color: "155, 110, 230",
+    es: `<b>Calculadora por juego</b>: elige el juego o uno de tus lockes y calcula con las reglas de su generación y,
+      si está randomizada, con los Pokémon de tu ROM. También en «Analizar» y en «Buscar equipo».`,
+    en: `<b>Calculator by game</b>: pick the game or one of your lockes and it uses that generation's rules and, if it's
+      randomized, the Pokémon in your ROM. In “Analyse” and “Find a team” too.`
+  },
+  {
+    fecha: "2026-12-26", vista: "lockes", icono: "enlace", color: "214, 88, 76",
+    es: `<b>Soul Link</b> en los lockes: lo que capturáis en la misma zona queda unido y, si muere uno, la web avisa a
+      los demás. El árbitro vigila ahora también el <b>monotipo</b>.`,
+    en: `<b>Soul Link</b> in lockes: what you catch in the same area is linked and, if one dies, the site tells the
+      others. The referee now watches <b>monotype</b> rules too.`
+  },
+  {
+    fecha: "2026-12-26", vista: "randomizer", icono: "mezclar", color: "160, 205, 80",
+    es: `<b>Randomizer</b>: comparte tus normas con un código y, si quieres, descarga con la ROM un registro con todo lo
+      que ha cambiado.`,
+    en: `<b>Randomizer</b>: share your rules with a code and, if you like, download a log of everything that has
+      changed with the ROM.`
+  },
+  {
+    fecha: "2026-12-26", vista: "overlays", icono: "campana", color: "230, 90, 175",
+    es: `<b>Avisos animados</b> en Overlays: un cartel entra en tu directo cuando cae un Pokémon o ganas una medalla.`,
+    en: `<b>Animated alerts</b> in Overlays: a banner enters your stream when a Pokémon falls or you win a badge.`
+  },
+  {
+    fecha: "2026-12-26", vista: "overlays", icono: "encajar", color: "230, 90, 175",
+    es: `<b>Overlays</b>: cada Pokémon se coloca solo con la cara hacia el centro de su hueco, y todos de un tamaño
+      parecido. Y si separas su imagen, la mueves por dentro de la caja o la sacas entera.`,
+    en: `<b>Overlays</b>: each Pokémon places itself with its face towards the centre of its frame, all of a similar
+      size. And if you split its image, you can move it inside the box or take it out whole.`
+  },
+  {
     fecha: "2026-12-23", vista: "overlays", icono: "capas", color: "230, 90, 175",
     es: `El editor de <b>Overlays</b>, nuevo de arriba abajo: herramientas de dibujo, capas con efectos y
       máscaras, cada imagen se mueve dentro de su hueco y cada Pokémon del equipo puede tener su fondo y sus efectos.`,
@@ -292,9 +332,8 @@ const NOVEDADES = [
   },
   {
     fecha: "2026-11-27", vista: "overlays", icono: "capas", color: "230, 90, 175",
-    es: `Nueva sección <b>Overlays</b> (en desarrollo): crea overlays para OBS con los datos de tu locke
-      en directo.`,
-    en: `New <b>Overlays</b> section (in development): make OBS overlays with your locke's live data.`
+    es: `Nueva sección <b>Overlays</b>: crea overlays para OBS con los datos de tu locke en directo.`,
+    en: `New <b>Overlays</b> section: make OBS overlays with your locke's live data.`
   },
   {
     fecha: "2026-11-27", vista: "ruleta", icono: "ruleta", color: "240, 150, 60",

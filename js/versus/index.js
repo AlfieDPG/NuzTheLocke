@@ -28,6 +28,7 @@ import { iniciarCementerio, abrirCementerio, abrirMuerte, totalMuertos, retratoM
 import { iniciarActividad, abrirActividad } from "./actividad.js";
 import { iniciarCronica, abrirCronica } from "./cronica.js";
 import { iniciarEvoluciones, abrirEvoluciones, lockeCambiaEvoluciones } from "./evoluciones.js";
+import { iniciarSoulLink, abrirSoulLink, plantillaAvisosSoulLink, hayAvisosSoulLink, accionSoulLink } from "./soullink.js";
 import {
   ID_GENERALES, NOMBRE_GENERALES, conjuntos, copiaParaLocke, normasDeLocke, normasCompletas
 } from "../comun/normas.js";
@@ -55,7 +56,8 @@ import {
   alternarRom
 } from "./combates.js";
 import { iniciarPartida, plantillaPartida, plantillaJugar, accionPartida } from "./partida.js";
-import { REGLAS_ARBITRO, arbitroLimpio } from "../partida/arbitro.js";
+import { REGLAS_ARBITRO, MONOTIPO_LIBRE, arbitroLimpio } from "../partida/arbitro.js";
+import { TIPOS_ES } from "../comun/tipos.js";
 import { completarReglas, hayAlgo, misReglas, normasGuardadas, resumenNormas, hierbaEnPueblos } from "../randomizer/reglas.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { campoNumero } from "../comun/numero.js";
@@ -307,6 +309,7 @@ function plantillaAtajos(locke, arriba = false) {
       ${lockeCambiaEvoluciones(locke) ? `<button class="locke-ir" data-ir="evoluciones" title="${t("Las evoluciones que cambia el randomizer en tu ROM")}">${icono("mega")} ${t("Evoluciones")}</button>` : ""}
       ${locke.randomizer && locke.estado !== "cerrado" ? `<button class="locke-ir" data-ir="randomizer">${icono("mezclar")} ${t("Randomizar mi ROM")}</button>` : ""}
       <button class="locke-ir" data-ir="cementerio">${icono("calavera")} ${t("Cementerio")} (${totalMuertos(locke)})</button>
+      ${locke.soulLink ? `<button class="locke-ir" data-ir="soullink" title="${t("Las capturas unidas de cada zona")}">${icono("enlace")} Soul Link</button>` : ""}
       ${locke.publico ? `<button class="locke-ir" data-ir="seguir" title="${t("Copiar el enlace para seguidores")}">${icono("enlace")} ${t("Enlace")}</button>` : ""}
       ${locke.estado === "cerrado" ? `<button class="locke-ir" data-ir="cronica">${icono("trofeo")} ${t("Crónica")}</button>` : ""}
     </${etiqueta}>`;
@@ -335,11 +338,12 @@ function plantillaLocke(locke, resumido = false, combatesAparte = false) {
         <div class="locke-titular">
           <span class="locke-tipo">${escaparHTML(tipo.nombre)}</span>
           <h2 class="locke-titulo">${escaparHTML(locke.nombre)}</h2>
-          ${juego || cerrado || locke.publico || locke.visible
+          ${juego || cerrado || locke.publico || locke.visible || locke.soulLink
             ? `<div class="locke-meta">
                 ${juego ? `<span class="locke-juego-nombre">${icono("mando")} ${escaparHTML(juego)}</span>` : ""}
                 ${locke.publico ? `<span class="locke-publico" title="${t("Cualquiera con el enlace puede verlo, sin cambiar nada")}">${icono("enlace")} ${t("Público")}</span>` : ""}
                 ${locke.visible ? `<span class="locke-publico" title="${t("Todos veis el equipo y las capturas de los demás")}">${icono("ojo")} ${t("A la vista")}</span>` : ""}
+                ${locke.soulLink ? `<span class="locke-publico" title="${t("Lo que capturáis en la misma zona queda unido: si muere uno, mueren todos")}">${icono("enlace")} Soul Link</span>` : ""}
                 ${cerrado ? `<span class="locke-resultado ${locke.ganador ? "" : "sin-ganador"}">${resultado}${fecha}</span>` : ""}
                 ${plantillaBote(locke)}
               </div>`
@@ -358,6 +362,7 @@ function plantillaLocke(locke, resumido = false, combatesAparte = false) {
       <div class="locke-cuerpo">
         ${locke.descripcion ? `<p class="locke-descripcion">${escaparHTML(locke.descripcion)}</p>` : ""}
         ${combatesAparte ? "" : plantillaCombates(locke)}
+        ${plegado ? "" : plantillaAvisosSoulLink(locke)}
 
         <div class="locke-jugadores ${puestosDe(locke) || locke.ganador ? "con-galardones" : ""}">
           ${locke.jugadores.map((uid) => plantillaJugador(locke, uid)).join("")}
@@ -664,6 +669,8 @@ function plantillaTarjeta(locke, cadena = null) {
     pie = locke.ganador
       ? `${icono("corona")} ${t("Ganó {nombre}", { nombre: escaparHTML((locke.nombres || {})[locke.ganador] || t("alguien")) })}`
       : `${icono("aspa")} ${t("Nadie ganó")}`;
+  } else if (hayAvisosSoulLink(locke)) {
+    pie = `${icono("calavera")} ${t("Soul Link: te toca apuntar un muerto")}`;
   } else if (proxima) {
     pie = `<img class="locke-tarjeta-medalla" src="${escaparHTML(proxima.imagen)}" alt="" loading="lazy" data-quitar-si-falla> ${t("Próxima: {medalla}", { medalla: escaparHTML(proxima.nombre) })}`;
   } else if (delJuego.length) {
@@ -1054,8 +1061,18 @@ const TEXTOS_ARBITRO = {
   nivel: [t("Level cap"), t("Un Pokémon del equipo por encima del level cap")],
   captura: [t("Una captura por zona"), t("Una segunda captura en una zona que ya tenía")],
   motes: [t("Motes"), t("Un Pokémon sin mote")],
-  repetidos: [t("Duplicados"), t("Un repetido en el equipo mientras el primero de su línea sigue vivo")]
+  repetidos: [t("Duplicados"), t("Un repetido en el equipo mientras el primero de su línea sigue vivo")],
+  monotipo: [t("Monotipo"), t("Un Pokémon del equipo que no es del tipo elegido")]
 };
+
+// «Monotipo»: de qué tipo tiene que ser el equipo (o el que elija cada uno: el que más se repite en el suyo)
+function selectorMonotipo(valor, creador) {
+  const tipos = Object.entries(TIPOS_ES).map(([tipo, texto]) => [tipo, t(texto)]).sort((uno, otro) => uno[1].localeCompare(otro[1]));
+  return `
+    <select class="locke-monotipo" aria-label="${t("Tipo del monotipo")}" ${valor ? "" : "hidden"} ${creador ? "" : "disabled"}>
+      ${[[MONOTIPO_LIBRE, t("El que elija cada uno")], ...tipos].map(([id, texto]) => `<option value="${id}" ${id === valor ? "selected" : ""}>${escaparHTML(texto)}</option>`).join("")}
+    </select>`;
+}
 
 function pintarArbitro(locke, creador) {
   const activo = Boolean(locke && locke.arbitro);
@@ -1072,6 +1089,7 @@ function pintarArbitro(locke, creador) {
         <label class="locke-arbitro-regla" title="${escaparHTML(detalle)}">
           <input type="checkbox" data-regla="${regla}" ${activas[regla] ? "checked" : ""} ${creador ? "" : "disabled"}>
           <span>${escaparHTML(titulo)}</span>
+          ${regla === "monotipo" ? selectorMonotipo(activas.monotipo, creador) : ""}
         </label>`;
     }).join("") +
     `</div>`;
@@ -1092,6 +1110,7 @@ function arbitroElegido() {
   for (const casilla of campo(".locke-arbitro").querySelectorAll("input[data-regla]")) {
     reglas[casilla.dataset.regla] = casilla.checked;
   }
+  if (reglas.monotipo) reglas.monotipo = campo(".locke-monotipo").value;
   return arbitroLimpio(reglas);
 }
 
@@ -1118,6 +1137,16 @@ function pintarSeguidores(locke, creador) {
 function pintarVisible(locke, creador) {
   const ayuda = t("Todos veréis el equipo de la partida vinculada de los demás en su ficha, y en la actividad qué Pokémon captura cada uno (no solo dónde). Apagado, eso es secreto: lo normal en un randomlocke.");
   campo(".locke-visible").innerHTML = interruptorExtra("locke-visible", t("Ver el equipo y las capturas de todos"), ayuda, Boolean(locke && locke.visible), creador);
+}
+
+// ---------- Soul Link ----------
+//
+// Lo que captura cada uno en la misma zona queda unido (js/versus/soullink.js). Para llevar las parejas, los
+// demás tienen que ver qué has capturado: por eso es aparte y viene apagado.
+
+function pintarSoulLink(locke, creador) {
+  const ayuda = t("Lo que capture cada uno en la misma zona queda unido: si muere uno, la web avisa a los demás para que apunten también el suyo. Las parejas salen solas de lo que marcáis en «Rutas» o de la partida vinculada, así que todos veréis qué ha capturado cada uno.");
+  campo(".locke-soullink").innerHTML = interruptorExtra("locke-soullink", t("Unir las capturas de la misma zona"), ayuda, Boolean(locke && locke.soulLink), creador);
 }
 
 async function copiarEnlace(id) {
@@ -1428,6 +1457,7 @@ async function abrirDialogo(locke = null) {
   pintarArbitro(locke, creador);
   pintarSeguidores(locke, creador);
   pintarVisible(locke, creador);
+  pintarSoulLink(locke, creador);
   pintarCadena(locke, creador);
   if (!locke) campo("#locke-nombre").focus();
   if (!cerrado) await cargarInvitables(locke);
@@ -1470,6 +1500,7 @@ async function guardar() {
   const arbitro = arbitroElegido();
   const publico = campo("#locke-publico").checked;
   const visible = campo("#locke-visible").checked;
+  const soulLink = campo("#locke-soullink").checked;
   const cadena = cadenaElegida(locke);
   const combates = nombresCombatesDelDialogo();
   const kanto = juego === "hgss" && campo("#locke-kanto").checked;
@@ -1504,7 +1535,7 @@ async function guardar() {
     }
     await crearLocke({
       nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
-      arbitro, publico, visible, cadena, combates, invitados: nuevos.map((perfil) => perfil.uid), nombres, fotos, kanto, apuesta
+      arbitro, publico, visible, soulLink, cadena, combates, invitados: nuevos.map((perfil) => perfil.uid), nombres, fotos, kanto, apuesta
     });
     // «Level caps» de HGSS, con Kanto o sin él como este locke
     if (juego === "hgss") cambiarKantoEnCaps(kanto);
@@ -1515,7 +1546,7 @@ async function guardar() {
     if (soyCreador(locke)) {
       await editarLocke(locke.id, {
         nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
-        arbitro, publico, visible, cadena, combates, kanto
+        arbitro, publico, visible, soulLink, cadena, combates, kanto
       });
       if (juego === "hgss" && kanto !== conKanto(locke)) cambiarKantoEnCaps(kanto);
     }
@@ -1615,6 +1646,7 @@ export function iniciar() {
   };
   iniciarCementerio(alFallar);
   iniciarEvoluciones();
+  iniciarSoulLink(pintar);
   iniciarActividad();
   iniciarCronica();
   iniciarCombates(alFallar);
@@ -1665,11 +1697,13 @@ export function iniciar() {
     if (e.target.matches(".locke-randomizer-elegir")) resumenRandomizer(editando ? lockePorId(editando) : null);
   });
   dialogo.querySelector(".locke-arbitro").addEventListener("change", (e) => {
+    if (e.target.dataset.regla === "monotipo") dialogo.querySelector(".locke-monotipo").hidden = !e.target.checked;
     if (e.target.id !== "locke-arbitro-activo") return;
     const reglas = dialogo.querySelector(".locke-arbitro-reglas");
     reglas.hidden = !e.target.checked;
-    // Al encenderlo por primera vez, con todas las normas puestas (se quitan las que no se quieran)
-    const casillas = [...reglas.querySelectorAll("input[data-regla]")];
+    // Al encenderlo por primera vez, con todas las normas puestas (se quitan las que no se quieran), menos
+    // «Monotipo», que solo es de los lockes que se juegan así
+    const casillas = [...reglas.querySelectorAll("input[data-regla]:not([data-regla='monotipo'])")];
     if (e.target.checked && !casillas.some((casilla) => casilla.checked)) for (const casilla of casillas) casilla.checked = true;
   });
   dialogo.querySelector(".locke-cadena").addEventListener("change", (e) => {
@@ -1825,6 +1859,7 @@ export function iniciar() {
     let tarea = null;
 
     if (accionPartida(boton, id)) return;
+    if (accionSoulLink(boton, id, pintar)) return;
     if (boton.classList.contains("locke-caidos")) {
       abrirCementerio(id);
       return;
@@ -1839,6 +1874,8 @@ export function iniciar() {
       tarea = irANormas(id);
     } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "cementerio") {
       abrirCementerio(id);
+    } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "soullink") {
+      abrirSoulLink(id);
     } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "evoluciones") {
       abrirEvoluciones(id).catch((error) => console.error("No se han podido enseñar las evoluciones", error));
     } else if (boton.classList.contains("locke-ir") && boton.dataset.ir === "randomizer") {

@@ -26,7 +26,7 @@ import { CAMPOS, valorDeCampo, dibujarPieza } from "./pintar.js";
 import { anadir, ponerVariante, ponerTema, ponerDiseno, comoLosDemas, paraTodos, ocultarPieza } from "./operaciones.js";
 import { campoHTML, refrescarCampo, pintarCampo, activarCampos, gruposDeFormas, interruptor } from "./campos.js";
 import { miniatura, pintarCapaSola, pintarEntero, abrirGaleria } from "./flotante.js";
-import { empezarEncuadre, sePuedeEncuadrar, cogerColor, ajustesVista, cambiarVista, piezasEn } from "./lienzo.js";
+import { empezarEncuadre, sePuedeEncuadrar, cogerColor, ajustesVista, cambiarVista, piezasEn, probarAvisos } from "./lienzo.js";
 import { meterArchivo } from "./subir.js";
 import { lockePorId } from "../comun/lockes.js";
 import { icono } from "../comun/iconos.js";
@@ -603,6 +603,7 @@ function activar() {
         const capa = capaElegida();
         if (sePuedeEncuadrar(capa)) empezarEncuadre(capa);
       },
+      probar: () => probarAvisos(capasElegidas()),
       cuentagotas: cogerColor
     }
   });

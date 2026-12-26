@@ -572,5 +572,27 @@ export default {
   "Con esa ROM no cambia ninguna evolución. ¿Seguro que es la original, sin randomizar?": "Con quella ROM non cambia nessuna evoluzione. Sei sicuro che sia l'originale, non randomizzata?",
   "No he podido leer esa ROM. Elige la del juego, sin randomizar ({extension}).": "Non sono riuscito a leggere quella ROM. Scegli quella del gioco, non randomizzata ({extension}).",
   "¿Opciones mal marcadas? Volver a sacarla": "Opzioni sbagliate? Rifalla",
-  "Es la lista de la ROM de otro jugador: con estas normas, las evoluciones son las mismas en todas.": "È la lista della ROM di un altro giocatore: con queste regole, le evoluzioni sono uguali in tutte."
+  "Es la lista de la ROM de otro jugador: con estas normas, las evoluciones son las mismas en todas.": "È la lista della ROM di un altro giocatore: con queste regole, le evoluzioni sono uguali in tutte.",
+  // Novedades (2026-12-26)
+  "{pokemon} no es de tipo {tipo}, como el resto de su equipo": "{pokemon} non è di tipo {tipo}, come il resto della squadra",
+  "{pokemon} está en el equipo y no es de tipo {tipo}": "{pokemon} è in squadra e non è di tipo {tipo}",
+  "{quien} ha tirado la ruleta «{ruleta}»: {detalle}": "{quien} ha girato la ruota «{ruleta}»: {detalle}",
+  "Las capturas unidas de cada zona": "Le catture unite di ogni zona",
+  "Lo que capturáis en la misma zona queda unido: si muere uno, mueren todos": "Quello che catturate nella stessa zona resta unito: se ne muore uno, muoiono tutti",
+  "Soul Link: te toca apuntar un muerto": "Soul Link: hai un morto da segnare",
+  "Un Pokémon del equipo que no es del tipo elegido": "Un Pokémon della squadra che non è del tipo scelto",
+  "Tipo del monotipo": "Tipo del monotipo",
+  "El que elija cada uno": "Quello che sceglie ognuno",
+  "Lo que capture cada uno en la misma zona queda unido: si muere uno, la web avisa a los demás para que apunten también el suyo. Las parejas salen solas de lo que marcáis en «Rutas» o de la partida vinculada, así que todos veréis qué ha capturado cada uno.": "Quello che ognuno cattura nella stessa zona resta unito: se ne muore uno, il sito avvisa gli altri perché segnino anche il loro. Le coppie si formano da sole con quello che segnate in «Percorsi» o dal salvataggio collegato, quindi tutti vedrete cosa ha catturato ognuno.",
+  "Unir las capturas de la misma zona": "Unire le catture della stessa zona",
+  "Ha muerto {suyo}, de {quien}. Está unido a {mio} por Soul Link ({zona}).": "È morto {suyo}, di {quien}. È unito a {mio} da Soul Link ({zona}).",
+  "Apuntarlo también": "Segnalo anche tu",
+  "Unidos": "Uniti",
+  "Falta alguien": "Manca qualcuno",
+  "Rota": "Spezzata",
+  "No la consiguió": "Non ce l'ha fatta",
+  "Todavía nada": "Ancora niente",
+  "Apuntar también el mío": "Segna anche il mio",
+  "El mío ha muerto": "Il mio è morto",
+  "Todavía no hay ninguna pareja. Salen solas: marca en «Rutas» dónde capturas y qué te ha salido, o vincula tu partida.": "Non c'è ancora nessuna coppia. Si formano da sole: segna in «Percorsi» dove catturi e cosa ti è uscito, o collega il tuo salvataggio."
 };

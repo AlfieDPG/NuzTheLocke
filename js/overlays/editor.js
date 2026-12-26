@@ -27,6 +27,7 @@ import { montarPanel, irAPestana, escribirTexto, loArrastrado, ponerAnadido, act
 import { montarCapas } from "./lista-capas.js";
 import { gruposDeFormas, dibujoForma } from "./campos.js";
 import { abrirMenu, abrirGaleria, cerrarFlotante, miniatura } from "./flotante.js";
+import { cajaSuya } from "./piezas.js";
 import { abrirColor } from "./selector-color.js";
 import { abrirBiblioteca } from "./biblioteca.js";
 import { meterArchivo, meterImagen } from "./subir.js";
@@ -164,7 +165,10 @@ function pintarBarra() {
 function pintarPie() {
   el(".ov-zoom").textContent = `${Math.round(vista.zoom * 100)}%`;
   const [, , , , pista] = HERRAMIENTAS.find(([id]) => id === herramienta);
-  el(".ov-pista-herramienta").textContent = encuadrando() ? t("Arrastra la imagen dentro de su hueco; la rueda la agranda. Intro para terminar") : t(pista);
+  const una = herramienta === "mover" && capaElegida();
+  el(".ov-pista-herramienta").textContent = encuadrando() ? t("Arrastra la imagen dentro de su hueco; la rueda la agranda. Intro para terminar")
+    : una && una.enCaja ? t("Arrástrala por dentro de su caja para colocarla. Si la sacas, se ve entera")
+    : una && una.imagenEntera && cajaSuya(abierto.capas, una) ? t("Arrástrala hasta su caja para volver a meterla") : t(pista);
   for (const boton of raiz.querySelectorAll("[data-herramienta]")) boton.classList.toggle("elegido", boton.dataset.herramienta === herramienta);
   el(".ov-color-util i").style.background = util.color;
 }
@@ -607,7 +611,7 @@ alCambiar((que) => {
   if (!raiz || !abierto) return;
   if (que.has("guardado") || que.has("historial")) pintarBarra();
   if (["seleccion", "pieza", "capas", "herramienta", "encuadre", "dibujo", "vista"].some((cual) => que.has(cual))) pintarContexto();
-  if (que.has("vista") || que.has("herramienta") || que.has("encuadre")) pintarPie();
+  if (["vista", "herramienta", "encuadre", "seleccion", "historial"].some((cual) => que.has(cual))) pintarPie();
   if (que.has("pintado") && !encuadrando()) pintarContexto();
   if (que.has("escribir")) escribirTexto();
   if (que.has("biblioteca")) elegirDeBiblioteca(capaElegida());

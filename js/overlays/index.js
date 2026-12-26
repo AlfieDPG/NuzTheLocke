@@ -68,8 +68,6 @@ async function cargarLista() {
   }
 }
 
-// Mientras se prueba: un cartelito al lado del nombre de la sección
-const cartelPruebas = () => `<span class="ov-pruebas">${icono("aviso")} ${t("En desarrollo")}</span>`;
 
 function pintarLista() {
   vistaEditor.hidden = true;
@@ -77,7 +75,7 @@ function pintarLista() {
   if (!usuarioActual()) {
     // Sin sesión: un bloque con su insignia (css/layout.css) y el botón de entrar
     vistaLista.innerHTML = `
-      <div class="ov-barra"><h2 class="seccion-titulo">${icono("capas")} ${t("Overlays")}</h2>${cartelPruebas()}</div>
+      <div class="ov-barra"><h2 class="seccion-titulo">${icono("capas")} ${t("Overlays")}</h2></div>
       <div class="ov-sin-sesion">
         ${icono("capas")}
         <p>${t("Entra con tu cuenta para hacer tus overlays.")}</p>
@@ -94,7 +92,7 @@ function pintarLista() {
   const boton = (clase, dibujo, titulo) => `<button class="${clase} ov-insignia" title="${titulo}" aria-label="${titulo}">${icono(dibujo)}</button>`;
   vistaLista.innerHTML = `
     <div class="ov-barra">
-      <h2 class="seccion-titulo">${icono("capas")} ${t("Overlays")}</h2>${cartelPruebas()}
+      <h2 class="seccion-titulo">${icono("capas")} ${t("Overlays")}</h2>
       <button class="ov-nuevo boton-seccion" ${lleno ? `disabled title="${escaparHTML(t("Como mucho, {n} overlays", { n: MAX_OVERLAYS }))}"` : ""}>${icono("mas")} ${t("Nuevo overlay")}</button>
       ${errorLista ? `<span class="ov-error">${escaparHTML(errorLista)}</span>` : ""}
     </div>
@@ -120,7 +118,7 @@ function pintarLista() {
     prepararFuentes(overlay).then(() => {
       const canvas = tarjeta.querySelector("canvas");
       if (!canvas.isConnected) return;
-      const pintor = crearPintor(canvas, { muestras: true });
+      const pintor = crearPintor(canvas, { muestras: true, sinAvisos: true });
       pintor.pintar({ ...overlay, idioma }, overlay.datos && (overlay.datos.equipo || []).length ? overlay.datos : datosParaVer(overlay));
       esperarImagenes().then(() => pintor.soltar());
     });

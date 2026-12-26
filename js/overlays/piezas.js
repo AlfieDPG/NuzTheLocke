@@ -18,6 +18,53 @@
 
 import { seVeElRelleno, seVeElBorde } from "./acabados.js";
 
+// ---------- La imagen de una capa, y su caja ----------
+//
+// Al separar un Pokémon (./operaciones.js), su imagen se queda en una capa con el dibujo entero (imagenEntera).
+// Mientras está en su caja (enCaja) solo se ve por dentro de ella: al moverla se coloca, y nada se sale por los
+// bordes. Fuera, se ve entera.
+
+const CON_IMAGEN = new Set(["equipo", "pokemon", "caidos", "lideres", "proximo", "imagen"]);
+
+// La caja de la que salió: la de ese mismo Pokémon en su grupo (o, desagrupadas, la más cercana por debajo)
+export function cajaSuya(capas, capa) {
+  if (capa.trozo !== "imagen") return null;
+  const suyas = capas.filter((otra) => otra.trozo === "caja" && otra.marco && (otra.grupo || "") === (capa.grupo || "") && otra.tipo === capa.tipo && (otra.posicion || 0) === (capa.posicion || 0) && (otra.solo ?? -1) === (capa.solo ?? -1));
+  if (suyas.length < 2) return suyas[0] || null;
+  const donde = capas.findIndex((otra) => otra.id === capa.id);
+  return suyas.filter((otra) => capas.indexOf(otra) < donde).pop() || suyas[0];
+}
+
+// Lo guardado antes de que las imágenes se colocaran por la cara (26-12-2026). Lo encuadrado a mano contaba con cómo
+// caían entonces, así que se queda como estaba; y las imágenes ya separadas, que solo llevaban lo que se veía en
+// la caja, pasan a llevar el dibujo entero
+const ENCAJE = 2;
+const movida = ({ zoom, x, y }) => (zoom || 1) !== 1 || Boolean(x) || Boolean(y);
+// (la imagen sigue donde quedó al separarla: ni ella ni su caja han cambiado de tamaño o de sitio)
+const sinTocar = (capa, caja) => Boolean(caja) && ["an", "al"].every((lado, i) => {
+  const [medida, eje] = [["w", "h"][i], ["x", "y"][i]];
+  return Math.abs(capa[lado] - capa.marco[medida]) < 2 && Math.abs(caja[lado] - caja.marco[medida]) < 2 && Math.abs(capa[eje] - capa.marco[eje] - caja[eje] + caja.marco[eje]) < 2;
+});
+
+export function encajeAlDia(capas) {
+  const vieja = (capa) => CON_IMAGEN.has(capa.tipo) && !capa.encaje;
+  if (!capas.some(vieja)) return capas;
+  return capas.map((capa) => {
+    if (!vieja(capa)) return capa;
+    const nueva = { ...capa, encaje: ENCAJE };
+    const suelta = capa.trozo === "imagen";
+    const suya = suelta && cajaSuya(capas, capa);
+    if ((suelta && !sinTocar(capa, suya)) || movida({ zoom: capa.zoom, x: capa.despX, y: capa.despY })) nueva.encajeAntes = true;
+    if (capa.ajustes) nueva.ajustes = Object.fromEntries(Object.entries(capa.ajustes).map(([clave, suyo]) => [clave, movida(suyo) ? { ...suyo, antes: true } : suyo]));
+    if (suya) {
+      const [x, y] = [capa.x + capa.an / 2, capa.y + capa.al / 2];
+      nueva.imagenEntera = true;
+      nueva.enCaja = (capa.encuadre || "entero") !== "entero" && x > suya.x && x < suya.x + suya.an && y > suya.y && y < suya.y + suya.al;
+    }
+    return nueva;
+  });
+}
+
 // ---------- Las piezas ----------
 
 // Las que se van y vienen, y ocupan un sitio fijo
@@ -100,7 +147,7 @@ export function partesDe(capa) {
     if (tipo === "proximo" || capa.nombre || capa.nivel || capa.tipos || capa.verEtiqueta) partes.push(["letra", "Texto"]);
   } else if (tipo === "imagen") partes.push(["imagen", "Imagen"]);
   else if (["texto", "dato", "jugadores"].includes(tipo)) partes.push(["letra", "Texto"]);
-  else if (["vidas", "medallas", "caidos"].includes(tipo)) partes.push(["letra", "Lo de dentro"]);
+  else if (["vidas", "medallas", "caidos", "aviso"].includes(tipo)) partes.push(["letra", "Lo de dentro"]);
   return partes.length > 1 ? partes : [];
 }
 

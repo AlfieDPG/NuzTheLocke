@@ -65,6 +65,7 @@ filtroJuego = deAntes.juego || "";
 filtroEtiqueta = deAntes.etiqueta || "";
 soloAbiertos = Boolean(deAntes.abiertos);
 let hiloDeAntes = deAntes.hilo; // se abre en cuanto carga la lista (si aún se está a tiempo)
+let hiloAlEntrar = null; // el que se estaba mirando sin sesión: se abre al iniciarla
 
 function guardarForo() {
   guardarEstado("foro", { tipo: filtroTipo, juego: filtroJuego, etiqueta: filtroEtiqueta, abiertos: soloAbiertos, hilo: hiloDeAntes || idAbierto });
@@ -451,6 +452,11 @@ async function recargar() {
 
     cargadoEn = Date.now();
     await pintarVista();
+    if (hiloAlEntrar) {
+      const id = hiloAlEntrar;
+      hiloAlEntrar = hiloDeAntes = null;
+      if (vista === "foro") abrirHilo(id);
+    }
     // El hilo que tenías abierto antes de recargar
     if (hiloDeAntes) {
       const id = hiloDeAntes;
@@ -2007,8 +2013,34 @@ function pintarSinSesion() {
       <p>${hayNube() ? t("Inicia sesión para entrar al foro.") : t("El foro necesita la nube: no está disponible en esta versión de la web.")}</p>
       ${hayNube() ? `<button type="button" class="foro-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
     </div>`;
-  const entrar = lista.querySelector(".foro-entrar");
-  if (entrar) entrar.addEventListener("click", () => document.querySelector(".sesion-boton").click());
+  if (!hayNube()) return;
+  // Debajo, la gente que busca compañeros. Si no se puede (sin conexión, reglas sin publicar), se queda el bloque
+  foro.cargarBusco()
+    .then((encontrados) => {
+      const bloque = lista.querySelector(".foro-sin-sesion");
+      if (usuarioActual() || !bloque || !encontrados.length) return;
+      bloque.querySelector("p").textContent = t("Esta gente busca compañeros para un locke. Inicia sesión para unirte, responder y ver el resto del foro.");
+      const abiertos = new Set([...lista.querySelectorAll(".foro-busco[open]")].map((cada) => cada.dataset.busco));
+      const antes = lista.querySelector(".foro-buscan");
+      if (antes) antes.remove();
+      bloque.insertAdjacentHTML("afterend", `<div class="foro-buscan">${encontrados.map((hilo) => plantillaBusco(hilo, abiertos.has(hilo.id))).join("")}</div>`);
+    })
+    .catch((error) => console.warn("No se han podido leer los hilos de «Busco compañeros»", error));
+}
+
+// Un hilo de «Busco compañeros» sin sesión: el título y qué busca; al pulsarlo, el mensaje. Sin quién lo ha
+// escrito ni las respuestas (eso pide cuenta: js/comun/foro.js, cargarBusco)
+function plantillaBusco(hilo, abierto) {
+  return `
+    <details class="foro-busco" data-busco="${escaparHTML(hilo.id)}" ${abierto ? "open" : ""}>
+      <summary>
+        <h3>${escaparHTML(hilo.titulo)}</h3>
+        <span class="hilo-chips">${chipsDeHilo(hilo, true).slice(1).join("")}</span>
+        <small>${hace(hilo.ultimo)} · ${textoRespuestas(hilo.respuestas)}</small>
+      </summary>
+      ${hilo.texto ? `<p>${escaparHTML(hilo.texto)}</p>` : ""}
+      <button type="button" class="foro-entrar">${icono("personaMas")} ${t("Iniciar sesión para unirte")}</button>
+    </details>`;
 }
 
 function pintarTipos() {
@@ -2101,6 +2133,14 @@ export function iniciar() {
   // La lista: la foto de alguien abre su ficha; una tarjeta abre el hilo; en «Denuncias»,
   // «Sugerencias» y «Moderación», los botones de cada tarjeta
   lista.addEventListener("click", (e) => {
+    // Sin sesión: entrar (y, si era en un hilo, abrirlo al volver)
+    const entrar = e.target.closest(".foro-entrar");
+    if (entrar) {
+      const busco = entrar.closest("[data-busco]");
+      hiloAlEntrar = busco ? busco.dataset.busco : null;
+      document.querySelector(".sesion-boton").click();
+      return;
+    }
     const autor = e.target.closest("[data-autor]");
     if (autor) {
       e.stopPropagation();

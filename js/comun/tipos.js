@@ -43,6 +43,18 @@ export const TIPOS_OTROS = {
 // Para enseñar: en el idioma de la web (el nombre viene de cuando solo había español)
 export const tiposEs = idioma === "es" ? TIPOS_ES : TIPOS_OTROS[idioma] || TIPOS_EN;
 
+// Los tipos de un Pokémon (los de hoy) como eran en los juegos de esa generación. Hasta la 5.ª no había
+// Hada: los que hoy son Hada pura eran Normal (Clefairy, Togepi, Snubbull) y los que la tienen de segundo
+// tipo, solo el primero (Marill, Gardevoir, Mawile). Los Rotom con forma, en la 4.ª, eran Eléctrico y
+// Fantasma. gen null (un fangame): los de hoy.
+const ROTOM_CON_FORMA = new Set([10008, 10009, 10010, 10011, 10012]);
+
+export function tiposEnGeneracion(tipos, gen, idForma = 0) {
+  if (!gen || gen >= 6) return tipos;
+  if (gen === 4 && ROTOM_CON_FORMA.has(Number(idForma))) return ["electric", "ghost"];
+  return tipos.map((tipo, i) => (tipo !== "fairy" ? tipo : i === 0 ? "normal" : "")).filter(Boolean);
+}
+
 // Copia en la propia web de los de duiker101/pokemon-type-svg-icons (pesan 1 KB cada uno
 // y así no hay que ir a GitHub a por ellos). Tiene que ser una dirección completa: va en
 // una variable CSS, y el navegador la resolvería desde la carpeta css/.

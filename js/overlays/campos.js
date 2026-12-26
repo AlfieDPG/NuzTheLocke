@@ -151,7 +151,7 @@ const interruptor = (activo, extra = "") => `<button type="button" class="ov-int
 export { interruptor };
 
 const ALINEAR = { left: ["textoIzquierda", "A la izquierda"], center: ["textoCentro", "En el centro"], right: ["textoDerecha", "A la derecha"] };
-const LARGOS = new Set(["area", "forma", "archivo", "fuente", "encuadrar"]);
+const LARGOS = new Set(["area", "forma", "archivo", "fuente", "encuadrar"]); // (el nombre, encima)
 
 const nombreDeColor = (valor, vacio) => (esNada(valor) ? t("Transparente") : valor ? String(valor).toUpperCase() : t(vacio || "Ninguno"));
 const muestraColor = (valor, { vacio, nada }) => `
@@ -182,6 +182,7 @@ const MANDOS = {
   botones: (campo, valor, capa) => `<span class="ov-pulsables">${Object.entries(campo[2]).map(([prop, [dibujo, nombre]]) => `<button type="button" data-alterna="${prop}" class="${capa[prop] ? "elegido" : ""}" title="${escaparHTML(t(nombre))}" aria-label="${escaparHTML(t(nombre))}">${icono(dibujo)}</button>`).join("")}</span>`,
   alinear: (campo, valor) => `<span class="ov-pulsables">${Object.entries(ALINEAR).map(([id, [dibujo, nombre]]) => `<button type="button" data-valor="${id}" class="${(valor || "center") === id ? "elegido" : ""}" title="${escaparHTML(t(nombre))}" aria-label="${escaparHTML(t(nombre))}">${icono(dibujo)}</button>`).join("")}</span>`,
   encuadrar: () => `<button type="button" class="boton-gris" data-hacer="encuadrar">${icono("recortar")} ${t("Encuadrar a mano")}</button>`,
+  probar: () => `<button type="button" class="boton-gris" data-hacer="probar">${icono("reanudar")} ${t("Probar")}</button>`,
   forma: (campo, valor) => `
     <span class="ov-formas">
       ${formasDe(valor || "tarjeta").map((id) => `<button type="button" data-valor="${id}" class="${(valor || "tarjeta") === id ? "elegido" : ""}" title="${escaparHTML(t(FORMAS[id].nombre))}" aria-label="${escaparHTML(t(FORMAS[id].nombre))}"><canvas width="60" height="48"></canvas></button>`).join("")}
@@ -308,7 +309,7 @@ export function pintarCampo(el, campo, capa) {
 // ---------- Los eventos ----------
 
 // campoDe(el): el campo de ese mando; capa(): de la que se enseñan los valores; hacer: { subir(archivo, campo),
-// biblioteca(campo), encuadrar(), cuentagotas(funcion), comoLosDemas(campo): true si era cosa suya }
+// biblioteca(campo), encuadrar(), probar(), cuentagotas(funcion), comoLosDemas(campo): true si era cosa suya }
 export function activarCampos(raiz, { campoDe, capa, poner, hacer }) {
   const de = (e) => {
     const el = e.target.closest(".ov-campo[data-campo]");
@@ -369,6 +370,7 @@ export function activarCampos(raiz, { campoDe, capa, poner, hacer }) {
     else if (boton.dataset.hacer === "subir") el.querySelector("[type=file]").click();
     else if (boton.dataset.hacer === "biblioteca") hacer.biblioteca(campo);
     else if (boton.dataset.hacer === "encuadrar") hacer.encuadrar();
+    else if (boton.dataset.hacer === "probar") hacer.probar();
     else if (boton.dataset.hacer === "galeria") {
       const alElegir = (id) => poner(campo, id, true);
       if (tipo === "forma") abrirGaleria(boton, { grupos: gruposDeFormas(), elegido: valor || "tarjeta", alElegir, ancho: 84, alto: 60 });

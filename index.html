@@ -221,6 +221,7 @@
           <div class="selector-juego"></div>
           <div class="barra-nuzlocke">
             <input class="rutas-buscar" type="search" placeholder="Buscar lugar...">
+            <button class="rutas-pendientes" aria-pressed="false" title="Esconde los lugares que ya has marcado">Solo pendientes</button>
             <span class="rutas-progreso"></span>
             <button class="juego-editar" hidden>Editar</button>
             <button class="rutas-reiniciar boton-reiniciar">Desmarcar todo</button>
@@ -419,6 +420,8 @@
                 <button class="ruleta-vaciar"></button>
                 <button class="ruleta-resetear"></button>
               </div>
+              <!-- Cada tirada, a la actividad de un locke en marcha (sale si tienes alguno) -->
+              <label class="ruleta-en-locke" hidden><span>Apuntar lo que salga en</span><select></select></label>
             </div>
             <div class="ruleta-historial-caja" hidden>
               <h3>Últimas tiradas</h3>
@@ -584,6 +587,7 @@
         <label class="foro-campo"><span>Tipo de locke</span><input class="foro-nuevo-tipo" type="text" maxlength="30" placeholder="Ej.: Randomlocke, Locke normal..."></label>
         <label class="foro-campo foro-campo-corto"><span>Gente que falta</span><input class="foro-nuevo-huecos" type="number" min="0" max="20" placeholder="0"></label>
       </div>
+      <p class="foro-nuevo-publico">Este mensaje lo puede leer cualquiera, también sin cuenta. Tu nombre y las respuestas, solo quien haya iniciado sesión.</p>
     </div>
     <label class="foro-campo"><span>Mensaje</span><textarea class="foro-nuevo-texto" rows="7" maxlength="2000" placeholder="Cuenta cómo juegas, las normas, el idioma, cuándo os conectáis, si es en emulador o en consola..."></textarea></label>
     <div class="foro-campo"><span>Etiquetas <small class="foro-nuevo-cuantas"></small></span><div class="foro-nuevo-etiquetas"></div></div>
@@ -897,6 +901,10 @@
             <span class="etiqueta-campo">Partidas a la vista</span>
             <div class="locke-visible"></div>
           </div>
+          <div class="locke-extra">
+            <span class="etiqueta-campo">Soul Link</span>
+            <div class="locke-soullink"></div>
+          </div>
           <div class="locke-extra locke-extra-ancho">
             <span class="etiqueta-campo">Cadena</span>
             <div class="locke-cadena"></div>
@@ -1123,6 +1131,17 @@
     </div>
     <div class="dialogo-botones">
       <button class="cementerio-cerrar">Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- Soul Link: las capturas unidas de cada zona (js/versus/soullink.js) -->
+  <dialog id="dialogo-soullink" class="ventana-parche">
+    <div class="ventana-desliza">
+      <h2 class="soullink-titulo"></h2>
+      <div class="soullink-cuerpo"></div>
+    </div>
+    <div class="dialogo-botones">
+      <button class="soullink-cerrar">Cerrar</button>
     </div>
   </dialog>
 

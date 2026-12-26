@@ -435,5 +435,9 @@ export default {
   "Consigue un Pokémon singular en tu colección.": "Conseguir um Pokémon mítico na sua coleção.",
   "Categorías de logros": "Categorias de conquistas",
   "{hechos} de {total}": "{hechos} de {total}",
-  "Qué logros ver": "Quais conquistas mostrar"
+  "Qué logros ver": "Quais conquistas mostrar",
+  // Novedades (2026-12-26)
+  "Buscar logro...": "Buscar conquista...",
+  "Ningún logro coincide.": "Nenhuma conquista corresponde.",
+  "Buscar en todos": "Buscar em todas"
 };

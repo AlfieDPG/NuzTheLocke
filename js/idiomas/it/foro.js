@@ -213,5 +213,8 @@ export default {
   "Logro": "Obiettivo",
   "Ver la imagen": "Vedi l'immagine",
   "Quitar la imagen": "Togli l'immagine",
-  "Añadir una imagen": "Aggiungi un'immagine"
+  "Añadir una imagen": "Aggiungi un'immagine",
+  // Novedades (2026-12-26)
+  "Esta gente busca compañeros para un locke. Inicia sesión para unirte, responder y ver el resto del foro.": "Queste persone cercano compagni per un locke. Accedi per unirti, rispondere e vedere il resto del forum.",
+  "Iniciar sesión para unirte": "Accedi per unirti"
 };

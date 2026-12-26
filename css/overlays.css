@@ -292,7 +292,7 @@
 /* ---- Los botones: neutros en relieve; los de la sección, macizos con su costura blanca ---- */
 :is(#vista-overlays, .dialogo-overlay) :is(.boton-seccion, .boton-gris):not(#_) {
   position: relative;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   border-radius: 0.7rem;
   font-weight: 800;
@@ -331,7 +331,7 @@
 
 :is(#vista-overlays, .dialogo-overlay) :is(.boton-seccion, .boton-gris):not(#_) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* ---- Arriba: el nombre de la sección y, a su lado, «Nuevo overlay», del mismo alto ---- */
@@ -514,7 +514,7 @@
   gap: 0.45rem;
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 1.2rem 0;
+  padding: 1px 1.2rem 0;
   border: none;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -542,7 +542,7 @@
 
 #vista-overlays .ov-entrar .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 1.1rem;
   height: 1.1rem;
 }
@@ -573,7 +573,7 @@
 
 .dialogo-overlay :is(input[type="text"], select):not(#_) {
   height: 2.4rem;
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 /* Los selectores de la ventana (pasos, pantallas, cámara, tamaño): en su surco; el parche de lo elegido se desliza (js/comun/deslizadores.js) */
@@ -622,7 +622,7 @@
   display: inline-flex;
   align-items: center;
   height: 2rem;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border: none;
   border-radius: 0.6rem;
   background: transparent;
@@ -684,42 +684,6 @@
   height: 2.4rem;
 }
 
-/* «En desarrollo», al lado del nombre de la sección mientras se prueba: un parche ámbar macizo con
-   reborde, canto y costura blanca */
-#vista-overlays .ov-pruebas {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2.1rem;
-  box-sizing: border-box;
-  padding: 3px 0.85rem 0;
-  border-radius: 0.7rem;
-  background: #d9902a;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, #d9902a 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
-}
-
-#vista-overlays .ov-pruebas::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.5);
-  border-radius: 0.45rem;
-  pointer-events: none;
-}
-
-#vista-overlays .ov-pruebas .icono {
-  position: relative;
-  top: -1.5px;
-  width: 1rem;
-  height: 1rem;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
-}
 
 /* ---- Tus overlays: los 6 huecos llenan todo el alto que hay, haya overlays o no ---- */
 @media (min-width: 1001px) {
@@ -768,7 +732,7 @@
 
 .dialogo-overlay .ov-surco button .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 1.05rem;
   height: 1.05rem;
 }

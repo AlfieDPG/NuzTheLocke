@@ -6326,7 +6326,7 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
 }
 
 /* Lo de dentro de cada extra se coloca en la rejilla de su tarjeta */
-#dialogo-nuevo-locke .locke-extra > :is(.locke-arbitro, .locke-seguidores, .locke-visible, .locke-cadena) {
+#dialogo-nuevo-locke .locke-extra > :is(.locke-arbitro, .locke-seguidores, .locke-visible, .locke-soullink, .locke-cadena) {
   display: contents;
 }
 
@@ -6377,6 +6377,21 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
 
 #dialogo-nuevo-locke .locke-arbitro-regla input {
   margin: 0;
+}
+
+/* «Monotipo», con su tipo: ocupa la fila entera */
+#dialogo-nuevo-locke .locke-arbitro-regla:has(.locke-monotipo) {
+  grid-column: 1 / -1;
+}
+
+#dialogo-nuevo-locke .locke-monotipo:not([hidden]) {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  max-width: 16rem;
+  margin: 0 0 0 auto;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
 }
 
 /* Seguidores: el enlace, hundido, con «Copiar» neutro al lado */
@@ -7815,17 +7830,15 @@ dialog.ventana-parche .cronica-cuerpo {
   transform: translate(-50%, -50%);
 }
 
-/* La letra de «Nuevo locke», «Lockes» (volver) y «En marcha / Terminados» quedaba 1,5px por encima del
-   centro (medido en una captura, 2026-11-27): se baja con el relleno de arriba; los iconos, que ya
-   estaban bien, se quedan donde estaban */
+/* La letra de «Nuevo locke», «Lockes» (volver) y «En marcha / Terminados», centrada a lo alto (ver base.css) */
 #vista-lockes :is(#nuevo-locke, .lockes-volver),
 #vista-lockes .lockes-pestanas button {
-  padding-top: 3px;
+  padding-top: 1px;
 }
 
 #vista-lockes :is(#nuevo-locke, .lockes-volver, .lockes-pestanas button) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* ---------- Los Pokémon de las tarjetas (equipo y caídos), 2026-11-27 ----------
@@ -8287,7 +8300,7 @@ dialog.ventana-parche .cronica-cuerpo {
 #vista-lockes .lockes-nada .lockes-nada-boton {
   box-sizing: border-box;
   height: var(--marca-2);
-  padding: 3px 1.35rem 0;
+  padding: 1px 1.35rem 0;
   font-family: inherit;
   font-size: 1.05rem;
   font-weight: bold;
@@ -8297,7 +8310,282 @@ dialog.ventana-parche .cronica-cuerpo {
 
 #vista-lockes .lockes-nada .lockes-nada-boton .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 1.2rem;
   height: 1.2rem;
+}
+
+/* ---------- Soul Link (js/versus/soullink.js) ----------
+   La ventana: una tarjeta por zona, con los Pokémon unidos por una costura. Rotas y perdidas, apagadas. */
+#dialogo-soullink {
+  width: min(60rem, 94vw);
+  padding: 1.5rem 1.6rem 1.3rem;
+  border-top: 4px solid rgb(var(--color-vista));
+  border-radius: 1rem;
+}
+
+#dialogo-soullink h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  font-size: 1.7rem;
+  line-height: 1.05;
+}
+
+#dialogo-soullink h2 .icono {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+#dialogo-soullink .dialogo-botones {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed rgba(var(--t-tinte), 0.24);
+}
+
+#dialogo-soullink:not(#_) :is(.soullink-cerrar, .soullink-murio) {
+  padding: 0.6rem 1.3rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#dialogo-soullink:not(#_) :is(.soullink-cerrar, .soullink-murio):hover {
+  background: var(--t-control-2);
+}
+
+.soullink-cuentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0 0 0.9rem;
+  color: var(--t-gris-2);
+}
+
+.soullink-cuentas span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.soullink-cuentas b {
+  color: var(--t-texto);
+}
+
+:is(.soullink-cuentas, .soullink-estado) .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.soullink-parejas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.9rem;
+}
+
+.soullink-pareja {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.75rem 0.85rem 0.85rem;
+  border-radius: 0.9rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.soullink-pareja header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.soullink-pareja h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.soullink-estado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--t-gris-2);
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.soullink-pareja.viva .soullink-estado {
+  color: rgb(var(--color-vista));
+}
+
+.soullink-unidos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 0.7rem 0.4rem;
+}
+
+.soullink-unido {
+  position: relative;
+  display: flex;
+  flex: 1 1 5.5rem;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 9rem;
+  text-align: center;
+}
+
+/* La costura que los une, a la altura de los retratos */
+.soullink-unido + .soullink-unido::before {
+  content: "";
+  position: absolute;
+  top: 1.6rem;
+  right: calc(50% + 2.1rem);
+  width: calc(100% - 3.6rem);
+  border-top: 2px dashed rgba(var(--t-tinte), 0.4);
+}
+
+.soullink-pareja.viva .soullink-unido + .soullink-unido::before {
+  border-top-color: rgb(var(--color-vista));
+}
+
+.soullink-cara,
+.soullink-hueco {
+  box-sizing: border-box;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  object-fit: contain;
+}
+
+.soullink-hueco {
+  display: grid;
+  place-items: center;
+  color: var(--t-gris-2);
+}
+
+.soullink-unido.muerto .soullink-cara,
+.soullink-cara.caida {
+  filter: grayscale(1) brightness(0.75);
+}
+
+.soullink-unido.muerto .soullink-nombre {
+  text-decoration: line-through;
+}
+
+.soullink-nombre {
+  max-width: 100%;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  font-weight: bold;
+  text-overflow: ellipsis;
+}
+
+.soullink-unido.vacio .soullink-nombre {
+  color: var(--t-gris-2);
+  font-weight: normal;
+}
+
+.soullink-unido small {
+  color: var(--t-gris-2);
+}
+
+#dialogo-soullink:not(#_) .soullink-murio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+#dialogo-soullink:not(#_) .soullink-murio.me-toca {
+  background: #b3403a;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #b3403a 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
+}
+
+.soullink-nada {
+  margin: 0;
+  color: var(--t-gris-2);
+}
+
+/* El aviso en el locke: ha muerto el unido a uno tuyo */
+.soullink-avisos {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.8rem 0 0.9rem;
+}
+
+:is(.soullink-aviso button, .soullink-murio) .icono {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.soullink-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.9rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px #b3403a, 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.soullink-aviso p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.soullink-aviso-caras {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.soullink-aviso .soullink-cara {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+#vista-lockes .soullink-aviso button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#vista-lockes .soullink-aviso button:hover {
+  background: var(--t-control-2);
+}
+
+#vista-lockes .soullink-aviso .soullink-apuntar,
+#vista-lockes .soullink-aviso .soullink-apuntar:hover {
+  background: #b3403a;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, #b3403a 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: #fff;
 }

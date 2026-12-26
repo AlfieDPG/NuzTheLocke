@@ -9,7 +9,8 @@
 
 import { CONFIG_FIREBASE, hayConfiguracion } from "./comun/firebase-config.js";
 import { activarAppCheck } from "./comun/appcheck.js";
-import { crearPintor, prepararFuentes } from "./overlays/pintar.js";
+import { crearPintor, prepararFuentes, esperarImagenes, pedirAviso } from "./overlays/pintar.js";
+import { crearAvisador } from "./overlays/avisos.js";
 import { t } from "./comun/idioma.js";
 
 const VERSION_SDK = "11.3.1";
@@ -19,10 +20,39 @@ const canvas = document.getElementById("overlay");
 const estado = document.querySelector(".estado");
 const pintor = crearPintor(canvas);
 let vuelta = 0; // (si llegan dos cambios seguidos, se queda el último)
+let ultimo = null; // el overlay que se está viendo
+const avisador = crearAvisador();
+let animando = false;
 const REINTENTO = 10 * 1000;
 
 function avisar(texto) {
   estado.textContent = texto;
+}
+
+// Cae un Pokémon o llega una medalla: la capa «Avisos» entra, se queda un momento y se va. Solo entonces se
+// pinta en cada fotograma
+function animar() {
+  if (animando) return;
+  animando = true;
+  const paso = (momento) => {
+    const quedan = avisador.quedan();
+    if (ultimo) pintor.pintar(ultimo, ultimo.datos || null, quedan ? { avisos: avisador.ahora(momento) } : {});
+    if (quedan) requestAnimationFrame(paso);
+    else animando = false;
+  };
+  requestAnimationFrame(paso);
+}
+
+function lanzarAvisos(overlay) {
+  const sucesos = avisador.mirar(overlay);
+  const capas = (overlay.capas || []).filter((capa) => capa.tipo === "aviso" && !capa.oculta);
+  if (!sucesos.length || !capas.length) return;
+  // Con su imagen ya cargada: entraría sin ella
+  for (const capa of capas) for (const suceso of sucesos) pedirAviso(suceso, capa);
+  esperarImagenes(4000).then(() => {
+    avisador.lanzar(capas, sucesos);
+    animar();
+  });
 }
 
 async function iniciar() {
@@ -50,7 +80,10 @@ async function iniciar() {
         // Con sus letras ya puestas: en directo no puede verse un momento con otra
         const esta = ++vuelta;
         prepararFuentes(overlay).then(() => {
-          if (esta === vuelta) pintor.pintar(overlay, overlay.datos || null);
+          if (esta !== vuelta) return;
+          ultimo = overlay;
+          if (!animando) pintor.pintar(overlay, overlay.datos || null);
+          lanzarAvisos(overlay);
         });
       },
       (error) => {

@@ -11,6 +11,10 @@
 // lo intentaron y no consiguieron la captura. Sale de la actividad del locke («ha capturado en la
 // Ruta 3», o «ruta-fallida», que no se ve en la lista), que no dice qué Pokémon: nadie ve lo que te
 // ha tocado.
+//
+// «Solo pendientes» esconde los lugares ya marcados (con captura o sin ella). El que se marca con el
+// filtro puesto sigue a la vista hasta que se cambia de juego o de filtro: si no, desaparecería bajo el
+// dedo y no se podría apuntar qué salió ni corregirlo.
 
 import { LUGARES, lugaresDelJuego, nombreDeLugar } from "./datos.js";
 import { crearSelectorJuego, CLAVE_HIERBA_RUTAS } from "../comun/selector-juego.js";
@@ -34,6 +38,7 @@ import { t } from "../comun/idioma.js";
 // NO cambiar estas claves: si se cambian, se pierden las rutas marcadas
 const CLAVE_MARCADAS = "poketeams-rutas-v2"; // { idJuego: ["rutas:Ruta 1", ...] }
 const CLAVE_JUEGO = "poketeams-rutas-juego-v1";
+const CLAVE_PENDIENTES = "poketeams-rutas-pendientes-v1"; // true: «Solo pendientes» (en este navegador)
 
 // Apartados en el orden en que se muestran. Si un juego no tiene alguno (p. ej. postgame), no sale.
 const APARTADOS = [
@@ -51,6 +56,7 @@ const selector = vista.querySelector(".selector-juego");
 const barra = vista.querySelector(".barra-nuzlocke");
 const lista = vista.querySelector(".rutas-lista");
 const buscador = vista.querySelector(".rutas-buscar");
+const botonPendientes = vista.querySelector(".rutas-pendientes");
 const progreso = vista.querySelector(".rutas-progreso");
 const editar = vista.querySelector(".juego-editar");
 
@@ -63,6 +69,8 @@ let marcadas = leer(CLAVE_MARCADAS, {});
 // Juegos con los pueblos con hierba del randomizer (los apunta un locke al abrir sus Rutas)
 let hierba = leer(CLAVE_HIERBA_RUTAS, {}) || {};
 
+let soloPendientes = leer(CLAVE_PENDIENTES, false) === true;
+const recienTocadas = new Set(); // las marcadas con «Solo pendientes» puesto: siguen a la vista
 let editando = false;       // la lista propia abierta, con casillas para cambiarla
 let abrirEditando = false;  // la próxima lista que se abra, ya en modo editar (al crearla)
 let callado = false;        // guardando desde el editor: no se vuelve a pintar (se perdería el foco)
@@ -227,6 +235,7 @@ function nombreDelLugar(clave) {
 
 function pintarLista() {
   buscador.hidden = editando;
+  botonPendientes.hidden = editando;
   if (juego.propio && editando) {
     pintarEditor();
     pintarProgreso();
@@ -253,17 +262,37 @@ function pintarLista() {
   pintarProgreso();
 }
 
-// Oculta los lugares que no coinciden con lo escrito en el buscador
+// Oculta los lugares que no coinciden con lo escrito en el buscador y, con «Solo pendientes», los marcados
 function filtrar() {
   const texto = quitarAcentos(buscador.value.trim());
 
   for (const boton of lista.querySelectorAll(".ruta")) {
-    boton.hidden = Boolean(texto) && !boton.dataset.buscar.includes(texto);
+    const hecho = soloPendientes && usadas.has(boton.dataset.clave) && !recienTocadas.has(boton.dataset.clave);
+    boton.hidden = hecho || (Boolean(texto) && !boton.dataset.buscar.includes(texto));
   }
   for (const grupo of lista.querySelectorAll(".rutas-grupo")) {
     grupo.hidden = !grupo.querySelector(".ruta:not([hidden])");
   }
+  pintarSinResultado(Boolean(texto));
   ajustarAnchos();
+}
+
+// Si con el buscador o el filtro no queda ninguno a la vista, por qué
+function pintarSinResultado(buscando) {
+  const anterior = lista.querySelector(".rutas-nada");
+  if (anterior) anterior.remove();
+  if (!lista.querySelector(".rutas-grupo") || lista.querySelector(".rutas-grupo:not([hidden])")) return;
+  const aviso = document.createElement("p");
+  aviso.className = "rutas-vacio rutas-nada";
+  aviso.textContent = !buscando
+    ? t("No te queda ningún lugar pendiente.")
+    : soloPendientes ? t("Ningún lugar pendiente coincide.") : t("Ningún lugar coincide.");
+  lista.append(aviso);
+}
+
+function pintarBotonPendientes() {
+  botonPendientes.setAttribute("aria-pressed", soloPendientes);
+  botonPendientes.classList.toggle("activo", soloPendientes);
 }
 
 // ---------- Cada tarjeta, del ancho de su nombre ----------
@@ -517,6 +546,7 @@ export function iniciar() {
     nuevo.style.flexBasis = ancho;
     // Cada paso, con un saltito (css/nuzlocke.css, .recien)
     nuevo.classList.add("recien");
+    recienTocadas.add(clave);
     guardar();
     pintarProgreso();
 
@@ -543,6 +573,14 @@ export function iniciar() {
   });
 
   buscador.addEventListener("input", filtrar);
+  pintarBotonPendientes();
+  botonPendientes.addEventListener("click", () => {
+    soloPendientes = !soloPendientes;
+    escribir(CLAVE_PENDIENTES, soloPendientes);
+    recienTocadas.clear();
+    pintarBotonPendientes();
+    filtrar();
+  });
   vigilante.observe(lista);
 
   vista.querySelector(".rutas-reiniciar").addEventListener("click", async () => {
@@ -596,6 +634,7 @@ function elegirJuego(nuevo, seguir = false) {
   }
 
   if (!mismo) editando = abrirEditando;
+  if (!mismo) recienTocadas.clear();
   abrirEditando = false;
 
   // Sin juego («Personalizado» sin listas): de la barra, solo los juegos (con «+ Nuevo»)
@@ -633,6 +672,8 @@ function elegirJuego(nuevo, seguir = false) {
 }
 
 export function mostrar() {
+  recienTocadas.clear();
+  if (juego && !editando && soloPendientes) filtrar();
   // Si se ha llegado desde un locke de «Lockes», el juego viene apuntado en CLAVE_JUEGO.
   // Si es el mismo que ya había, no hace nada.
   const antes = JSON.stringify([marcadas, hierba]);

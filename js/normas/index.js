@@ -91,7 +91,7 @@ function tarjetaNorma(conjunto, norma, conResumen) {
         ${caja(puesta)}
         <span class="norma-textos">
           <strong>${escaparHTML(norma.nombre)}</strong>
-          ${conResumen ? `<small>${escaparHTML(norma.resumen)}</small>` : etiquetaArbitro(norma.id)}
+          ${conResumen ? `<small>${escaparHTML(norma.resumen)}</small>${ARBITRO_DE[norma.id] ? etiquetaArbitro(norma.id) : ""}` : etiquetaArbitro(norma.id)}
         </span>
       </button>
       ${conResumen ? `<button class="norma-info" data-info="${norma.id}" aria-label="${t("Qué es")}" title="${t("Qué es")}">i</button>` : ""}

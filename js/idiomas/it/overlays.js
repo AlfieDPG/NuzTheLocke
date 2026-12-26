@@ -2,7 +2,6 @@
 
 export default {
   "Overlays": "Overlay",
-  "En desarrollo": "In sviluppo",
   "Overlay": "Overlay",
   "Nuevo overlay": "Nuovo overlay",
   "Mi overlay": "Il mio overlay",
@@ -649,5 +648,24 @@ export default {
   "La última medalla": "L'ultima medaglia",
   "{nombre} grande": "{nombre} grande",
   "Lo suyo": "I suoi dati",
-  "overlay|Línea": "Linea"
+  "overlay|Línea": "Linea",
+  // Novedades (2026-12-26)
+  "Avisos animados": "Avvisi animati",
+  "Ha caído": "È caduto",
+  "¡Medalla nueva!": "Nuova medaglia!",
+  "Al caer un Pokémon": "Quando cade un Pokémon",
+  "Al ganar una medalla": "Quando vinci una medaglia",
+  "Qué dice": "Cosa dice",
+  "Cómo entra": "Come entra",
+  "Segundos": "Secondi",
+  "Con imagen": "Con immagine",
+  "Verlo en marcha": "Vedilo in azione",
+  "Un salto": "Un salto",
+  "Desde el borde": "Dal bordo",
+  "Cae de arriba": "Cade dall'alto",
+  "Aparece poco a poco": "Appare a poco a poco",
+  // Novedades (2026-12-26)
+  "Solo dentro de su caja": "Solo dentro il suo riquadro",
+  "Arrástrala por dentro de su caja para colocarla. Si la sacas, se ve entera": "Trascinala dentro il suo riquadro per sistemarla. Se la porti fuori, si vede intera",
+  "Arrástrala hasta su caja para volver a meterla": "Trascinala sul suo riquadro per rimetterla dentro"
 };

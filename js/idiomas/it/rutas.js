@@ -60,5 +60,9 @@ export default {
   "Sin el progreso de ningún locke": "Senza i progressi di nessun locke",
   "Superado": "Superato",
   "Gimnasios": "Palestre",
-  "Pruebas": "Prove"
+  "Pruebas": "Prove",
+  // Novedades (2026-12-26)
+  "No te queda ningún lugar pendiente.": "Non ti resta nessun luogo.",
+  "Ningún lugar pendiente coincide.": "Nessun luogo rimasto corrisponde.",
+  "Ningún lugar coincide.": "Nessun luogo corrisponde."
 };

@@ -2115,6 +2115,54 @@
   color: color-mix(in srgb, var(--t-bien) var(--t-vivo), black);
 }
 
+/* Arriba, con las reglas de qué juego se analiza (el desplegable: .elige-juego, css/calculadora.css) */
+.analisis-juego {
+  margin: 0.2rem 0 1rem;
+}
+
+#dialogo-analisis .analisis-juego .analisis-explica {
+  margin: 0;
+}
+
+#dialogo-analisis .analisis-juego .elige-juego {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  margin: 0;
+  color: var(--t-texto);
+  font-size: 0.95rem;
+  opacity: 1;
+}
+
+#dialogo-analisis .analisis-juego select {
+  width: 17rem;
+  height: 2.4rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border-radius: 0.7rem;
+  font-size: 0.95rem;
+}
+
+#dialogo-analisis .analisis-juego .elige-juego-reglas {
+  flex: 1 1 16rem;
+  color: var(--t-gris);
+  font-size: 0.85rem;
+  font-weight: normal;
+}
+
+@media (max-width: 760px) {
+  #dialogo-analisis .analisis-juego select {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+  }
+
+  #dialogo-analisis .analisis-juego .elige-juego-reglas {
+    flex: 1 1 100%;
+  }
+}
+
 /* La nota grande del equipo y, al lado, lo que la forma */
 .analisis-cabecera {
   display: flex;
@@ -3276,8 +3324,7 @@
    (neutros) y, a la derecha, tarjetas o lista en su surco. Cada grupo, un bloque con su cabecera de color;
    cada equipo, una pieza neutra y maciza. En el creador, la barra es un bloque y cada Pokémon, otro (sus
    huecos, hundidos). Ataques, habilidad y objeto, piezas macizas con reborde y canto. Sin degradados ni
-   tintes. Los botones de alto fijo llevan 3px arriba (la letra quedaba 1,5px alta) y sus iconos se quedan
-   donde estaban. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al contenido. */
+   tintes. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al contenido. */
 :is(#vista-equipos, #vista-crear) {
   --hueco-parche: 0.45rem;
   --costura-parche: 2px;
@@ -3407,14 +3454,14 @@
 
 #vista-equipos #crear-equipo-nuevo {
   height: var(--marca-2);
-  padding: 3px 1.35rem 0;
+  padding: 1px 1.35rem 0;
   border-radius: 0.7rem;
   font-size: 1.05rem;
 }
 
 #vista-equipos #crear-equipo-nuevo .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 1.2rem;
   height: 1.2rem;
 }
@@ -3654,13 +3701,13 @@
 
 #vista-equipos .equipos-vacio-botones button {
   height: 2.5rem;
-  padding: 3px 1.1rem 0;
+  padding: 1px 1.1rem 0;
   border-radius: 0.7rem;
 }
 
 #vista-equipos .equipos-vacio-botones .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* ---- El creador: la barra, un bloque; casillas hundidas; botones del mismo alto ---- */
@@ -3704,14 +3751,14 @@
 
 #vista-crear .buscador button {
   height: 2.4rem;
-  padding: 3px 1rem 0;
+  padding: 1px 1rem 0;
   border-left: none;
   border-radius: 0.7rem;
 }
 
 #vista-crear .buscador button .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* Cuántos lleva: una pieza neutra pequeña */
@@ -3746,12 +3793,12 @@
 }
 
 #vista-crear :is(#analizar-equipo, #buscar-equipo, #guardar) {
-  padding-top: 3px;
+  padding-top: 1px;
 }
 
 #vista-crear :is(#analizar-equipo, #buscar-equipo, #guardar) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #vista-crear :is(#vaciar, .menu-mas-boton) {

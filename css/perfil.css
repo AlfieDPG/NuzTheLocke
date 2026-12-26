@@ -1918,7 +1918,7 @@
   gap: 0.6rem;
   height: 2.45rem;
   box-sizing: border-box;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -2014,7 +2014,7 @@
   min-width: 0;
   height: 2.2rem;
   box-sizing: border-box;
-  padding: 3px 0.5rem 0;
+  padding: 1px 0.5rem 0;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -2047,7 +2047,7 @@
 
 #dialogo-perfil .perfil-cuerpo.editando .editar-panel :is(.editar-campo input, .editar-tipo-nombre) {
   height: 2.5rem;
-  padding: 2px 0.8rem 0;
+  padding: 1px 0.8rem 0;
 }
 
 #dialogo-perfil .perfil-cuerpo.editando .editar-panel textarea {
@@ -2068,7 +2068,7 @@
   position: relative;
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 1rem 0;
+  padding: 1px 1rem 0;
   border: none;
   border-radius: 0.7rem;
   background: var(--t-control);
@@ -2134,7 +2134,7 @@
 
 #dialogo-perfil .perfil-cuerpo.editando .editar-guardar {
   height: 2.5rem;
-  padding: 3px 1rem 0;
+  padding: 1px 1rem 0;
   border-radius: 0.7rem;
 }
 
@@ -2324,7 +2324,7 @@
 
 #dialogo-avatar .avatar-subir {
   height: 2.6rem;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border: none;
   border-radius: 0.7rem;
   background: var(--t-control);

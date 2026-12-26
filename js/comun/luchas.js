@@ -13,7 +13,7 @@
 //     mirar: true | false            // si los amigos de los dos pueden verlo (mientras se juega y la repetición)
 //     mirones: [uid]                 // quiénes pueden verlo: los amigos de cada uno, que los apunta él al retar/aceptar
 //     random: { uid: { "6": "fire/water|78,84,..." } }   // en los de un locke con randomizer: los tipos y
-//                                    // estadísticas de su ROM de las especies de su equipo (js/comun/randomizados.js)
+//                                    // estadísticas de su ROM de las especies de su equipo, con sus formas (js/comun/randomizados.js)
 //     apuesta: 0 | 50 | 100 | 250 | 500   // Pokédólares que pone cada uno (APUESTAS). Ver «Apuestas», abajo.
 //     tiempo: true | false           // con tiempo por turno (SEGUNDOS_TURNO); sin el campo, sin tiempo
 //     reloj: { n: "0005", desde }    // cuándo empezó a correr el tiempo del turno n (hora del servidor)

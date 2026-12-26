@@ -795,7 +795,7 @@
   position: relative;
   height: var(--marca-2);
   box-sizing: border-box;
-  padding: 3px 1.1rem 0;
+  padding: 1px 1.1rem 0;
   border-radius: 0.7rem;
   font-family: inherit;
   font-size: 1rem;
@@ -835,7 +835,7 @@
 
 #vista-randomizer :is(.random-elegir, .random-elegir-carpeta) svg {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* El «?»: una insignia bordada del color de la sección */
@@ -882,7 +882,7 @@
 #vista-randomizer .random-normas select {
   height: 2.4rem;
   box-sizing: border-box;
-  padding: 2px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border-radius: 0.65rem;
   background-color: var(--t-hundido);
   box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
@@ -891,7 +891,7 @@
 #vista-randomizer .random-boton-normas {
   height: 2.4rem;
   box-sizing: border-box;
-  padding: 3px 0.95rem 0;
+  padding: 1px 0.95rem 0;
   border-radius: 0.7rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -907,6 +907,24 @@
   background: var(--t-rojo-oscuro);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-rojo-oscuro) 60%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
   color: #fff;
+}
+
+#vista-randomizer .random-boton-normas.con-icono {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#vista-randomizer .random-boton-normas .icono {
+  position: relative;
+  top: -0.5px;
+  width: 1rem;
+  height: 1rem;
+}
+
+#vista-randomizer .random-boton-normas:disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 #vista-randomizer .random-estado {
@@ -1032,13 +1050,13 @@
 
 #vista-randomizer .random-rapido {
   height: 2.05rem;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border-radius: 0.6rem;
 }
 
 #vista-randomizer .random-rapido svg {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #vista-randomizer .random-rapido.elegido svg,
@@ -1058,7 +1076,7 @@
 
 #vista-randomizer .random-subpestanas button {
   height: 2.1rem;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border-radius: 0.7rem;
   box-shadow: none;
 }
@@ -1066,7 +1084,7 @@
 /* Cuántas cosas cambian: una pieza maciza (en la elegida, un tono más claro del color) */
 #vista-randomizer .random-subpestanas b {
   position: relative;
-  top: -1px;
+  top: -0.5px;
   background: var(--t-control);
   color: var(--t-texto);
 }
@@ -1157,7 +1175,7 @@
   justify-content: center;
   min-height: 1.9rem;
   box-sizing: border-box;
-  padding: 3px 0.4rem 0;
+  padding: 1px 0.4rem 0;
   border-radius: 0.5rem;
   font-weight: 700;
 }
@@ -1211,7 +1229,7 @@
 #vista-randomizer :is(.random-desplegable, .random-iniciales select) {
   height: 2.2rem;
   box-sizing: border-box;
-  padding: 2px 0.65rem 0;
+  padding: 1px 0.65rem 0;
   border-radius: 0.6rem;
   background-color: var(--t-hundido);
   box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
@@ -1284,6 +1302,31 @@
   padding-left: 0.3rem;
 }
 
+/* El registro: su interruptor y, con él puesto, la semilla */
+#vista-randomizer .random-registro {
+  flex: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+#vista-randomizer .random-registro .random-fila {
+  margin: 0;
+}
+
+#vista-randomizer .random-semilla {
+  width: 9.5rem;
+  height: 2.1rem;
+  box-sizing: border-box;
+  padding: 1px 0.7rem 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
 #vista-randomizer .random-acciones {
   flex: none;
   gap: 0.5rem;
@@ -1295,7 +1338,7 @@
   position: relative;
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 0.7rem 0;
+  padding: 1px 0.7rem 0;
   border-radius: 0.7rem;
   font-family: inherit;
   font-weight: 800;
@@ -1333,7 +1376,7 @@
 
 #vista-randomizer .random-acciones :is(.random-ir, .random-jugar) svg {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #vista-randomizer .random-acciones :is(.random-ir, .random-jugar):disabled {

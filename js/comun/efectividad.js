@@ -1,4 +1,4 @@
-// ---------- Tabla de tipos (6ª generación en adelante) ----------
+// ---------- Tabla de tipos (la de hoy, de la 6ª generación en adelante, y la de antes) ----------
 //
 // Para cada tipo atacante se apunta solo lo que no es daño normal:
 //   super -> hace el doble    poco -> hace la mitad    nulo -> no hace nada
@@ -31,14 +31,31 @@ const TABLA = {
   fairy:    { super: ["fighting", "dragon", "dark"], poco: ["fire", "poison", "steel"] }
 };
 
+// De la 2ª a la 5ª generación: el Acero resistía además a Fantasma y a Siniestro. (El Hada no existía: lo
+// que cambia en los Pokémon que hoy lo son está en tiposEnGeneracion, ./tipos.js)
+const TABLA_ANTES = {
+  ...TABLA,
+  ghost: { ...TABLA.ghost, poco: [...TABLA.ghost.poco, "steel"] },
+  dark: { ...TABLA.dark, poco: [...TABLA.dark.poco, "steel"] }
+};
+
+// En la 3.ª generación, que un ataque fuera físico o especial dependía solo de su tipo
+const ESPECIALES_EN_TERCERA = ["fire", "water", "grass", "electric", "ice", "psychic", "dragon", "dark"];
+export const claseEnTercera = (tipo) => (ESPECIALES_EN_TERCERA.includes(tipo) ? "especial" : "fisico");
+
+// Los tipos que había en los juegos de una generación (gen null: los de hoy)
+const TIPOS_ANTES = TIPOS.filter((tipo) => tipo !== "fairy");
+export const tiposDeGen = (gen) => (gen && gen < 6 ? TIPOS_ANTES : TIPOS);
+
 function contiene(lista, tipo) {
   return Boolean(lista) && lista.includes(tipo);
 }
 
 // Daño que recibe un Pokémon de tipos «defensor» al pegarle un ataque de tipo «atacante».
 // Con dos tipos se multiplican los dos valores (Roca contra Fuego/Volador: 2 × 2 = 4).
-export function multiplicador(atacante, defensor) {
-  const relacion = TABLA[atacante];
+// gen: la generación del juego; sin ella, la tabla de hoy.
+export function multiplicador(atacante, defensor, gen = null) {
+  const relacion = (gen && gen < 6 ? TABLA_ANTES : TABLA)[atacante];
   if (!relacion) return 1;
 
   let total = 1;

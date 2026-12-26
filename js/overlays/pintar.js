@@ -26,10 +26,11 @@ import {
 } from "./acabados.js";
 import { pintarAdorno, unidadDe } from "./adornos.js";
 import { escribir as escribirLetra, medirTexto, trozosDeTexto } from "./letras.js";
-import { pedirImagen, esperarImagenes, quedanImagenes, alLlegarImagen, imagenesEchadasEnFalta, encajar, ponerImagen, pintarIcono } from "./imagenes.js";
+import { pedirImagen, esperarImagenes, quedanImagenes, alLlegarImagen, imagenesEchadasEnFalta, recorteDe, encajar, ponerImagen, pintarIcono } from "./imagenes.js";
 import { FUENTES, prepararFuentes, alLlegarFuente } from "./fuentes.js";
 import { oscuro, claro, mezclar, conAlfa, esClaro, esNada, haciaColor, sombrear } from "./colores.js";
-import { listaDe, piezasDe, tienePiezas, conLoSuyo, comoSeVe } from "./piezas.js";
+import { listaDe, piezasDe, tienePiezas, conLoSuyo, comoSeVe, cajaSuya, encajeAlDia } from "./piezas.js";
+import { sucesosDeMuestra, nombreDeSuceso, movimientoDe, estaApagado } from "./avisos.js";
 import { t } from "../comun/idioma.js";
 
 export { FUENTES, prepararFuentes, esperarImagenes, quedanImagenes };
@@ -57,12 +58,21 @@ function apuntar(nombre, { x, y, w, h }, cambios, { base = null, parte = "letra"
 }
 
 // Un cacho de esta misma capa: «zona» es lo que ocupa dentro de ella
-function apuntarTrozo(trozo, zona, capa, parte) {
+function apuntarTrozo(trozo, zona, capa, parte, mas = {}) {
   if (!apuntados || zona.w <= 0 || zona.h <= 0) return;
   const x = Math.floor(zona.x);
   const y = Math.floor(zona.y);
   const caja = { x, y, w: Math.max(1, Math.ceil(zona.x + zona.w) - x), h: Math.max(1, Math.ceil(zona.y + zona.h) - y) };
-  apuntar("", caja, { tipo: capa.tipo, trozo, marco: { an: capa.an, al: capa.al, ...caja } }, { base: capa, parte });
+  apuntar("", caja, { tipo: capa.tipo, trozo, marco: { an: capa.an, al: capa.al, ...caja }, ...mas }, { base: capa, parte });
+}
+
+// La imagen, con su caja aparte: el dibujo entero, que en la caja solo se ve por dentro (./piezas.js, cajaSuya).
+// Sin caja no hay con qué taparla: se queda con lo que se ve
+function apuntarImagen(img, sitio, giro, capa, { conCaja, suelta, seVe }) {
+  if (!apuntados) return;
+  const encuadrada = !suelta && (capa.encuadre || "entero") !== "entero";
+  if (!conCaja && !suelta) return void apuntarTrozo("imagen", seVe, capa, "imagen");
+  apuntarTrozo("imagen", loDibujado(img, sitio, giro, capa.imgTrazo || 0), capa, "imagen", { imagenEntera: true, enCaja: conCaja && encuadrada });
 }
 
 // ¿Toca pintar esa parte? (en una capa entera, todas)
@@ -424,7 +434,7 @@ function apuntarPieza(piezas, pieza, celda) {
   if (piezas && pieza) piezas.push({ clave: pieza.clave, indice: pieza.indice, nombre: pieza.nombre, celda, giroCelda: celda.giro || 0 });
 }
 
-function pintarHueco(ctx, p, celda, capa, idioma, { muerto = false, hecho = false, indice = 0, sitios = null } = {}) {
+function pintarHueco(ctx, p, celda, capa, idioma, { muerto = false, hecho = false, indice = 0, sitios = null, soloSitio = false } = {}) {
   const { x, y, w, h } = celda;
   const silueta = siluetaDe(capa);
   const deAntes = capa.encuadre === "recortado";
@@ -552,12 +562,15 @@ function pintarHueco(ctx, p, celda, capa, idioma, { muerto = false, hecho = fals
     // El contorno de pegatina también tiene que caber
     if (encuadre === "entero" && capa.imgTrazo > 0) libre = meter(libre, Math.min(capa.imgTrazo, libre.w * 0.2, libre.h * 0.2));
     const sitio = encajar(img, encuadre, zona, libre, {
-      zoom: (capa.zoom || 1) * (ajuste.zoom || 1), despX: (capa.despX || 0) + (ajuste.x || 0), despY: (capa.despY || 0) + (ajuste.y || 0)
+      zoom: (capa.zoom || 1) * (ajuste.zoom || 1), despX: (capa.despX || 0) + (ajuste.x || 0), despY: (capa.despY || 0) + (ajuste.y || 0),
+      antes: deAntes || Boolean(capa.encajeAntes || ajuste.antes)
     });
     const giro = (capa.giroImagen || 0) + (ajuste.giro || 0);
     if (sitios) sitios.push({ indice, clave: claveDeAjuste(p), nombre: nombreDePokemon(p, capa), caja, zona, sitio, giro, img, giroCelda: celda.giro || 0, celda, pixel: ESTILOS_PIXEL.has(estilo), espejo: Boolean(capa.espejo) !== Boolean(ajuste.espejo) });
+    if (soloSitio) return;
     const suelta = (asoma && DELANTE.has(silueta)) || (encuadre === "entero" && !seVeElRelleno(capa) && !seVeElBorde(capa) && !(capa.grosorBorde > 0 && !esNada(capa.borde)));
-    if (apuntados) apuntarTrozo("imagen", loQueSeVe(giro ? zonaDeFoto(sitio, giro, caja) : sitio, caja, suelta, asoma), capa, "imagen");
+    apuntarImagen(img, sitio, giro, capa, { conCaja, suelta, seVe: loQueSeVe(giro ? zonaDeFoto(sitio, giro, caja) : sitio, caja, suelta, asoma) });
+    if (capa.imagenEntera) return dibujarFoto(sitio, giro, ajuste); // (la tapa su caja: ./pintarOverlay)
     ctx.save();
     ctx.beginPath();
     if (suelta) {
@@ -590,9 +603,9 @@ function pintarHueco(ctx, p, celda, capa, idioma, { muerto = false, hecho = fals
       pixel: ESTILOS_PIXEL.has(estilo), giro, espejo: Boolean(capa.espejo) !== Boolean(ajuste.espejo),
       filtro: apagado ? "grayscale(1) brightness(0.72)" : "", trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff", sombra: capa.imgSombra
     };
-    const poner = (g) => conEfectos(g, partes.imagen, zonaDeFoto(sitio, giro, caja), girada, (k) => ponerImagen(k, img, sitio, opciones));
+    const poner = (g) => conEfectos(g, partes.imagen, capa.imagenEntera ? agrandada(loDibujado(img, sitio, giro, capa.imgTrazo || 0), 8) : zonaDeFoto(sitio, giro, caja), girada, (k) => ponerImagen(k, img, sitio, opciones));
     // Con el texto al lado, lo que se saldría hacia él (un ala, una cola) se desvanece antes de llegar
-    if (!alLado || !hayTexto || sitio.x + sitio.w <= zonaTexto.x - t * 0.3) {
+    if (!alLado || !hayTexto || capa.imagenEntera || sitio.x + sitio.w <= zonaTexto.x - t * 0.3) {
       poner(ctx);
       return;
     }
@@ -688,6 +701,16 @@ function loQueSeVe(foto, caja, suelta, asoma) {
   const x = asoma ? Math.min(caja.x, foto.x) : Math.max(caja.x, foto.x);
   const fin = asoma ? Math.max(caja.x + caja.w, foto.x + foto.w) : Math.min(caja.x + caja.w, foto.x + foto.w);
   return { x, y: arriba, w: fin - x, h: Math.min(caja.y + caja.h, foto.y + foto.h) - arriba };
+}
+
+// Lo que ocupa de verdad un dibujo ya colocado, sin el aire que traiga alrededor
+function loDibujado(img, sitio, giro, contorno = 0) {
+  const r = recorteDe(img);
+  const [w, h] = [r.w * sitio.ex, r.h * sitio.ey];
+  const a = (giro * Math.PI) / 180;
+  const an = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a));
+  const al = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a));
+  return agrandada({ x: sitio.cx - an / 2, y: sitio.cy - al / 2, w: an, h: al }, contorno);
 }
 
 // Lo que ocupa una imagen dentro (y alrededor) de su hueco
@@ -918,7 +941,7 @@ function ponerMedalla(ctx, medalla, x, y, w, h, capa, indice = -1) {
 // Todas en su sitio propio: de (0, 0) a (capa.an, capa.al)
 
 // Dónde se apuntan las imágenes y las piezas, para elegirlas y encuadrarlas al editar
-const dondeCaen = ({ sitios, piezas }) => ({ sitios, piezas });
+const dondeCaen = ({ sitios, piezas, soloSitio }) => ({ sitios, piezas, soloSitio });
 
 // Cada jugador o cada medalla, con lo suyo y con sus efectos: dibujar(ctx, cosa, celda, capa)
 function porPiezas(ctx, capa, datos, lasCeldas, { piezas }, dibujar) {
@@ -1137,7 +1160,7 @@ const PINTAR = {
       }
     } else {
       const encuadre = { contener: "entero" }[capa.ajuste || "contener"] || capa.ajuste;
-      const sitio = encajar(img, encuadre, caja, conCaja ? dentroDe(capa, caja) : caja, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, recortar: Boolean(capa.recorteAuto) });
+      const sitio = encajar(img, encuadre, caja, conCaja ? dentroDe(capa, caja) : caja, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, recortar: Boolean(capa.recorteAuto), antes: Boolean(capa.encajeAntes) });
       if (opciones.sitios) opciones.sitios.push({ indice: 0, clave: "", caja, zona: caja, sitio, giro: capa.giroImagen || 0, img, giroCelda: 0, celda: caja, pixel: capa.pixel, espejo: Boolean(capa.espejo) });
       const poner = () => conEfectos(ctx, (capa.efectos || {}).imagen, zonaDeFoto(sitio, capa.giroImagen || 0, caja), capa, (g) => ponerImagen(g, img, sitio, { pixel: capa.pixel, giro: capa.giroImagen || 0, espejo: capa.espejo, trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff" }));
       const recortada = conCaja || (capa.silueta && capa.silueta !== "tarjeta") || capa.radio > 0 || ["cubrir", "cara"].includes(encuadre) || (capa.zoom || 1) > 1;
@@ -1296,9 +1319,12 @@ const PINTAR = {
     const tope = capa.verTope !== false && lider.nivel ? `${capa.textoTope || ""} ${NIVEL[idioma] || "Lv."} ${lider.nivel}`.trim() : "";
     const foto = (sitioFoto, encuadre) => {
       if (!img || !toca(capa, "imagen")) return;
-      const sitio = encajar(img, encuadre, sitioFoto, sitioFoto, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0 });
+      const sitio = encajar(img, encuadre, sitioFoto, sitioFoto, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, antes: Boolean(capa.encajeAntes) });
       if (opciones.sitios) opciones.sitios.push({ indice: 0, clave: "", nombre: lider.nombre, caja, zona: sitioFoto, sitio, giro: 0, img, giroCelda: 0, celda: caja, pixel: true, espejo: Boolean(capa.espejo) });
-      apuntarTrozo("imagen", loQueSeVe(sitio, capa.estilo === "poster" ? caja : { ...caja, w: sitioFoto.x + sitioFoto.w + t * 0.15 }, false, false), capa, "imagen");
+      if (opciones.soloSitio) return;
+      apuntarImagen(img, sitio, 0, capa, { conCaja, suelta: false, seVe: loQueSeVe(sitio, capa.estilo === "poster" ? caja : { ...caja, w: sitioFoto.x + sitioFoto.w + t * 0.15 }, false, false) });
+      const poner = (zonaSuya) => conEfectos(ctx, partes.imagen, zonaSuya, capa, (g) => ponerImagen(g, img, sitio, { pixel: true, espejo: capa.espejo, trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff" }));
+      if (capa.imagenEntera) return poner(agrandada(loDibujado(img, sitio, 0, capa.imgTrazo || 0), 8));
       ctx.save();
       ctx.beginPath();
       trazar(ctx, siluetaDe(capa), 0, 0, capa.an, capa.al, capa.radio);
@@ -1309,7 +1335,7 @@ const PINTAR = {
         ctx.rect(0, 0, sitioFoto.x + sitioFoto.w + t * 0.15, capa.al);
         ctx.clip();
       }
-      conEfectos(ctx, partes.imagen, zonaDeFoto(sitio, 0, caja), capa, (g) => ponerImagen(g, img, sitio, { pixel: true, espejo: capa.espejo, trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff" }));
+      poner(zonaDeFoto(sitio, 0, caja));
       ctx.restore();
     };
     if (capa.estilo === "poster") {
@@ -1516,6 +1542,42 @@ const PINTAR = {
     });
   },
 
+  // El aviso de una muerte o de una medalla (./avisos.js), con su suceso ya puesto (./enAviso): la imagen al lado
+  // del texto o, si la capa es más alta que ancha, encima
+  aviso(ctx, capa) {
+    const { suceso } = capa;
+    if (!suceso) return;
+    const deMedalla = suceso.que === "medalla";
+    const zona = cajaDeCapa(ctx, capa);
+    const img = capa.verFoto === false ? null : pedirAviso(suceso, capa);
+    const deLado = capa.an >= capa.al * 1.35;
+    let tam = capa.tamano || 44;
+    const titulo = (deMedalla ? capa.textoMedalla : capa.textoMuerte) || "";
+    const altoDe = () => tam * (titulo ? 1.95 : 1.2);
+    // (con la imagen encima, el texto se lleva como mucho la mitad)
+    const cabe = zona.h * (img && !deLado ? 0.5 : 0.96);
+    if (altoDe() > cabe) tam *= cabe / altoDe();
+    const alto = altoDe();
+    const aire = Math.min(zona.w, zona.h) * 0.06;
+    let texto = { x: zona.x, y: zona.y + (zona.h - alto) / 2, w: zona.w };
+    if (img) {
+      const sitioFoto = deLado
+        ? { x: zona.x + aire, y: zona.y + aire, w: Math.min(zona.h, zona.w * 0.4) - aire * 2, h: zona.h - aire * 2 }
+        : { x: zona.x + aire, y: zona.y + aire, w: zona.w - aire * 2, h: zona.h - alto - aire * 2 };
+      const sitio = encajar(img, "entero", sitioFoto, sitioFoto);
+      ponerImagen(ctx, img, sitio, {
+        pixel: deMedalla || ESTILOS_PIXEL.has(capa.imagen), filtro: suceso.apagado ? "grayscale(1) brightness(0.85)" : "", trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff"
+      });
+      if (deLado) {
+        const x = sitioFoto.x + sitioFoto.w + aire + tam * 0.2;
+        texto = { ...texto, x, w: Math.max(4, zona.x + zona.w - x - aire) };
+      } else texto.y = zona.y + zona.h - alto;
+    }
+    const lado = img && deLado ? "left" : "center";
+    if (titulo) titulito(ctx, titulo, texto.x, texto.y, texto.w, tam * 0.75, capa, tam * 0.6, lado);
+    escribir(ctx, nombreDeSuceso(suceso), texto.x, texto.y + (titulo ? tam * 0.75 : 0), texto.w, tam * 1.2, letraDe(capa, {}), tam, lado);
+  },
+
   // Trazos a mano alzada: [{ c: color, g: grosor, p: "x,y,x,y...", b: si es goma }], en la medida de cuando
   // se dibujaron (anB × alB)
   dibujo(ctx, capa) {
@@ -1547,6 +1609,42 @@ const PINTAR = {
 };
 
 export const TIPOS_DE_CAPA = Object.keys(PINTAR);
+
+// ---------- Avisos (./avisos.js) ----------
+
+// La imagen de un aviso: el Pokémon o la medalla. (La página de OBS la pide antes de que salga)
+export const pedirAviso = ({ que, cosa }, capa) => pedirImagen(que === "medalla" ? [cosa.imagen] : urlsDe(cosa, capa.imagen || "arte"));
+
+// La capa «Avisos» tal como toca ahora: con lo que ha pasado y su movimiento, con uno de muestra o sin verse
+function enAviso(capa, datos, { avisos = null, muestras = false, sinAvisos = false }, overlay) {
+  if (avisos && avisos.has(capa.id)) {
+    const puesto = avisos.get(capa.id);
+    if (!puesto) return { ...capa, oculta: true };
+    const movimiento = movimientoDe(capa, puesto, { ancho: overlay.ancho || 1920, alto: overlay.alto || 1080 });
+    return { ...capa, suceso: { ...puesto.suceso, apagado: capa.gris !== false && estaApagado(puesto) }, movimiento };
+  }
+  const [suceso] = muestras && !sinAvisos ? sucesosDeMuestra(capa, datos) : [];
+  return suceso ? { ...capa, suceso: { ...suceso, apagado: suceso.que === "muerte" && capa.gris !== false } } : { ...capa, oculta: true };
+}
+
+// Las chispas de una medalla nueva: salen de detrás de la caja hacia fuera
+function pintarChispas(ctx, capa) {
+  const { chispas } = capa.movimiento;
+  const cuantas = 18;
+  const [cx, cy] = [capa.x + capa.an / 2, capa.y + capa.al / 2];
+  const lejos = 0.42 + 0.34 * (1 - (1 - chispas) ** 3);
+  const lado = Math.max(10, Math.min(46, Math.min(capa.an, capa.al) * 0.2)) * (1 - chispas * 0.55);
+  ctx.save();
+  ctx.globalAlpha = (capa.opacidad ?? 1) * Math.min(1, (1 - chispas) * 1.8);
+  for (let i = 0; i < cuantas; i++) {
+    const a = (i / cuantas) * Math.PI * 2 + 0.17;
+    const e = lejos * (i % 2 ? 1 : 1.18);
+    const x = cx + Math.cos(a) * capa.an * e;
+    const y = cy + Math.sin(a) * capa.al * e * 1.25;
+    pintarIcono(ctx, "destello", x - lado / 2, y - lado / 2, lado, i % 2 ? "#ffffff" : capa.colorTitulo && !esNada(capa.colorTitulo) ? capa.colorTitulo : "#ffc94d");
+  }
+  ctx.restore();
+}
 
 // ---------- Efectos ----------
 
@@ -1748,6 +1846,19 @@ function aireDeCaja(capa) {
   return aire;
 }
 
+// Una imagen separada puede ser ahora de otro Pokémon que cuando se separó: cuánto se sale del sitio de aquel
+function aireDeImagen(capa, datos, idioma) {
+  const sitios = [];
+  const ctx = lienzoDe(1, 1).getContext("2d");
+  enSuMarco(ctx, capa, (g, suya) => PINTAR[capa.tipo](g, suya, datos, idioma, { muestras: false, sitios, soloSitio: true }));
+  if (!sitios.length) return 0;
+  const [{ img, sitio, giro }] = sitios;
+  const { marco } = capa;
+  const z = loDibujado(img, sitio, giro, capa.imgTrazo || 0);
+  const fuera = Math.max(marco.x - z.x, marco.y - z.y, z.x + z.w - marco.x - marco.w, z.y + z.h - marco.y - marco.h, 0);
+  return Math.min(1600, Math.ceil(fuera * Math.min(capa.an / marco.w, capa.al / marco.h)) + 2);
+}
+
 // ---------- Una capa, en su lienzo ----------
 
 let vuelta = 0; // sube al llegar una imagen o una letra
@@ -1759,7 +1870,7 @@ function claveDe(capa) {
   const deGiro = conSombra(capa);
   let clave = "";
   for (const campo in capa) {
-    if (["x", "y", "opacidad", "oculta", "fusion", "bloqueada", "nombreCapa", "grupo", "nombreGrupo", "voltearX", "voltearY", "recortada", "rol", "tema"].includes(campo)) continue;
+    if (["x", "y", "opacidad", "oculta", "fusion", "bloqueada", "nombreCapa", "grupo", "nombreGrupo", "voltearX", "voltearY", "recortada", "enCaja", "rol", "tema", "movimiento"].includes(campo)) continue;
     if (campo === "giro" && !deGiro) continue;
     const valor = capa[campo];
     if (typeof valor === "string" && valor.length > 300) clave += `${campo}:${valor.length}:${valor.slice(-60)};`;
@@ -1768,7 +1879,7 @@ function claveDe(capa) {
   return clave;
 }
 
-const SE_PARTEN = new Set(["texto", "dato", "vidas", "medallas", "jugadores", "caidos"]);
+const SE_PARTEN = new Set(["texto", "dato", "vidas", "medallas", "jugadores", "caidos", "aviso"]);
 const DEPENDEN = new Set(["icono", "equipo", "pokemon", "caidos", "medallas", "dato", "jugadores", "vidas", "lideres", "proximo", "texto"]);
 
 // Un cacho de una capa (./apuntarTrozo) se pinta como si estuviera toda, y se queda con lo suyo
@@ -1792,12 +1903,12 @@ function dibujarCapa(capa, datos, idioma, opciones, escala) {
     const guardada = cache.get(capa.id);
     if (guardada && guardada.clave === clave && (!guardada.incompleta || guardada.vuelta === vuelta)) return guardada;
   }
-  const aire = aireDe(capa);
+  const faltaban = imagenesEchadasEnFalta();
+  const aire = aireDe(capa) + (capa.imagenEntera && capa.marco ? aireDeImagen(capa, datos, idioma) : 0);
   const lienzo = lienzoDe(Math.ceil((capa.an + aire * 2) * escala), Math.ceil((capa.al + aire * 2) * escala));
   const ctx = lienzo.getContext("2d");
   ctx.scale(escala, escala);
   ctx.translate(aire, aire);
-  const faltaban = imagenesEchadasEnFalta();
   const sitios = [];
   const piezas = [];
   try {
@@ -1823,15 +1934,64 @@ function colocar(ctx, capa) {
 }
 
 function ponerCapa(ctx, capa, dibujo, escala, { fusion = true } = {}) {
+  const { movimiento } = capa; // (un aviso, mientras entra o sale)
   ctx.save();
-  ctx.globalAlpha = Math.max(0, Math.min(1, capa.opacidad ?? 1));
+  ctx.globalAlpha = Math.max(0, Math.min(1, capa.opacidad ?? 1)) * (movimiento ? movimiento.alfa : 1);
   if (fusion && FUSIONES[capa.fusion]) ctx.globalCompositeOperation = FUSIONES[capa.fusion][1];
   const filtro = filtroDe(capa, escala);
   if (filtro) ctx.filter = filtro;
+  if (movimiento) ctx.translate(movimiento.x, movimiento.y);
   colocar(ctx, capa);
+  if (movimiento) ctx.scale(movimiento.escala, movimiento.escala);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(dibujo.lienzo, -capa.an / 2 - dibujo.aire, -capa.al / 2 - dibujo.aire, dibujo.lienzo.width / escala, dibujo.lienzo.height / escala);
   ctx.restore();
+}
+
+// Pone el origen en la esquina de la caja de una imagen separada, en sus medidas de cuando era una capa entera
+function enLaCaja(ctx, caja) {
+  const { w, h } = caja.marco;
+  const e = Math.min(caja.an / w, caja.al / h);
+  colocar(ctx, caja);
+  ctx.scale(e, e);
+  ctx.translate(-w / 2, -h / 2);
+}
+
+// Con el texto al lado, la imagen se desvanece antes de llegar a él (./pintarHueco, dibujarFoto)
+const conTextoAlLado = (capa) => capa.textoEn === "lado" && capa.tipo !== "proximo" && Boolean(capa.nombre || capa.nivel || capa.tipos);
+function desvanecerHaciaElTexto(ctx, caja, capa) {
+  const { w, h } = caja.marco;
+  const t = capa.tamano || 22;
+  const fin = Math.min(h * 1.05, w * 0.46) + t * 0.35;
+  ctx.save();
+  enLaCaja(ctx, caja);
+  const tono = ctx.createLinearGradient(fin - t * 1.1, 0, fin - t * 0.05, 0);
+  tono.addColorStop(0, "#000000");
+  tono.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = tono;
+  ctx.fillRect(-w * 20, -h * 20, w * 41, h * 41);
+  ctx.restore();
+}
+
+// Lo que se pinte a partir de aquí, solo por dentro de la caja de una imagen separada. La que asoma la corta por
+// abajo y, por arriba, sale: va en dos veces («arriba» y «abajo»)
+function recortarASuCaja(ctx, caja, mitad) {
+  const { w, h } = caja.marco;
+  const como = ctx.getTransform();
+  enLaCaja(ctx, caja);
+  if (mitad !== "arriba") {
+    ctx.beginPath();
+    trazar(ctx, siluetaDe(caja), 0, 0, w, h, caja.radio, acabadoDe(caja) === "liso" ? 0 : Math.min(2, grosorDe(caja, w, h) * 0.5));
+    ctx.clip();
+  }
+  if (mitad) {
+    ctx.beginPath();
+    if (mitad === "arriba") ctx.rect(-w, -h, w * 3, h * 1.5);
+    else ctx.rect(-w, h * 0.5, w * 3, h);
+    ctx.clip();
+  }
+  ctx.setTransform(como);
 }
 
 // El hueco de una pantalla o de la cámara: un recorte transparente, aunque debajo haya fondo (en OBS se ve lo
@@ -1862,23 +2022,27 @@ const cerradas = new Set(["pantalla", "camara"]);
 //   muestras   al editar (y en las miniaturas), con un dibujo en los huecos de la pantalla y la cámara; en
 //              OBS y en el PNG, transparentes
 //   cache      un Map donde guardar el dibujo de cada capa (./crearPintor)
+//   avisos     los que están saliendo (./avisos.js): id de la capa -> { suceso, ms, dura }. Sin ellos, las capas
+//              de avisos no se ven o, con muestras, llevan uno de ejemplo (sinAvisos: ni eso)
 export function pintarOverlay(ctx, overlay, datos, opciones = {}) {
   const { width, height } = ctx.canvas;
   const escala = width / (overlay.ancho || 1920);
   const idioma = overlay.idioma || "es";
-  const capas = overlay.capas || [];
+  const capas = encajeAlDia(overlay.capas || []);
   const op = { ...opciones, claveDatos: opciones.cache ? JSON.stringify(datos || null) : "" };
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
   ctx.scale(escala, height / (overlay.alto || 1080));
   let base = null; // la última que no va recortada: a la que se recortan las siguientes
-  for (const capa of capas) {
-    if (!PINTAR[capa.tipo]) continue;
+  for (const cruda of capas) {
+    if (!PINTAR[cruda.tipo]) continue;
+    const capa = cruda.tipo === "aviso" && !cruda.oculta ? enAviso(cruda, datos, opciones, overlay) : cruda;
     if (!capa.recortada) base = capa;
     if (capa.oculta || (capa.recortada && base && base.oculta)) continue;
     if (cerradas.has(capa.tipo)) abrirHueco(ctx, capa, opciones.muestras);
     const dibujo = dibujarCapa(capa, datos, idioma, op, escala);
+    if (capa.movimiento && capa.movimiento.chispas >= 0) pintarChispas(ctx, capa);
     if (capa.recortada && base && base !== capa) {
       // Solo se ve donde hay algo de la de debajo
       const aparte = lienzoDe(width, height);
@@ -1906,13 +2070,30 @@ export function pintarOverlay(ctx, overlay, datos, opciones = {}) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(aparte, 0, 0);
       ctx.restore();
-    } else ponerCapa(ctx, capa, dibujo, escala);
+    } else {
+      const caja = capa.enCaja ? cajaSuya(capas, capa) : null;
+      for (const mitad of caja && capa.encuadre === "asoma" ? ["arriba", "abajo"] : [""]) {
+        ctx.save();
+        if (caja) recortarASuCaja(ctx, caja, mitad);
+        if (caja && conTextoAlLado(capa)) {
+          const aparte = lienzoDe(width, height);
+          const g = aparte.getContext("2d");
+          g.scale(escala, escala);
+          ponerCapa(g, capa, dibujo, escala, { fusion: false });
+          desvanecerHaciaElTexto(g, caja, capa);
+          if (FUSIONES[capa.fusion]) ctx.globalCompositeOperation = FUSIONES[capa.fusion][1];
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(aparte, 0, 0);
+        } else ponerCapa(ctx, capa, dibujo, escala);
+        ctx.restore();
+      }
+    }
   }
   ctx.restore();
 }
 
 // De qué está hecha una capa: lo que sale al separarla (ver «apuntados», arriba)
-const NO_SE_SEPARAN = new Set(["fondo", "pantalla", "camara", "dibujo", "icono"]);
+const NO_SE_SEPARAN = new Set(["fondo", "pantalla", "camara", "dibujo", "icono", "aviso"]);
 export function elementosDe(capa, datos, idioma = "es") {
   if (!capa || !PINTAR[capa.tipo] || NO_SE_SEPARAN.has(capa.tipo) || capa.trozo || capa.solo === -1) return [];
   const ctx = lienzoDe(1, 1).getContext("2d");

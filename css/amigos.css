@@ -4617,7 +4617,7 @@ button.cara-equipo.mvp:hover img {
 #vista-amigos .amigos-filtrar {
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 2px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border-radius: 0.7rem;
   background: var(--t-hundido);
   box-shadow: var(--hundido);
@@ -4655,7 +4655,7 @@ button.cara-equipo.mvp:hover img {
 #vista-amigos :is(.amigos-solicitudes-boton, .amigos-solo-conectados) {
   min-height: 2.5rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   border-radius: 0.7rem;
   background: var(--t-control);
@@ -4750,7 +4750,7 @@ button.cara-equipo.mvp:hover img {
   position: relative;
   z-index: 1;
   min-height: 2rem;
-  padding-top: 3px;
+  padding-top: 1px;
   border-radius: 0.6rem;
   background: transparent;
   box-shadow: none;
@@ -4818,7 +4818,7 @@ button.cara-equipo.mvp:hover img {
 
 #vista-amigos .amigos-pop-pie button {
   min-height: 2.3rem;
-  padding-top: 3px;
+  padding-top: 1px;
   border-radius: 0.65rem;
   background: var(--t-control);
   box-shadow: var(--neutro-reborde), var(--canto);
@@ -4992,7 +4992,7 @@ button.cara-equipo.mvp:hover img {
 /* «Ver todos», «⋯» y los demás de la cabecera: un tono más claro, sencillos */
 .amigo-p:not(#_) .amigo-tarjeta-cabeza :is(.perfil-mini, .menu-mas-boton) {
   height: 1.7rem;
-  padding: 2px 0.55rem 0;
+  padding: 1px 0.55rem 0;
   border: none;
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--banda) 78%, white);
@@ -5065,7 +5065,7 @@ button.cara-equipo.mvp:hover img {
   position: relative;
   min-height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 0.5rem 0;
+  padding: 1px 0.5rem 0;
   border: none;
   border-radius: 0.7rem;
   font-weight: 800;
@@ -5106,13 +5106,13 @@ button.cara-equipo.mvp:hover img {
 .amigo-p:not(#_) .amigo-editar-abajo {
   min-height: 2.6rem;
   margin: 0;
-  padding: 3px 0.9rem 0;
+  padding: 1px 0.9rem 0;
   border-radius: 0.7rem;
 }
 
 .amigo-p:not(#_) :is(.amigo-botones .perfil-boton, .amigo-editar-abajo) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* Las cifras del cara a cara: piezas en relieve */
@@ -5153,7 +5153,7 @@ button.cara-equipo.mvp:hover img {
   gap: 0.45rem;
   height: 2.5rem;
   box-sizing: border-box;
-  padding: 3px 1.2rem 0;
+  padding: 1px 1.2rem 0;
   border: none;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -5177,7 +5177,7 @@ button.cara-equipo.mvp:hover img {
 
 #vista-amigos .amigos-entrar .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 1.1rem;
   height: 1.1rem;
 }
@@ -5196,7 +5196,7 @@ button.cara-equipo.mvp:hover img {
   position: relative;
   min-height: 2.2rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   border-radius: 0.6rem;
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
 }
@@ -5228,7 +5228,7 @@ button.cara-equipo.mvp:hover img {
 
 #dialogo-palmares .palmares-anadir {
   min-height: 2.4rem;
-  padding-top: 3px;
+  padding-top: 1px;
   border: none;
   border-radius: 0.7rem;
   background: var(--t-control);
@@ -5496,7 +5496,7 @@ button.cara-equipo.mvp:hover img {
   align-self: center;
   height: 2.1rem;
   box-sizing: border-box;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border-radius: 0.6rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -5720,7 +5720,7 @@ button.cara-equipo.mvp:hover img {
 .flotante-locke:not(#_) .flotante-mi-equipo {
   height: 1.9rem;
   box-sizing: border-box;
-  padding: 2px 0.6rem 0;
+  padding: 1px 0.6rem 0;
   border-radius: 0.55rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);

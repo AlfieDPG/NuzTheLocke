@@ -60,5 +60,9 @@ export default {
   "Sin el progreso de ningún locke": "Sem o progresso de nenhum locke",
   "Superado": "Superado",
   "Gimnasios": "Ginásios",
-  "Pruebas": "Provas"
+  "Pruebas": "Provas",
+  // Novedades (2026-12-26)
+  "No te queda ningún lugar pendiente.": "Não falta nenhum local.",
+  "Ningún lugar pendiente coincide.": "Nenhum local pendente corresponde.",
+  "Ningún lugar coincide.": "Nenhum local corresponde."
 };

@@ -4,8 +4,10 @@
 // que carga al entrar en la web. Un aviso es un suceso «infraccion» de la actividad de un locke
 // con el «detalle» «regla|dato|dato...»:
 //   nivel: Pokémon|nivel|level cap · captura: Pokémon|zona · motes: (sin nombre) · repetidos: Pokémon|el primero de su línea
+//   monotipo: Pokémon|tipo|«libre» si el tipo lo elige cada uno (es el de la mayoría de su equipo)
 
 import { nombreDeLugar } from "../rutas/datos.js";
+import { tiposEs } from "../comun/tipos.js";
 import { t } from "../comun/idioma.js";
 
 // Lo que ha pasado, en una frase. «formato» se aplica a cada dato (en la actividad y la campana
@@ -22,6 +24,12 @@ export function textoInfraccion(detalle, formato = (dato) => dato) {
       return t("Un Pokémon no tiene mote");
     case "repetidos":
       return t("{pokemon} está en el equipo y es repetido de {primero}, que sigue vivo", { pokemon, primero: formato(dos) });
+    case "monotipo": {
+      const tipo = formato(tiposEs[dos] || dos || "");
+      return tres === "libre"
+        ? t("{pokemon} no es de tipo {tipo}, como el resto de su equipo", { pokemon, tipo })
+        : t("{pokemon} está en el equipo y no es de tipo {tipo}", { pokemon, tipo });
+    }
     default:
       return "";
   }

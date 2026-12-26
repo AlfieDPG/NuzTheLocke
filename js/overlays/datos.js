@@ -259,6 +259,7 @@ export function datosDelLocke(idLocke) {
   const tiene = new Set(deLocke.tiene);
   const medallas = medallasDelLocke(locke, (partida && partida.version) || deLocke.version).map((medalla, i) => ({
     imagen: medalla.imagen,
+    nombre: medalla.nombre,
     tiene: tiene.has(i) || Boolean(partida && (partida.medallas || [])[i])
   }));
 

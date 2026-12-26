@@ -22,6 +22,7 @@ import { leerFB, escribirFB, raizFB, campoFB, refFB, tablasFB } from "./flatbuff
 import { leerGfpak, escribirGfpak } from "./gfpak.js";
 import { SALVAJES, ESTATICOS, REGALOS, INTERCAMBIOS, TIENDAS, ATAQUE, NIDOS, AVENTURAS } from "./esquemas-swsh.js";
 import { leerTextos6, escribirTextos6, aTexto } from "./textos-3ds.js";
+import { montarFormas } from "./formas.js";
 
 export const ULTIMA_ESPECIE = 898;
 export const ULTIMO_ATAQUE = 826;
@@ -148,7 +149,7 @@ export function perfilDe(sesion) {
     // Mutapetito y Unidad Ecuestre
     habilidadesNunca: [176, 197, 208, 209, 210, 211, 225, 241, 248, 258, 266, 267],
     legendarios: [716, 717, 718, 719, 720, 721, 772, 773, ...Array.from({ length: 25 }, (_, k) => 785 + k), ...Array.from({ length: 11 }, (_, k) => 888 + k)],
-    maxEvoluciones: 9,
+    maxEvoluciones: 9, evoForma: "directa",
     // MT y DT: qué ataque enseña cada uno no se puede cambiar (está en el programa), quién lo aprende sí
     sinMT: false, mtFijas: true, mtItems: OBJETOS_MT,
     bitsMT: { tm: 256, hm: 0, extra: 0 }, bloquesMT: 32,
@@ -205,69 +206,101 @@ function escribirTutores(d, bits) {
 
 // Solo lo de personal_total.bin (sin las evoluciones): para leer las MT de un mod (js/versus/leer-mod.js)
 export function datosDePersonal(personal) {
-  const especies = [];
-  for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
+  const una = (id) => {
     const d = personal.subarray(id * TAM_PERSONAL, (id + 1) * TAM_PERSONAL);
-    if (d.length < TAM_PERSONAL || !((d[0x21] >> 6) & 1)) continue;
+    if (d.length < TAM_PERSONAL || !((d[0x21] >> 6) & 1)) return null;
     const mt = new Uint8Array(32);
     mt.set(d.subarray(0x28, 0x38), 0);
     mt.set(d.subarray(0x3c, 0x4c), 16);
-    especies[id] = { id, stats: [d[0], d[1], d[2], d[4], d[5], d[3]], tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean), mt };
+    return {
+      id, stats: [d[0], d[1], d[2], d[4], d[5], d[3]], tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
+      habilidades: [u16(d, 0x18), u16(d, 0x1a), u16(d, 0x1c)], mt
+    };
+  };
+  const especies = [];
+  for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
+    const e = una(id);
+    if (e) especies[id] = e;
   }
-  return { perfil: perfilDe({ titulo: "Pokémon Espada / Escudo" }), especies };
+  const formas = montarFormas(especies, {
+    sitio: (id) => [u16(personal, id * TAM_PERSONAL + 0x1e), personal[id * TAM_PERSONAL + 0x20]],
+    vale: (entrada) => entrada > ULTIMA_ESPECIE,
+    leer: una
+  });
+  return { perfil: perfilDe({ titulo: "Pokémon Espada / Escudo" }), especies, formas };
+}
+
+// Lo de una entrada de los datos (la de una especie o la de una forma), o null si no está en el juego (las que se quedaron
+// fuera de Galar: no salen nunca)
+function leerEntrada(sesion, personal, entrada) {
+  const d = personal.subarray(entrada * TAM_PERSONAL, (entrada + 1) * TAM_PERSONAL);
+  if (d.length < TAM_PERSONAL || !((d[0x21] >> 6) & 1)) return null;
+  const stats = [d[0], d[1], d[2], d[4], d[5], d[3]]; // PS, Ata, Def, AtE, DfE, Vel
+  const suma = stats.reduce((a, b) => a + b, 0);
+  const e = sesion.tiene(rutaEvo(entrada)) ? sesion.archivo(rutaEvo(entrada)) : null;
+  const evoluciones = [];
+  for (let k = 0; e && k < 9; k++) {
+    const o = k * 8;
+    const metodo = u16(e, o);
+    const especie = u16(e, o + 4);
+    if (!metodo || !especie) continue;
+    const evo = { metodo, dato: u16(e, o + 2), especie, forma: e[o + 6], nivelOriginal: e[o + 7], especieOriginal: especie, metodoOriginal: metodo };
+    evo.paramOriginal = evo.dato;
+    if (EVO_CON_NIVEL.has(metodo)) evo.dato = e[o + 7];
+    evoluciones.push(evo);
+  }
+  // Las MT (16 bytes) y los DT (otros 16): 32 bytes, en ese orden
+  const mt = new Uint8Array(32);
+  mt.set(d.subarray(0x28, 0x38), 0);
+  mt.set(d.subarray(0x3c, 0x4c), 16);
+  return {
+    stats, total: suma, totalOriginal: suma,
+    tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
+    habilidades: [u16(d, 0x18), u16(d, 0x1a) === u16(d, 0x18) ? 0 : u16(d, 0x1a), u16(d, 0x1c)],
+    objetos: [u16(d, 0x0c), u16(d, 0x0e), u16(d, 0x10)],
+    genero: d[0x12],
+    captura: d[8], capturaOriginal: d[8],
+    mt, tutor: leerTutores(d),
+    evoluciones, previa: 0
+  };
 }
 
 function leerEspecies(sesion, personal) {
   const especies = [];
   for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
-    const d = personal.subarray(id * TAM_PERSONAL, (id + 1) * TAM_PERSONAL);
-    // Las que no están en el juego (las que se quedaron fuera de Galar) no salen nunca
-    if (!((d[0x21] >> 6) & 1)) continue;
-    const stats = [d[0], d[1], d[2], d[4], d[5], d[3]]; // PS, Ata, Def, AtE, DfE, Vel
-    const suma = stats.reduce((a, b) => a + b, 0);
-    const e = sesion.archivo(rutaEvo(id));
-    const evoluciones = [];
-    for (let k = 0; k < 9; k++) {
-      const o = k * 8;
-      const metodo = u16(e, o);
-      const especie = u16(e, o + 4);
-      if (!metodo || !especie) continue;
-      const evo = { metodo, dato: u16(e, o + 2), especie, forma: e[o + 6], nivelOriginal: e[o + 7], especieOriginal: especie, metodoOriginal: metodo };
-      evo.paramOriginal = evo.dato;
-      if (EVO_CON_NIVEL.has(metodo)) evo.dato = e[o + 7];
-      evoluciones.push(evo);
-    }
-    // Las MT (16 bytes) y los DT (otros 16): 32 bytes, en ese orden
-    const mt = new Uint8Array(32);
-    mt.set(d.subarray(0x28, 0x38), 0);
-    mt.set(d.subarray(0x3c, 0x4c), 16);
-    especies[id] = {
-      id, stats, total: suma, totalOriginal: suma,
-      tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
-      habilidades: [u16(d, 0x18), u16(d, 0x1a) === u16(d, 0x18) ? 0 : u16(d, 0x1a), u16(d, 0x1c)],
-      objetos: [u16(d, 0x0c), u16(d, 0x0e), u16(d, 0x10)],
-      genero: d[0x12],
-      captura: d[8], capturaOriginal: d[8],
-      mt, tutor: leerTutores(d),
-      evoluciones, previa: 0
-    };
+    const e = leerEntrada(sesion, personal, id);
+    if (e) especies[id] = { id, ...e };
   }
   for (const e of especies) if (e) for (const evo of e.evoluciones) if (especies[evo.especie]) especies[evo.especie].previa = e.id;
   return especies;
 }
 
+// Las otras formas (./formas.js): la primera entrada de cada especie, en 0x1E (u16), y cuántas tiene, en 0x20
+function leerFormas(sesion, personal, especies) {
+  const aprende = sesion.archivo(RUTAS.aprende);
+  return montarFormas(especies, {
+    sitio: (id) => [u16(personal, id * TAM_PERSONAL + 0x1e), personal[id * TAM_PERSONAL + 0x20]],
+    vale: (entrada) => entrada > ULTIMA_ESPECIE,
+    leer: (entrada) => {
+      const e = leerEntrada(sesion, personal, entrada);
+      return e && { ...e, aprende: leerListaAprende(aprende, entrada) };
+    }
+  });
+}
+
+function leerListaAprende(aprendeTotal, entrada) {
+  const a = aprendeTotal.subarray(entrada * TAM_APRENDE, (entrada + 1) * TAM_APRENDE);
+  const lista = [];
+  for (let i = 0; i + 3 < a.length; i += 4) {
+    if (u16(a, i) === 0xffff) break;
+    lista.push([u16(a, i), u16(a, i + 2)]);
+  }
+  return lista;
+}
+
 export function leerAprende(aprendeTotal, especies) {
   const aprende = [];
-  for (const e of especies) {
-    if (!e) continue;
-    const a = aprendeTotal.subarray(e.id * TAM_APRENDE, (e.id + 1) * TAM_APRENDE);
-    const lista = [];
-    for (let i = 0; i + 3 < a.length; i += 4) {
-      if (u16(a, i) === 0xffff) break;
-      lista.push([u16(a, i), u16(a, i + 2)]);
-    }
-    aprende[e.id] = lista;
-  }
+  for (const e of especies) if (e) aprende[e.id] = leerListaAprende(aprendeTotal, e.id);
   return aprende;
 }
 
@@ -494,7 +527,7 @@ export function leerBW2(sesion) {
   perfil.tiendas = tiendas.tipoTiendas;
   perfil.objetosInexistentes = (id) => !sitioPrecio[id];
   return {
-    perfil, especies, ataques, aprende: leerAprende(sesion.archivo(RUTAS.aprende), especies),
+    perfil, especies, formas: leerFormas(sesion, personal, especies), ataques, aprende: leerAprende(sesion.archivo(RUTAS.aprende), especies),
     salvajes: salvajes.salvajes, entrenadores: leerEntrenadores(sesion, perfil),
     iniciales: est.iniciales.slice(), inicialesOriginales: est.iniciales.slice(),
     estaticos: est.estaticos, intercambios: est.intercambios, totems: [],
@@ -527,9 +560,11 @@ function escribirEspecies(sesion, datos) {
   const personal = datos.sw.personal.slice();
   const aprende = sesion.archivo(RUTAS.aprende);
   const aprendeAntes = aprende.slice();
-  for (const e of datos.especies) {
+  // Las especies (por su número) y sus otras formas (en su entrada)
+  for (const e of [...datos.especies, ...datos.formas]) {
     if (!e) continue;
-    const d = personal.subarray(e.id * TAM_PERSONAL, (e.id + 1) * TAM_PERSONAL);
+    const entrada = e.entrada || e.id;
+    const d = personal.subarray(entrada * TAM_PERSONAL, (entrada + 1) * TAM_PERSONAL);
     [d[0], d[1], d[2], d[3], d[4], d[5]] = [e.stats[0], e.stats[1], e.stats[2], e.stats[5], e.stats[3], e.stats[4]];
     d[6] = TIPOS.indexOf(e.tipos[0]);
     d[7] = TIPOS.indexOf(e.tipos[1] || e.tipos[0]);
@@ -540,13 +575,6 @@ function escribirEspecies(sesion, datos) {
     poner16(d, 0x0e, e.objetos[1]);
     poner16(d, 0x10, e.objetos[2]);
     d[8] = e.captura;
-    // Captura más fácil: sus otras formas (las de Galar, por ejemplo), igual de fáciles
-    if (e.captura !== e.capturaOriginal && d[0x20] > 1 && u16(d, 0x1e)) {
-      for (let k = 0; k < d[0x20] - 1; k++) {
-        const o = (u16(d, 0x1e) + k) * TAM_PERSONAL;
-        if (o + TAM_PERSONAL <= personal.length) personal[o + 8] = Math.max(personal[o + 8], e.captura);
-      }
-    }
     // MT y DT: solo los 100 primeros bits de cada bloque (los demás no son de nada)
     for (const [bloque, sitio] of [[0, 0x28], [16, 0x3c]]) {
       for (let i = 0; i < 100; i++) {
@@ -557,10 +585,10 @@ function escribirEspecies(sesion, datos) {
     escribirTutores(d, e.tutor);
 
     // Evoluciones
-    const ruta = rutaEvo(e.id);
-    const ev = sesion.archivo(ruta);
+    const ruta = rutaEvo(entrada);
+    const ev = sesion.tiene(ruta) ? sesion.archivo(ruta) : new Uint8Array(0);
     const evAntes = ev.slice();
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < 9 && ev.length; k++) {
       const evo = e.evoluciones[k];
       const o = k * 8;
       if (!evo && !u16(evAntes, o)) continue;
@@ -574,8 +602,9 @@ function escribirEspecies(sesion, datos) {
     if (!igual(ev, evAntes)) sesion.cambiar(ruta, ev);
 
     // Ataques que aprende (65 como mucho)
-    const lista = (datos.aprende[e.id] || []).slice(0, TAM_APRENDE / 4 - 1);
-    const a = aprende.subarray(e.id * TAM_APRENDE, (e.id + 1) * TAM_APRENDE);
+    const lista = ((e.entrada ? e.aprende : datos.aprende[e.id]) || []).slice(0, TAM_APRENDE / 4 - 1);
+    if (e.entrada && !lista.length) continue;
+    const a = aprende.subarray(entrada * TAM_APRENDE, (entrada + 1) * TAM_APRENDE);
     a.fill(0xff);
     lista.forEach(([ataque, nivel], k) => {
       poner16(a, k * 4, ataque);
@@ -824,6 +853,9 @@ export function leerNombresEntrenadores(sesion) {
     clases: Array.from({ length: nombres(sesion, "Spanish", "trtype").length }, (_, i) => i)
   };
 }
+
+// En palabras, por su número (para el registro: ./registro.js)
+export const nombresDeEntrenadores = (sesion) => nombres(sesion, "Spanish", "trname");
 
 // Lo que dicen de las iniciales: Lionel al presentarlas (main_event_0070) y al elegir (main_event_0080). En cada línea,
 // de qué inicial habla (0 Grookey, 1 Scorbunny, 2 Sobble) y, en español, el tipo que dice (para cambiarlo)

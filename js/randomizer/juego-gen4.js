@@ -25,6 +25,7 @@ import { IPS, aplicarIPS, largoConIPS } from "./parches-gen5.js";
 import { ENTRADAS_GEN4 } from "./datos-gen4.js";
 import { leerTextos4, escribirTextos4, aCodigos, deCodigos } from "./textos-gen4.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen4.js";
+import { montarFormas } from "./formas.js";
 import { ponerMentasGen4, mentasPosiblesGen4, mentasYaPuestasGen4, PRIMERA_MENTA_GEN4, MENTAS_GEN4 } from "./mentas-gen4.js";
 
 // Las mentas (./mentas-gen4.js): en la web, 1231-1251; en el juego, en los huecos del 113 al 133
@@ -358,47 +359,65 @@ export function ponerMentas(rom) {
 
 // ---------- Leer ----------
 
+// Lo de una entrada de los datos (la de una especie o la de una forma)
+function leerEntrada(narcs, entrada) {
+  const d = narcs.datos.archivos[entrada];
+  const stats = [d[0], d[1], d[2], d[4], d[5], d[3]]; // PS, Ata, Def, AtE, DfE, Vel
+  const total = stats.reduce((a, b) => a + b, 0);
+  const e = narcs.evoluciones.archivos[entrada];
+  const evoluciones = [];
+  for (let k = 0; e && k < 7; k++) {
+    const metodo = u16(e, k * 6);
+    const especie = u16(e, k * 6 + 4);
+    if (metodo && especie) evoluciones.push({ metodo: metodoAbstracto(metodo), dato: u16(e, k * 6 + 2), especie });
+  }
+  return {
+    stats, total, totalOriginal: total,
+    tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
+    habilidades: [d[22], d[23], 0],
+    objetos: [u16(d, 12), u16(d, 14), 0],
+    genero: d[16],
+    captura: d[8], capturaOriginal: d[8],
+    mt: d.slice(28, 41),
+    tutor: new Uint8Array(0),
+    evoluciones,
+    previa: 0
+  };
+}
+
 function leerEspecies(narcs) {
   const especies = [];
-  for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
-    const d = narcs.datos.archivos[id];
-    const stats = [d[0], d[1], d[2], d[4], d[5], d[3]]; // PS, Ata, Def, AtE, DfE, Vel
-    const total = stats.reduce((a, b) => a + b, 0);
-    const e = narcs.evoluciones.archivos[id];
-    const evoluciones = [];
-    for (let k = 0; k < 7; k++) {
-      const metodo = u16(e, k * 6);
-      const especie = u16(e, k * 6 + 4);
-      if (metodo && especie) evoluciones.push({ metodo: metodoAbstracto(metodo), dato: u16(e, k * 6 + 2), especie });
-    }
-    especies[id] = {
-      id, stats, total, totalOriginal: total,
-      tipos: [...new Set([TIPOS[d[6]], TIPOS[d[7]]])].filter(Boolean),
-      habilidades: [d[22], d[23], 0],
-      objetos: [u16(d, 12), u16(d, 14), 0],
-      genero: d[16],
-      captura: d[8], capturaOriginal: d[8],
-      mt: d.slice(28, 41),
-      tutor: new Uint8Array(0),
-      evoluciones,
-      previa: 0
-    };
-  }
+  for (let id = 1; id <= ULTIMA_ESPECIE; id++) especies[id] = { id, ...leerEntrada(narcs, id) };
   for (const e of especies) if (e) for (const evo of e.evoluciones) if (especies[evo.especie]) especies[evo.especie].previa = e.id;
   return especies;
 }
 
+// Las otras formas (./formas.js). En esta generación sus datos no dicen de quién son: van detrás de los del huevo (494) y el
+// huevo malo (495), siempre en este orden: [especie, primera entrada, cuántas con la normal]. Las de Deoxys y Wormadam, en
+// todos los juegos; las de Giratina, Shaymin y Rotom, desde Platino (en Diamante y Perla no están: los datos acaban antes)
+const FORMAS_GEN4 = new Map([[386, [496, 4]], [413, [499, 3]], [487, [501, 2]], [492, [502, 2]], [479, [503, 6]]]);
+const CUANTAS_FORMAS = 12;
+
+function leerFormas(narcs, especies) {
+  return montarFormas(especies, {
+    sitio: (id) => FORMAS_GEN4.get(id) || [0, 0],
+    vale: (entrada) => entrada < narcs.datos.archivos.length && narcs.datos.archivos[entrada].length >= 41,
+    leer: (entrada) => ({ ...leerEntrada(narcs, entrada), aprende: leerListaAprende(narcs.aprende.archivos[entrada]) })
+  });
+}
+
+function leerListaAprende(a) {
+  const lista = [];
+  for (let i = 0; a && i + 1 < a.length; i += 2) {
+    if (a[i] === 0xff && a[i + 1] === 0xff) break;
+    lista.push([a[i] + ((a[i + 1] & 1) << 8), a[i + 1] >> 1]);
+  }
+  return lista;
+}
+
 function leerAprende(narcs) {
   const aprende = [];
-  for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
-    const a = narcs.aprende.archivos[id];
-    const lista = [];
-    for (let i = 0; i + 1 < a.length; i += 2) {
-      if (a[i] === 0xff && a[i + 1] === 0xff) break;
-      lista.push([a[i] + ((a[i + 1] & 1) << 8), a[i + 1] >> 1]);
-    }
-    aprende[id] = lista;
-  }
+  for (let id = 1; id <= ULTIMA_ESPECIE; id++) aprende[id] = leerListaAprende(narcs.aprende.archivos[id]);
   return aprende;
 }
 
@@ -760,6 +779,11 @@ function leerTiendas(perfil, arm9) {
 }
 
 // La compatibilidad con los tutores: en Platino, en un overlay; en HeartGold y SoulSilver, en un archivo
+// Dónde van los tutores de cada forma en su archivo (HeartGold y SoulSilver): detrás de las especies, sin los dos huevos.
+// Solo si el archivo tiene justo ese tamaño; en Platino van en un overlay, sin saber dónde acaban: no se tocan
+const conTutoresDeFormas = (perfil, compat) => esHGSS(perfil.entrada) && Math.floor(compat.length / perfil.tutorInfo.bytes) === ULTIMA_ESPECIE + CUANTAS_FORMAS;
+const sitioTutorForma = (f, bytes) => (f.entrada - 3) * bytes;
+
 function archivoDeCompatTutores(rom, perfil) {
   return esHGSS(perfil.entrada) ? rom.archivo(perfil.archivos.MoveTutorCompat) : rom.leerOverlay(perfil.num.MoveTutorCompatOvlNumber);
 }
@@ -817,11 +841,13 @@ export function leerBW2(rom) {
   const tiendas = leerTiendas(perfil, arm9);
 
   const especies = leerEspecies(narcs);
+  const formas = leerFormas(narcs, especies);
   if (perfil.tutores) {
     const compat = archivoDeCompatTutores(rom, perfil);
     const { bytes } = perfil.tutorInfo;
     const base = esHGSS(perfil.entrada) ? 0 : perfil.num.MoveTutorCompatOffset;
     for (let id = 1; id <= ULTIMA_ESPECIE; id++) especies[id].tutor = compat.slice(base + (id - 1) * bytes, base + id * bytes);
+    if (conTutoresDeFormas(perfil, compat)) for (const f of formas) f.tutor = compat.slice(sitioTutorForma(f, bytes), sitioTutorForma(f, bytes) + bytes);
   }
   const relleno = !esDP(perfil.entrada);
   const importantes = new Set([...perfil.lideres, ...perfil.rivales]);
@@ -834,6 +860,7 @@ export function leerBW2(rom) {
     perfil,
     narcs,
     especies,
+    formas,
     aprende: leerAprende(narcs),
     ataques,
     salvajes: [...(esHGSS(perfil.entrada) ? leerSalvajesHGSS(narcs) : leerSalvajesDPPt(narcs)), ...leerSalvajesExtra(rom, perfil)],
@@ -851,10 +878,11 @@ export function leerBW2(rom) {
 
 // ---------- Escribir ----------
 
-function escribirEspecies(narcs, especies) {
-  for (const e of especies) {
+function escribirEspecies(narcs, { especies, formas }) {
+  for (const e of [...especies, ...formas]) {
     if (!e) continue;
-    const d = narcs.datos.archivos[e.id];
+    const entrada = e.entrada || e.id;
+    const d = narcs.datos.archivos[entrada];
     [0, 1, 2, 4, 5, 3].forEach((pos, k) => (d[pos] = e.stats[k]));
     d[6] = numeroDeTipo(e.tipos[0]);
     d[7] = numeroDeTipo(e.tipos[1] || e.tipos[0]);
@@ -864,8 +892,8 @@ function escribirEspecies(narcs, especies) {
     poner16(d, 12, e.objetos[0]);
     poner16(d, 14, e.objetos[1]);
     d.set(e.mt, 28);
-    const v = narcs.evoluciones.archivos[e.id];
-    for (let k = 0; k < 7; k++) {
+    const v = narcs.evoluciones.archivos[entrada];
+    for (let k = 0; v && k < 7; k++) {
       const evo = e.evoluciones[k];
       poner16(v, k * 6, evo ? metodoDelJuego(evo.metodo) : 0);
       poner16(v, k * 6 + 2, evo ? evo.dato : 0);
@@ -874,9 +902,10 @@ function escribirEspecies(narcs, especies) {
   }
 }
 
-function escribirAprende(narcs, aprende) {
-  for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
-    const lista = aprende[id] || [];
+function escribirAprende(narcs, { aprende, formas }) {
+  const listas = Array.from({ length: ULTIMA_ESPECIE }, (_, k) => [k + 1, aprende[k + 1] || []]);
+  for (const f of formas) if (f.aprende.length) listas.push([f.entrada, f.aprende]);
+  for (const [id, lista] of listas) {
     let tam = lista.length * 2 + 2;
     if (tam % 4) tam += 2;
     const a = new Uint8Array(tam);
@@ -933,8 +962,8 @@ export function escribirBW2(rom, datos) {
   // pueden haberlos cambiado ya)
   const arm9 = rom.leerArm9();
   const arm9Antes = arm9.slice();
-  escribirEspecies(narcs, datos.especies);
-  escribirAprende(narcs, datos.aprende);
+  escribirEspecies(narcs, datos);
+  escribirAprende(narcs, datos);
   const deZonas = datos.salvajes.filter((a) => !a.extra);
   if (esHGSS(perfil.entrada)) escribirSalvajesHGSS(narcs, deZonas);
   else escribirSalvajesDPPt(narcs, deZonas);
@@ -1006,6 +1035,7 @@ export function escribirBW2(rom, datos) {
       const e = datos.especies[id];
       if (e.tutor && e.tutor.length === bytes) compat.set(e.tutor, base + (id - 1) * bytes);
     }
+    if (conTutoresDeFormas(perfil, compat)) for (const f of datos.formas) if (f.tutor.length === bytes) compat.set(f.tutor, sitioTutorForma(f, bytes));
     if (compat.some((b, i) => b !== antes[i])) guardarCompatTutores(rom, perfil, compat);
   }
 
@@ -1233,6 +1263,9 @@ export function leerNombresEntrenadores(rom) {
   const { perfil, leer } = textosDe(rom);
   return { nombres: leer(perfil.num.TrainerNamesTextOffset), clases: leer(perfil.num.TrainerClassesTextOffset) };
 }
+
+// En palabras, por su número (para el registro: ./registro.js)
+export const nombresDeEntrenadores = (rom) => leerNombresEntrenadores(rom).nombres.map(deCodigos);
 
 // Un texto en líneas de como mucho «ancho» caracteres (palabras enteras)
 function ajustar(texto, ancho) {

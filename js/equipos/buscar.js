@@ -13,10 +13,8 @@ import { analizarPokemon, buscarEquipos, palabraNota, mejorEvolucion, mejorasDe,
 import { cargarContexto, mostrarAnalisis, colorNota, recordarMochila, iconoPotencial, listasDeMejoras, objetosHabituales } from "./analizar.js";
 import { STATS, NATURALEZAS, entrenoDe, statsFinales } from "./entreno.js";
 import { misLockes } from "../comun/lockes.js";
-import { generacionDeJuego } from "../comun/juegos.js";
-import { completarReglas } from "../randomizer/reglas.js";
 import { clave } from "../calculadora/danio.js";
-import { evolucionesAlAzar } from "./evoluciones-juego.js";
+import { reglasDelLocke, pokemonDelJuego, contextoDelJuego, textoDeReglas } from "../calculadora/generaciones.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { pedirJSON, URL_API } from "../comun/api.js";
 import { coloresTipo, tiposEs, iconoTipo } from "../comun/tipos.js";
@@ -77,6 +75,7 @@ const cuerpo = dialogo.querySelector(".buscar-cuerpo");
 // Lo que se enseña: { locke, lockes, caja (los de la partida, tal cual), ajustes (AJUSTES: sí/no),
 // candidatos (analizados con los ajustes, de más a menos nota), conDetalle,
 // hayArchivo (vinculado pero sin permiso), mochila, contexto (el del análisis),
+// reglas (las de su juego y, si está randomizada, su ROM: ../calculadora/generaciones.js),
 // estados: Map(candidato -> "fijo" | "fuera"), elegido (el de la ficha de la derecha),
 // resultados: [{ miembros, nota }] | null, alternativas: { propuesta, hueco, lista } | null (las
 // que se ven para cambiar uno de un equipo propuesto) }
@@ -133,20 +132,22 @@ async function cargarLocke(locke, lockes, pedir = false) {
     console.error(error); // el emulador a mitad de guardar, por ejemplo: con lo guardado
     caja = await cajaDeLaPartida(locke, null);
   }
-  const contexto = await cargarContexto();
+  const [contexto, reglas] = await Promise.all([cargarContexto(), reglasDelLocke(locke)]);
   actual = {
     locke,
     lockes,
-    caja: caja.pokemon,
+    reglas,
+    caja: caja.pokemon.map((p) => pokemonDelJuego(p, reglas)),
     ajustes: leer(CLAVE_AJUSTES, {}) || {},
     candidatos: [],
     conDetalle: caja.conDetalle,
     hayArchivo: !caja.conDetalle && (await hayVinculo(locke.id)),
     mochila: caja.mochila,
     aprende: caja.aprende,
-    contexto: { ...contexto, gen: generacionDeJuego(locke.juego), juego: locke.juego || null, evolucionesAzar: evolucionesAlAzar(locke),
-      tengo: caja.mochila && new Set([...caja.mochila, ...caja.pokemon].filter((o) => o.objeto).map((o) => clave(o.objeto.en))),
-      facil: locke.randomizer ? completarReglas(locke.randomizer.reglas).evoluciones : null },
+    contexto: {
+      ...contextoDelJuego(contexto, reglas),
+      tengo: caja.mochila && new Set([...caja.mochila, ...caja.pokemon].filter((o) => o.objeto).map((o) => clave(o.objeto.en)))
+    },
     estados: new Map(),
     elegido: null,
     resultados: null,
@@ -369,7 +370,7 @@ function pintarPrincipal() {
           ${actual.lockes.map((l) => `<option value="${escaparHTML(l.id)}" ${l.id === actual.locke.id ? "selected" : ""}>${escaparHTML(l.nombre)}</option>`).join("")}
         </select>
       </label>
-      <p class="buscar-fuente">${textoFuente()}${textoRom()}</p>
+      <p class="buscar-fuente">${textoFuente()}${textoRom()} ${escaparHTML(textoDeReglas(actual.reglas))}</p>
     </div>
     <fieldset class="buscar-ajustes">
       <legend>${t("Para todos")}</legend>
@@ -422,8 +423,8 @@ function colorStat(valor) {
 function filaAtaque(a) {
   if (!a) return `<div class="ataque buscar-ataque-vacio">—</div>`;
   const fijo = actual.contexto.ataques.get(a.id);
-  const tipo = a.tipo || (fijo && fijo.tipo);
-  const detalle = fijo ? `${t(a.categoria || (fijo.clase === "fisico" ? "Físico" : "Especial"))} · ${fijo.potencia}` : t(a.categoria || "");
+  const tipo = (fijo && fijo.tipo) || a.tipo; // (el de su juego)
+  const detalle = fijo ? `${t(fijo.clase === "fisico" ? "Físico" : "Especial")} · ${fijo.potencia}` : t(a.categoria || "");
   return `
     <div class="ataque ${tipo ? "" : "buscar-ataque-sin-tipo"}" data-ataque="${a.id}" style="${tipo ? `background:${coloresTipo[tipo]}` : ""}">
       ${tipo ? iconoTipo(tipo) : ""}
@@ -474,7 +475,7 @@ async function completarMejoras(m) {
   const { contexto, mochila, aprende } = actual;
   try {
     if (aprende) await aprende.preparar([m.poke]);
-    m.mejoras = mejorasDe(m, contexto, mochila || objetosHabituales(), { puede: aprende && aprende.puede });
+    m.mejoras = mejorasDe(m, contexto, mochila || objetosHabituales(contexto.gen), { puede: aprende && aprende.puede });
   } catch (error) {
     console.error(error);
   }
@@ -651,7 +652,7 @@ async function usar(r, boton) {
     await prepararConversion();
     const { pokemon, problemas } = await pokemonDePaste(pasteDeEquipo(r.miembros.map((m) => m.poke.partida)));
     reemplazarEquipo(pokemon, actual.locke.nombre, null);
-    recordarMochila(actual.mochila, actual.locke.nombre, actual.aprende, evolucionesDelLocke());
+    recordarMochila(actual.mochila, actual.locke.nombre, actual.aprende, evolucionesDelLocke(), actual.locke.id);
     dialogo.close();
     apuntarHecho("buscar-equipo");
     alUsar(problemas);
@@ -707,7 +708,8 @@ export function iniciarBuscar(alAlUsar) {
         objetos: actual.mochila, nombre: actual.locke.nombre, aprende: actual.aprende,
         evoluciones: evolucionesDelLocke()
       } : { objetos: null, aprende: actual.aprende, evoluciones: evolucionesDelLocke() }, {
-        clausulaObjetos: Boolean(actual.ajustes.clausulaObjetos)
+        clausulaObjetos: Boolean(actual.ajustes.clausulaObjetos),
+        reglas: actual.reglas
       });
     } else if (boton.dataset.usar !== undefined) usar(actual.resultados[Number(boton.dataset.usar)], boton);
   });

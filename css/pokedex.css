@@ -1021,7 +1021,7 @@ td.col-numero {
    al bajar); filas macizas, sin tintes; la elegida, en relieve con su reborde de color. La ficha, un bloque
    con la cabecera del color del primer tipo del Pokémon (relieve y costura blanca) y su retrato en una
    insignia con aro blanco. REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al
-   contenido. Botones de alto fijo con 3px arriba (la letra quedaba 1,5px alta). */
+   contenido. */
 #vista-pokedex {
   --hueco-parche: 0.45rem;
   --costura-parche: 2px;
@@ -1088,7 +1088,7 @@ td.col-numero {
   box-sizing: border-box;
   height: 2.4rem;
   min-height: 0;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   border: none;
   border-radius: 0.7rem;
@@ -1099,7 +1099,7 @@ td.col-numero {
 
 #vista-pokedex :is(.pokedex-tipo .menu-mas-boton, .pokedex-filtros-boton) > :is(.icono, .chip-tipo, .pokedex-filtros-cuantos) {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #vista-pokedex :is(.pokedex-tipo .menu-mas-boton, .pokedex-filtros-boton):hover,
@@ -1180,7 +1180,7 @@ td.col-numero {
 #vista-pokedex .pokedex-filtro-opciones button {
   position: relative;
   height: 2rem;
-  padding: 2px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border-radius: 0.7rem;
   background: transparent;
   color: var(--t-gris-2);
@@ -1212,7 +1212,7 @@ td.col-numero {
 
 #vista-pokedex .pokedex-filtros-quitar {
   height: 2.4rem;
-  padding: 3px 1rem 0;
+  padding: 1px 1rem 0;
   border-radius: 0.7rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -1385,7 +1385,7 @@ td.col-numero {
 #vista-pokedex .pdx-boton {
   position: relative;
   height: 2.1rem;
-  padding: 2px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border-radius: 0.6rem;
   background: rgb(var(--color-boton));
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
@@ -1408,7 +1408,7 @@ td.col-numero {
 
 #vista-pokedex .pdx-boton .icono {
   position: relative;
-  top: -1px;
+  top: -0.5px;
 }
 
 /* El juego de los ataques: hundido */
@@ -1640,7 +1640,7 @@ td.col-numero {
   flex: none;
   gap: 0.25rem;
   height: 1.9rem;
-  padding: 2px 0.5rem 0;
+  padding: 1px 0.5rem 0;
   font-size: 0.7rem;
   white-space: nowrap;
 }

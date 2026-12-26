@@ -1,12 +1,19 @@
-// La fórmula de daño de los juegos (de la 5ª generación en adelante), con los redondeos de
-// Showdown. Sin pantalla: la usa js/calculadora/index.js.
+// La fórmula de daño de los juegos (de la 3ª generación en adelante), con los redondeos de
+// Showdown. Sin pantalla: la usan js/calculadora/index.js y js/equipos/analisis.js.
 //
 //   combatiente: { especie (número de la Pokédex), stats: [6] (las finales, ver
 //                  equipos/entreno.js), nivel, tipos, etapas: [6] (−6..+6), objeto y
 //                  habilidad ({ es, en } o null), quemado, paralizado, ps (% que le quedan) }
 //   ataque:      { tipo, potencia, clase: "fisico" | "especial", contacto?, punetazo?,
 //                  mordisco?, pulso?, sonido?, secundario? (ver ./ataques.js) }
-//   campo:       { clima: "" | "sol" | "lluvia" | "arena" | "nieve", reflejo, luz, critico }
+//   campo:       { clima: "" | "sol" | "lluvia" | "arena" | "nieve", reflejo, luz, critico,
+//                  gen: la generación del juego (sin ella, las reglas de hoy) }
+//
+// Lo que cambia con la generación: la tabla de tipos, el crítico (×2 hasta la 5ª), la parálisis (¼ de la
+// Velocidad hasta la 6ª), Explosión (hasta la 4ª, contra la mitad de la Defensa), la nieve, el orden de las
+// cuentas en la 3ª y la 4ª, y algunos objetos y habilidades (aquí, con «gen»). Los datos de los ataques y de
+// los Pokémon de cada generación los pone ./generaciones.js. Está comprobado contra el motor de Showdown de
+// la web (js/lucha/motor.js), que lleva las reglas de todas.
 //
 // Lo que se tiene en cuenta: STAB, tipos, crítico, quemadura, etapas de estadística, clima,
 // Reflejo y Pantalla de luz, los objetos que cambian el daño o la velocidad (efectoObjeto) y
@@ -81,21 +88,38 @@ const OTROS = {
   focussash: { banda: true, texto: "Aguanta con 1 PS" }
 };
 
+// Los que hacían otra cosa hasta una generación: [la última en que era así, especies, efecto]
+const DE_POKEMON_ANTES = {
+  lightball: [3, [25], { stats: { 3: 2 }, texto: "At. Esp. ×2" }],
+  souldew: [6, [380, 381], { stats: { 3: 1.5, 4: 1.5 }, texto: "At. Esp. y Def. Esp. ×1,5" }]
+};
+
 // Los textos, en el idioma de la web
 for (const efecto of Object.values(OTROS)) efecto.texto = t(efecto.texto);
 for (const [, efecto] of Object.values(DE_POKEMON)) efecto.texto = t(efecto.texto);
+for (const [, , efecto] of Object.values(DE_POKEMON_ANTES)) efecto.texto = t(efecto.texto);
 
 // Lo que hace un objeto en un Pokémon (null si no cambia nada que se calcule aquí):
-//   { texto, stats?: { índice: ×}, potencia?: ×, tipos?: [], clase?, final?: ×, superEficaz?,
-//     baya?: tipo, banda? }
-export function efectoObjeto(objeto, especie) {
+//   { texto, stats?: { índice: ×}, potencia?: ×, ataque?: × (al Ataque o At. Esp.), tipos?: [], clase?,
+//     final?: ×, superEficaz?, baya?: tipo, banda? }
+export function efectoObjeto(objeto, especie, gen = null) {
   if (!objeto) return null;
   const k = clave(objeto.en);
   if (OTROS[k]) return OTROS[k];
+  // En la 3ª generación, los de un tipo subían la estadística, y menos
+  if (DE_TIPO[k] && gen === 3) {
+    const flojo = k === "seaincense";
+    return { ataque: flojo ? 1.05 : 1.1, tipos: [DE_TIPO[k]], texto: t(flojo ? "{tipo} ×1,05" : "{tipo} ×1,1", { tipo: tiposEs[DE_TIPO[k]] }) };
+  }
   if (DE_TIPO[k]) return { potencia: 4915 / 4096, tipos: [DE_TIPO[k]], texto: t("{tipo} ×1,2", { tipo: tiposEs[DE_TIPO[k]] }) };
   if (BAYAS[k]) return { baya: BAYAS[k], texto: t("{tipo} ×½", { tipo: tiposEs[BAYAS[k]] }) };
   const gema = k.match(/^(\w+)gem$/);
+  if (gema && TIPOS.includes(gema[1]) && gen === 5) return { potencia: 1.5, tipos: [gema[1]], texto: t("{tipo} ×1,5", { tipo: tiposEs[gema[1]] }) };
   if (gema && TIPOS.includes(gema[1])) return { potencia: 5325 / 4096, tipos: [gema[1]], texto: t("{tipo} ×1,3", { tipo: tiposEs[gema[1]] }) };
+  if (DE_POKEMON_ANTES[k] && gen && gen <= DE_POKEMON_ANTES[k][0]) {
+    const [, especies, efecto] = DE_POKEMON_ANTES[k];
+    return especies.includes(especie) ? efecto : null;
+  }
   if (DE_POKEMON[k]) {
     const [especies, efecto] = DE_POKEMON[k];
     return especies.includes(especie) ? efecto : null;
@@ -135,15 +159,30 @@ const HABILIDADES = {
 };
 for (const habilidad of Object.keys(HABILIDADES)) HABILIDADES[habilidad] = t(HABILIDADES[habilidad]);
 
+// Las que hacían otra cosa (o nada) hasta una generación: [la última en que era así, texto]
+const HABILIDADES_ANTES = {
+  sniper: [5, "Crítico ×3"], aerilate: [6, "Normal → Volador ×1,3"], pixilate: [6, "Normal → Hada ×1,3"],
+  refrigerate: [6, "Normal → Hielo ×1,3"], normalize: [6, "Todo → Normal"], transistor: [8, "Eléctrico ×1,5"],
+  lightningrod: [4, ""], stormdrain: [4, ""], slushrush: [8, "Con granizo: Velocidad ×2"]
+};
+for (const antes of Object.values(HABILIDADES_ANTES)) antes[1] = antes[1] && t(antes[1]);
+
+// El texto de una por su clave (undefined: no cuenta)
+function textoDe(k, gen) {
+  const antes = HABILIDADES_ANTES[k];
+  return antes && gen && gen <= antes[0] ? antes[1] : HABILIDADES[k];
+}
+
 // Lo que hace una habilidad, si cuenta para el cálculo ("" si no)
-export function textoHabilidad(habilidad) {
-  return (habilidad && HABILIDADES[clave(habilidad.en)]) || "";
+export function textoHabilidad(habilidad, gen = null) {
+  return (habilidad && textoDe(clave(habilidad.en), gen)) || "";
 }
 
 const ROMPEMOLDES = ["moldbreaker", "teravolt", "turboblaze"];
 const IRROMPIBLES = ["shadowshield", "prismarmor"]; // estas cuentan aunque el otro tenga Rompemoldes
 const CAMBIAN_TIPO = { aerilate: "flying", pixilate: "fairy", refrigerate: "ice", galvanize: "electric" };
 const CON_POCA_VIDA = { blaze: "fire", overgrow: "grass", torrent: "water", swarm: "bug" };
+const EXPLOSIONES = [120, 153];
 const VELOCIDAD_CLIMA = { swiftswim: "lluvia", chlorophyll: "sol", sandrush: "arena", slushrush: "nieve" };
 const INMUNIDADES = {
   levitate: "ground", eartheater: "ground", flashfire: "fire", wellbakedbody: "fire", waterabsorb: "water",
@@ -171,9 +210,10 @@ function redondear(x) {
 //   -> { valor, cambios: [textos de lo que la ha cambiado, sin contar la etapa] }
 export function statEnCombate(c, i, campo = {}, { etapa = (c.etapas || [])[i] || 0, sinHabilidad = false } = {}) {
   const cambios = [];
+  const gen = campo.gen || 9;
   let valor = Math.floor(c.stats[i] * multiplicadorEtapa(i ? etapa : 0));
 
-  const objeto = efectoObjeto(c.objeto, c.especie);
+  const objeto = efectoObjeto(c.objeto, c.especie, gen);
   if (objeto && objeto.stats && objeto.stats[i]) {
     valor = redondear(valor * objeto.stats[i]);
     cambios.push(`${nombre(c.objeto)} (${objeto.texto})`);
@@ -185,7 +225,7 @@ export function statEnCombate(c, i, campo = {}, { etapa = (c.etapas || [])[i] ||
   const cuenta = (cumple, factor) => {
     if (!cumple) return;
     porHabilidad *= factor;
-    cambios.push(`${nombre(c.habilidad)} (${HABILIDADES[habilidad]})`);
+    cambios.push(`${nombre(c.habilidad)} (${textoDe(habilidad, gen)})`);
   };
   cuenta(i === 1 && (habilidad === "hugepower" || habilidad === "purepower"), 2);
   cuenta(i === 1 && (habilidad === "hustle" || habilidad === "gorillatactics"), 1.5);
@@ -198,27 +238,28 @@ export function statEnCombate(c, i, campo = {}, { etapa = (c.etapas || [])[i] ||
   if (porHabilidad !== 1) valor = Math.max(1, redondear(valor * porHabilidad));
 
   const tipos = c.tipos || [];
-  if (i === 4 && campo.clima === "arena" && tipos.includes("rock")) {
+  if (i === 4 && campo.clima === "arena" && gen >= 4 && tipos.includes("rock")) {
     valor = Math.floor(valor * 1.5);
     cambios.push(t("Arena: Def. Esp. ×1,5"));
   }
-  if (i === 2 && campo.clima === "nieve" && tipos.includes("ice")) {
+  // (hasta la 8ª, el granizo no subía nada)
+  if (i === 2 && campo.clima === "nieve" && gen >= 9 && tipos.includes("ice")) {
     valor = Math.floor(valor * 1.5);
     cambios.push(t("Nieve: Defensa ×1,5"));
   }
   // Con Pies Rápidos, la parálisis no le frena
   if (i === 5 && c.paralizado && habilidad !== "quickfeet") {
-    valor = Math.floor(valor / 2);
-    cambios.push(t("Paralizado: Velocidad ×½"));
+    valor = Math.floor(valor / (gen >= 7 ? 2 : 4));
+    cambios.push(gen >= 7 ? t("Paralizado: Velocidad ×½") : t("Paralizado: Velocidad ×¼"));
   }
   return { valor: Math.max(1, valor), cambios };
 }
 
 // Si la habilidad de «c» no cuenta porque el rival tiene Rompemoldes (o Turbollama, Terravoltaje)
-export function habilidadAnulada(c, rival) {
+export function habilidadAnulada(c, rival, gen = null) {
   const suya = clave(c && c.habilidad && c.habilidad.en);
   const delRival = clave(rival && rival.habilidad && rival.habilidad.en);
-  return ROMPEMOLDES.includes(delRival) && Boolean(HABILIDADES[suya]) && !IRROMPIBLES.includes(suya);
+  return ROMPEMOLDES.includes(delRival) && Boolean(textoDe(suya, gen)) && !IRROMPIBLES.includes(suya);
 }
 
 // La velocidad de verdad, para saber quién ataca antes
@@ -229,6 +270,7 @@ export function velocidad(c, campo = {}) {
 // Las 16 tiradas posibles (del 85% al 100%), de menor a mayor, y lo que ha influido:
 //   { tiradas, efectividad, stab, extras: [textos de lo que ha contado: objetos, clima...] }
 export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
+  const gen = campo.gen || 9;
   const extras = [];
   const apuntar = (texto) => {
     if (!extras.includes(texto)) extras.push(texto);
@@ -237,9 +279,9 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   // Habilidades (la del defensor no cuenta si el atacante tiene Rompemoldes)
   const habA = clave(atacante.habilidad && atacante.habilidad.en);
   let habD = clave(defensor.habilidad && defensor.habilidad.en);
-  const usaA = () => apuntar(`${nombre(atacante.habilidad)} (${HABILIDADES[habA]})`);
-  const usaD = () => apuntar(`${nombre(defensor.habilidad)} (${HABILIDADES[habD]})`);
-  if (ROMPEMOLDES.includes(habA) && HABILIDADES[habD] && !IRROMPIBLES.includes(habD)) {
+  const usaA = () => apuntar(`${nombre(atacante.habilidad)} (${textoDe(habA, gen)})`);
+  const usaD = () => apuntar(`${nombre(defensor.habilidad)} (${textoDe(habD, gen)})`);
+  if (ROMPEMOLDES.includes(habA) && textoDe(habD, gen) && !IRROMPIBLES.includes(habD)) {
     apuntar(t("{habilidad}: no cuenta {otra}", { habilidad: nombre(atacante.habilidad), otra: nombre(defensor.habilidad) }));
     habD = "";
   }
@@ -249,7 +291,7 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   let potenciaHabilidad = 1;
   if ((CAMBIAN_TIPO[habA] && ataque.tipo === "normal") || habA === "normalize") {
     ataque.tipo = CAMBIAN_TIPO[habA] || "normal";
-    potenciaHabilidad *= 4915 / 4096;
+    potenciaHabilidad *= gen >= 7 ? 4915 / 4096 : habA === "normalize" ? 1 : 5325 / 4096;
     usaA();
   }
 
@@ -259,12 +301,13 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   const critico = Boolean(campo.critico);
   const tiposD = defensor.tipos || [];
 
-  let efectividad = multiplicador(ataque.tipo, tiposD);
+  let efectividad = multiplicador(ataque.tipo, tiposD, gen);
   if (habA === "scrappy" && ["normal", "fighting"].includes(ataque.tipo) && tiposD.includes("ghost")) {
-    efectividad = multiplicador(ataque.tipo, tiposD.filter((t) => t !== "ghost"));
+    efectividad = multiplicador(ataque.tipo, tiposD.filter((t) => t !== "ghost"), gen);
     usaA();
   }
-  if (INMUNIDADES[habD] === ataque.tipo || (habD === "wonderguard" && efectividad > 0 && efectividad <= 1)) {
+  // (Pararrayos y Colector, hasta la 4ª, no hacían inmune)
+  if ((INMUNIDADES[habD] === ataque.tipo && textoDe(habD, gen)) || (habD === "wonderguard" && efectividad > 0 && efectividad <= 1)) {
     efectividad = 0;
     usaD();
   }
@@ -274,8 +317,8 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
     return { tiradas: new Array(16).fill(0), efectividad, stab, extras };
   }
 
-  const objetoA = efectoObjeto(atacante.objeto, atacante.especie);
-  const objetoD = efectoObjeto(defensor.objeto, defensor.especie);
+  const objetoA = efectoObjeto(atacante.objeto, atacante.especie, gen);
+  const objetoD = efectoObjeto(defensor.objeto, defensor.especie, gen);
   const cuenta = (objeto, efecto) => apuntar(`${nombre(objeto)} (${efecto.texto})`);
 
   // El crítico no hace caso de las bajadas del atacante ni de las subidas del defensor
@@ -297,26 +340,38 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
     modA *= factor;
     usaA();
   };
-  subeA(CON_POCA_VIDA[habA] === ataque.tipo && (atacante.ps ?? 100) <= 100 / 3, 1.5);
+  // (hasta la 4ª, Mar Llamas y Sebo cambiaban la potencia: está más abajo)
+  const conPocaVida = CON_POCA_VIDA[habA] === ataque.tipo && (atacante.ps ?? 100) <= 100 / 3;
+  subeA(gen >= 5 && conPocaVida, 1.5);
   subeA(habA === "steelworker" && ataque.tipo === "steel", 1.5);
   subeA(habA === "dragonsmaw" && ataque.tipo === "dragon", 1.5);
   subeA(habA === "rockypayload" && ataque.tipo === "rock", 1.5);
-  subeA(habA === "transistor" && ataque.tipo === "electric", 5325 / 4096);
+  subeA(habA === "transistor" && ataque.tipo === "electric", gen >= 9 ? 5325 / 4096 : 1.5);
   subeA(habA === "waterbubble" && ataque.tipo === "water", 2);
   const bajaA = (cumple) => {
     if (!cumple) return;
     modA *= 0.5;
     usaD();
   };
-  bajaA(habD === "thickfat" && (ataque.tipo === "fire" || ataque.tipo === "ice"));
-  bajaA((habD === "heatproof" || habD === "waterbubble") && ataque.tipo === "fire");
+  const conSebo = habD === "thickfat" && (ataque.tipo === "fire" || ataque.tipo === "ice");
+  bajaA(gen >= 5 && conSebo);
+  bajaA(((habD === "heatproof" && gen >= 9) || habD === "waterbubble") && ataque.tipo === "fire");
   bajaA(habD === "purifyingsalt" && ataque.tipo === "ghost");
+  if (objetoA && objetoA.ataque && objetoA.tipos.includes(ataque.tipo)) {
+    modA *= objetoA.ataque;
+    cuenta(atacante.objeto, objetoA);
+  }
   if (modA !== 1) A = Math.max(1, redondear(A * modA));
 
   // Defensa (o Def. Esp.): como está en combate (etapa, objeto, clima, Pelaje Recio...)
   const statD = statEnCombate(defensor, iDefensa, campo, { etapa: etapaD, sinHabilidad: !habD });
   statD.cambios.forEach(apuntar);
-  const D = statD.valor;
+  let D = statD.valor;
+  // Autodestrucción y Explosión, hasta la 4ª, como si el otro tuviera la mitad de Defensa
+  if (gen <= 4 && EXPLOSIONES.includes(ataque.id)) {
+    D = Math.max(1, Math.floor(D / 2));
+    apuntar(t("Defensa del rival ×½"));
+  }
 
   // La potencia, con los objetos (los de tipo, las gemas...) y las habilidades que la suben
   let potencia = ataque.potencia;
@@ -339,6 +394,9 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   subeP(habA === "steelyspirit" && ataque.tipo === "steel", 1.5);
   subeP(habA === "sheerforce" && ataque.secundario, 5325 / 4096);
   subeP(habD === "dryskin" && ataque.tipo === "fire", 1.25, usaD);
+  subeP(gen <= 4 && conPocaVida, 1.5);
+  subeP(gen <= 4 && conSebo, 0.5, usaD);
+  subeP(gen <= 8 && habD === "heatproof" && ataque.tipo === "fire", 0.5, usaD);
   let modP = potenciaHabilidad;
   if (
     objetoA && objetoA.potencia &&
@@ -351,22 +409,22 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   if (modP !== 1) potencia = Math.max(1, redondear(potencia * modP));
 
   const nivel = atacante.nivel || 100;
-  let base = Math.floor(Math.floor((Math.floor((2 * nivel) / 5 + 2) * potencia * A) / D) / 50) + 2;
+  let base = Math.floor(Math.floor((Math.floor((2 * nivel) / 5 + 2) * potencia * A) / D) / 50);
 
+  let porClima = 1;
   if (campo.clima === "sol" || campo.clima === "lluvia") {
     const aFavor = campo.clima === "sol" ? "fire" : "water";
     const enContra = campo.clima === "sol" ? "water" : "fire";
     const clima = campo.clima === "sol" ? t("Sol") : t("Lluvia");
     if (ataque.tipo === aFavor) {
-      base = redondear(base * 1.5);
+      porClima = 1.5;
       apuntar(t("{clima} ×1,5", { clima }));
     }
     if (ataque.tipo === enContra) {
-      base = redondear(base * 0.5);
+      porClima = 0.5;
       apuntar(t("{clima} ×½", { clima }));
     }
   }
-  if (critico) base = Math.floor(base * 1.5);
 
   let final = 1;
   const multiplicaFinal = (cumple, factor, usa) => {
@@ -375,15 +433,18 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
     usa();
   };
   const pantalla = fisico ? campo.reflejo : campo.luz;
+  let porPantalla = 1;
   if (pantalla) {
     if (critico) apuntar(t("El crítico se salta la pantalla"));
     else {
-      final *= 0.5;
+      porPantalla = 0.5;
       apuntar(t("{pantalla} ×½", { pantalla: fisico ? t("Reflejo") : t("Pantalla de luz") }));
     }
   }
+  let porVidasfera = 1; // (aparte: en la 4ª generación va antes que lo demás)
   if (objetoA && objetoA.final && (!objetoA.superEficaz || efectividad > 1)) {
-    final *= objetoA.final;
+    if (objetoA.superEficaz) final *= objetoA.final;
+    else porVidasfera = objetoA.final;
     cuenta(atacante.objeto, objetoA);
   }
   if (objetoD && objetoD.baya === ataque.tipo && (efectividad > 1 || ataque.tipo === "normal")) {
@@ -405,6 +466,28 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   if (stab && habA === "adaptability") usaA();
 
   const tiradas = [];
+  if (gen <= 4) {
+    // En la 3ª y la 4ª: quemadura, pantallas y clima antes del «+ 2», y en la 3ª la tirada al final
+    if (quemadura) base = redondear(base * 0.5);
+    base = redondear(base * porPantalla);
+    base = redondear(base * porClima);
+    if (gen === 3 && fisico) base = Math.max(1, base);
+    base = (base + 2) * (critico ? 2 : 1);
+    if (porVidasfera !== 1) base = Math.floor(base * 1.3);
+    for (let azar = 85; azar <= 100; azar++) {
+      let d = gen === 4 ? Math.floor((base * azar) / 100) : base;
+      if (stab) d = redondear(d * stabMultiplicador);
+      d = redondear(Math.floor(d * efectividad) * final);
+      if (gen === 3) d = Math.floor((d * azar) / 100);
+      tiradas.push(Math.max(1, d));
+    }
+    if (quemadura) apuntar(t("Quemado ×½"));
+    return { tiradas, efectividad, stab, extras };
+  }
+
+  base = redondear((base + 2) * porClima);
+  if (critico) base = Math.floor(base * (gen >= 6 ? 1.5 : 2));
+  final *= porPantalla * porVidasfera;
   for (let azar = 85; azar <= 100; azar++) {
     let d = Math.floor((base * azar) / 100);
     if (stab) d = redondear(d * stabMultiplicador);

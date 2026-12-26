@@ -435,5 +435,9 @@ export default {
   "Consigue un Pokémon singular en tu colección.": "Obtenir un Pokémon fabuleux dans ta collection.",
   "Categorías de logros": "Catégories de succès",
   "{hechos} de {total}": "{hechos} sur {total}",
-  "Qué logros ver": "Quels succès afficher"
+  "Qué logros ver": "Quels succès afficher",
+  // Novedades (2026-12-26)
+  "Buscar logro...": "Chercher un succès...",
+  "Ningún logro coincide.": "Aucun succès ne correspond.",
+  "Buscar en todos": "Chercher dans tous"
 };

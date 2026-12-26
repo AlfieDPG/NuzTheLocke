@@ -45,6 +45,9 @@ import {
   SEGUNDOS_TURNO, MAX_SIN_TIEMPO, luchasParaMirar, APUESTAS, rechazarReto, sePuedeQuitar,
   puedoGanarPorAbandono, ganarPorAbandono, pideCancelar, pedirCancelar, noCancelar, aceptarCancelar
 } from "../comun/luchas.js";
+import {
+  MAQUINA, SIN_CUENTA, practicaAMedias, practicaPorId, turnosDePractica, empezarPractica, repetirPractica, apuntarEnPractica, terminarPractica
+} from "./practica.js";
 
 // Pokédólares, con la moneda de la web
 const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${Number(n).toLocaleString()}</span>`;
@@ -63,8 +66,8 @@ let modulos = null;
 function cargarMotor() {
   if (!modulos) {
     modulos = Promise.all([
-      import("./combate.js"), import("./textos.js"), import("./efectos.js"), import("./escenario.js"), import("./pixeles.js"), cargarDatos()
-    ]).then(([combate, textos, efectos, escenario, pixeles]) => ({ ...combate, ...textos, ...efectos, ...escenario, ...pixeles }));
+      import("./combate.js"), import("./textos.js"), import("./efectos.js"), import("./escenario.js"), import("./pixeles.js"), import("./maquina.js"), cargarDatos()
+    ]).then(([combate, textos, efectos, escenario, pixeles, maquina]) => ({ ...combate, ...textos, ...efectos, ...escenario, ...pixeles, ...maquina }));
     modulos.catch(() => (modulos = null));
   }
   return modulos;
@@ -82,6 +85,12 @@ function quienSoy() {
   return (abierto && abierto.mira) || yo();
 }
 
+// Dentro de un combate: yo (en una práctica sin haber entrado no hay uid de verdad)
+const yoAqui = () => (abierto && abierto.lucha.practica ? abierto.mira : yo());
+
+// Un combate por su id: de los de Firestore o la práctica de este navegador (./practica.js)
+const buscarLucha = (id) => practicaPorId(id) || luchaPorId(id);
+
 // Mirando un combate de amigos: desde el lado de uno de ellos (el primero que sea amigo mío)
 function aQuienMiro(lucha) {
   const amigos = new Set(amigosAceptados().map((amistad) => amistad.otro));
@@ -94,6 +103,8 @@ function nombreEn(lucha, uid) {
 
 // La foto de un jugador dentro de su círculo, con el marco que lleve (js/comun/fichas.js)
 function fotoEn(lucha, uid, clase = "lucha-foto") {
+  if (uid === MAQUINA) return `<span class="${clase} sin-foto maquina">${icono("consola")}</span>`;
+  if (uid === SIN_CUENTA) return `<span class="${clase} sin-foto">${icono("persona")}</span>`;
   const foto = (lucha.fotos || {})[uid] || "";
   const letra = escaparHTML((nombreEn(lucha, uid)[0] || "?").toUpperCase());
   return `<span class="${clase} ${foto ? "" : "sin-foto"} ${claseMarcoDe(uid)}" data-perfil="${escaparHTML(uid)}" title="${t("Ver perfil")}">${
@@ -117,7 +128,7 @@ const JUEGOS_GEN = {
 
 function textoFormato(formato) {
   const gen = Number((/^gen(\d)/.exec(formato || "") || [])[1]) || 9;
-  const variante = /bdsp/.test(formato || "") ? ` · ${t("DBPR")}` : "";
+  const variante = /bdsp|Dynamax Clause/.test(formato || "") ? ` · ${t("DBPR")}` : "";
   const sinTera = /Terastal Clause/.test(formato || "") ? ` · ${t("sin tera")}` : "";
   const dobles = /^gen\ddoubles/.test(formato || "") ? ` · ${t("Dobles")}` : "";
   return `${t("{n} gen", { n: GEN_ORDINAL[gen] })}${variante}${dobles}${sinTera}`;
@@ -359,8 +370,15 @@ function barraDeArriba(conBotones = true) {
       <h2 class="seccion-titulo">${icono("lucha")}<span>${t("Combates")}</span></h2>
       ${conBotones ? `
         <button type="button" class="lt-luchar lucha-retar">${icono("lucha")} ${t("Luchar")}</button>
-        <button type="button" class="lt-torneos" title="${t("Torneos")}">${icono("trofeo")} ${t("Torneos")}${torneosQueEsperan() ? `<b class="lt-torneos-cuenta">${torneosQueEsperan()}</b>` : ""}</button>` : ""}
+        <button type="button" class="lt-torneos" title="${t("Torneos")}">${icono("trofeo")} ${t("Torneos")}${torneosQueEsperan() ? `<b class="lt-torneos-cuenta">${torneosQueEsperan()}</b>` : ""}</button>
+        ${botonPracticar("lt-torneos")}` : ""}
     </div>`;
+}
+
+// Contra la máquina: si hay una práctica a medias, para seguirla
+function botonPracticar(clase) {
+  const aMedias = Boolean(practicaAMedias());
+  return `<button type="button" class="${clase} lt-practicar" title="${t("Un combate contra la máquina. No cuenta para nada: es para probar tu equipo.")}">${icono("consola")} ${aMedias ? t("Seguir la práctica") : t("Practicar")}</button>`;
 }
 
 // Tus amigos, con cómo vais en los combates que siguen en la lista; primero con los que más has luchado
@@ -473,8 +491,10 @@ function pintarLista() {
         ${icono("lucha")}
         <p>${t("Entra con tu cuenta para retar a tus amigos.")}</p>
         ${hayNube() ? `<button type="button" class="lucha-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>` : ""}
+        <p>${t("O practica contra la máquina: no hace falta cuenta.")}</p>
+        ${botonPracticar("lucha-entrar gris")}
       </div>`;
-    const entrar = vistaLista.querySelector(".lucha-entrar");
+    const entrar = vistaLista.querySelector(".lucha-entrar:not(.lt-practicar)");
     if (entrar) entrar.addEventListener("click", () => document.querySelector(".sesion-boton").click());
     return;
   }
@@ -571,8 +591,9 @@ function abrirTodo(que) {
 
 // ---------- Retar y aceptar ----------
 //
-// retando = { modo: "retar" | "aceptar", id (al aceptar), rival, locke: { id, combate } | null,
+// retando = { modo: "retar" | "aceptar" | "practicar", id (al aceptar), rival, locke: { id, combate } | null,
 //             gen, nivel, equipo: { nombre, paste, caras } | null }
+// Al practicar (contra la máquina), además: dificultad, rivalMaquina: "azar" | "mio", equipoMaquina (si es «mio»)
 
 let retando = null;
 
@@ -606,6 +627,7 @@ function textoProblema(problema) {
 async function pintarRetar() {
   const motor = await cargarMotor();
   const aceptando = retando.modo === "aceptar";
+  const practicando = retando.modo === "practicar";
   const lucha = aceptando ? luchaPorId(retando.id) : null;
   const amigos = perfilesDeAmigos();
   const formato = formatoActual(motor);
@@ -614,7 +636,9 @@ async function pintarRetar() {
 
   // Rival
   let campoRival;
-  if (deTorneo) {
+  if (practicando) {
+    campoRival = campoRivalMaquina(motor, formato, nivel);
+  } else if (deTorneo) {
     campoRival = `<div class="lucha-retar-rival">${fotoEn(deTorneo, retando.rival)} <strong>${escaparHTML(nombreEn(deTorneo, retando.rival))}</strong></div>`;
   } else if (aceptando) {
     campoRival = `<div class="lucha-retar-rival">${fotoEn(lucha, retando.rival)} <strong>${escaparHTML(nombreEn(lucha, retando.rival))}</strong></div>`;
@@ -636,6 +660,16 @@ async function pintarRetar() {
   if (aceptando) {
     const texto = textoLocke(lucha);
     campoLocke = texto ? `<p class="lucha-retar-dato">${icono("espadas")} ${escaparHTML(texto)}</p>` : "";
+  } else if (practicando) {
+    // Como en un locke tuyo: con las reglas de su juego, tu equipo de la partida y, si es random, los datos de tu ROM
+    const mios = lockesParaPracticar();
+    campoLocke = mios.length ? `
+      <label>${t("Como en un locke")}
+        <select class="lucha-retar-locke">
+          <option value="">${t("Ninguno")}</option>
+          ${mios.map((locke) => `<option value="${escaparHTML(locke.id)}|" ${retando.locke && retando.locke.id === locke.id ? "selected" : ""}>${escaparHTML(locke.nombre)}</option>`).join("")}
+        </select>
+      </label>` : "";
   } else if (retando.rival && !deTorneo) {
     const comunes = lockesEnComunCon(retando.rival);
     if (comunes.length) {
@@ -674,6 +708,10 @@ async function pintarRetar() {
         <button type="button" data-mirar="si" class="${retando.mirar ? "elegido" : ""}">${t("Amigos y los del torneo")}</button>
         <button type="button" data-mirar="no" class="${retando.mirar ? "" : "elegido"}">${t("Solo vosotros")}</button>
       </div>`) : [
+    practicando ? campo(t("Dificultad"), `
+      <div class="lucha-retar-nivel">
+        ${motor.DIFICULTADES.map((una) => `<button type="button" data-dificultad="${una}" class="${retando.dificultad === una ? "elegido" : ""}">${TEXTOS_DIFICULTAD()[una]}</button>`).join("")}
+      </div>`) : "",
     (genFija ? generacionDeJuego(locke.juego) : retando.gen) >= motor.GEN_DOBLES ? campo(t("Combate"), `
       <div class="lucha-retar-nivel">
         <button type="button" data-dobles="no" class="${retando.dobles ? "" : "elegido"}">${t("Individual")}</button>
@@ -689,12 +727,12 @@ async function pintarRetar() {
         <button type="button" data-previa="si" class="${retando.vistaPrevia ? "elegido" : ""}">${t("Ver los equipos")}</button>
         <button type="button" data-previa="no" class="${retando.vistaPrevia ? "" : "elegido"}">${t("Sin vista previa")}</button>
       </div>`),
-    campo(t("Tiempo"), `
+    practicando ? "" : campo(t("Tiempo"), `
       <div class="lucha-retar-nivel">
         <button type="button" data-tiempo="no" class="${retando.tiempo ? "" : "elegido"}">${t("Sin límite")}</button>
         <button type="button" data-tiempo="si" class="${retando.tiempo ? "elegido" : ""}">${t("1 minuto por turno")}</button>
       </div>`),
-    campo(t("Quién lo ve"), `
+    practicando ? "" : campo(t("Quién lo ve"), `
       <div class="lucha-retar-nivel">
         <button type="button" data-mirar="si" class="${retando.mirar ? "elegido" : ""}">${t("Vuestros amigos")}</button>
         <button type="button" data-mirar="no" class="${retando.mirar ? "" : "elegido"}">${t("Solo vosotros")}</button>
@@ -704,7 +742,7 @@ async function pintarRetar() {
         <button type="button" data-tera="si" class="${retando.tera ? "elegido" : ""}">${t("Con tera")}</button>
         <button type="button" data-tera="no" class="${retando.tera ? "" : "elegido"}">${t("Sin tera")}</button>
       </div>`) : "",
-    campo(`${t("Apuesta")} <small class="lucha-retar-saldo">${t("tienes")} ${moneda(miSaldo())}</small>`, `
+    practicando ? "" : campo(`${t("Apuesta")} <small class="lucha-retar-saldo">${t("tienes")} ${moneda(miSaldo())}</small>`, `
       <div class="lr-apuesta">
         <div class="lucha-retar-nivel lucha-retar-apuesta">
           ${APUESTAS.map((n) => `<button type="button" data-apuesta="${n}" class="${!retando.apuestaLibre && retando.apuesta === n ? "elegido" : ""}" ${n > miSaldo() ? "disabled" : ""}>${n ? moneda(n) : t("Sin apuesta")}</button>`).join("")}
@@ -744,7 +782,9 @@ async function pintarRetar() {
     </div>
     ${problemas ? `<ul class="lucha-retar-problemas">${problemas}</ul>` : ""}`;
 
-  dialogoRetar.querySelector("h2").innerHTML = `${icono("lucha")} ${aceptando ? t("Aceptar el reto") : t("Retar a un amigo")}`;
+  dialogoRetar.querySelector("h2").innerHTML = practicando
+    ? `${icono("consola")} ${t("Practicar contra la máquina")}`
+    : `${icono("lucha")} ${aceptando ? t("Aceptar el reto") : t("Retar a un amigo")}`;
   // A la izquierda quién, con qué reglas, con qué equipo y dónde; a la derecha, el resto de opciones
   const cuerpoRetar = dialogoRetar.querySelector(".lucha-retar-cuerpo");
   cuerpoRetar.classList.toggle("dos-columnas", !aceptando);
@@ -761,11 +801,70 @@ async function pintarRetar() {
       </div>
       <div class="lr-col">${campoNivel}</div>`;
   const ok = dialogoRetar.querySelector(".lucha-retar-ok");
-  ok.textContent = aceptando ? t("Aceptar y luchar") : t("Retar");
-  const faltan = aceptando ? (lucha && lucha.apuesta) > miSaldo() : retando.apuesta > miSaldo();
-  ok.disabled = !retando.rival || !revision || !revision.vale || faltan;
+  ok.textContent = aceptando ? t("Aceptar y luchar") : practicando ? t("Empezar") : t("Retar");
+  const faltan = practicando
+    ? retando.rivalMaquina === "mio" && !(retando.equipoMaquina && motor.revisarEquipo(retando.equipoMaquina.paste, formato, nivel).vale)
+    : aceptando ? (lucha && lucha.apuesta) > miSaldo() : retando.apuesta > miSaldo();
+  ok.disabled = (!retando.rival && !practicando) || !revision || !revision.vale || faltan;
   // Lo elegido de cada opción se desliza desde donde estaba (js/comun/deslizadores.js)
   deslizarElegidos(dialogoRetar, ".lucha-retar-nivel");
+}
+
+// ---- Practicar contra la máquina ----
+
+const TEXTOS_DIFICULTAD = () => ({ facil: t("dificultad|Fácil"), normal: t("dificultad|Normal"), dificil: t("dificultad|Difícil") });
+
+// Mis lockes en marcha de un juego que la web conoce
+function lockesParaPracticar() {
+  const uid = yo();
+  return uid ? lockes().filter((locke) => locke.estado !== "cerrado" && estadoDe(locke, uid) === "aceptado" && generacionDeJuego(locke.juego)) : [];
+}
+
+// Qué lleva la máquina: un equipo al azar a la medida del tuyo (se hace al empezar) o uno de los tuyos
+function campoRivalMaquina(motor, formato, nivel) {
+  const { rivalMaquina, equipoMaquina } = retando;
+  const problemas = rivalMaquina === "mio" && equipoMaquina ? motor.revisarEquipo(equipoMaquina.paste, formato, nivel).problemas.map((p) => `<li>${textoProblema(p)}</li>`).join("") : "";
+  return `
+    <div class="lucha-retar-nivel">
+      <button type="button" data-rival-maquina="azar" class="${rivalMaquina === "azar" ? "elegido" : ""}">${t("Equipo al azar")}</button>
+      <button type="button" data-rival-maquina="mio" class="${rivalMaquina === "mio" ? "elegido" : ""}">${t("Uno de tus equipos")}</button>
+    </div>
+    ${rivalMaquina === "mio" ? `
+      <div class="lucha-retar-equipo">
+        ${equipoMaquina
+          ? `<strong>${escaparHTML(equipoMaquina.nombre)}</strong>${carasDeEquipo({ pokemon: equipoMaquina.caras })}`
+          : `<span class="lucha-sin-equipo">${t("Sin elegir")}</span>`}
+        <button type="button" class="boton-gris lucha-retar-elegir" data-para="maquina">${icono("pokeball")} ${equipoMaquina ? t("Cambiar") : t("Elegir equipo")}</button>
+      </div>
+      ${problemas ? `<ul class="lucha-retar-problemas">${problemas}</ul>` : ""}`
+    : `<p class="lucha-retar-ayuda">${t("Tantos Pokémon como tú, de tu nivel y de una fuerza parecida.")}</p>`}`;
+}
+
+// Lo que elegiste la última vez (mientras no se recargue la web)
+let ultimaPractica = null;
+
+function abrirPracticar() {
+  const locke = lockesParaPracticar()[0];
+  const { gen = 9, nivel = "tal", vistaPrevia = true, tera = true, dobles = false, escena = "", equipo = null, dificultad = "normal", rivalMaquina = "azar", equipoMaquina = null } = ultimaPractica || {};
+  return abrirDialogoRetar({
+    modo: "practicar", gen, nivel, vistaPrevia, tera, dobles, escena, equipo, dificultad, rivalMaquina, equipoMaquina,
+    locke: ultimaPractica ? ultimaPractica.locke : locke ? { id: locke.id, combate: "" } : null
+  });
+}
+
+async function empezarAPracticar(motor) {
+  const formato = formatoActual(motor);
+  const { equipo, nivel, vistaPrevia, escena, dificultad, locke } = retando;
+  const perfil = miPerfil() || {};
+  const uid = yo() || SIN_CUENTA;
+  const rival = retando.rivalMaquina === "mio" ? retando.equipoMaquina : motor.equipoAlAzar(formato, { paste: equipo.paste, nivel, nombres: datosWeb.pokemon });
+  const suyos = locke ? await Promise.all([equipo, rival].map((cada) => randomDelEquipo(motor, locke.id, cada.paste, formato))) : [];
+  ultimaPractica = { ...retando };
+  return empezarPractica({
+    uid, nombre: perfil.mote || perfil.nombre || t("Tú"), foto: perfil.foto || "", nombreMaquina: t("La máquina"),
+    equipo, rival, formato, nivel, vistaPrevia, escena, dificultad, motor: motor.VERSION,
+    random: Object.fromEntries([[uid, suyos[0]], [MAQUINA, suyos[1]]].filter(([, suyo]) => suyo))
+  });
 }
 
 // Los nombres de los escenarios (js/lucha/escenario.js)
@@ -845,7 +944,9 @@ async function elegirEquipoParaLucha(boton) {
   }
   const elegido = await elegirEquipo(boton, { completo: true, primero });
   if (!elegido) return;
-  retando.equipo = await equipoParaLucha(elegido);
+  const equipo = await equipoParaLucha(elegido);
+  if (boton.dataset.para === "maquina") retando.equipoMaquina = equipo;
+  else retando.equipo = equipo;
   await pintarRetar();
 }
 
@@ -860,8 +961,9 @@ async function randomDelEquipo(motor, idLocke, paste, formato) {
     const mios = {};
     for (const set of motor.revisarEquipo(paste, formato).sets) {
       const especie = dex.species.get(set.species);
-      const dato = !especie.forme && todos[especie.num];
-      if (dato) mios[especie.num] = `${dato.tipos.join("/")}|${dato.stats.join(",")}`;
+      const dato = todos[especie.num];
+      if (!dato || (especie.forme && dato.formas === undefined)) continue;
+      mios[especie.num] = `${dato.tipos.join("/")}|${dato.stats.join(",")}${dato.formas === undefined ? "" : `|${dato.formas}`}`;
     }
     return Object.keys(mios).length ? mios : null;
   } catch (error) {
@@ -877,6 +979,12 @@ async function enviarReto() {
   error.textContent = "";
   try {
     const motor = await cargarMotor();
+    if (retando.modo === "practicar") {
+      const { id } = await empezarAPracticar(motor);
+      dialogoRetar.close();
+      abrirCombate(id);
+      return;
+    }
     if (retando.modo === "aceptar") {
       const lucha = luchaPorId(retando.id);
       const random = lucha && lucha.locke ? await randomDelEquipo(motor, lucha.locke.id, retando.equipo.paste, lucha.formato) : null;
@@ -1842,6 +1950,7 @@ async function avanzar() {
         if (abierto.perdioPorTiempo) break;
         const necesitan = abierto.combate.necesitan();
         if (!necesitan.length) break;
+        if (abierto.lucha.practica) elegirLaMaquina(necesitan);
         const turno = turnoActual();
         // Ya ha elegido (o se le ha acabado el tiempo y elige el motor)
         if (!necesitan.every((lado) => turno[`e${numeroDe(lado)}`] || turno[`t${numeroDe(lado)}`])) break;
@@ -1899,6 +2008,17 @@ async function avanzar() {
   reproducir();
 }
 
+// En una práctica, la máquina elige cuando le toca: si elegíais los dos, después de ti (sin mirar qué has elegido)
+function elegirLaMaquina(necesitan) {
+  const { combate, lado, lucha } = abierto;
+  const suyo = otroLado(lado);
+  const turno = turnoActual();
+  if (!necesitan.includes(suyo) || turno[`e${numeroDe(suyo)}`]) return;
+  if (necesitan.includes(lado) && !turno[`e${numeroDe(lado)}`]) return;
+  apuntarEnPractica(combate.decisiones, numeroDe(suyo), abierto.modulos.elegirPorMaquina(combate, suyo, lucha.dificultad));
+  abierto.turnos = turnosDePractica();
+}
+
 // Mi elección sellada se destapa en cuanto está también el sello del otro
 async function destaparSiToca() {
   const necesitan = abierto.combate.necesitan();
@@ -1919,6 +2039,11 @@ async function destaparSiToca() {
 function apuntarEsperaYFinal() {
   const { combate, lucha, id } = abierto;
   if (lucha.estado !== "jugando" || abierto.espectador) return;
+  if (lucha.practica) {
+    if (combate.terminado) terminarPractica(combate.ganador ? uidDe(combate.ganador) : "empate");
+    abierto.lucha = practicaPorId(id);
+    return;
+  }
   if (abierto.perdioPorTiempo) {
     if (abierto.finApuntado) return;
     abierto.finApuntado = true;
@@ -1967,6 +2092,13 @@ async function elegir(eleccion) {
   }
   const n = combate.decisiones;
   const mio = numeroDe(lado);
+  if (abierto.lucha.practica) {
+    abierto.especial = "";
+    apuntarEnPractica(n, mio, eleccion);
+    abierto.turnos = turnosDePractica();
+    await avanzar();
+    return;
+  }
   if (turnoActual()[`t${mio}`]) return;
   const conSuSal = conSal(eleccion);
   abierto.enviando = true;
@@ -2147,7 +2279,7 @@ function pintarCambios(peticion, { atrapado = false, destacado = false, elegidos
 function pintarCancelacion() {
   if (!abierto) return;
   const { lucha, combate } = abierto;
-  const enJuego = lucha.estado === "jugando" && !combate.terminado && !abierto.espectador && !abierto.repeticion && !abierto.perdioPorTiempo;
+  const enJuego = !lucha.practica && lucha.estado === "jugando" && !combate.terminado && !abierto.espectador && !abierto.repeticion && !abierto.perdioPorTiempo;
   const quien = enJuego ? pideCancelar(lucha) : "";
   const boton = vistaCombate.querySelector(".lucha-pedir-cancelar");
   if (boton) boton.hidden = !enJuego || Boolean(quien);
@@ -2286,15 +2418,17 @@ function pintarAcciones() {
     const ganador = lucha.estado === "fin" ? lucha.ganador
       : abierto.perdioPorTiempo ? rivalDe(lucha, uidDe(abierto.perdioPorTiempo))
         : combate.ganador ? uidDe(combate.ganador) : "empate";
-    const gano = ganador === yo();
+    const gano = ganador === yoAqui();
     // Para los logros (js/comun/logros.js): ganado en el campo (no por abandono) con todos en pie o con solo uno
-    if (combate.terminado && gano && !abierto.espectador && combate.cuantos(lado) >= 3) {
+    if (combate.terminado && gano && !abierto.espectador && !lucha.practica && combate.cuantos(lado) >= 3) {
       const enPie = combate.vivos(lado);
       if (enPie === combate.cuantos(lado)) contarUnaVez("intacto", [{ id: abierto.id }], () => ["luchas-intacto"]);
       if (enPie === 1) contarUnaVez("remontada", [{ id: abierto.id }], () => ["luchas-remontada"]);
     }
     const texto = ganador === "empate"
       ? t("¡Empate!")
+      : lucha.practica
+        ? gano ? t("¡Has ganado!") : t("Has perdido contra la máquina.")
       : abierto.espectador
         ? `${t("Gana {nombre}.", { nombre: escaparHTML(nombreEn(lucha, ganador)) })}${lucha.rendido ? ` ${t("({nombre} se rindió)", { nombre: escaparHTML(nombreEn(lucha, lucha.rendido)) })}` : lucha.porTiempo ? ` ${t("(a {nombre} se le acabó el tiempo)", { nombre: escaparHTML(nombreEn(lucha, lucha.porTiempo)) })}` : ""}`
       : lucha.abandono
@@ -2306,7 +2440,7 @@ function pintarAcciones() {
           ? t("Se te ha acabado el tiempo {n} veces seguidas. Gana {nombre}.", { n: MAX_SIN_TIEMPO, nombre: escaparHTML(rival) })
           : t("A {nombre} se le ha acabado el tiempo {n} veces seguidas. ¡Has ganado!", { n: MAX_SIN_TIEMPO, nombre: escaparHTML(rival) })
       : lucha.rendido
-        ? lucha.rendido === yo() ? t("Te has rendido. Gana {nombre}.", { nombre: escaparHTML(rival) }) : t("¡{nombre} se ha rendido! Has ganado.", { nombre: escaparHTML(rival) })
+        ? lucha.rendido === yoAqui() ? t("Te has rendido. Gana {nombre}.", { nombre: escaparHTML(rival) }) : t("¡{nombre} se ha rendido! Has ganado.", { nombre: escaparHTML(rival) })
         : gano ? t("¡Has ganado!") : t("Has perdido. Gana {nombre}.", { nombre: escaparHTML(rival) });
     const locke = textoLocke(lucha);
     const apuesta = lucha.apuesta && ganador !== "empate" && !abierto.espectador
@@ -2321,7 +2455,13 @@ function pintarAcciones() {
         <strong>${texto}</strong>
         ${apuesta ? `<small class="lucha-final-apuesta">${apuesta}</small>` : ""}
         ${locke && ganador !== "empate" ? `<small>${t("Apuntado en el locke: {locke}", { locke: escaparHTML(locke) })}</small>` : ""}
-        <button type="button" class="boton-gris lucha-volver">${t("Volver a los combates")}</button>
+        ${lucha.practica ? `
+          <span class="lucha-final-botones">
+            <button type="button" class="lucha-boton lucha-revancha">${icono("refrescar")} ${t("Revancha")}</button>
+            <button type="button" class="boton-gris lucha-otra-practica">${icono("mezclar")} ${t("Otro rival")}</button>
+            <button type="button" class="boton-gris lucha-volver">${t("Volver a los combates")}</button>
+          </span>`
+        : `<button type="button" class="boton-gris lucha-volver">${t("Volver a los combates")}</button>`}
       </div>
       ${controlesRepeticion()}`;
     return;
@@ -2721,6 +2861,9 @@ function bocadilloPokemon(lado, posicion) {
 
   const estado = (visto && visto.estado) || (activo && activo.estado) || "";
   const caido = Boolean(visto && visto.debilitado);
+  // Una mega solo tiene una habilidad: la de su dueño si va randomizada
+  const random = abierto.combate.datosRandom(lado, especie.name);
+  const deMega = especie.isMega ? (random && random.habilidad) || (especie.abilities || {})[0] || "" : "";
 
   if (activo && activo.transformadoDe) return bocadilloTransformado(lado, datos, estado);
 
@@ -2752,7 +2895,7 @@ function bocadilloPokemon(lado, posicion) {
         ${cabecera}
         <p class="lucha-bocadillo-ps">${t("PS")}: <b>${caido ? t("Debilitado") : `${ps}/${psMax}`}</b> ${chipEstado(estado)}</p>
         ${filas}
-        <p>${t("Habilidad")}: <b>${escaparHTML(nombreHabilidadDe(set.ability) || "—")}</b></p>
+        <p>${t("Habilidad")}: <b>${escaparHTML(nombreHabilidadDe(deMega || set.ability) || "—")}</b></p>
         <p>${t("Objeto")}: <b>${escaparHTML(nombreObjetoDe(set.item) || t("ninguno"))}</b></p>
         ${tarjetasAtaques(ataques)}
       </div>`;
@@ -2760,9 +2903,8 @@ function bocadilloPokemon(lado, posicion) {
 
   // Del rival: lo que se ve
   const porcentaje = visto ? Math.round(visto.psMax ? (visto.ps / visto.psMax) * 100 : 0) : 100;
-  const random = abierto.combate.datosRandom(lado, especie.name);
   const [lenta, rapida] = velocidadPosible(random ? random.stats[5] : especie.baseStats.spe, nivel);
-  const posibles = Object.values(especie.abilities || {}).map((habilidad) => abierto.modulos.nombreHabilidad(habilidad));
+  const posibles = (deMega ? [deMega] : Object.values(especie.abilities || {})).map((habilidad) => abierto.modulos.nombreHabilidad(habilidad));
   const ataques = [...conocido.ataques.entries()].map(([nombreAtaque, usos]) => {
     const ataque = dex().moves.get(nombreAtaque);
     const maximo = ataque.noPPBoosts ? ataque.pp : Math.floor((ataque.pp || 0) * 1.6);
@@ -2773,7 +2915,7 @@ function bocadilloPokemon(lado, posicion) {
       ${cabecera}
       <p class="lucha-bocadillo-ps">${t("PS")}: <b>${caido ? t("Debilitado") : `${porcentaje} %`}</b> ${chipEstado(estado)}</p>
       <p>${t("Velocidad: entre {min} y {max}", { min: lenta, max: rapida })}</p>
-      <p>${t("Habilidad")}: <b>${escaparHTML(conocido.habilidad ? abierto.modulos.nombreHabilidad(conocido.habilidad) : posibles.join(" / "))}</b>${conocido.habilidad ? "" : ` <small>(${t("sin ver")})</small>`}</p>
+      <p>${t("Habilidad")}: <b>${escaparHTML(conocido.habilidad && !deMega ? abierto.modulos.nombreHabilidad(conocido.habilidad) : posibles.join(" / "))}</b>${conocido.habilidad || deMega ? "" : ` <small>(${t("sin ver")})</small>`}</p>
       <p>${t("Objeto")}: <b>${escaparHTML(conocido.objeto ? abierto.modulos.nombreObjeto(conocido.objeto) : t("sin ver"))}</b></p>
       ${ataques.length ? `<span class="lucha-bocadillo-etiqueta">${t("Ataques vistos")}</span>${tarjetasAtaques(ataques)}` : ""}
     </div>`;
@@ -2968,7 +3110,7 @@ function esqueletoCombate(lucha) {
         <span class="lucha-vs">vs</span>
         <strong>${escaparHTML(nombreEn(lucha, rival))}</strong>${fotoEn(lucha, rival)}
       </div>
-      <small class="lucha-cabeza-datos">${escaparHTML(textoFormato(lucha.formato))} · ${escaparHTML(textoNivel(lucha.nivel))}${locke ? ` · ${escaparHTML(locke)}` : ""}</small>
+      <small class="lucha-cabeza-datos">${escaparHTML(textoFormato(lucha.formato))} · ${escaparHTML(textoNivel(lucha.nivel))}${locke ? ` · ${escaparHTML(locke)}` : ""}${lucha.practica ? ` · ${escaparHTML(TEXTOS_DIFICULTAD()[lucha.dificultad] || "")}` : ""}</small>
       <button type="button" class="boton-gris lucha-sonido" title="${t("Sonido")}"></button>
       <button type="button" class="boton-gris lucha-abandono" hidden title="${t("Lleva más de dos días sin jugar")}">${icono("trofeo")} ${t("Terminar")}</button>
       <button type="button" class="boton-gris lucha-pedir-cancelar" hidden title="${t("Si tu rival está de acuerdo, se cancela y no gana nadie")}">${icono("aspa")} ${t("Cancelar")}</button>
@@ -3050,7 +3192,7 @@ function cerrarCombate() {
 }
 
 async function abrirCombate(id) {
-  const lucha = luchaPorId(id);
+  const lucha = buscarLucha(id);
   if (!lucha || lucha.estado === "reto") return;
   cerrarCombate();
   vistaLista.hidden = true;
@@ -3065,11 +3207,11 @@ async function abrirCombate(id) {
     vistaCombate.innerHTML = `<p class="lucha-aviso error">${t("No se ha podido cargar el motor de combate. Prueba de nuevo.")}</p>`;
     return;
   }
-  const actual = luchaPorId(id);
+  const actual = buscarLucha(id);
   if (!actual || vistaCombate.hidden) return;
 
-  const espectador = !actual.jugadores.includes(yo());
-  const mira = espectador ? aQuienMiro(actual) : yo();
+  const espectador = !actual.practica && !actual.jugadores.includes(yo());
+  const mira = actual.practica ? actual.jugadores[0] : espectador ? aQuienMiro(actual) : yo();
   const lado = ladoDe(actual, mira);
   let combate;
   try {
@@ -3120,6 +3262,12 @@ async function abrirCombate(id) {
   pintarCampo();
   pintarAcciones();
 
+  if (actual.practica) {
+    abierto.turnos = turnosDePractica();
+    avanzar().catch((error) => console.error(error));
+    return;
+  }
+
   const esta = abierto;
   abierto.dejar = escucharTurnos(
     id,
@@ -3137,7 +3285,7 @@ async function abrirCombate(id) {
 
 // La lucha abierta ha cambiado en Firestore (el otro se ha rendido, la han borrado...)
 function alCambiarLaAbierta() {
-  if (!abierto) return;
+  if (!abierto || abierto.lucha.practica) return;
   const lucha = luchaPorId(abierto.id);
   if (!lucha) {
     cerrarCombate();
@@ -3155,6 +3303,10 @@ async function alPulsarLista(e) {
   const id = fila && fila.dataset.id;
   const ver = e.target.closest("[data-ver]");
   if (ver) return abrirTodo(ver.dataset.ver);
+  if (e.target.closest(".lt-practicar")) {
+    const aMedias = practicaAMedias();
+    return aMedias ? abrirCombate(aMedias.id) : abrirPracticar();
+  }
   if (e.target.closest(".lt-torneos")) return abrirTorneos();
   const deTorneo = e.target.closest(".lt-jugar-torneo");
   if (deTorneo) {
@@ -3215,6 +3367,8 @@ async function alPulsarCombate(e) {
   if (e.target.closest(".lucha-volver")) return cerrarCombate();
   if (e.target.closest(".lucha-abandono") && abierto) return pedirAbandono(abierto.id);
   if (!abierto) return undefined;
+  if (e.target.closest(".lucha-revancha")) return abrirCombate(repetirPractica().id);
+  if (e.target.closest(".lucha-otra-practica")) return abrirPracticar();
   if (e.target.closest(".lucha-saltar")) {
     abierto.rapido = true;
     return undefined;
@@ -3272,6 +3426,14 @@ async function alPulsarCombate(e) {
   if (e.target.closest(".lucha-rendirse")) {
     const { id, lucha } = abierto;
     if (!(await confirmar(t("¿Rendirte? El combate lo gana tu rival."), { aceptar: t("Rendirse"), peligro: true }))) return undefined;
+    if (lucha.practica) {
+      terminarPractica(MAQUINA, lucha.jugadores[0]);
+      if (abierto && abierto.id === id) {
+        abierto.lucha = practicaPorId(id);
+        pintarAcciones();
+      }
+      return undefined;
+    }
     try {
       const ganador = await rendirse(id);
       if (ganador && lucha.locke) await sumarVictoriaCombate(lucha.locke.id, lucha.locke.combate, ganador);
@@ -3321,6 +3483,16 @@ function alPulsarRetar(e) {
   const nivel = e.target.closest("[data-nivel]");
   if (nivel) {
     retando.nivel = nivel.dataset.nivel;
+    return pintarRetar();
+  }
+  const dificultad = e.target.closest("[data-dificultad]");
+  if (dificultad) {
+    retando.dificultad = dificultad.dataset.dificultad;
+    return pintarRetar();
+  }
+  const rivalMaquina = e.target.closest("[data-rival-maquina]");
+  if (rivalMaquina) {
+    retando.rivalMaquina = rivalMaquina.dataset.rivalMaquina;
     return pintarRetar();
   }
   const previa = e.target.closest("[data-previa]");

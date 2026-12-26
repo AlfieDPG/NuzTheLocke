@@ -85,6 +85,12 @@ export const NORMAS_VARIANTES = [
     texto: "Todo el equipo es de un único tipo, elegido al empezar. Solo se capturan Pokémon que tengan ese tipo (como uno de sus dos tipos)."
   },
   {
+    id: "variante-soullink",
+    nombre: "Soul Link",
+    resumen: "Capturas unidas con las de tus amigos",
+    texto: "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas."
+  },
+  {
     id: "variante-wedlocke",
     nombre: "Wedlocke",
     resumen: "Parejas: solo combate uno de cada",
@@ -134,10 +140,11 @@ export const NORMAS_CLAUSULAS = [
   }
 ].map((norma) => ({ ...norma, grupo: "clausula", nombre: t(norma.nombre), texto: t(norma.texto) }));
 
-// Qué normas del catálogo puede vigilar el árbitro (js/partida/arbitro.js: nivel, captura, motes, repetidos)
+// Qué normas del catálogo puede vigilar el árbitro (js/partida/arbitro.js: nivel, captura, motes, repetidos, monotipo)
 export const ARBITRO_DE = {
   "general-captura": "captura",
   "general-motes": "motes",
+  "variante-monotipo": "monotipo",
   "clausula-duplicados": "repetidos",
   "clausula-niveles": "nivel"
 };

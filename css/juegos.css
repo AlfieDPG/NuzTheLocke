@@ -6138,7 +6138,7 @@ img.con-marco.con-marco {
 #vista-juegos .juegos-compartir-enlace {
   height: 2.3rem;
   box-sizing: border-box;
-  padding: 3px 0.9rem 0;
+  padding: 1px 0.9rem 0;
   border-radius: 0.7rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -6153,7 +6153,7 @@ img.con-marco.con-marco {
 
 #vista-juegos .juegos-compartir-enlace .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* ---- La derecha: Esta semana / Siempre en su surco, la clasificación y lo de hoy ---- */
@@ -6191,7 +6191,7 @@ img.con-marco.con-marco {
   position: relative;
   z-index: 1;
   height: 2rem;
-  padding: 3px 0.4rem 0;
+  padding: 1px 0.4rem 0;
   border-radius: 0.6rem;
   color: var(--t-gris-2);
   font-weight: 800;
@@ -6229,7 +6229,7 @@ img.con-marco.con-marco {
 #vista-juegos .juego-campo input {
   height: 2.6rem;
   box-sizing: border-box;
-  padding: 2px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border: none;
   border-radius: 0.7rem;
   background: var(--t-hundido);
@@ -6248,7 +6248,7 @@ img.con-marco.con-marco {
   justify-content: center;
   gap: 0.35rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   border: none;
   border-radius: 0.7rem;
@@ -6460,7 +6460,7 @@ img.con-marco.con-marco {
   gap: 0.4rem;
   box-sizing: border-box;
   min-height: 2.5rem;
-  padding: 3px 1rem 0;
+  padding: 1px 1rem 0;
   border: none;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -6487,7 +6487,7 @@ img.con-marco.con-marco {
 
 #vista-juegos .retos-juego :is(.lockedia-combatir, .tipos-comprobar, .quien-botones button, .juntos-fila-botones button, .juntos-cabeza button) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* Los neutros (Volver, Rendirse, Rechazar, Retirar, Resolver, Borrar todo, Pasar...): en relieve */
@@ -6499,7 +6499,7 @@ img.con-marco.con-marco {
   gap: 0.4rem;
   box-sizing: border-box;
   min-height: 2.5rem;
-  padding: 3px 0.95rem 0;
+  padding: 1px 0.95rem 0;
   border: none;
   border-radius: 0.7rem;
   background: var(--t-control);
@@ -6633,7 +6633,7 @@ img.con-marco.con-marco {
 #vista-juegos .masomenos-vs span {
   width: 60px;
   height: 60px;
-  padding-top: 3px;
+  padding-top: 1px;
   box-sizing: border-box;
   background: rgb(var(--color-vista));
   box-shadow: 0 0 0 3px color-mix(in srgb, rgb(var(--color-vista)) 55%, black), 0 4px 0 3px rgba(0, 0, 0, 0.25);
@@ -6647,7 +6647,7 @@ img.con-marco.con-marco {
   position: relative;
   border: none;
   border-radius: 0.7rem;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   font-weight: 800;
   transition: filter 0.12s;
@@ -6672,7 +6672,7 @@ img.con-marco.con-marco {
 
 #vista-juegos .masomenos-botones button .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 /* ---- ¿De quién es este grito?: escuchar, una insignia bordada grande ---- */
@@ -6902,7 +6902,7 @@ img.con-marco.con-marco {
   display: inline-flex;
   align-items: center;
   height: 2.1rem;
-  padding: 3px 0.7rem 0;
+  padding: 1px 0.7rem 0;
   border-radius: 0.6rem;
   color: var(--t-gris-2);
   font-weight: 800;
@@ -6928,7 +6928,7 @@ img.con-marco.con-marco {
   height: 2.1rem;
   box-sizing: border-box;
   margin-left: 0.15rem;
-  padding: 2px 0.5rem 0;
+  padding: 1px 0.5rem 0;
   border: none;
   border-radius: 0.6rem;
   background: var(--t-control);
@@ -7121,7 +7121,7 @@ img.con-marco.con-marco {
   flex: none;
   height: 1.75rem;
   box-sizing: border-box;
-  padding: 2px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border-radius: 0.55rem;
   background: var(--color-estado);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-estado) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);

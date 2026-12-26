@@ -15,6 +15,7 @@
 
 import { abrirBundle, leerPorNombre, leerOriginal, cambiarPorNombre, guardarBundle } from "./unity.js";
 import { bolsilloBDSP } from "../partida/bdsp.js";
+import { montarFormas } from "./formas.js";
 
 export const ULTIMA_ESPECIE = 493;
 export const ULTIMO_ATAQUE = 826;
@@ -112,7 +113,7 @@ export function perfilDe(sesion) {
     // Brecha Negra: solo la puede usar Darkrai
     ataquesNunca: [464],
     legendarios: [],
-    maxEvoluciones: 8,
+    maxEvoluciones: 8, evoForma: "directa",
     sinMT: false, bitsMT: { tm: 100, hm: 0, extra: 0 }, bloquesMT: 13,
     tutores: false, tutorInfo: null, claros: false, iniciales: true, primerosCombates: PRIMEROS_COMBATES,
     lideres: LIDERES, rivales: RIVALES, grupos: GRUPOS, importantes: new Set([...LIDERES, ...RIVALES]),
@@ -169,36 +170,56 @@ export function datosDeMod(bytes) {
 
 // ---------- Leer ----------
 
+// Lo de una entrada de los datos (la de una especie o la de una forma), o null si no está en el juego
+function leerEntrada(personal, evoluciones, entrada) {
+  const p = personal[entrada];
+  if (!p || !p.valid_flag) return null;
+  const ar = (evoluciones[entrada] || {}).ar || [];
+  const evos = [];
+  for (let k = 0; k + 4 < ar.length; k += 5) {
+    const [metodo, dato, especie, forma, nivel] = ar.slice(k, k + 5);
+    if (!metodo || !especie) continue;
+    evos.push({ metodo, dato: EVO_CON_NIVEL.has(metodo) ? nivel : dato, especie, forma, nivelOriginal: nivel, especieOriginal: especie, metodoOriginal: metodo, paramOriginal: dato });
+  }
+  // Las 100 MT: machine1 a machine3 (32 cada una) y 4 de machine4
+  const mt = new Uint8Array(13);
+  [p.machine1, p.machine2, p.machine3, p.machine4].forEach((m, k) => {
+    for (let b = 0; b < 32 && k * 32 + b < 100; b++) if ((m >>> b) & 1) mt[(k * 32 + b) >> 3] |= 1 << ((k * 32 + b) & 7);
+  });
+  const stats = [p.basic_hp, p.basic_atk, p.basic_def, p.basic_spatk, p.basic_spdef, p.basic_agi];
+  const total = stats.reduce((a, b) => a + b, 0);
+  return {
+    stats, total, totalOriginal: total,
+    tipos: [...new Set([TIPOS[p.type1], TIPOS[p.type2]])].filter(Boolean),
+    habilidades: [p.tokusei1, p.tokusei2 === p.tokusei1 ? 0 : p.tokusei2, p.tokusei3],
+    objetos: [p.item1, p.item2, p.item3], genero: p.sex,
+    captura: p.get_rate, capturaOriginal: p.get_rate,
+    mt, tutor: new Uint8Array(0), evoluciones: evos, previa: 0
+  };
+}
+
 function leerEspecies(personal, evoluciones) {
   const especies = [];
   for (let id = 1; id <= ULTIMA_ESPECIE; id++) {
-    const p = personal[id];
-    if (!p || !p.valid_flag) continue;
-    const ar = evoluciones[id].ar;
-    const evos = [];
-    for (let k = 0; k + 4 < ar.length; k += 5) {
-      const [metodo, dato, especie, forma, nivel] = ar.slice(k, k + 5);
-      if (!metodo || !especie) continue;
-      evos.push({ metodo, dato: EVO_CON_NIVEL.has(metodo) ? nivel : dato, especie, forma, nivelOriginal: nivel, especieOriginal: especie, metodoOriginal: metodo, paramOriginal: dato });
-    }
-    // Las 100 MT: machine1 a machine3 (32 cada una) y 4 de machine4
-    const mt = new Uint8Array(13);
-    [p.machine1, p.machine2, p.machine3, p.machine4].forEach((m, k) => {
-      for (let b = 0; b < 32 && k * 32 + b < 100; b++) if ((m >>> b) & 1) mt[(k * 32 + b) >> 3] |= 1 << ((k * 32 + b) & 7);
-    });
-    const stats = [p.basic_hp, p.basic_atk, p.basic_def, p.basic_spatk, p.basic_spdef, p.basic_agi];
-    const total = stats.reduce((a, b) => a + b, 0);
-    especies[id] = {
-      id, stats, total, totalOriginal: total,
-      tipos: [...new Set([TIPOS[p.type1], TIPOS[p.type2]])].filter(Boolean),
-      habilidades: [p.tokusei1, p.tokusei2 === p.tokusei1 ? 0 : p.tokusei2, p.tokusei3],
-      objetos: [p.item1, p.item2, p.item3], genero: p.sex,
-      captura: p.get_rate, capturaOriginal: p.get_rate,
-      mt, tutor: new Uint8Array(0), evoluciones: evos, previa: 0
-    };
+    const e = leerEntrada(personal, evoluciones, id);
+    if (e) especies[id] = { id, ...e };
   }
   for (const e of especies) if (e) for (const evo of e.evoluciones) if (especies[evo.especie]) especies[evo.especie].previa = e.id;
   return especies;
+}
+
+const leerListaAprende = (ar = []) => Array.from({ length: ar.length >> 1 }, (_, k) => [ar[k * 2 + 1], ar[k * 2]]);
+
+// Las otras formas (./formas.js): la primera entrada de cada especie, en form_index, y cuántas tiene, en form_max
+function leerFormas(personal, evoluciones, oboe, especies) {
+  return montarFormas(especies, {
+    sitio: (id) => [personal[id].form_index, personal[id].form_max],
+    vale: (entrada) => entrada > ULTIMA_ESPECIE,
+    leer: (entrada) => {
+      const e = leerEntrada(personal, evoluciones, entrada);
+      return e && { ...e, aprende: leerListaAprende((oboe[entrada] || {}).ar) };
+    }
+  });
 }
 
 function leerEntrenadores(tabla, perfil) {
@@ -401,10 +422,7 @@ export function leerBW2(sesion) {
   const aprende = [];
   for (const e of especies) {
     if (!e) continue;
-    const ar = oboe.WazaOboe[e.id].ar;
-    const lista = [];
-    for (let k = 0; k + 1 < ar.length; k += 2) lista.push([ar[k + 1], ar[k]]);
-    aprende[e.id] = lista;
+    aprende[e.id] = leerListaAprende(oboe.WazaOboe[e.id].ar);
   }
   // La tabla de ataques y la de habilidades traen muchos de otros juegos que Diamante y Perla no usan (sin efecto,
   // o cuelgan el combate o el aprender al subir de nivel). Solo valen los que el propio juego usa: los ataques que
@@ -435,7 +453,7 @@ export function leerBW2(sesion) {
   const subsuelo = leerSubsuelo(b.subsuelo);
   const trueques = leerIntercambios(b.datos);
   return {
-    perfil, especies, aprende, ataques, salvajes: [...leerSalvajes(tablas), ...subsuelo.areas], entrenadores: leerEntrenadores(entrenadores, perfil),
+    perfil, especies, formas: leerFormas(personal.Personal, evolucion.Evolve, oboe.WazaOboe, especies), aprende, ataques, salvajes: [...leerSalvajes(tablas), ...subsuelo.areas], entrenadores: leerEntrenadores(entrenadores, perfil),
     iniciales: INICIALES.slice(), inicialesOriginales: INICIALES.slice(), estaticos: est.estaticos, intercambios: trueques.lista, totems: [],
     precios, tiendas: t.tiendas, objetosSuelo: fld ? leerObjetosSuelo(fld) : [], claros: null,
     bd: { personal, evolucion, oboe, waza, items, entrenadores, shop, tablas, fld, maquinas, estaticos: est, subsuelo, trueques }
@@ -456,9 +474,11 @@ export function escribirBW2(sesion, datos) {
   const personal = copia(bd.personal);
   const evolucion = copia(bd.evolucion);
   const oboe = copia(bd.oboe);
-  for (const e of datos.especies) {
+  // (y las otras formas, en su entrada)
+  for (const e of [...datos.especies, ...datos.formas]) {
     if (!e) continue;
-    const p = personal.Personal[e.id];
+    const entrada = e.entrada || e.id;
+    const p = personal.Personal[entrada];
     [p.basic_hp, p.basic_atk, p.basic_def, p.basic_spatk, p.basic_spdef, p.basic_agi] = e.stats;
     p.type1 = TIPOS.indexOf(e.tipos[0]);
     p.type2 = TIPOS.indexOf(e.tipos[1] || e.tipos[0]);
@@ -466,16 +486,7 @@ export function escribirBW2(sesion, datos) {
     p.tokusei2 = e.habilidades[1] || e.habilidades[0];
     p.tokusei3 = e.habilidades[2] || e.habilidades[0];
     [p.item1, p.item2, p.item3] = e.objetos;
-    if (typeof p.get_rate === "number" && typeof e.captura === "number") {
-      p.get_rate = e.captura;
-      // Captura más fácil: sus otras formas, igual de fáciles
-      if (e.captura !== e.capturaOriginal && p.form_max > 1 && p.form_index > 0) {
-        for (let k = 0; k < p.form_max - 1; k++) {
-          const forma = personal.Personal[p.form_index + k];
-          if (forma && typeof forma.get_rate === "number") forma.get_rate = Math.max(forma.get_rate, e.captura);
-        }
-      }
-    }
+    if (typeof p.get_rate === "number" && typeof e.captura === "number") p.get_rate = e.captura;
     ["machine1", "machine2", "machine3", "machine4"].forEach((campo, k) => {
       let m = p[campo];
       for (let bit = 0; bit < 32 && k * 32 + bit < 100; bit++) {
@@ -485,13 +496,14 @@ export function escribirBW2(sesion, datos) {
       }
       p[campo] = m >>> 0;
     });
-    evolucion.Evolve[e.id].ar = e.evoluciones.flatMap((evo) => {
+    if (evolucion.Evolve[entrada]) evolucion.Evolve[entrada].ar = e.evoluciones.flatMap((evo) => {
       const conNivel = EVO_CON_NIVEL.has(evo.metodo);
       const dato = !conNivel ? evo.dato : evo.metodo === evo.metodoOriginal ? evo.paramOriginal : 0;
       const forma = evo.especie === evo.especieOriginal ? evo.forma || 0 : 0;
       return [evo.metodo, dato, evo.especie, forma, conNivel ? evo.dato : evo.nivelOriginal || 0];
     });
-    oboe.WazaOboe[e.id].ar = (datos.aprende[e.id] || []).flatMap(([ataque, nivel]) => [nivel, ataque]);
+    const lista = (e.entrada ? e.aprende : datos.aprende[e.id]) || [];
+    if (!e.entrada || lista.length) oboe.WazaOboe[entrada].ar = lista.flatMap(([ataque, nivel]) => [nivel, ataque]);
   }
   poner(b.personal, "PersonalTable", personal, bd.personal);
   poner(b.personal, "EvolveTable", evolucion, bd.evolucion);

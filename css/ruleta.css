@@ -1724,7 +1724,7 @@
 #vista-ruleta .ruleta-elegir .ruleta-nombre {
   height: 100%;
   box-sizing: border-box;
-  padding: 2px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border: none;
   border-radius: 0.7rem 0 0 0.7rem;
   background: var(--t-hundido);
@@ -1908,7 +1908,7 @@
 #vista-ruleta .ruleta-opcion .ruleta-texto {
   height: 2.2rem;
   box-sizing: border-box;
-  padding: 2px 0.65rem 0;
+  padding: 1px 0.65rem 0;
   border: none;
   border-radius: 0.6rem;
   background: var(--t-hundido);
@@ -1943,7 +1943,7 @@
 }
 
 #vista-ruleta .ruleta-casillas b {
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 #vista-ruleta .ruleta-casillas :is(.ruleta-menos, .ruleta-mas) {
@@ -2044,7 +2044,7 @@
   display: inline-flex;
   align-items: center;
   height: 1.95rem;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border-radius: 0.6rem;
   background: transparent;
   color: var(--t-gris-2);
@@ -2073,7 +2073,7 @@
 #vista-ruleta :is(.ruleta-anadir .ruleta-nueva, .ruleta-buscar input) {
   height: 2.4rem;
   box-sizing: border-box;
-  padding: 2px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border: none;
   background: var(--t-hundido);
   box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
@@ -2097,7 +2097,7 @@
   gap: 0.4rem;
   height: 2.4rem;
   box-sizing: border-box;
-  padding: 3px 0.95rem 0;
+  padding: 1px 0.95rem 0;
   border: none;
   border-radius: 0.7rem;
   background: var(--t-control);
@@ -2151,7 +2151,7 @@
 
 #vista-ruleta :is(.ruleta-anadir-boton, .ruleta-acciones button, .ruleta-resultado-botones button) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 0.95rem;
   height: 0.95rem;
 }
@@ -2160,6 +2160,42 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.1rem;
+}
+
+/* ---- «Apuntar lo que salga en»: el locke al que van las tiradas ---- */
+#vista-ruleta .ruleta-en-locke:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  font-size: 0.95rem;
+}
+
+#vista-ruleta .ruleta-en-locke select {
+  flex: 1 1 9rem;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 2.2rem;
+  padding: 1px 0.6rem 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit;
+  font-weight: bold;
+}
+
+.ruleta-apuntado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--t-gris-2);
+}
+
+.ruleta-apuntado .icono {
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 /* ---- Las últimas tiradas: su cabecera de color ---- */

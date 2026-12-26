@@ -208,5 +208,10 @@ export default {
 
   // ---------- Elegir forma ----------
   "Elige la forma": "Choose the form",
-  "Ver la guía de esta sección": "See this section's guide"
+  "Ver la guía de esta sección": "See this section's guide",
+  // Novedades (2026-12-26)
+  "Solo pendientes": "Only pending",
+  "Esconde los lugares que ya has marcado": "Hides the locations you have already marked",
+  "Apuntar lo que salga en": "Write down the result in",
+  "Este mensaje lo puede leer cualquiera, también sin cuenta. Tu nombre y las respuestas, solo quien haya iniciado sesión.": "Anyone can read this message, even without an account. Your name and the replies, only people who are signed in."
 };

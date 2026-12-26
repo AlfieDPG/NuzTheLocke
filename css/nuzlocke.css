@@ -2568,7 +2568,7 @@
   display: inline-flex;
   align-items: center;
   height: 2.1rem;
-  padding: 3px 0.9rem 0; /* la letra quedaba 1,5px por encima del centro (medido en una captura) */
+  padding: 1px 0.9rem 0;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -2584,7 +2584,7 @@
 
 #vista-rutas .rutas-juegos > .selector-juegos button {
   height: 1.95rem;
-  padding: 5px 0.8rem 0; /* la letra quedaba 2,5px por encima del centro (medido en una captura) */
+  padding: 1px 0.8rem 0;
   font-family: inherit;
   font-size: 0.85rem;
   font-weight: 800;
@@ -2603,7 +2603,7 @@
 }
 
 #vista-rutas .selector-juego > .selector-regiones:first-child button.elegido {
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   background: transparent;
   box-shadow: none;
@@ -2713,6 +2713,49 @@
   outline-offset: 1px;
 }
 
+/* «Solo pendientes»: apagado, un botón neutro; encendido, un parche del color de la sección */
+#vista-rutas .barra-nuzlocke .rutas-pendientes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: var(--alto-control);
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#vista-rutas .barra-nuzlocke .rutas-pendientes[hidden] {
+  display: none;
+}
+
+#vista-rutas .barra-nuzlocke .rutas-pendientes:hover {
+  background: var(--t-control-2);
+}
+
+#vista-rutas .barra-nuzlocke .rutas-pendientes.activo {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-rutas .barra-nuzlocke .rutas-pendientes.activo::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
 /* «18 de 83» y la barrita: un surco con el relleno del color de la sección (con su reborde) */
 #vista-rutas .rutas-progreso {
   flex: 1 1 14rem;
@@ -2739,7 +2782,7 @@
   display: inline-flex;
   align-items: center;
   height: var(--alto-control);
-  padding: 4px 1rem 0; /* la letra quedaba 2px por encima del centro (medido en una captura) */
+  padding: 0 1rem;
   border: none;
   border-radius: 0.7rem;
   font-family: inherit;
@@ -3348,8 +3391,7 @@
    SIN poner es un hueco hundido y PUESTA, una pieza en relieve con su insignia ✓ del color de la sección
    (como Rutas: hundido = no, en relieve = sí). A la derecha, el conjunto en un bloque con su nombre en la
    cabecera. Las de un locke, un bloque con la cabecera del color de su tipo. REGLA FIJA: del borde a la
-   costura, el mismo hueco que de la costura al contenido. Los botones de alto fijo llevan 3px arriba: la
-   letra quedaba 1,5px por encima del centro (medido en capturas de las otras secciones). */
+   costura, el mismo hueco que de la costura al contenido. */
 #vista-normas {
   --hueco-parche: 0.45rem;
   --costura-parche: 2px;
@@ -3382,7 +3424,7 @@
   max-width: min(24rem, 100%);
   height: var(--marca-2);
   box-sizing: border-box;
-  padding: 3px 0.75rem 0 1rem;
+  padding: 1px 0.75rem 0 1rem;
   border-radius: 0.7rem;
   background: var(--t-control);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -3403,7 +3445,7 @@
 
 #vista-normas .normas-nombre .flecha {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: auto;
   height: auto;
   background: none;
@@ -3446,7 +3488,7 @@
   justify-content: center;
   gap: 0.45rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   border: none;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -3474,7 +3516,7 @@
 
 #vista-normas :is(.normas-crear, .normas-nuevo.grande, .normas-propia-anadir) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
   width: 1.1rem;
   height: 1.1rem;
   transition: transform 0.15s;
@@ -3906,7 +3948,7 @@
 }
 
 #vista-normas .normas-copiar {
-  padding-top: 3px;
+  padding-top: 1px;
 }
 
 #vista-normas :is(.normas-copiar, .normas-menu):hover,
@@ -4116,7 +4158,7 @@
   display: inline-flex;
   align-items: center;
   height: 2.1rem;
-  padding: 3px 0.9rem 0; /* la letra quedaba 1,5px por encima del centro (medido en una captura) */
+  padding: 1px 0.9rem 0;
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -4132,7 +4174,7 @@
 
 #vista-levelcaps .rutas-juegos > .selector-juegos button {
   height: 1.95rem;
-  padding: 5px 0.8rem 0; /* la letra quedaba 2,5px por encima del centro (medido en una captura) */
+  padding: 1px 0.8rem 0;
   font-family: inherit;
   font-size: 0.85rem;
   font-weight: 800;
@@ -4151,7 +4193,7 @@
 }
 
 #vista-levelcaps .selector-juego > .selector-regiones:first-child button.elegido {
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
   background: transparent;
   box-shadow: none;
@@ -4287,7 +4329,7 @@
   display: inline-flex;
   align-items: center;
   height: var(--alto-control);
-  padding: 4px 1rem 0; /* la letra quedaba 2px por encima del centro (medido en una captura) */
+  padding: 0 1rem;
   border: none;
   border-radius: 0.7rem;
   font-family: inherit;
@@ -4760,7 +4802,7 @@
   position: relative;
   min-height: 2.4rem;
   box-sizing: border-box;
-  padding: 3px 1rem 0;
+  padding: 1px 1rem 0;
   border: none;
   border-radius: 0.7rem;
   background: rgb(var(--color-vista));
@@ -4861,7 +4903,7 @@
   display: inline-flex;
   align-items: center;
   height: 1.95rem;
-  padding: 5px 0.8rem 0; /* (como los juegos) */
+  padding: 1px 0.8rem 0; /* (como los juegos) */
   border: none;
   border-radius: 0.7rem;
   background: transparent;
@@ -5038,8 +5080,7 @@
   gap: 0.4rem;
   height: 2.5rem;
   box-sizing: border-box;
-  /* Sin relleno arriba ni abajo: con 3px arriba el ✓ y el texto quedaban 2,5px bajos (medido en captura,
-     2026-11-28) */
+
   padding: 0 1rem;
   border: none;
   border-radius: 0.7rem;
@@ -5308,7 +5349,7 @@
   gap: 0.7rem;
   min-height: 2.3rem;
   box-sizing: border-box;
-  padding: 3px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border-radius: 0.65rem;
   background: var(--fondo-banda);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-banda) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);

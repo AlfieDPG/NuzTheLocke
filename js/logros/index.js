@@ -1,10 +1,11 @@
 // Sección «Logros»: todos los logros, por categorías, con los tuyos en color y lo que te falta
-// para los demás (una barra en los que piden llegar a un número). Arriba, cuántos llevas.
+// para los demás (una barra en los que piden llegar a un número). Arriba, cuántos llevas. El buscador
+// mira en la página abierta: el nombre, lo que pide y el título que da.
 //
 // Los logros, qué pide cada uno y cómo se apuntan están en js/comun/logros.js.
 
 import { icono } from "../comun/iconos.js";
-import { escaparHTML } from "../comun/utilidades.js";
+import { escaparHTML, quitarAcentos } from "../comun/utilidades.js";
 import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
 import { alCambiarMiPerfil } from "../comun/perfiles.js";
 import { LOGROS, CATEGORIAS, NIVELES, progreso, insignia, LOGROS_PARA_PLATA, LOGROS_PARA_ORO } from "../comun/logros.js";
@@ -47,6 +48,27 @@ let detalleMovil = null;
 let filas = [];
 let vuelta = 0; // para quedarse solo con el último cálculo si se piden varios seguidos
 
+// El buscador: siempre el mismo elemento, que se vuelve a poner en cada página que se pinta (así no
+// pierde lo escrito ni el foco)
+const buscador = document.createElement("input");
+buscador.className = "logros-buscar";
+buscador.type = "search";
+buscador.placeholder = t("Buscar logro...");
+buscador.setAttribute("aria-label", t("Buscar logro..."));
+
+// Esconde los que no coinciden con lo escrito, y las categorías que se quedan vacías
+function filtrarTexto() {
+  const texto = quitarAcentos(buscador.value.trim());
+  const pagina = lista.querySelector(".logros-pagina");
+  if (!pagina) return;
+  for (const logro of pagina.querySelectorAll(".logro")) logro.hidden = Boolean(texto) && !logro.dataset.buscar.includes(texto);
+  for (const grupo of pagina.querySelectorAll(".logros-grupo")) grupo.hidden = !grupo.querySelector(".logro:not([hidden])");
+  const nada = Boolean(texto) && !pagina.querySelector(".logro:not([hidden])");
+  pagina.querySelector(".logros-sin-resultado").hidden = !nada;
+  const vacio = pagina.querySelector(".logros-vacio:not(.logros-sin-resultado)");
+  if (vacio) vacio.hidden = nada;
+}
+
 function fecha(cuando) {
   return new Date(cuando).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
 }
@@ -76,7 +98,8 @@ function plantillaLogro({ logro, valor, meta, conseguido }) {
   const titulo = tituloDe(logro);
 
   return `
-    <article class="logro ${escaparHTML(logro.nivel)} ${conseguido ? "conseguido" : ""} ${titulo ? "con-titulo" : ""}">
+    <article class="logro ${escaparHTML(logro.nivel)} ${conseguido ? "conseguido" : ""} ${titulo ? "con-titulo" : ""}"
+             data-buscar="${escaparHTML(quitarAcentos(`${logro.nombre} ${logro.descripcion} ${titulo ? titulo.nombre : ""}`))}">
       ${insignia(logro, Boolean(conseguido))}
       <div class="logro-texto">
         <strong title="${escaparHTML(logro.nombre)}">${escaparHTML(logro.nombre)}</strong>
@@ -125,12 +148,18 @@ function pintar() {
     </div>`;
 
   // Todos, conseguidos o por conseguir: tres botoncitos en la cabeza de la página
+  // y, a su lado, el buscador (se pone al final, abajo)
   const filtros = `
-    <div class="logros-filtros" role="group" aria-label="${t("Qué logros ver")}">
-      ${FILTROS.map(
-        (cada) => `<button data-filtro="${cada.id}" class="${cada.id === filtroActual ? "activa elegido" : ""}" aria-pressed="${cada.id === filtroActual}">${cada.nombre}</button>`
-      ).join("")}
-    </div>`;
+    <div class="logros-barra">
+      <div class="logros-filtros" role="group" aria-label="${t("Qué logros ver")}">
+        ${FILTROS.map(
+          (cada) => `<button data-filtro="${cada.id}" class="${cada.id === filtroActual ? "activa elegido" : ""}" aria-pressed="${cada.id === filtroActual}">${cada.nombre}</button>`
+        ).join("")}
+      </div>
+    </div>
+    <p class="logros-vacio logros-sin-resultado" hidden>${t("Ningún logro coincide.")}${
+      categoriaActual === "todas" && filtroActual === "todos" ? "" : ` <button type="button" class="logros-buscar-todos">${t("Buscar en todos")}</button>`
+    }</p>`;
 
   const pasa = (cada) =>
     filtroActual === "todos" || (filtroActual === "conseguidos" ? Boolean(cada.conseguido) : !cada.conseguido);
@@ -186,11 +215,15 @@ function pintar() {
       ${visibles.length ? `<div class="logros-rejilla">${visibles.map(plantillaLogro).join("")}</div>` : vacio}`;
   }
 
+  const escribiendo = document.activeElement === buscador;
   lista.innerHTML = `
     <div class="logros-cuerpo">
       <nav class="logros-indice" aria-label="${t("Categorías de logros")}"><div class="logros-indice-lista ventana-desliza">${indice}</div></nav>
       <section class="logros-pagina">${pagina}</section>
     </div>`;
+  lista.querySelector(".logros-barra").append(buscador);
+  if (escribiendo) buscador.focus();
+  filtrarTexto();
   // El índice y Todos / Conseguidos / Por conseguir: el parche de lo elegido se desliza
   deslizarElegidos(lista, ".logros-indice-lista, .logros-filtros");
   guardarEstado("logros", { filtro: filtroActual, categoria: categoriaActual });
@@ -209,13 +242,27 @@ function recalcular() {
   if (!vista.hidden) calcular().catch((error) => console.error(error));
 }
 
+// En el móvil, al pintarla aún estaba escondida: el parche de Todos / Conseguidos... se mide ya a la vista
+function abrirPagina() {
+  detalleMovil.abrir();
+  deslizarElegidos(lista, ".logros-filtros");
+}
+
 export function iniciar() {
   // El nombre de la sección, arriba a la izquierda (css/layout.css)
   vista.insertAdjacentHTML("afterbegin", `<h2 class="seccion-titulo">${icono("trofeo")} ${t("Logros")}</h2>`);
   // En el móvil, el índice primero; al tocar una categoría, su página con «‹ Logros» (js/movil.js)
   detalleMovil = crearDetalle(vista, lista, t("Logros"));
+  buscador.addEventListener("input", filtrarTexto);
   // Una categoría del índice, o todos / conseguidos / por conseguir
   lista.addEventListener("click", (e) => {
+    if (e.target.closest(".logros-buscar-todos")) {
+      categoriaActual = "todas";
+      filtroActual = "todos";
+      pintar();
+      buscador.focus();
+      return;
+    }
     const boton = e.target.closest("[data-filtro]");
     if (boton) {
       filtroActual = boton.dataset.filtro;
@@ -226,7 +273,7 @@ export function iniciar() {
     if (!categoria) return;
     categoriaActual = categoria.dataset.categoria;
     pintar();
-    detalleMovil.abrir();
+    abrirPagina();
   });
 
   alCambiarMiPerfil(recalcular);
@@ -235,10 +282,11 @@ export function iniciar() {
 
 // Desde fuera (la Tienda, «Personalización»): en «Con premio»
 export function abrirPremios() {
+  buscador.value = "";
   categoriaActual = PREMIOS.id;
   filtroActual = "todos";
   if (filas.length) pintar();
-  if (detalleMovil) detalleMovil.abrir();
+  if (detalleMovil) abrirPagina();
 }
 
 export function mostrar() {

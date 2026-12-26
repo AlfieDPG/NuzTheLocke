@@ -239,6 +239,7 @@ const BOUNDLESS = {
   habilidad16: true,
   habilidadesNunca: HABILIDADES_NUNCA_BOUNDLESS,
   maxEvoluciones: 7,
+  evoForma: "masUno", // a qué forma se evoluciona, en los bits de arriba de la especie (./formas.js)
   tipos: [
     "normal", "fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel",
     "fire", "water", "grass", "electric", "psychic", "ice", "dragon", "dark", "fairy"
@@ -269,6 +270,14 @@ const BOUNDLESS = {
   bloquesMT: 16,
   rutas: { ...BW2.rutas, compatMT: "a/0/2/5" },
   megas: new Map(MEGAS_BOUNDLESS),
+  // Las que tienen una mega (para su habilidad: ./formas.js): las de arriba y las que cambian sin megapiedra
+  megaevolucionan: new Set([...MEGAS_BOUNDLESS.map(([id]) => id), 382, 383, 384]),
+  // Las formas que numera distinto que los juegos: su número en ellos, para los combates de la web (./randomizar.js,
+  // especiesParaLuchas). Las que no salen (sus Pikachu, las Gigamax que son megas...) no existen fuera del hack
+  formasOficiales: {
+    25: {}, 80: { 1: 2, 2: 1 }, 133: {}, 658: { 1: 3, 2: 1, 3: 2 }, 718: { 1: 1, 2: 3, 3: 2, 4: 4, 5: 5 },
+    774: { 1: 7, 2: 8, 3: 9, 4: 10, 5: 11, 6: 12, 7: 13 }, 801: { 1: 2 }, 869: {}
+  },
   sinMentas: true, // ya las tiene
   parcheNacional: null,
   sinHierba: true,
@@ -283,6 +292,8 @@ const BOUNDLESS = {
   estaticos: estaticosBoundless,
   // Los de Negro 2 y los de Johto que añade
   textosIntercambios: () => [529, 555, 193, 594, 628, 746, 778, 815, 839],
+  // Los premios del casino que son Pokémon (los estáticos del script 1717): su línea en el menú, «Abra  200»
+  textosPremios: { script: 1717, texto: 890, lineas: [25, 26, 27, 39, 40, 41] },
   // Las 32 de Negro 2 y las suyas (de la 32 a la 79, vacías; de la 80 a la 102, con su precio de cada objeto detrás:
   // conPrecios). Normales, como las de Negro 2, las tres que venden lo de siempre (curas, Poké Balls, repelentes)
   tiendas: {

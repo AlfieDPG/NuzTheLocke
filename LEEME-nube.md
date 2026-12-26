@@ -156,8 +156,9 @@ un tipo no reescribe la historia.
 ### 3. El foro
 
 `foro/{id}` (hilos), `foro/{id}/comentarios/{uid_N}`, `denuncias/{id}`, `moderadores/{uid}`,
-`silenciados/{uid}` y `ritmo/{uid}` (`js/comun/foro.js` y `js/foro/index.js`). Solo con sesión:
-cualquiera identificado lee los hilos; cada uno escribe lo suyo.
+`silenciados/{uid}` y `ritmo/{uid}` (`js/comun/foro.js` y `js/foro/index.js`). Con sesión, cualquiera
+lee los hilos y cada uno escribe lo suyo. Sin sesión solo se leen los hilos de «Busco compañeros»: el
+mensaje, sin quién lo ha escrito ni las respuestas.
 
 **Cómo funciona.** Cualquiera con sesión crea hilos y comenta. Al crear un hilo se elige su tipo
 (Busco compañeros, Charla, Dudas y ayuda); no hay pestañas, solo un filtro por tipo, juego y texto.
@@ -166,7 +167,7 @@ comentarios se leen del más nuevo al más viejo, de 40 en 40.
 
 | Colección | Quién la ve | Quién la escribe |
 | --- | --- | --- |
-| `foro/{id}` | cualquiera con sesión | cualquiera lo crea (fijado, solo un moderador); su autor edita título y texto; quien comenta, solo el contador; los moderadores, borrar y fijar |
+| `foro/{id}` | cualquiera con sesión; los de «Busco compañeros», también sin ella | cualquiera lo crea (fijado, solo un moderador); su autor edita título y texto; quien comenta, solo el contador; los moderadores, borrar y fijar |
 | `foro/{id}/comentarios` | cualquiera con sesión | su autor; los puede borrar él, el autor del hilo y los moderadores |
 | `denuncias/{id}` | solo los moderadores | cualquiera con sesión las crea (una por persona y cosa) |
 | `moderadores/{uid}` | cada uno ve el suyo; los moderadores, todos | el **administrador** (desde la web); el suyo, a mano en la consola |

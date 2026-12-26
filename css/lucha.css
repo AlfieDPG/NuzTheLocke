@@ -3667,6 +3667,43 @@
   pointer-events: none;
 }
 
+/* «Practicar» (contra la máquina), neutro: lo principal de la sección es luchar con los amigos */
+#vista-lucha .lt-barra .lt-practicar,
+#vista-lucha .lt-barra .lt-practicar:hover,
+#vista-lucha .lucha-entrar.gris {
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  text-shadow: none;
+}
+
+#vista-lucha .lt-barra .lt-practicar .icono {
+  color: inherit;
+}
+
+#vista-lucha .lt-barra .lt-practicar::after,
+#vista-lucha .lucha-entrar.gris::after {
+  content: none;
+}
+
+.lucha-foto.maquina {
+  background: rgb(var(--color-vista));
+  color: #fff;
+  cursor: default;
+}
+
+:is(.lucha-foto, .lt-foto).sin-foto .icono {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.lucha-final-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 /* El tablero, del alto de la ventana menos la barra */
 #vista-lucha .lt-tablero {
   height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - var(--marca-2) - 0.85rem);
@@ -4000,6 +4037,10 @@
   align-self: flex-start;
 }
 
+.dialogo-lucha .lucha-retar-nivel + .lucha-retar-equipo {
+  margin-top: 0.5rem;
+}
+
 .dialogo-lucha .lucha-retar-equipo {
   border-radius: 0.8rem;
   background: var(--inicio-tarjeta);
@@ -4279,7 +4320,7 @@
   place-items: center;
   height: 1.75rem;
   box-sizing: border-box;
-  padding: 2px 0.75rem 0;
+  padding: 1px 0.75rem 0;
   border-radius: 0.55rem;
   background: var(--color-estado);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-estado) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
@@ -4326,13 +4367,13 @@
 #vista-lucha .lucha-cabeza > :is(.lucha-volver, .lucha-sonido, .lucha-abandono, .lucha-rendirse) {
   height: 2.4rem;
   box-sizing: border-box;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
 }
 
 #vista-lucha .lucha-cabeza > :is(.lucha-sonido, .lucha-abandono, .lucha-rendirse) .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }
 
 #vista-lucha .lucha-cabeza-jugadores strong {
@@ -4754,7 +4795,7 @@
   height: 2.4rem;
   box-sizing: border-box;
   margin-left: auto;
-  padding-top: 3px;
+  padding-top: 1px;
   padding-bottom: 0;
 }
 
@@ -4764,5 +4805,5 @@
 
 #vista-lucha .lucha-cabeza > .lucha-pedir-cancelar .icono {
   position: relative;
-  top: -1.5px;
+  top: -0.5px;
 }

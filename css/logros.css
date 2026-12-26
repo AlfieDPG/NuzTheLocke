@@ -425,7 +425,7 @@ button.perfil-titulo:hover:not(:disabled) {
 .aviso-poner {
   flex: none;
   height: 2rem;
-  padding: 3px 0.8rem 0;
+  padding: 1px 0.8rem 0;
   border: none;
   border-radius: 0.6rem;
   background: var(--t-control);
@@ -1041,7 +1041,7 @@ button.perfil-titulo:hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   height: 2rem;
-  padding: 3px 0.85rem 0;
+  padding: 1px 0.85rem 0;
   border-radius: 0.7rem;
   background: transparent;
   font-weight: 800;
@@ -1056,6 +1056,70 @@ button.perfil-titulo:hover:not(:disabled) {
 :root[data-tema="claro"] #vista-logros :is(.logros-filtros button, .logros-cat).elegido {
   color: var(--t-tinta);
   text-shadow: none;
+}
+
+/* A su lado, el buscador: hundido y del mismo alto que el surco */
+#vista-logros .logros-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+}
+
+#vista-logros .logros-barra .logros-filtros {
+  margin: 0;
+}
+
+#vista-logros .logros-buscar {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 22rem;
+  height: 2.6rem;
+  box-sizing: border-box;
+  margin-left: auto;
+  padding: 0 0.8rem;
+  border: none;
+  border-radius: 0.95rem;
+  background-color: var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.93rem;
+}
+
+#vista-logros .logros-buscar:focus {
+  outline: 2px solid rgb(var(--color-vista));
+  outline-offset: 1px;
+}
+
+#vista-logros :is(.logro, .logros-grupo, .logros-vacio)[hidden] {
+  display: none;
+}
+
+#vista-logros .logros-buscar-todos {
+  height: 2rem;
+  margin-left: 0.4rem;
+  padding: 1px 0.8rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+#vista-logros .logros-buscar-todos:hover {
+  background: var(--t-control-2);
+}
+
+@media (max-width: 600px) {
+  #vista-logros .logros-buscar {
+    flex: 1 1 100%;
+    max-width: none;
+  }
 }
 
 /* El nombre de cada categoría (en «Todos los logros»): con una raya fina lisa hasta el final */

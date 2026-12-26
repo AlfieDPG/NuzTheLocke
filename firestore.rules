@@ -795,18 +795,19 @@ service cloud.firestore {
       // OJO: Firestore no evalúa más de 1.000 expresiones por escritura, y si se pasa la
       // rechaza aunque esté bien. Por eso quién puede qué (puedenSalir, entran...) se calcula
       // una sola vez en mapasBien() y se pasa aquí, en vez de volver a calcularlo para cada
-      // mapa: así se rechazaba todo (guardar el locke, las reacciones...).
+      // mapa: así se rechazaba todo (guardar el locke, las reacciones...). También por eso va con hasOnly y no con
+      // difference(...).size() == 0, que gasta el doble: lo más caro (aceptar un locke con apuesta) va justo.
       function mapaBien(campo, cambiables, quitables, anadibles) {
         let c = cambios(campo);
-        return c.changedKeys().difference(cambiables).size() == 0
-          && c.removedKeys().difference(quitables).size() == 0
-          && c.addedKeys().difference(anadibles).size() == 0;
+        return c.changedKeys().hasOnly(cambiables)
+          && c.removedKeys().hasOnly(quitables)
+          && c.addedKeys().hasOnly(anadibles);
       }
 
       //   · vidas, marcador y estados: cada uno cambia el suyo; se añaden los que entran.
-      //   · muertos, rom, salon, equipos, medallas y vistos: igual, pero el propio puede no existir todavía (la
-      //     lista del cementerio se crea con el primer muerto; «vistos», el equipo de la partida con
-      //     «Partidas a la vista», con la primera lectura).
+      //   · muertos, rom, salon, equipos, medallas, vistos y almas: igual, pero el propio puede no existir todavía
+      //     (la lista del cementerio se crea con el primer muerto; «vistos», el equipo de la partida con
+      //     «Partidas a la vista», con la primera lectura; «almas», con la primera captura de un Soul Link).
       //   · nombres y fotos: cambian los que entran ahora (alguien que rechazó y vuelve a ser
       //     invitado ya los tenía, y pueden haber cambiado) y el propio (al cambiarse el mote).
       // Y nadie sale de la lista de jugadores salvo quien puede salir.
@@ -824,9 +825,10 @@ service cloud.firestore {
           && mapaBien('equipos', mio, salen, nuevosOMio)
           && mapaBien('medallas', mio, salen, nuevosOMio)
           && mapaBien('vistos', mio, salen, nuevosOMio)
+          && mapaBien('almas', mio, salen, nuevosOMio)
           && mapaBien('nombres', nuevosOMio, mio, nuevos)
           && mapaBien('fotos', nuevosOMio, mio, nuevos)
-          && antes().jugadores.toSet().difference(despues().jugadores.toSet()).difference(salen).size() == 0;
+          && antes().jugadores.toSet().difference(despues().jugadores.toSet()).hasOnly(salen);
       }
 
       function contadoBien() {
@@ -842,7 +844,8 @@ service cloud.firestore {
           || !despues().diff(antes()).affectedKeys().hasAny([
             'nombre', 'descripcion', 'tipo', 'juego', 'juegoOtro', 'juegoPropio', 'estado', 'ganador',
             'fechaFin', 'creador', 'vidasIniciales', 'vidasIlimitadas', 'creado', 'normas',
-            'rutasPropias', 'capsPropios', 'randomizer', 'arbitro', 'publico', 'cadena', 'combates', 'kanto', 'visible'
+            'rutasPropias', 'capsPropios', 'randomizer', 'arbitro', 'publico', 'cadena', 'combates', 'kanto', 'visible',
+            'soulLink'
           ]);
       }
 
@@ -1098,7 +1101,9 @@ service cloud.firestore {
 
     // ---------- Foro ----------
     //
-    // Solo con sesión: cualquiera identificado lee los hilos y sus comentarios.
+    // Cualquiera identificado lee los hilos y sus comentarios. Sin sesión, solo el mensaje de los hilos de
+    // «Busco compañeros» (para que quien llega nuevo vea que hay gente buscando): ni las respuestas, ni las
+    // solicitudes, ni los perfiles. La lista, de 100 en 100 como mucho.
     //
     //   foro/{id}                    { uid, titulo, texto, categoria, juego, juegoOtro, tipo,
     //                                  huecos, creado, ultimo, respuestas, cerrado, fijado, grupo }
@@ -1161,7 +1166,8 @@ service cloud.firestore {
         return getAfter(/databases/$(database)/documents/ritmo/$(request.auth.uid)).data.cuando == request.time;
       }
 
-      allow read: if identificado();
+      allow get: if identificado() || resource.data.categoria == 'busco';
+      allow list: if identificado() || (resource.data.categoria == 'busco' && request.query.limit <= 100);
 
       // Cualquiera crea hilos, pero solo un moderador puede crearlos fijados («principales»)
       allow create: if identificado() && !silenciado() && tieneMote()

@@ -13,6 +13,12 @@ a Nintendo, Creatures Inc., GAME FREAK inc. ni The Pokémon Company.
   para no tener que bajar y procesar los CSV de PokeAPI. Se rehacen abriendo
   `herramientas/generar-datos.html` desde la web (solo hace falta si salen Pokémon nuevos).
   Los retratos son de [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0).
+- `datos/generaciones.json`: lo que era distinto en cada generación (ataques, estadísticas y
+  habilidades), para calcular con las reglas de cada juego. Se rehace con
+  `node herramientas/generar-generaciones.mjs`.
+- `datos/caras.json`: dónde está la cara de cada Pokémon en su dibujo, para centrarla en los
+  overlays. Hecho a mano: a un Pokémon nuevo hay que añadírselo (sin él, se
+  calcula a ojo: la parte de arriba del dibujo).
 - `sw.js` guarda en el navegador las imágenes y datos de GitHub y PokeAPI, que si no
   caducan a los 5 minutos.
 - Firestore guarda en el navegador perfiles, amistades y lockes, que salen al momento al entrar.
@@ -39,7 +45,8 @@ forma de evolucionar de siempre **nunca se quita**: se le suma otra.
   las otras dos opciones.
 
 **La lista exacta de cada ROM** la da el propio randomizer: al descargar la ROM baja también
-`… (evoluciones).txt`, y en un locke con estas opciones sale el botón **Evoluciones** con la misma
+`… (evoluciones).txt` (o `… (registro).txt`, con todo lo que ha cambiado, si se pide «Con un registro
+de los cambios»), y en un locke con estas opciones sale el botón **Evoluciones** con la misma
 lista (la de tu ROM; si no son al azar, vale la de cualquier jugador). Se saca comparando las
 evoluciones del juego original con las que se escriben de verdad en la ROM, así que manda sobre las
 listas de abajo, que son orientativas. Ojo: cada opción solo cambia lo suyo; por ejemplo, Cacnea →

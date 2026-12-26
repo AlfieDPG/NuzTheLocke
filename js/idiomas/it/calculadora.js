@@ -143,5 +143,27 @@ export default {
   "Con estado: Defensa ×1,5": "Con uno stato: Difesa ×1,5",
   "Mismo género ×1,25; contrario ×0,75": "Stesso sesso ×1,25; opposto ×0,75",
   "Sin habilidad": "Senza abilità",
-  "Otra...": "Altra..."
+  "Otra...": "Altra...",
+  // Novedades (2026-12-26)
+  "At. Esp. y Def. Esp. ×1,5": "Att. Sp. e Dif. Sp. ×1,5",
+  "{tipo} ×1,05": "{tipo} ×1,05",
+  "{tipo} ×1,1": "{tipo} ×1,1",
+  "{tipo} ×1,5": "{tipo} ×1,5",
+  "Crítico ×2": "Brutto colpo ×2",
+  "Crítico ×3": "Brutto colpo ×3",
+  "Normal → Volador ×1,3": "Normale → Volante ×1,3",
+  "Normal → Hada ×1,3": "Normale → Folletto ×1,3",
+  "Normal → Hielo ×1,3": "Normale → Ghiaccio ×1,3",
+  "Todo → Normal": "Tutto → Normale",
+  "Eléctrico ×1,5": "Elettro ×1,5",
+  "Con granizo: Velocidad ×2": "Con la grandine: Velocità ×2",
+  "Paralizado: Velocidad ×¼": "Paralizzato: Velocità ×¼",
+  "Defensa del rival ×½": "Difesa dell'avversario ×½",
+  "Los juegos de ahora": "I giochi attuali",
+  "Tus lockes": "I tuoi locke",
+  "Reglas de la {n}.ª generación": "Regole della {n}ª generazione",
+  "Reglas de la {n}.ª generación, con los Pokémon de tu ROM": "Regole della {n}ª generazione, con i Pokémon della tua ROM",
+  "Con los Pokémon de tu ROM": "Con i Pokémon della tua ROM",
+  "No sé cómo ha quedado tu ROM: los tipos y las estadísticas son los del juego": "Non so com'è venuta la tua ROM: i tipi e le statistiche sono quelli del gioco",
+  "Los datos de los ataques son los del juego, no los de tu ROM": "I dati delle mosse sono quelli del gioco, non quelli della tua ROM"
 };

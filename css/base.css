@@ -245,7 +245,10 @@ body {
   font-size: 1rem;
 }
 
-/* Los controles no heredan la letra por su cuenta */
+/* Los controles no heredan la letra por su cuenta.
+   Para centrar la letra a lo alto en un botón de alto fijo (en flex): 1px de relleno arriba y 0 abajo, y
+   sus iconos con top: -0.5px. Medido en píxeles el 2026-12-26 con las dos letras, varios tamaños y cuatro
+   ventanas: con 0 queda un pelín alta y con los 3px de antes quedaba 1px baja, y se notaba. */
 button,
 input,
 select,
