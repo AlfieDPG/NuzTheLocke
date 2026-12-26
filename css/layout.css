@@ -1363,25 +1363,27 @@ button.avatar-muestra:hover:not(:disabled) .avatar-cara {
   pointer-events: none;
 }
 
-:root:has(#vista-inicio:not([hidden])) { --color-vista: 231, 76, 60; }
-:root:has(#vista-lockes:not([hidden])) { --color-vista: 214, 88, 76; }
-:root:has(#vista-crear:not([hidden])),
-:root:has(#vista-equipos:not([hidden])) { --color-vista: 64, 112, 214; }
-:root:has(#vista-rutas:not([hidden])) { --color-vista: 82, 183, 136; }
-:root:has(#vista-levelcaps:not([hidden])) { --color-vista: 0, 184, 169; }
-:root:has(#vista-pokedex:not([hidden])) { --color-vista: 232, 82, 110; }
-:root:has(#vista-calculadora:not([hidden])) { --color-vista: 155, 110, 230; }
-:root:has(#vista-normas:not([hidden])) { --color-vista: 205, 165, 100; }
-:root:has(#vista-ruleta:not([hidden])) { --color-vista: 240, 150, 60; }
-:root:has(#vista-randomizer:not([hidden])) { --color-vista: 160, 205, 80; }
-:root:has(#vista-amigos:not([hidden])) { --color-vista: 80, 190, 215; }
-:root:has(#vista-foro:not([hidden])) { --color-vista: 196, 128, 214; }
-:root:has(#vista-logros:not([hidden])) { --color-vista: 241, 196, 15; }
-:root:has(#vista-juegos:not([hidden])) { --color-vista: 76, 182, 92; }
-:root:has(#vista-tienda:not([hidden])) { --color-vista: 200, 118, 74; }
-:root:has(#vista-jugar:not([hidden])) { --color-vista: 186, 62, 102; }
-:root:has(#vista-lucha:not([hidden])) { --color-vista: 196, 88, 34; }
-:root:has(#vista-overlays:not([hidden])) { --color-vista: 230, 90, 175; }
+/* data-abierta: la sección que se ve (la pone irA, js/navegacion.js). No con :has(#vista-X:not([hidden])): con eso,
+   cada vez que algo se escondía o se enseñaba en cualquier sitio se recalculaba la página entera */
+:root[data-abierta="inicio"] { --color-vista: 231, 76, 60; }
+:root[data-abierta="lockes"] { --color-vista: 214, 88, 76; }
+:root[data-abierta="crear"],
+:root[data-abierta="equipos"] { --color-vista: 64, 112, 214; }
+:root[data-abierta="rutas"] { --color-vista: 82, 183, 136; }
+:root[data-abierta="levelcaps"] { --color-vista: 0, 184, 169; }
+:root[data-abierta="pokedex"] { --color-vista: 232, 82, 110; }
+:root[data-abierta="calculadora"] { --color-vista: 155, 110, 230; }
+:root[data-abierta="normas"] { --color-vista: 205, 165, 100; }
+:root[data-abierta="ruleta"] { --color-vista: 240, 150, 60; }
+:root[data-abierta="randomizer"] { --color-vista: 160, 205, 80; }
+:root[data-abierta="amigos"] { --color-vista: 80, 190, 215; }
+:root[data-abierta="foro"] { --color-vista: 196, 128, 214; }
+:root[data-abierta="logros"] { --color-vista: 241, 196, 15; }
+:root[data-abierta="juegos"] { --color-vista: 76, 182, 92; }
+:root[data-abierta="tienda"] { --color-vista: 200, 118, 74; }
+:root[data-abierta="jugar"] { --color-vista: 186, 62, 102; }
+:root[data-abierta="lucha"] { --color-vista: 196, 88, 34; }
+:root[data-abierta="overlays"] { --color-vista: 230, 90, 175; }
 
 /* ---------- Pantallas estrechas (móvil) ---------- */
 

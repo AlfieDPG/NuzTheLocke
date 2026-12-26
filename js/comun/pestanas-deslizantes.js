@@ -72,7 +72,7 @@ function revisar(fila) {
 function esDeLaAnimacion(cambio) {
   if (cambio.type === "attributes") {
     const antes = cambio.oldValue || "";
-    const ahora = cambio.target.className || "";
+    const ahora = cambio.target.getAttribute("class") || ""; // (className no: en los SVG no es un texto)
     return antes.replace(/\s*pestana-llegando/g, "") === ahora.replace(/\s*pestana-llegando/g, "");
   }
   const nodos = [...cambio.addedNodes, ...cambio.removedNodes];

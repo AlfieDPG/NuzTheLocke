@@ -34,6 +34,7 @@ import {
 import { irA } from "../navegacion.js";
 import { medallasDelLocke } from "../comun/medallas.js";
 import { leer, escribir } from "../comun/almacen.js";
+import { agrupar } from "../comun/agrupar.js";
 import { saldo, rachaDe, bonoRacha, hoy, lunesDe } from "../comun/fichas.js";
 import { estadoDe as estadoDeReto, TODOS_LOS_RETOS } from "../juegos/comun.js";
 import { listaDePartidas } from "../jugar/partidas.js";
@@ -1147,10 +1148,37 @@ function plantillaSugerencias() {
     </section>`;
 }
 
+// Lo que hay pintado: los trozos con su HTML. Al llegar algo nuevo (alguien se conecta, un perfil...) solo se
+// cambian los trozos que ya no son iguales: repintarla entera cada vez dejaba la web parada unos segundos al entrar
+let pintado = null;
+
 function pintar() {
   if (seccion.hidden) return;
 
-  // Se repinta solo a menudo (alguien se conecta...): que no se pierda lo que estabas escribiendo
+  const dentro = conSesion();
+  const trozos = dentro
+    ? {
+        cabecera: plantillaCabecera(),
+        hoy: plantillaHoy(),
+        lockes: plantillaLockes(),
+        novedades: plantillaNovedades(),
+        amigos: plantillaAmigos(),
+        equipos: plantillaEquipos(),
+        sugerencias: plantillaSugerencias()
+      }
+    : { cabecera: plantillaCabecera() };
+  const forma = `${dentro}|${invitado()}|${Object.keys(trozos).filter((cual) => trozos[cual]).join()}`;
+
+  if (pintado && pintado.forma === forma) {
+    const cambian = Object.keys(trozos).filter((cual) => trozos[cual] !== pintado.trozos[cual]);
+    for (const cual of cambian) seccion.querySelector(`.inicio-${cual}`).outerHTML = trozos[cual];
+    pintado = { forma, trozos };
+    if (cambian.length) ajustarListas();
+    return;
+  }
+  pintado = { forma, trozos };
+
+  // Que no se pierda lo que estabas escribiendo
   const cuadro = seccion.querySelector(".sugerencias-texto");
   const borrador = cuadro ? cuadro.value : "";
   const escribiendo = cuadro && document.activeElement === cuadro;
@@ -1169,13 +1197,13 @@ function pintar() {
   seccion.classList.add("inicio-fijo");
   seccion.classList.toggle("inicio-invitado", invitado());
   seccion.innerHTML = `
-    ${plantillaCabecera()}
+    ${trozos.cabecera}
     ${invitado() ? plantillaBienvenida() : ""}
-    ${conSesion()
-      ? `${plantillaHoy()}
+    ${dentro
+      ? `${trozos.hoy}
          <div class="inicio-columnas">
-           <div class="inicio-lado inicio-izq">${plantillaLockes()}${plantillaNovedades()}</div>
-           <div class="inicio-lado">${plantillaAmigos()}${plantillaEquipos()}${plantillaSugerencias()}</div>
+           <div class="inicio-lado inicio-izq">${trozos.lockes}${trozos.novedades}</div>
+           <div class="inicio-lado">${trozos.amigos}${trozos.equipos}${trozos.sugerencias}</div>
          </div>`
       : pie}`;
 
@@ -1201,40 +1229,46 @@ function pintar() {
 // se llevan el sitio que sobra y enseñan más filas.
 const PANTALLA_FIJA = window.matchMedia("(min-width: 761px)");
 
+const mostrarSolo = (elementos, n) => elementos.forEach((elemento, i) => {
+  if (elemento.hidden !== i >= n) elemento.hidden = i >= n;
+});
+
 function esconderLosQueNoCaben(lista) {
   const elementos = [...lista.children];
-  for (const elemento of elementos) elemento.hidden = false;
+  mostrarSolo(elementos, elementos.length);
   let visibles = elementos.length;
   if (!PANTALLA_FIJA.matches) {
     const tope = Number(lista.dataset.maxMovil);
     if (tope && visibles > tope) {
       visibles = tope;
-      for (let i = visibles; i < elementos.length; i++) elementos[i].hidden = true;
+      mostrarSolo(elementos, visibles);
     }
     return visibles;
   }
-  // Cuántas caben, por mitades (antes se quitaban de una en una: con muchas novedades y lockes eran
-  // cientos de recálculos de la página y la sección tardaba en salir)
+  // Cuántas caben. Esconder y volver a medir recoloca la página cada vez, así que primero se calcula, midiendo
+  // una sola vez con todas a la vista, y luego se comprueba (y se corrige de una en una, si hiciera falta)
   const cabe = () => lista.scrollHeight <= lista.clientHeight + 1;
-  const ensenar = (n) => elementos.forEach((elemento, i) => { elemento.hidden = i >= n; });
   if (!cabe()) {
-    let bien = 0;
-    let mal = elementos.length;
-    while (mal - bien > 1) {
-      const medio = (bien + mal) >> 1;
-      ensenar(medio);
-      if (cabe()) bien = medio;
-      else mal = medio;
+    const alto = lista.getBoundingClientRect().top + lista.clientTop + lista.clientHeight + 1;
+    visibles = elementos.findIndex((elemento) => elemento.getBoundingClientRect().bottom > alto);
+    if (visibles < 0) visibles = elementos.length - 1;
+    mostrarSolo(elementos, visibles);
+    if (cabe()) {
+      while (visibles < elementos.length - 1) {
+        mostrarSolo(elementos, visibles + 1);
+        if (!cabe()) break;
+        visibles++;
+      }
+    } else {
+      while (visibles > 0 && !cabe()) mostrarSolo(elementos, --visibles);
     }
-    ensenar(bien);
-    visibles = bien;
+    mostrarSolo(elementos, visibles);
   }
   // En rejilla, filas enteras (que no quede una fila a medias)
   const columnas = getComputedStyle(lista).gridTemplateColumns.split(" ").length;
   if (lista.classList.contains("inicio-novedades-lista") && columnas > 1 && visibles > columnas) {
-    const entero = visibles - (visibles % columnas);
-    for (let i = entero; i < visibles; i++) elementos[i].hidden = true;
-    visibles = entero;
+    visibles -= visibles % columnas;
+    mostrarSolo(elementos, visibles);
   }
   return visibles;
 }
@@ -1260,20 +1294,30 @@ function ajustarListas() {
     textoVerTodos(lista, esconderLosQueNoCaben(lista));
   }
 
-  if (novedades) esconderLosQueNoCaben(novedades);
-  if (!lockes) return;
+  if (!lockes) {
+    if (novedades) esconderLosQueNoCaben(novedades);
+    return;
+  }
   const hijos = [...lockes.children];
+  mostrarSolo(hijos, hijos.length);
   if (!PANTALLA_FIJA.matches) {
-    for (const hijo of hijos) hijo.hidden = false;
+    if (novedades) esconderLosQueNoCaben(novedades);
     textoVerTodos(lockes, hijos.length);
     return;
   }
-  const columnas = novedades ? getComputedStyle(novedades).gridTemplateColumns.split(" ").length : 1;
-  // Los más lockes con los que las novedades conservan sus filas (o caben todas), por mitades
+  // Los más lockes con los que las novedades conservan sus filas (o caben todas), por mitades. Las novedades se
+  // miden una vez, todas a la vista: lo que ocupan no cambia con los lockes, solo el hueco que les dejan
+  let necesitan = 0;
+  if (novedades) {
+    const tarjetas = [...novedades.children];
+    mostrarSolo(tarjetas, tarjetas.length);
+    const columnas = getComputedStyle(novedades).gridTemplateColumns.split(" ").length;
+    const ultima = tarjetas[Math.min(tarjetas.length, NOVEDADES_MIN_FILAS * columnas) - 1];
+    necesitan = ultima ? ultima.getBoundingClientRect().bottom - novedades.getBoundingClientRect().top - novedades.clientTop : 0;
+  }
   const vale = (n) => {
-    hijos.forEach((hijo, i) => { hijo.hidden = i >= n; });
-    const filas = Math.floor(esconderLosQueNoCaben(novedades) / columnas);
-    return filas >= NOVEDADES_MIN_FILAS || filas * columnas >= novedades.children.length;
+    mostrarSolo(hijos, n);
+    return necesitan <= novedades.clientHeight + 1;
   };
   let visibles = hijos.length;
   if (novedades && visibles > 1 && !vale(visibles)) {
@@ -1286,7 +1330,7 @@ function ajustarListas() {
     }
     visibles = bien;
   }
-  hijos.forEach((hijo, i) => { hijo.hidden = i >= visibles; });
+  mostrarSolo(hijos, visibles);
   if (novedades) esconderLosQueNoCaben(novedades);
   textoVerTodos(lockes, visibles);
 }
@@ -1380,26 +1424,27 @@ export function iniciar() {
     enviarSugerencia();
   });
 
-  // Todo en vivo: se repinta solo mientras se ve
+  // Todo en vivo: se repinta solo mientras se ve (y una sola vez con lo que llegue junto)
+  const repintar = agrupar(pintar);
   alCambiarSesion(() => {
     mirarSiSoyAdmin();
-    pintar();
+    repintar();
   });
-  alCambiarMiPerfil(pintar);
-  alCambiarLockes(pintar);
-  alCambiarAmistades(pintar);
+  alCambiarMiPerfil(repintar);
+  alCambiarLockes(repintar);
+  alCambiarAmistades(repintar);
   // Si cambia el número de la campana (vistos, foro, combates...), la cabecera también
   let ultimoTotal = -1;
   alCambiarAvisos((total) => {
     if (total === ultimoTotal) return;
     ultimoTotal = total;
-    pintar();
+    repintar();
   });
-  alCambiarPerfilesAmigos(pintar);
-  alCambiarPresencia(pintar);
-  alCambiarTotalDeUsuarios(pintar);
+  alCambiarPerfilesAmigos(repintar);
+  alCambiarPresencia(repintar);
+  alCambiarTotalDeUsuarios(repintar);
   // Un reto terminado cambia «Hoy» (el mismo aviso que usa la sección Juegos)
-  document.addEventListener("reto-cambiado", pintar);
+  document.addEventListener("reto-cambiado", repintar);
 
   // Al cambiar el tamaño de la ventana (o cuando llegan las letras) cambia lo que cabe
   let esperando = false;

@@ -11,7 +11,8 @@ import { FONDOS, FONDOS_TIENDA, FONDOS_METAL, FONDOS_TIPO, FONDOS_EEVEE, FONDOS_
 import { MARCOS, TITULOS, loTiene, deLaRuleta, porPrecio, marcoDe, tieneMarco, tieneTitulo, claseMarco, claseTitulo, tituloDe } from "./fichas.js";
 import { LOGROS } from "./logros.js";
 import { AL_AZAR } from "./azar.js";
-import { EFECTOS_RULETA, DISENOS_RULETA, efectoPuesto, disenoPuesto, miniaturaRuleta } from "./efectos-ruleta.js";
+import { EFECTOS_RULETA, DISENOS_RULETA, efectoPuesto, disenoPuesto } from "./catalogo-ruleta.js";
+import { miniaturaRuleta } from "./efectos-ruleta.js";
 
 // ---------- Artículos ----------
 

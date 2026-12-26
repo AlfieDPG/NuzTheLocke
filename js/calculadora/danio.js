@@ -27,9 +27,14 @@ const TIPOS = Object.keys(tiposEs);
 
 // ---------- Objetos ----------
 
-// El nombre en inglés, sin espacios ni signos: «Never-Melt Ice» -> «nevermeltice»
+// El nombre en inglés, sin espacios ni signos: «Never-Melt Ice» -> «nevermeltice». Se apuntan las ya hechas:
+// analizar un equipo la pide miles de veces, casi siempre con los mismos nombres
+const claves = new Map();
+
 export function clave(nombre) {
-  return String(nombre || "").toLowerCase().replace(/[^a-z]/g, "");
+  let k = claves.get(nombre);
+  if (k === undefined) claves.set(nombre, (k = String(nombre || "").toLowerCase().replace(/[^a-z]/g, "")));
+  return k;
 }
 
 // ×1,2 a los ataques de un tipo
@@ -102,9 +107,17 @@ for (const [, , efecto] of Object.values(DE_POKEMON_ANTES)) efecto.texto = t(efe
 // Lo que hace un objeto en un Pokémon (null si no cambia nada que se calcule aquí):
 //   { texto, stats?: { índice: ×}, potencia?: ×, ataque?: × (al Ataque o At. Esp.), tipos?: [], clase?,
 //     final?: ×, superEficaz?, baya?: tipo, banda? }
+const efectos = new Map(); // los ya mirados (por lo mismo que las claves)
+
 export function efectoObjeto(objeto, especie, gen = null) {
   if (!objeto) return null;
   const k = clave(objeto.en);
+  const cual = `${k}|${especie}|${gen}`;
+  if (!efectos.has(cual)) efectos.set(cual, mirarEfecto(k, especie, gen));
+  return efectos.get(cual);
+}
+
+function mirarEfecto(k, especie, gen) {
   if (OTROS[k]) return OTROS[k];
   // En la 3ª generación, los de un tipo subían la estadística, y menos
   if (DE_TIPO[k] && gen === 3) {

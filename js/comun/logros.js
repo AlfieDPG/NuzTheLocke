@@ -1327,16 +1327,29 @@ export function insignia(logro, conseguido = true) {
 }
 
 // Una fanfarria cortita, de consola antigua, hecha por el navegador (sin archivos). Solo deja
-// sonar después de que se haya tocado la página: por eso se prepara con el primer clic o tecla.
+// sonar después de que se haya tocado la página: por eso se prepara tras el primer clic o tecla. Un rato después, no en
+// el mismo clic: abrir el sonido tarda hasta un cuarto de segundo, y el primer clic de cada visita se quedaba parado.
 let audio = null;
+let tocada = false;
+const TOQUES = ["pointerdown", "keydown"];
 
 function prepararAudio() {
   const Contexto = window.AudioContext || window.webkitAudioContext;
   if (!audio && Contexto) audio = new Contexto();
 }
-for (const evento of ["pointerdown", "keydown"]) addEventListener(evento, prepararAudio, { once: true, capture: true });
+
+function alTocar() {
+  if (!tocada) {
+    tocada = true;
+    setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback(prepararAudio) : prepararAudio()), 1500);
+  } else if (audio && audio.state === "running") {
+    for (const evento of TOQUES) removeEventListener(evento, alTocar, true);
+  } else if (audio) audio.resume().catch(() => {}); // (Safari solo lo deja arrancar dentro de un clic: el siguiente)
+}
+for (const evento of TOQUES) addEventListener(evento, alTocar, true);
 
 function sonar() {
+  if (tocada) prepararAudio(); // (si el logro llega antes que el rato)
   if (!audio) return;
   if (audio.state === "suspended") audio.resume().catch(() => {});
   const inicio = audio.currentTime + 0.03;

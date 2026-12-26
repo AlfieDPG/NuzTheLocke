@@ -63,14 +63,21 @@ const VISTAS = {
   overlays: "overlays"
 };
 
-// Las hojas de estilo (css/<nombre>.css) que solo usa cada sección: se piden al abrirla
+// Las hojas de estilo (css/<nombre>.css) que solo usa cada sección: se piden al abrirla. La de los fondos de
+// la tarjeta (fondos-pixel) pesa más que todas las demás juntas: la piden las que enseñan tarjetas de jugador
+// (y, por su cuenta, las ventanas del perfil y de los chats)
 const HOJAS = {
+  amigos: ["fondos-pixel"],
+  foro: ["fondos-pixel"],
+  versus: ["fondos-pixel"],
+  logros: ["fondos-pixel"],
+  juegos: ["fondos-pixel"],
   ruleta: ["ruleta"],
   calculadora: ["calculadora"],
   randomizer: ["randomizer"],
   pokedex: ["pokedex"],
-  tienda: ["tienda"],
-  lucha: ["lucha"],
+  tienda: ["tienda", "fondos-pixel"],
+  lucha: ["lucha", "fondos-pixel"],
   jugar: ["jugar"],
   overlays: ["overlays", "overlays-editor"]
 };
@@ -138,8 +145,10 @@ export async function irA(vista, { historial = "nueva" } = {}) {
   const nueva = document.querySelector(`#vista-${vista}`);
   if (nueva && nueva.hidden) window.scrollTo(0, 0);
   for (const seccion of document.querySelectorAll("main > section")) {
-    seccion.hidden = seccion.id !== `vista-${vista}`;
+    const fuera = seccion.id !== `vista-${vista}`;
+    if (seccion.hidden !== fuera) seccion.hidden = fuera;
   }
+  document.documentElement.dataset.abierta = vista; // el color de la sección (css/layout.css)
   // «Crear equipo» no tiene botón en el menú: se marca el de Equipos
   const enMenu = VISTA_EN_MENU[vista] || vista;
   for (const boton of document.querySelectorAll(".menu-lateral [data-vista]")) {

@@ -25,12 +25,19 @@ export function hoyComoTexto() {
   return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
 }
 
+// Una fecha -> "1 de junio de 2025". Con el mismo formateador para todas: toLocaleDateString hace uno en cada
+// llamada, y en Logros son más de doscientas
+let larga = null;
+export function fechaEntera(fecha) {
+  larga ??= new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(fecha.getTime()) ? String(fecha) : larga.format(fecha);
+}
+
 // "2025-06-01" -> "1 de junio de 2025". Si no es una fecha, "".
 export function fechaLarga(texto) {
   const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(texto || ""));
   if (!partes) return "";
-  const fecha = new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3]));
-  return fecha.toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
+  return fechaEntera(new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3])));
 }
 
 // Para meter texto escrito por una persona dentro de una plantilla HTML sin que

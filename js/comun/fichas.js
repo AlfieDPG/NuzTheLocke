@@ -30,7 +30,7 @@
 // El día es el de España (Europe/Madrid) para todo el mundo: el reto cambia a medianoche
 // de aquí y es el mismo para todos.
 
-import { EFECTOS_RULETA, DISENOS_RULETA } from "./efectos-ruleta.js";
+import { EFECTOS_RULETA, DISENOS_RULETA } from "./catalogo-ruleta.js";
 import { usuarioActual, baseDeDatos } from "./nube.js";
 import { miPerfil, guardarMiPerfil, perfilesDeAmigos } from "./perfiles.js";
 import { LOGROS } from "./logros.js";

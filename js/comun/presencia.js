@@ -16,6 +16,7 @@
 // no en otro documento para no escuchar uno más por amigo: sus fichas de «Amigos» ya escuchan este.
 
 import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
+import { agrupar } from "./agrupar.js";
 import { alCambiarAmistades, amigosAceptados } from "./perfiles.js";
 
 const CADA = 3 * 60 * 1000;      // cada cuánto se apunta la hora
@@ -48,9 +49,10 @@ export function alCambiarPresencia(funcion) {
   return () => oyentes.delete(funcion);
 }
 
-function avisar() {
+// (llegan de una en una, una por amigo: se avisa de las que lleguen juntas una sola vez)
+const avisar = agrupar(() => {
   for (const funcion of oyentes) funcion();
-}
+});
 
 // ---------- Lo mío ----------
 

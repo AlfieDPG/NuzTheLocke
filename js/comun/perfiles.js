@@ -41,6 +41,7 @@
 import { usuarioActual, baseDeDatos, alCambiarSesion, nombreDeUsuario, recordarNombreDeCuenta } from "./nube.js";
 import { t } from "./idioma.js";
 import { leer, escribir } from "./almacen.js";
+import { agrupar } from "./agrupar.js";
 
 // Con lo que empieza una cuenta nueva: solo el locke normal. Cada uno puede renombrarlo,
 // cambiarle el color o añadir los suyos (Megalocke, Bebelocke... son inventos de cada grupo).
@@ -188,10 +189,11 @@ export function alCambiarPerfilesAmigos(funcion) {
   return () => oyentesPerfilesAmigos.delete(funcion);
 }
 
-function avisarPerfilesAmigos() {
+// (llegan de uno en uno, uno por amigo: se avisa de los que lleguen juntos una sola vez)
+const avisarPerfilesAmigos = agrupar(() => {
   for (const funcion of oyentesPerfilesAmigos) funcion(perfilesAmigos);
   revisarLosDeAmigos();
-}
+});
 
 // Se escucha a quien haya entrado en la lista de amistades y se deja de escuchar a quien
 // haya salido

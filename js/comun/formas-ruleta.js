@@ -1,6 +1,6 @@
 // ---------- Las formas de cada diseño de la ruleta ----------
 //
-// Un diseño (DISENOS_RULETA en js/comun/efectos-ruleta.js) no solo cambia colores: también la forma del aro,
+// Un diseño (DISENOS_RULETA en js/comun/catalogo-ruleta.js) no solo cambia colores: también la forma del aro,
 // de las bombillas y el botón del centro. Todo en las medidas de la ruleta de verdad (viewBox -100 -100 200
 // 200: aro hasta 99, filo en 86.5, bombillas en 92.7, casillas hasta 84). La miniatura usa lo mismo, a escala.
 //

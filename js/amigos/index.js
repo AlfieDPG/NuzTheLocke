@@ -846,6 +846,10 @@ const TITULOS_GRUPO = { vivo: "En directo", on: "Conectados", off: "Desconectado
 
 // Pinta la lista y el amigo elegido. Conserva el que estaba elegido y hasta dónde habías bajado.
 function pintarAmigos() {
+  // Hasta dónde habías bajado, leído antes de cambiar nada (leerlo entre cambio y cambio obligaba a recolocar la
+  // página cada vez) y puesto al final solo si habías bajado
+  const bajado = columna.childElementCount ? columna.scrollTop : 0;
+  const bajadoPanel = panel.childElementCount ? panel.scrollTop : 0;
   const perfiles = perfilesDeAmigos();
   const fichas = amigosAceptados()
     .map((amistad) => perfiles.get(amistad.otro))
@@ -930,9 +934,8 @@ function pintarAmigos() {
   const htmlLista = tu + htmlGrupos + (htmlSituaciones || (visibles.length && grupos.length) ? htmlSituaciones
     : `<p class="amigo-nota amigo-nota-lista">${!fichas.length ? "" : busca ? t("Ningún amigo se llama así.") : t("Ninguno conectado ahora.")}</p>`);
   if (htmlLista !== ultimaLista && !arrastrando) {
-    const bajado = columna.scrollTop;
     columna.innerHTML = htmlLista;
-    columna.scrollTop = bajado;
+    if (bajado) columna.scrollTop = bajado;
     ultimaLista = htmlLista;
   }
 
@@ -954,7 +957,6 @@ function pintarAmigos() {
   if (htmlPanel === ultimoPanel) return;
   cerrarFlotante();
   const mismoAmigo = panel.dataset.clave === (ficha ? ficha.clave : "");
-  const bajadoPanel = panel.scrollTop;
   panel.innerHTML = htmlPanel;
   panel.dataset.clave = ficha ? ficha.clave : "";
   // Del color que haya elegido (como en su ventana) y con el aviso de chat sin leer
@@ -962,7 +964,7 @@ function pintarAmigos() {
   else panel.style.removeProperty("--color-vista");
   const chat = panel.querySelector(".perfil-chat");
   if (chat && ficha) chat.classList.toggle("sin-leer", haySinLeer(ficha.clave));
-  panel.scrollTop = mismoAmigo ? bajadoPanel : 0;
+  if (bajadoPanel) panel.scrollTop = mismoAmigo ? bajadoPanel : 0;
   ultimoPanel = htmlPanel;
   if (ficha && conTodosAbierto.has(ficha.clave)) {
     const verTodos = panel.querySelector(".amigo-lockes-suyos .ver-todos");

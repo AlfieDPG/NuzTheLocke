@@ -59,11 +59,14 @@ import { confirmar } from "./comun/ventanas.js";
 import { TIPOS as TIPOS_ASPECTO, esTuyo, conCandado, loQuePide, elegidoDe, valorDe, muestraDe, articuloDe, plantillaLoTuyo } from "./comun/aspecto.js";
 import { prepararMuestrasQuietas } from "./comun/muestras-quietas.js";
 import { COLORES_PERFIL, COLOR_PERFIL_DEFECTO, colorElegido } from "./comun/fichas.js";
-import { ponerEfecto, ponerDiseno, probarEfecto, miniaturaRuleta } from "./comun/efectos-ruleta.js";
+import { ponerEfecto, ponerDiseno } from "./comun/catalogo-ruleta.js";
+import { probarEfecto, miniaturaRuleta } from "./comun/efectos-ruleta.js";
 import { cargarHoja } from "./comun/hojas.js";
 import { deslizarElegidos, olvidarDeslizadores } from "./comun/deslizadores.js";
 import { leer as leerLocal, escribir as escribirLocal } from "./comun/almacen.js";
 import { t, LOCALE, nombre as nombreDe } from "./comun/idioma.js";
+
+cargarHoja("fondos-pixel"); // el fondo de la tarjeta
 
 const MAX_DESTACADOS = 3;    // los equipos que se pueden destacar (cada uno es una copia dentro del perfil)
 const VER_AMIGOS = 5;

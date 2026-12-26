@@ -32,6 +32,9 @@ import {
 import { miRol, soyAdministrador } from "./comun/foro.js";
 import { lockePorId, soyCreador } from "./comun/lockes.js";
 import { confirmar, avisar } from "./comun/ventanas.js";
+import { cargarHoja } from "./comun/hojas.js";
+
+cargarHoja("fondos-pixel"); // los fondos de cada uno, en la lista de chats
 
 const dialogo = document.querySelector("#dialogo-chat");
 const cuerpo = dialogo.querySelector(".chat-cuerpo");

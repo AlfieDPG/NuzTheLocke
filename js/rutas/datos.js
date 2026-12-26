@@ -11,8 +11,10 @@
 // Un juego puede usar otros apartados indicándolos en «apartados» (Alola va por islas).
 // Si se cambia el nombre de un lugar, se pierde su marca (se guarda por nombre).
 
-import { LUGARES_EN } from "./lugares-en.js";
 import { enIngles } from "../comun/idioma.js";
+
+// Los nombres traducidos, solo fuera del español
+const { LUGARES_EN } = enIngles ? await import("./lugares-en.js") : {};
 
 // Un lugar en el idioma de la web («Ruta 3» -> «Route 3»). Se guarda y se compara en español;
 // los que no están en LUGARES_EN (los escritos a mano) salen tal cual.

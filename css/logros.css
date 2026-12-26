@@ -1176,6 +1176,21 @@ button.perfil-titulo:hover:not(:disabled) {
   color: var(--t-gris-2);
 }
 
+/* Son casi trescientos, y muchos llevan una plaquita o un fondo que se mueve: los que no se ven, ni se dibujan ni se
+   animan (como las muestras de «Personalización»: css/perfil.css). El alto, el de lo de dentro, para que la barra no
+   salte; y el borde hasta el que se dibuja, para que los adornos que sobresalen no se corten */
+@supports (overflow-clip-margin: 1rem) {
+  #vista-logros .logro {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 4.3rem;
+    overflow-clip-margin: 0.7rem;
+  }
+
+  #vista-logros .logro.con-titulo {
+    contain-intrinsic-height: auto 8.3rem;
+  }
+}
+
 /* Lo que da: piezas macizas pequeñas (el fondo o el marco que dan, con su muestra) */
 #vista-logros .logro-premio {
   border-radius: 0.4rem;

@@ -13,11 +13,14 @@
 // tramo: "..."        -> título que sale en la lista antes de ese combate (como «Alto Mando»)
 // zona: 4             -> niveles que la dificultad del juego suma en ese combate en Reto (en Fácil, los resta)
 
-import { TEXTOS_EN, TEXTOS_OTROS } from "./textos-en.js";
-import { LUGARES_EN } from "../rutas/lugares-en.js";
 import { enIngles, idioma } from "../comun/idioma.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { CLAVE_AJUSTES } from "../comun/claves-ajustes.js";
+
+// Los textos traducidos, solo fuera del español (esto lo carga la web al entrar)
+const [{ TEXTOS_EN, TEXTOS_OTROS }, { LUGARES_EN }] = enIngles
+  ? await Promise.all([import("./textos-en.js"), import("../rutas/lugares-en.js")])
+  : [{}, {}];
 
 // Un nombre, lugar, etiqueta o apartado de un combate en el idioma de la web. Se guarda y se
 // compara en español (las marcas, los retratos). Los escritos a mano salen tal cual.

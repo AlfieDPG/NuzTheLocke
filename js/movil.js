@@ -65,8 +65,9 @@ function marcar() {
     alguno ||= es;
   }
   botonMas.classList.toggle("activa", !alguno);
-  // «Más» con el color de la sección abierta (si es de las suyas)
-  if (!alguno && activa) botonMas.style.setProperty("--color-boton", getComputedStyle(activa).getPropertyValue("--color-boton"));
+  // «Más» con el color de la sección abierta (si es de las suyas). Solo donde se ve la barra: leer el color obliga a
+  // calcular los estilos de la página en cada cambio de sección
+  if (!alguno && activa && ES_MOVIL.matches) botonMas.style.setProperty("--color-boton", getComputedStyle(activa).getPropertyValue("--color-boton"));
   else botonMas.style.removeProperty("--color-boton");
 }
 
@@ -314,9 +315,12 @@ export function iniciarMovil() {
   });
   marcar();
 
-  // Al pasar a pantalla ancha, nada de hoja
+  // Al pasar a pantalla ancha, nada de hoja; al volver a estrecha, el botón de la barra con su color
   ES_MOVIL.addEventListener("change", () => {
-    if (ES_MOVIL.matches) return;
+    if (ES_MOVIL.matches) {
+      marcar();
+      return;
+    }
     cerrarHoja();
     cerrarDetallesOcultos(true);
   });

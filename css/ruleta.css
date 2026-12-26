@@ -1853,6 +1853,7 @@
   flex: none;
   width: 2.6rem;
   height: 2.6rem;
+  content-visibility: auto; /* las que no se ven (hay ochenta) no se dibujan hasta bajar */
 }
 
 #vista-ruleta .ruleta-estilo-muestra .efecto-miniatura {

@@ -5,13 +5,13 @@
 // Los logros, qué pide cada uno y cómo se apuntan están en js/comun/logros.js.
 
 import { icono } from "../comun/iconos.js";
-import { escaparHTML, quitarAcentos } from "../comun/utilidades.js";
+import { escaparHTML, fechaEntera, quitarAcentos } from "../comun/utilidades.js";
 import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
 import { alCambiarMiPerfil } from "../comun/perfiles.js";
 import { LOGROS, CATEGORIAS, NIVELES, progreso, insignia, LOGROS_PARA_PLATA, LOGROS_PARA_ORO } from "../comun/logros.js";
 import { FONDOS, claseFondo, estiloFondo } from "../comun/fondos.js";
 import { FICHAS_POR_NIVEL, MARCOS, TITULOS, claseTitulo } from "../comun/fichas.js";
-import { t, LOCALE } from "../comun/idioma.js";
+import { t } from "../comun/idioma.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { crearDetalle } from "../movil.js";
 import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
@@ -69,13 +69,10 @@ function filtrarTexto() {
   if (vacio) vacio.hidden = nada;
 }
 
-function fecha(cuando) {
-  return new Date(cuando).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
-}
 
 function plantillaLogro({ logro, valor, meta, conseguido }) {
   let pie = "";
-  if (conseguido) pie = `<small class="logro-fecha">${icono("visto")} ${escaparHTML(fecha(conseguido))}</small>`;
+  if (conseguido) pie = `<small class="logro-fecha">${icono("visto")} ${escaparHTML(fechaEntera(new Date(conseguido)))}</small>`;
   else if (meta > 1) {
     const hecho = Math.min(valor, meta);
     pie = `

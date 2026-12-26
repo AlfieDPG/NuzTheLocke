@@ -53,7 +53,8 @@ const cabecera = tabla.querySelector("thead");
 const cuerpo = tabla.querySelector("tbody");
 
 let pokemon = [];               // lista completa, en el orden en que se está mostrando
-const filas = new Map();        // clave -> <tr>, para reordenar sin volver a crear las fotos
+const filas = new Map();        // clave -> <tr> de los que ya se han visto, para no volver a crear las fotos
+const porClave = new Map();     // clave -> su Pokémon
 let ordenActual = "numero";
 let descendente = false;
 
@@ -101,18 +102,22 @@ function pintarCabecera() {
   cabecera.innerHTML = `<tr>${COLUMNAS.map(celdaCabecera).join("")}</tr>`;
 }
 
-// Mueve las filas que ya existen al orden actual: así las fotos no se vuelven a cargar
-function pintarFilas() {
-  const fragmento = document.createDocumentFragment();
-  for (const p of pokemon) fragmento.append(filas.get(p.clave));
-  cuerpo.append(fragmento);
-  aplicarFiltros(); // las que se enseñan son las primeras del orden nuevo
+// Las filas de estos Pokémon: las que faltan se crean (todas de una vez) y las demás son las de siempre
+const molde = document.createElement("tbody");
+
+function filasDe(lista) {
+  const faltan = lista.filter((p) => !filas.has(p.clave));
+  if (faltan.length) {
+    molde.innerHTML = faltan.map(filaPokemon).join("");
+    [...molde.children].forEach((fila, i) => filas.set(faltan[i].clave, fila));
+  }
+  return lista.map((p) => filas.get(p.clave));
 }
 
 // ---------- Por tandas ----------
 //
-// Con las más de mil filas a la vista, abrir la sección tardaba (el navegador las colocaba todas cada
-// vez que volvía a verse). Se enseñan las primeras POR_TANDA que pasan los filtros y, al acercarse al
+// Con las más de mil filas en la página, abrir la sección tardaba (crearlas todas, y el navegador las colocaba
+// cada vez que volvía a verse). Solo están las primeras POR_TANDA que pasan los filtros y, al acercarse al
 // final, otra tanda; al volver a la sección (empieza arriba), otra vez solo la primera.
 const POR_TANDA = 120;
 let tope = POR_TANDA;
@@ -163,8 +168,7 @@ function ordenarPor(clave) {
 
   pokemon.sort(comparar(columna));
   pintarCabecera();
-  pintarFilas();
-  guardarPokedex();
+  aplicarFiltros(); // las que se enseñan son las primeras del orden nuevo
 
   // La cabecera se vuelve a crear entera, así que hay que devolver el foco al botón
   // que se acaba de pulsar (si no, no se puede seguir ordenando con el teclado)
@@ -332,15 +336,19 @@ function recuperarPokedex() {
   fichaGuardada = Number.isFinite(guardado.ficha) ? guardado.ficha : null;
 }
 
-// Se esconden filas en vez de volver a pintarlas: así no se recargan las fotos
+// Pone en la tabla las que tocan. Las filas son siempre las mismas (no se recargan las fotos) y las del principio
+// que ya estén en su sitio no se tocan
 function aplicarFiltros() {
   guardarPokedex();
-  let visibles = 0;
-
-  for (const p of pokemon) {
-    const pasa = pasaFiltros(p);
-    if (pasa) visibles++;
-    filas.get(p.clave).hidden = !pasa || visibles > tope;
+  const pasan = pokemon.filter(pasaFiltros);
+  const visibles = pasan.length;
+  const nuevas = filasDe(pasan.slice(0, tope));
+  let iguales = 0;
+  while (iguales < nuevas.length && cuerpo.children[iguales] === nuevas[iguales]) iguales++;
+  if (!iguales) cuerpo.replaceChildren(...nuevas);
+  else {
+    while (cuerpo.children.length > iguales) cuerpo.lastElementChild.remove();
+    cuerpo.append(...nuevas.slice(iguales));
   }
   hayMas = visibles > tope;
 
@@ -413,6 +421,7 @@ export async function iniciar() {
   for (const p of pokemon) {
     p.visible = nombreDeFila(p);
     p.busqueda = `${quitarAcentos(p.nombre)} ${p.visible === p.nombre ? "" : quitarAcentos(p.visible)} ${p.numero}`;
+    porClave.set(p.clave, p);
   }
 
   // Medidas de las hojas de retratos, para que el CSS sepa dónde cae cada casilla
@@ -420,9 +429,6 @@ export async function iniciar() {
   vista.style.setProperty("--hoja-filas", RETRATOS.filasPorHoja);
 
   recuperarPokedex();
-  cuerpo.innerHTML = pokemon.map(filaPokemon).join("");
-  [...cuerpo.children].forEach((fila, i) => filas.set(pokemon[i].clave, fila));
-
   pintarCabecera();
   prepararFiltros();
   aplicarFiltros();
@@ -448,11 +454,9 @@ export async function iniciar() {
       e.preventDefault();
       elegir(Number(fila.dataset.clave), true);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      // Arriba y abajo: a la fila de al lado que esté a la vista
+      // Arriba y abajo: a la fila de al lado
       e.preventDefault();
-      let otra = fila;
-      do otra = e.key === "ArrowDown" ? otra.nextElementSibling : otra.previousElementSibling;
-      while (otra && otra.hidden);
+      const otra = e.key === "ArrowDown" ? fila.nextElementSibling : fila.previousElementSibling;
       if (otra) {
         otra.focus();
         if (!estrecha.matches) elegir(Number(otra.dataset.clave), false);
@@ -462,7 +466,7 @@ export async function iniciar() {
 
   prepararFicha(ficha, {
     // Un Pokémon de la línea evolutiva: su forma si está en la tabla y si no, su especie
-    alElegir: (clave, numero) => elegir(filas.has(clave) ? clave : numero, false),
+    alElegir: (clave, numero) => elegir(porClave.has(clave) ? clave : numero, false),
     alEquipo: async (fila) => {
       cerrarFicha();
       const modulo = await prepararSeccion("equipos");
@@ -480,7 +484,7 @@ export async function iniciar() {
 
   // Con la ficha al lado, sale ya la del primero; en pantallas estrechas, al pulsar
   // (al recargar, la que tenías abierta)
-  if (fichaGuardada !== null && filas.has(fichaGuardada)) elegir(fichaGuardada, false);
+  if (fichaGuardada !== null && porClave.has(fichaGuardada)) elegir(fichaGuardada, false);
   else if (!estrecha.matches && pokemon.length) elegir(pokemon[0].clave, false);
   fichaGuardada = null;
   medirFicha();
@@ -489,12 +493,13 @@ export async function iniciar() {
 
 // Dónde empieza la ficha con la página arriba del todo: ahí se queda al bajar y mide hasta el
 // final de la pantalla (css/pokedex.css). Cambia con la ventana y al abrir o cerrar los filtros.
+// Las medidas van en la ficha, no en la sección: ahí obligaban a recalcular la tabla entera en cada fotograma al bajar.
 let arribaFicha = 0;
 
 function medirFicha() {
   if (vista.hidden || estrecha.matches) return;
   arribaFicha = cuerpoVista.getBoundingClientRect().top + window.scrollY;
-  vista.style.setProperty("--pdx-arriba", `${Math.round(arribaFicha)}px`);
+  ficha.style.setProperty("--pdx-arriba", `${Math.round(arribaFicha)}px`);
   ajustarAltoFicha();
 }
 
@@ -506,7 +511,7 @@ let ajustando = false;
 function ajustarAltoFicha() {
   if (vista.hidden || estrecha.matches) return;
   const arriba = Math.max(PEGADA, arribaFicha - window.scrollY);
-  vista.style.setProperty("--pdx-visible", `${Math.round(arriba)}px`);
+  ficha.style.setProperty("--pdx-visible", `${Math.round(arriba)}px`);
 }
 
 window.addEventListener("scroll", () => {
@@ -522,11 +527,12 @@ window.addEventListener("scroll", () => {
 const estrecha = matchMedia("(max-width: 1100px)");
 
 function elegir(clave, conRaton) {
-  const p = pokemon.find((cada) => cada.clave === clave);
+  const p = porClave.get(clave);
   if (!p) return;
   const antes = filaDeLaFicha();
   if (antes && filas.get(antes.clave)) filas.get(antes.clave).classList.remove("elegida");
-  filas.get(clave).classList.add("elegida");
+  const [fila] = filasDe([p]);
+  fila.classList.add("elegida");
   fichaGuardada = clave;
   if (estrecha.matches) {
     vista.classList.add("con-ficha");
@@ -534,7 +540,7 @@ function elegir(clave, conRaton) {
     abrirCapa(capaFicha);
   } else if (!conRaton) {
     // Desde la línea evolutiva o con las flechas: que la fila se vea
-    filas.get(clave).scrollIntoView({ block: "nearest" });
+    fila.scrollIntoView({ block: "nearest" });
   }
   mostrarFicha(p);
   guardarPokedex();

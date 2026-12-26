@@ -32,8 +32,9 @@ import { imagenConRespaldo, urlsIconoObjeto } from "../comun/imagenes.js";
 import { quitarAcentos } from "../comun/utilidades.js";
 import { nombre as nombreEn } from "../comun/idioma.js";
 import { girarCruz } from "../comun/logo.js";
-import { efectoPuesto, lanzarEfecto, disenoPuesto, datosDeDiseno, ponerDiseno as guardarDiseno, ponerEfecto as guardarEfecto,
-  DISENOS_RULETA, EFECTOS_RULETA, miniaturaRuleta, probarEfecto } from "../comun/efectos-ruleta.js";
+import { efectoPuesto, disenoPuesto, datosDeDiseno, ponerDiseno as guardarDiseno, ponerEfecto as guardarEfecto,
+  DISENOS_RULETA, EFECTOS_RULETA } from "../comun/catalogo-ruleta.js";
+import { lanzarEfecto, miniaturaRuleta, probarEfecto } from "../comun/efectos-ruleta.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { aroSVG, lucesSVG, centroDe, extrasDeDiseno } from "../comun/formas-ruleta.js";
 import { miPerfil, alCambiarMiPerfil } from "../comun/perfiles.js";
@@ -1008,6 +1009,23 @@ async function cambiarModo(modo) {
 const cajaEstilo = vista.querySelector(".ruleta-estilo");
 const listaEstilos = vista.querySelector(".ruleta-estilos");
 
+// Las muestras son ochenta ruletas pequeñas, y dibujarlas todas al abrir tardaba un cuarto de segundo: se dibujan las
+// que se ven (y unas pocas más por cada lado) y las demás, al llegar a ellas. Aquí, los huecos que faltan
+let sinDibujar = new Map(); // hueco -> función que da su dibujo
+
+function dibujarMuestras() {
+  if (!sinDibujar.size) return;
+  const caja = listaEstilos.getBoundingClientRect();
+  const tocan = [...sinDibujar.keys()].filter((hueco) => {
+    const { top, bottom } = hueco.getBoundingClientRect();
+    return bottom > caja.top - 200 && top < caja.bottom + 200;
+  });
+  for (const hueco of tocan) {
+    hueco.innerHTML = sinDibujar.get(hueco)();
+    sinDibujar.delete(hueco);
+  }
+}
+
 function pintarEstilos() {
   // Siempre a la vista: lo que no tienes sale con su candado (se compra en la Tienda)
   const perfil = miPerfil();
@@ -1018,26 +1036,29 @@ function pintarEstilos() {
   const efecto = miEfecto();
   const disenoElegido = disenoAlAzar ? AL_AZAR : idDiseno;
   const efectoElegido = efectoAlAzar ? AL_AZAR : efecto;
-  const opcion = (dato, id, dibujo, texto, puesta, tuya = true) => `
+  const dibujos = []; // en el orden en que salen
+  const opcion = (dato, id, dibujo, texto, puesta, tuya = true) => dibujos.push(dibujo) && `
     <button data-sigue-abierto data-${dato}="${id}" class="${puesta ? "elegida" : ""} ${tuya ? "" : "sin-comprar"}" aria-pressed="${puesta}" ${tuya ? "" : `disabled title="${escaparHTML(t("En la Tienda"))}"`}>
-      <span class="ruleta-estilo-muestra">${dibujo}</span>
+      <span class="ruleta-estilo-muestra"></span>
       <span class="ruleta-lista-nombre">${escaparHTML(texto)}</span>
       ${puesta ? icono("visto") : tuya ? "" : icono("candado")}
     </button>`;
   // «Aleatorio», con al menos dos entre los que elegir
   const alAzar = (dato, lista, elegido) => (elegido || lista.filter((cada) => loTiene(perfil, cada.id)).length > 1
-    ? opcion(dato, AL_AZAR, icono("dados"), t("Aleatorio"), elegido)
+    ? opcion(dato, AL_AZAR, () => icono("dados"), t("Aleatorio"), elegido)
     : "");
   listaEstilos.innerHTML = `
     <span class="ruleta-estilos-titulo">${t("Diseño")}</span>
-    ${opcion("diseno", "", miniaturaRuleta(""), t("Ruleta clásica"), !disenoElegido)}
+    ${opcion("diseno", "", () => miniaturaRuleta(""), t("Ruleta clásica"), !disenoElegido)}
     ${alAzar("diseno", DISENOS_RULETA, disenoAlAzar)}
-    ${DISENOS_RULETA.map((cada) => opcion("diseno", cada.id, miniaturaRuleta(cada.id), nombreEn(cada), cada.id === disenoElegido, loTiene(perfil, cada.id))).join("")}
+    ${DISENOS_RULETA.map((cada) => opcion("diseno", cada.id, () => miniaturaRuleta(cada.id), nombreEn(cada), cada.id === disenoElegido, loTiene(perfil, cada.id))).join("")}
     <span class="ruleta-estilos-titulo">${t("Efecto")}</span>
-    ${opcion("efecto", "", miniaturaRuleta(idDiseno), t("Sin efecto"), !efectoElegido)}
+    ${opcion("efecto", "", () => miniaturaRuleta(idDiseno), t("Sin efecto"), !efectoElegido)}
     ${alAzar("efecto", EFECTOS_RULETA, efectoAlAzar)}
-    ${EFECTOS_RULETA.map((cada) => opcion("efecto", cada.id, miniaturaRuleta(idDiseno, cada.id), nombreEn(cada), cada.id === efectoElegido, loTiene(perfil, cada.id))).join("")}
+    ${EFECTOS_RULETA.map((cada) => opcion("efecto", cada.id, () => miniaturaRuleta(idDiseno, cada.id), nombreEn(cada), cada.id === efectoElegido, loTiene(perfil, cada.id))).join("")}
     <button class="ruleta-a-tienda">${icono("tienda")} ${t("Más en la Tienda")}</button>`;
+  sinDibujar = new Map([...listaEstilos.querySelectorAll(".ruleta-estilo-muestra")].map((hueco, i) => [hueco, dibujos[i]]));
+  dibujarMuestras();
 }
 
 function activarEstilos() {
@@ -1045,7 +1066,12 @@ function activarEstilos() {
   boton.title = t("Estilo de la ruleta");
   boton.setAttribute("aria-label", boton.title);
   activarMenuMas(cajaEstilo, "lapiz"); // un lápiz: se entiende mejor que es para cambiarla
-  boton.addEventListener("click", pintarEstilos);
+  // Se pinta al abrirlo (activarMenuMas ya lo ha abierto o cerrado): son ochenta ruletas pequeñas, y pintarlas todas al
+  // entrar era casi todo lo que tardaba la sección
+  boton.addEventListener("click", () => {
+    if (!listaEstilos.hidden) pintarEstilos();
+  });
+  listaEstilos.addEventListener("scroll", dibujarMuestras, { passive: true });
   listaEstilos.addEventListener("click", (e) => {
     const opcion = e.target.closest("button");
     if (!opcion || girando) return;
@@ -1074,7 +1100,7 @@ export function iniciar() {
   estado = guardado();
   // El perfil (lo comprado) puede llegar después: entonces se pone el diseño
   alCambiarMiPerfil(() => {
-    pintarEstilos();
+    if (!listaEstilos.hidden) pintarEstilos();
     if (vista.hidden || girando) return;
     ponerDiseno();
     pintarTodo();
@@ -1085,7 +1111,6 @@ export function iniciar() {
   vista.querySelector(".ruleta-borrar").setAttribute("aria-label", t("Borrar esta ruleta"));
   cajaHistorial.querySelector("h3").insertAdjacentHTML("afterbegin", `${icono("lista")} `);
   activarEstilos();
-  pintarEstilos();
   vista.querySelector(".ruleta-mezclar").innerHTML = `${icono("mezclar")} ${t("Mezclar")}`;
   vista.querySelector(".ruleta-vaciar").innerHTML = `${icono("papelera")} ${t("Vaciar")}`;
   botonResetear.innerHTML = `${icono("refrescar")} ${t("Resetear")}`;
