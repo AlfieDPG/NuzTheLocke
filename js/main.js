@@ -31,14 +31,18 @@ setInterval(() => {
 }, 8000);
 
 // El menú lateral siempre sin barra de scroll: el CSS lo encoge con el alto de la ventana y, si con
-// eso no basta (más secciones, letra del sistema más grande...), se aprieta por niveles hasta que
-// todo quepa (css/layout.css, .apretado-N)
+// eso no basta (sin sesión, que lo de abajo es más alto; letra del sistema más grande...), primero pierde
+// solo el aire que haga falta, poco a poco (--holgura), y, si aun así no cabe, se aprieta por niveles
+// (css/layout.css, .apretado-N)
 const barraLateral = document.querySelector(".barra-lateral");
 const menuLateral = document.querySelector(".menu-lateral");
 function ajustarMenu() {
   barraLateral.classList.remove("apretado-1", "apretado-2", "apretado-3");
+  barraLateral.style.removeProperty("--holgura");
   if (matchMedia("(max-width: 760px)").matches) return;
-  for (let nivel = 1; nivel <= 3 && menuLateral.scrollHeight > menuLateral.clientHeight + 1; nivel++) {
+  const noCabe = () => menuLateral.scrollHeight > menuLateral.clientHeight + 1;
+  for (let aire = 95; aire >= 60 && noCabe(); aire -= 5) barraLateral.style.setProperty("--holgura", aire / 100);
+  for (let nivel = 1; nivel <= 3 && noCabe(); nivel++) {
     barraLateral.classList.add(`apretado-${nivel}`);
   }
 }

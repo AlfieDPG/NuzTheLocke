@@ -205,18 +205,19 @@ main {
   }
 
   .menu-lateral {
-    gap: clamp(0.04rem, 0.35vh, 0.35rem);
-    padding-block: clamp(0.35rem, 1vh, 0.85rem);
+    gap: calc(clamp(0.04rem, 0.35vh, 0.35rem) * var(--holgura, 1));
+    padding-block: calc(clamp(0.35rem, 1vh, 0.85rem) * var(--holgura, 1));
   }
 
   /* Más alto de lo justo para la letra: el resaltado (al pasar el ratón, la sección abierta) no
      se queda pegado a las letras */
   .menu-lateral button {
-    padding-block: clamp(0.2rem, 0.8vh, 0.6rem);
+    padding-block: calc(clamp(0.2rem, 0.8vh, 0.6rem) * var(--holgura, 1));
     font-size: clamp(0.8rem, 1.55vh, 0.95rem);
   }
 
-  /* Si aun así no cabe (js/main.js, ajustarMenu), se aprieta por niveles hasta que quepa */
+  /* Si aun así no cabe (js/main.js, ajustarMenu), primero se quita solo el aire que haga falta (--holgura, de 1
+     a 0.6) y, si no basta, se aprieta por niveles hasta que quepa */
   .barra-lateral.apretado-1 .menu-lateral { gap: 0.04rem; padding-block: 0.3rem; }
   .barra-lateral.apretado-1 .menu-lateral button { --aire: 0.28rem; padding-block: var(--aire); }
   .barra-lateral.apretado-1 .logo { padding-block: 0.35rem; }
@@ -226,12 +227,12 @@ main {
   .barra-lateral.apretado-3 .menu-lateral .icono { width: 0.95rem; height: 0.95rem; }
 
   .menu-lateral .boton-destacado {
-    margin-bottom: clamp(0.1rem, 0.35vh, 0.35rem);
+    margin-bottom: calc(clamp(0.1rem, 0.35vh, 0.35rem) * var(--holgura, 1));
   }
 
   .menu-titulo {
-    margin-top: clamp(0.15rem, 0.6vh, 0.4rem);
-    margin-bottom: clamp(0.05rem, 0.35vh, 0.25rem);
+    margin-top: calc(clamp(0.15rem, 0.6vh, 0.4rem) * var(--holgura, 1));
+    margin-bottom: calc(clamp(0.05rem, 0.35vh, 0.25rem) * var(--holgura, 1));
   }
 }
 
@@ -1949,7 +1950,7 @@ body {
   /* Lockes, un poco más alto que el resto para que la costura quepa con aire (si el menú se aprieta,
      .apretado-* le quita lo mismo que a los demás) */
   .menu-lateral .boton-destacado {
-    --aire: calc(clamp(0.2rem, 0.8vh, 0.6rem) + 0.15rem);
+    --aire: calc(clamp(0.2rem, 0.8vh, 0.6rem) * var(--holgura, 1) + 0.15rem);
   }
 
   /* 1px más arriba que abajo: con lo mismo, la letra (Baloo 2) quedaba 1px alta. El icono no se mueve */
