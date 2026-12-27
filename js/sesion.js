@@ -166,7 +166,11 @@ function activarListaDeCuentas(contenedor) {
 
 // ---------- Entrar ----------
 
-function abrirEntrar() {
+// motivo: por qué se pide la cuenta, si se llega de otro sitio («Crear un locke» de la portada)
+export function abrirEntrar(motivo = "") {
+  const porque = dialogoEntrar.querySelector(".entrar-motivo");
+  porque.textContent = motivo;
+  porque.hidden = !motivo;
   dialogoEntrar.querySelector(".entrar-error").textContent = "";
 
   // Sin sesión, las cuentas que este navegador recuerda: se vuelve a ellas con un clic
@@ -204,6 +208,9 @@ function abrirCrear() {
   dialogoCrear.showModal();
   dialogoCrear.querySelector(".crear-nombre").focus();
 }
+
+// Directa, sin pasar por la de entrar (js/invitacion.js)
+export { abrirCrear as abrirCrearCuenta };
 
 function volverDeCrear() {
   dialogoCrear.close();
@@ -332,6 +339,8 @@ function borrarCuenta() {
 
     error.textContent = t("Borrando...");
     await borrarMiPresencia();
+    // Los enlaces para entrar en mis lockes
+    await import("./comun/invitaciones.js").then(({ apagarEnlace }) => apagarEnlace()).catch((fallo) => console.error(fallo));
     await salirDeTodosMisLockes();
     // Mis hilos y comentarios del foro: si falla, que no impida borrar la cuenta
     await borrarMiForo().catch((fallo) => console.error(fallo));

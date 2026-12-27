@@ -25,6 +25,8 @@ a Nintendo, Creatures Inc., GAME FREAK inc. ni The Pokémon Company.
 - Al publicar, GitHub Actions (`.github/workflows/publicar.yml`) ejecuta `npm run build`
   (`herramientas/publicar.mjs`): copia la web a `publicar/` con el JS y el CSS minificados y precarga
   los módulos del arranque, y la sirve en GitHub Pages. Se edita el código de siempre.
+  También hace una página por juego para Google (`/level-caps/platino`...): es la misma web, abierta ya en
+  «Level caps» con ese juego (`js/comun/direcciones.js`). En Live Server no existen.
   (Antes estaba en Cloudflare Pages; se cambió porque LaLiga bloquea IP de Cloudflare en España
   durante los partidos.)
 

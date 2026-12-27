@@ -18,6 +18,9 @@
 import { icono } from "./comun/iconos.js";
 import { cargarHoja, adelantarHojas } from "./comun/hojas.js";
 import { activarAtras, apuntar } from "./comun/atras.js";
+import { paginaDeJuego, ponerTitulo, faltaCargarSuPagina } from "./comun/direcciones.js";
+import { leer, escribir } from "./comun/almacen.js";
+import { CLAVES_JUEGO } from "./comun/selector-juego.js";
 
 const SECCIONES = {
   inicio: () => import("./inicio/index.js"),
@@ -116,6 +119,8 @@ const VISTA_DE_ENTRADA = "inicio";
 const ANTIGUAS = { versus: "lockes" };
 
 export function vistaInicial() {
+  const pagina = paginaDeJuego(); // /level-caps/platino: la sección va en la propia dirección
+  if (pagina) return pagina.vista;
   const pedida = decodeURIComponent(location.hash.slice(1));
   const vista = ANTIGUAS[pedida] || pedida;
   return VISTAS[vista] ? vista : VISTA_DE_ENTRADA;
@@ -129,12 +134,21 @@ export async function irA(vista, { historial = "nueva" } = {}) {
   vista = ANTIGUAS[vista] || vista;
   if (!VISTAS[vista]) vista = VISTA_DE_ENTRADA;
   const direccion = `#${vista}`;
-  if (historial === "cambiar") history.replaceState(null, "", direccion);
+  // En la dirección de un juego (js/comun/direcciones.js) ya se está en su sitio: se deja ese juego elegido
+  const pagina = paginaDeJuego();
+  const enSuPagina = Boolean(pagina) && pagina.vista === vista;
+  const dejarSuJuego = () => {
+    if (enSuPagina && leer(CLAVES_JUEGO[vista], null) !== pagina.juego) escribir(CLAVES_JUEGO[vista], pagina.juego);
+  };
+  dejarSuJuego();
+  if (enSuPagina) ponerTitulo();
+  else if (historial === "cambiar") history.replaceState(null, "", direccion);
   else if (historial === "nueva" && location.hash !== direccion) {
     apuntar(() => {
       if (location.hash !== direccion) history.pushState(null, "", direccion);
+      ponerTitulo();
     });
-  }
+  } else ponerTitulo();
 
   // La sección no se enseña hasta que tiene su hoja (la primera vez; luego ya está)
   const miTurno = ++turno;
@@ -157,9 +171,11 @@ export async function irA(vista, { historial = "nueva" } = {}) {
 
   try {
     const modulo = await cargarSeccion(VISTAS[vista]);
+    dejarSuJuego(); // otra vez: con dos juegos abiertos a la vez en dos pestañas, la otra puede haber dejado el suyo
     modulo.mostrar(vista);
-    // La primera vez, su tutorial (js/comun/tutorial.js)
-    import("./comun/tutorial.js").then((tutorial) => tutorial.alAbrir(vista)).catch(() => {});
+    // La primera vez, su tutorial (js/comun/tutorial.js). Al llegar de Google a la de un juego no: se viene a mirar
+    // los niveles, y taparlos con un bocadillo sería lo primero que se ve
+    if (!(enSuPagina && historial === "cambiar")) import("./comun/tutorial.js").then((tutorial) => tutorial.alAbrir(vista)).catch(() => {});
   } catch (error) {
     console.error(error); // la propia sección ya muestra el mensaje de error
   }
@@ -184,7 +200,7 @@ export function iniciarNavegacion() {
   });
 
   // «Atrás» sin ventanas abiertas: a la sección que diga la dirección
-  activarAtras(() => irA(vistaInicial(), { historial: "no" }));
+  activarAtras(() => (faltaCargarSuPagina() ? location.reload() : irA(vistaInicial(), { historial: "no" })));
 
   // Las hojas de las secciones, ya pedidas por detrás para cuando se abran
   adelantarHojas([...new Set(Object.values(HOJAS).flat())]);

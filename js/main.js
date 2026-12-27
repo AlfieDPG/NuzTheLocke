@@ -14,11 +14,13 @@ import "./comun/teclado.js"; // pulsar con el teclado las fotos, avisos y bloque
 import { activarPestanasDeslizantes } from "./comun/pestanas-deslizantes.js";
 import { iniciarMovil } from "./movil.js";
 import { girarCruz } from "./comun/logo.js";
+import { recogerInvitacion, pendiente } from "./comun/pendiente.js";
 
 activarRespaldoImagenes();
 activarPestanasDeslizantes(); // antes de pintar nada, para ver ya las primeras pestañas
 iniciarNavegacion();
 iniciarMovil(); // la barra de abajo del móvil y la hoja de «Más»
+recogerInvitacion(); // si se llega con un enlace para entrar en un locke
 irA(vistaInicial(), { historial: "cambiar" }); // la que hubiera al recargar, o Inicio si se entra de nuevas
 
 // El logo: al pasar el ratón, la cruz del centro da un cuarto de vuelta. En Inicio, la del
@@ -116,6 +118,9 @@ document.addEventListener(
 
 // La sesión se monta aparte: si falla, la web sigue funcionando con el navegador
 iniciarSesionUI().catch((error) => console.error(error));
+
+// La invitación a un locke con la que se ha llegado, o lo que se quedó a medias por no tener cuenta
+if (pendiente()) import("./invitacion.js").then((modulo) => modulo.seguirConLoPendiente()).catch((error) => console.error(error));
 
 // Guarda en el ordenador las imágenes y datos de fuera (ver sw.js). Si el navegador no
 // lo admite o falla, la web va igual, solo que sin ese ahorro.

@@ -59,8 +59,7 @@ export default {
   "¿Cuánto?": "How much?",
   "Con apuesta, cada uno pone esos Pokédólares al entrar (sale en la invitación) y el ganador se lo lleva todo. Si los demás se rinden, se lo lleva el que queda. Solo al crear el locke.":
     "With a bet, everyone puts in those Pokédollars when joining (it shows in the invite) and the winner takes it all. If the others give up, the one left takes it. Only when creating the locke.",
-  "Tú ya estás dentro. Pulsa «+» para invitar a tus amigos; hasta que acepten salen como «sin contestar».":
-    "You're already in. Press “+” to invite your friends; until they accept they show as “unanswered”.",
+  "Tú ya estás dentro. Con «Añadir gente» invitas a tus amigos (hasta que acepten salen como «sin contestar»); con el enlace entra quien lo abra, sin que tengáis que ser amigos.": "You're already in. With “Add people” you invite your friends (until they accept, they show as “no answer yet”); with the link, whoever opens it joins, without you having to be friends.",
   "Por ejemplo: sin objetos en combate y solo Pokémon de Sinnoh": "For example: no items in battle and only Sinnoh Pokémon",
   "Reglas y extras": "Rules and extras",
   "Árbitro": "Referee",

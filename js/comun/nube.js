@@ -39,7 +39,8 @@ let temporizador = null;
 // normas que llegan de un locke), tiene que esperar a esto: si no, su escritura sería «más
 // nueva» que lo de la nube y lo pisaría.
 let marcarSincronizado = null;
-const sincronizado = new Promise((cumplir) => (marcarSincronizado = cumplir));
+let sincronizado = new Promise((cumplir) => (marcarSincronizado = cumplir));
+let sincronizadoSinCuenta = false; // se cumplió sin nadie dentro: al entrar alguien hay que volver a esperar
 
 export function cuandoEsteSincronizado() {
   return sincronizado;
@@ -473,6 +474,11 @@ export async function iniciarNube() {
   funcionesAuth.onAuthStateChanged(auth, async (nuevo) => {
     usuario = nuevo;
     sesionSabida = true;
+    // Ha entrado sin recargar la página: lo de su cuenta aún no se ha juntado con lo de aquí
+    if (nuevo && sincronizadoSinCuenta) {
+      sincronizadoSinCuenta = false;
+      sincronizado = new Promise((cumplir) => (marcarSincronizado = cumplir));
+    }
     if (nuevo) {
       apuntarCuenta({
         app: appActiva,
@@ -483,6 +489,7 @@ export async function iniciarNube() {
     }
     avisarDeLaSesion();
     if (!nuevo) {
+      sincronizadoSinCuenta = true;
       marcarSincronizado();
       return;
     }

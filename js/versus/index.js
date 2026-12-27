@@ -66,6 +66,8 @@ import { casillasDeEquipo } from "./casilla-poke.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { crearPestanas } from "../movil.js";
 import { recordar, recordado, aTiempo } from "../comun/recordar.js";
+import { abrirEnlaceInvitacion } from "./enlace-invitacion.js";
+import { ponerAlDiaEnlace } from "../comun/invitaciones.js";
 
 let seccion = null;
 let lista = null;
@@ -81,6 +83,7 @@ const VIDAS_POR_DEFECTO = 10;
 
 let invitables = []; // perfiles que salen para invitar, para copiar su nombre y su foto
 let elegidos = [];   // los que se van a meter al guardar (perfiles)
+let conEnlace = false; // al crear: sacar también el enlace para que entre quien lo abra (./enlace-invitacion.js)
 let dialogoElegir = null;
 let editando = null; // id del locke que se está editando, o null si se está creando uno
 
@@ -924,7 +927,9 @@ function mostrarKanto() {
 // ---------- Integrantes ----------
 //
 // Todos como etiquetas en una fila: los que ya están, los que vas a meter (con el estilo de
-// «sin contestar») y al final una etiqueta «+» que abre la lista de tus amigos.
+// «sin contestar») y al final una etiqueta «+» que abre la lista de tus amigos. A su lado, para quien lo creó,
+// «Invitar con un enlace»: entra quien lo abra, sin ser amigos. En un locke nuevo se deja marcado y el enlace
+// sale al crearlo.
 //
 // Con la X: quien creó el locke puede echar a cualquiera; los demás, solo a quien todavía
 // no ha contestado (y con eso le desaparece la notificación).
@@ -982,6 +987,13 @@ function plantillaIntegrantes(locke) {
 
   if (!cerrado) {
     html += `<button class="locke-dentro-uno pendiente locke-anadir" title="${t("Añadir gente")}">${icono("mas")} ${t("Añadir gente")}</button>`;
+    if (!locke) {
+      html += `<button type="button" class="locke-dentro-uno pendiente locke-anadir locke-con-enlace" aria-pressed="${conEnlace}"
+        title="${t("Al crear el locke te sale un enlace: quien lo abra entra, aunque no seáis amigos")}">${icono(conEnlace ? "visto" : "enlace")} ${t("Invitar con un enlace")}</button>`;
+    } else if (soyCreador(locke)) {
+      html += `<button type="button" class="locke-dentro-uno pendiente locke-anadir locke-sacar-enlace"
+        title="${t("Quien abra el enlace entra en el locke, aunque no seáis amigos")}">${icono("enlace")} ${t("Invitar con un enlace")}</button>`;
+    }
   }
   return html;
 }
@@ -1338,7 +1350,9 @@ function abrirElegirAmigos() {
         amigosAceptados().length
           ? t("Ya están todos tus amigos.")
           : t("Todavía no tienes amigos. Agrégalos en «Amigos» y espera a que te acepten.")
-      }</p>`;
+      }</p>${!editando || soyCreador(lockePorId(editando))
+        ? `<p class="locke-sin-amigos">${t("O usa «Invitar con un enlace»: entra quien lo abra, sin ser amigos.")}</p>`
+        : ""}`;
 
   dialogoElegir.querySelector(".elegir-ok").disabled = !libres.length;
   dialogoElegir.showModal();
@@ -1449,6 +1463,7 @@ async function abrirDialogo(locke = null) {
 
   // Ventana recién abierta: nadie elegido todavía
   elegidos = [];
+  conEnlace = false;
   pintarIntegrantes(locke);
   pintarNormas(locke, creador);
   pintarPersonalizado("rutas", locke, creador);
@@ -1472,6 +1487,11 @@ export async function retarA(uid) {
     elegidos.push(perfil);
     pintarIntegrantes(null);
   }
+}
+
+// La ventana de «Nuevo locke», desde fuera (la portada: js/invitacion.js)
+export function nuevoLocke() {
+  botonNuevo.click();
 }
 
 // Abrir un locke concreto (desde «Amigos»: los que jugáis juntos)
@@ -1533,12 +1553,17 @@ async function guardar() {
       error.textContent = t("No tienes tantos Pokédólares para apostar.");
       return;
     }
-    await crearLocke({
+    const nuevo = await crearLocke({
       nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
       arbitro, publico, visible, soulLink, cadena, combates, invitados: nuevos.map((perfil) => perfil.uid), nombres, fotos, kanto, apuesta
     });
     // «Level caps» de HGSS, con Kanto o sin él como este locke
     if (juego === "hgss") cambiarKantoEnCaps(kanto);
+    if (conEnlace) {
+      dialogo.close();
+      abrirEnlaceInvitacion(nuevo, nombre);
+      return;
+    }
   } else {
     // Si se acaban de cambiar las vidas de partida, los invitados entran ya con las nuevas
     const vidasNuevas = soyCreador(locke) && sePuedenCambiarVidas(locke) ? (vidasIlimitadas ? 0 : vidas) : undefined;
@@ -1549,6 +1574,8 @@ async function guardar() {
         arbitro, publico, visible, soulLink, cadena, combates, kanto
       });
       if (juego === "hgss" && kanto !== conKanto(locke)) cambiarKantoEnCaps(kanto);
+      // Si tiene enlace para entrar, que enseñe el nombre y el juego nuevos
+      ponerAlDiaEnlace(locke.id).catch((fallo) => console.error("No se ha podido poner al día el enlace del locke", fallo));
     }
     // Invitar va aparte: lo puede hacer cualquiera de dentro, no solo el creador
     if (nuevos.length) await invitarALocke(locke.id, nuevos, vidasNuevas);
@@ -1762,6 +1789,18 @@ export function iniciar() {
   });
 
   dialogo.querySelector(".locke-dentro").addEventListener("click", (e) => {
+    // «Invitar con un enlace»: al crear, se marca; en uno ya creado, sale el enlace
+    if (e.target.closest(".locke-con-enlace")) {
+      conEnlace = !conEnlace;
+      pintarIntegrantes(null);
+      dialogo.querySelector(".locke-con-enlace").focus();
+      return;
+    }
+    if (e.target.closest(".locke-sacar-enlace")) {
+      abrirEnlaceInvitacion(editando);
+      return;
+    }
+
     // «+»: la lista de amigos para elegir
     if (e.target.closest(".locke-anadir")) {
       e.preventDefault();

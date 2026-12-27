@@ -10,8 +10,8 @@
 //   · A la derecha: los amigos conectados (cinco y «+N»), tus últimos equipos y un cuadro para
 //     mandar sugerencias.
 //
-// Sin sesión, en vez de los lockes y los amigos, una bienvenida que explica la web (con sus
-// secciones) y el botón de «Iniciar sesión».
+// Sin sesión, en vez de los lockes y los amigos, la portada: qué es la web en una frase, «Crear un locke» e
+// «Iniciar sesión», y debajo sus secciones.
 
 import { totalDeAvisos, alCambiarAvisos } from "../avisos.js";
 import { icono } from "../comun/iconos.js";
@@ -106,6 +106,13 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 // formato de textos que los avisos.
 
 const NOVEDADES = [
+  {
+    fecha: "2026-12-27", vista: "lockes", icono: "enlace", color: "214, 88, 76",
+    es: `<b>Invita con un enlace</b> a tus lockes: quien lo abra entra, aunque no seáis amigos y aunque todavía no tenga
+      cuenta. Lo sacas al crear el locke o al editarlo.`,
+    en: `<b>Invite with a link</b> to your lockes: whoever opens it joins, even if you aren't friends and even if they
+      don't have an account yet. Get it when creating the locke or editing it.`
+  },
   {
     fecha: "2026-12-26", vista: "lucha", icono: "consola", color: "196, 88, 34",
     es: `<b>Practica contra la máquina</b> en Combates: tres dificultades, con un equipo al azar o con uno de los
@@ -723,17 +730,21 @@ function plantillaBienvenida() {
   return `
     <section class="inicio-bloque inicio-bienvenida">
       <div class="inicio-bienvenida-texto">
-        <h2>${t("Bienvenido a NuzTheLocke")}</h2>
+        <span class="inicio-bienvenida-saludo">${t("Bienvenido a NuzTheLocke")}</span>
+        <h2>${t("Randomiza, juega y lleva tu locke con amigos, sin instalar nada")}</h2>
         <p>${t(`Todo lo que necesitas para jugar <b>Nuzlockes</b> (y cualquier otro locke) en un solo
           sitio: tus equipos, las rutas, los level caps, una calculadora de daño, un randomizer…
           y lockes compartidos con tus amigos.`)}</p>
-        <p>${t("Elige una sección para empezar a explorar: cada una te lleva directa a su página.")}</p>
-        ${hayNube()
-          ? `<p class="inicio-bienvenida-cuenta">${t(`Casi todo funciona sin cuenta. Con sesión, tus equipos
-              se guardan en la nube y desbloqueas los lockes con amigos, los perfiles y los logros.`)}</p>
-            <button class="inicio-entrar grande">${icono("persona")} ${t("Iniciar sesión")}</button>`
-          : ""}
       </div>
+      ${hayNube()
+        ? `<div class="inicio-bienvenida-empezar">
+            <button class="inicio-crear-locke">${icono("mas")} ${t("Crear un locke")}</button>
+            <button class="inicio-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>
+            <p class="inicio-bienvenida-cuenta">${t(`Casi todo funciona sin cuenta. Con sesión, tus equipos
+              se guardan en la nube y desbloqueas los lockes con amigos, los perfiles y los logros.`)}</p>
+          </div>`
+        : ""}
+      <p class="inicio-bienvenida-elige">${t("Elige una sección para empezar a explorar: cada una te lleva directa a su página.")}</p>
       <div class="inicio-bienvenida-secciones">
         ${SECCIONES.map(
           (cada) => `
@@ -1412,6 +1423,10 @@ export function iniciar() {
     if (e.target.closest(".inicio-nuevo")) return nuevoLocke();
     if (e.target.closest(".inicio-conectados")) return abrirConectados();
     if (e.target.closest(".inicio-avisos")) return document.querySelector(".avisos-boton:not(.chat-boton)").click();
+    // «Crear un locke» de la portada: pide cuenta y, al tenerla, abre la ventana de «Nuevo locke»
+    if (e.target.closest(".inicio-crear-locke")) {
+      return import("../invitacion.js").then((modulo) => modulo.crearLockeSinCuenta()).catch((error) => console.error(error));
+    }
     if (e.target.closest(".inicio-entrar")) return document.querySelector(".sesion-boton").click();
     // El resto de un bloque (Lockes, Conectados, Últimos equipos) lleva a su sección
     const bloque = e.target.closest("[data-ir]");

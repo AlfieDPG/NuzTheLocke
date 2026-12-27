@@ -21,6 +21,7 @@
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 import { alCambiarMiPerfil, miPerfil, guardarMiPerfil } from "./perfiles.js";
+import { pendiente as algoAMedias } from "./pendiente.js";
 import { t, LOCALE, segunIdioma } from "./idioma.js";
 import { escaparHTML } from "./utilidades.js";
 
@@ -241,8 +242,19 @@ function revisar() {
   if (anunciosDe !== usuario.uid) pedirAnuncios(usuario.uid);
   if (!anuncios) return;
   const regalo = pendiente(perfil);
-  if (regalo) enseñarMensaje(regalo);
+  if (!regalo) return;
+  // Ni encima de otra ventana ni en medio de lo que venía a hacer (una invitación a un locke, «Crear un locke»:
+  // js/invitacion.js). Se espera a que acabe
+  if (document.querySelector("dialog[open]") || (algoAMedias() && !adelantar)) {
+    clearTimeout(reintento);
+    reintento = setTimeout(revisar, 500);
+    return;
+  }
+  enseñarMensaje(regalo);
 }
+
+let reintento = 0;
+let adelantar = false; // los mensajes, antes que lo que esté a medias (cuandoNoHayaMensajes)
 
 // Una vez por visita y cuenta. Si las reglas aún no los dejan leer, solo los escritos aquí; con otro fallo
 // (sin conexión), ninguno hasta la próxima vez.
@@ -260,6 +272,25 @@ function pedirAnuncios(uid) {
       anuncios = leidos;
       revisar();
     });
+}
+
+// Enseña ya los mensajes que haya y se cumple cuando no queda ninguno: para una invitación con apuesta, que igual se
+// paga con lo que regalan (js/invitacion.js). Si en un rato no se sabe si los hay (sin conexión), también se cumple.
+export function cuandoNoHayaMensajes(espera = 5000) {
+  const desde = Date.now();
+  adelantar = true;
+  return new Promise((cumplir) => {
+    const mirar = () => {
+      const sabido = Boolean(anuncios) && anunciosDe === (usuarioActual() || {}).uid;
+      if (enseñando || (sabido ? pendiente(miPerfil()) : Date.now() - desde < espera)) {
+        setTimeout(mirar, 150);
+        return;
+      }
+      adelantar = false;
+      cumplir();
+    };
+    mirar();
+  });
 }
 
 export function iniciarRegalos() {

@@ -41,6 +41,9 @@ export const IDIOMAS = ["es", "en", "fr", "it", "pt"];
 function delNavegador() {
   // Fuera del navegador (las pruebas con Node), español
   if (!TRADUCCION_COMPLETA || typeof document === "undefined") return "es";
+  // Las páginas de un juego (/level-caps/platino, js/comun/direcciones.js) salen en Google con su título en español:
+  // van en español mientras no se elija otro. El robot de Google tiene el navegador en inglés y, si no, las leería así
+  if (document.documentElement.dataset.idioma) return document.documentElement.dataset.idioma;
   const idiomas = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
   for (const cada of idiomas) {
     const corto = String(cada || "").slice(0, 2).toLowerCase();

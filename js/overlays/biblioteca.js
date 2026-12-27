@@ -63,7 +63,7 @@ function cosas() {
     }
     return filtra(lista);
   }
-  if (pestana === "tipos") return filtra(Object.keys(coloresTipo).map((tipo) => ({ nombre: tiposEs[tipo], url: urlIconoTipo(tipo).replace(new URL("./", location.href).href, ""), fondo: coloresTipo[tipo], tipo })));
+  if (pestana === "tipos") return filtra(Object.keys(coloresTipo).map((tipo) => ({ nombre: tiposEs[tipo], url: urlIconoTipo(tipo).replace(new URL("./", document.baseURI).href, ""), fondo: coloresTipo[tipo], tipo })));
   return filtra(OBJETOS.map((id) => ({ nombre: id.split("-").map((parte) => parte.replace(/^./, (letra) => letra.toUpperCase())).join(" "), url: `${URL_OBJETOS}${id}.png`, pixel: true })));
 }
 

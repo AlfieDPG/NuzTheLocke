@@ -64,5 +64,9 @@ export default {
   "conectado": "connesso",
   "Nadie conectado": "Nessuno connesso",
   "Conectados ahora": "Connessi ora",
-  "Ver todos los conectados": "Vedi tutti i connessi"
+  "Ver todos los conectados": "Vedi tutti i connessi",
+
+  // ---------- La portada (sin sesión) ----------
+  "Randomiza, juega y lleva tu locke con amigos, sin instalar nada": "Randomizza, gioca e gestisci il tuo locke con gli amici, senza installare nulla",
+  "Crear un locke": "Crea un locke"
 };

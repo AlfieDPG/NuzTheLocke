@@ -55,8 +55,13 @@ const TEMAS = [
     preguntas: [
       {
         es: "¿Cómo funciona un locke?", en: "How does a locke work?",
-        res: `Con «Nuevo locke» le pones nombre, tipo, juego, vidas y combates, eliges las normas, las rutas y los level caps, e invitas a tus amigos (les llega a la campana). Cada uno lleva lo suyo: quita sus vidas (y apunta qué Pokémon ha muerto, que va a su cementerio) y marca cuándo se pasa la ROM. Cuando acaba, quien lo creó pulsa «Terminar» y se le suma al ganador a sus lockes ganados.`,
-        ren: `With “New locke” you give it a name, type, game, lives and battles, choose the rules, routes and level caps, and invite your friends (it reaches their bell). Everyone keeps track of their own: removes their lives (and records which Pokémon died, which goes to their graveyard) and marks when they beat the ROM. When it's over, whoever created it clicks “End” and it's added to the winner's won lockes.`
+        res: `Con «Nuevo locke» le pones nombre, tipo, juego, vidas y combates, eliges las normas, las rutas y los level caps, e invitas a tus amigos (les llega a la campana) o a quien quieras con un enlace. Cada uno lleva lo suyo: quita sus vidas (y apunta qué Pokémon ha muerto, que va a su cementerio) y marca cuándo se pasa la ROM. Cuando acaba, quien lo creó pulsa «Terminar» y se le suma al ganador a sus lockes ganados.`,
+        ren: `With “New locke” you give it a name, type, game, lives and battles, choose the rules, routes and level caps, and invite your friends (it reaches their bell) or anyone you like with a link. Everyone keeps track of their own: removes their lives (and records which Pokémon died, which goes to their graveyard) and marks when they beat the ROM. When it's over, whoever created it clicks “End” and it's added to the winner's won lockes.`
+      },
+      {
+        es: "¿Cómo invito a alguien que no es mi amigo o no tiene cuenta?", en: "How do I invite someone who isn't my friend or has no account?",
+        res: `Con un enlace. Al crear el locke, en «Integrantes», marca <b>«Invitar con un enlace»</b>: al terminar te sale para copiarlo y mandarlo por WhatsApp, Discord o donde quieras. Si el locke ya está creado, está en el mismo sitio al editarlo. Quien lo abra ve a qué locke le invitas y entra; si no tiene cuenta, se la crea ahí mismo. Sirve para varias personas hasta que pulses «Apagar el enlace» o termine el locke, así que mándaselo solo a quien quieras que juegue. El de los seguidores es otro: con ese solo se mira.`,
+        ren: `With a link. When creating the locke, under “Members”, tick <b>“Invite with a link”</b>: when you finish you get it, ready to copy and send on WhatsApp, Discord or wherever you like. If the locke already exists, it's in the same place when you edit it. Whoever opens it sees which locke you're inviting them to and joins; if they don't have an account, they create it right there. It works for several people until you click “Turn off the link” or the locke ends, so only send it to people you want to play. The one for followers is different: that one is only for watching.`
       },
       {
         es: "¿Quién gana un locke?", en: "Who wins a locke?",

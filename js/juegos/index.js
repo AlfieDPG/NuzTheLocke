@@ -215,7 +215,7 @@ async function compartir() {
     return;
   }
   const fecha = new Date(`${hoy()}T12:00:00Z`).toLocaleDateString(LOCALE, { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
-  const enlace = `${location.origin}${location.pathname}#juegos`;
+  const enlace = new URL("#juegos", document.baseURI).href;
   let texto = `NuzTheLocke · ${t("Reto del día")} ${fecha}\n\n${lineas.join("\n\n")}\n\n${enlace}`;
   // Con los colores para daltónicos, los cuadraditos también: azul y naranja
   if (coloresParaDaltonicos()) texto = texto.replaceAll("🟩", "🟦").replaceAll("🟥", "🟧");

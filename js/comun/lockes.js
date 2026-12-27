@@ -488,6 +488,7 @@ export async function crearLocke({
   });
   await lote.commit();
   await apuntarSuceso(nuevo.id, "creado");
+  return nuevo.id;
 }
 
 // Solo tus propias vidas y victorias: las de los demás las cambia cada uno desde su cuenta
@@ -524,7 +525,15 @@ export async function elegirGanador(id, uid) {
     actualizado: Date.now()
   });
   await apuntarSuceso(id, "ganador", { ganador: uid || "" });
+  quitarSuEnlace(id);
   if (uid) await apuntarLockesGanados();
+}
+
+// Terminado o borrado, el enlace para entrar (js/comun/invitaciones.js) ya no hace falta
+function quitarSuEnlace(id) {
+  return import("./invitaciones.js")
+    .then(({ apagarEnlace }) => apagarEnlace(id))
+    .catch((error) => console.error("No se ha podido quitar el enlace de invitación del locke", error));
 }
 
 // ---------- Cadenas de lockes ----------
@@ -1294,7 +1303,7 @@ export function escucharInfracciones(idLocke, alLlegar) {
 
 // El enlace para seguir un locke público (seguir.html, junto a la página de la web)
 export function enlaceParaSeguir(id) {
-  return new URL(`seguir.html?c=${encodeURIComponent(id)}`, location.href).href;
+  return new URL(`seguir.html?c=${encodeURIComponent(id)}`, document.baseURI).href;
 }
 
 export function soyCreador(locke) {
@@ -1349,6 +1358,13 @@ export async function borrarLocke(id) {
   await import("./randomizados.js")
     .then(({ borrarRandomizados }) => borrarRandomizados(id))
     .catch((error) => console.error("No se han podido borrar los datos del randomizer del locke", error));
+  // El enlace para entrar y los papeles de quien entró con él
+  if (soyCreador(locke)) {
+    await quitarSuEnlace(id);
+    await import("./invitaciones.js")
+      .then(({ borrarEntradas }) => borrarEntradas(id))
+      .catch((error) => console.error("No se han podido borrar las entradas por enlace del locke", error));
+  }
   await fn.deleteDoc(ref);
 }
 

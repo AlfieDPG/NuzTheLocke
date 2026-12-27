@@ -3,6 +3,7 @@ import { t } from "./idioma.js";
 import { leer, escribir } from "./almacen.js";
 import { escaparHTML } from "./utilidades.js";
 import { deslizarElegidos } from "./deslizadores.js";
+import { cambiarPaginaDeJuego } from "./direcciones.js";
 
 // Pestañas de región y, debajo, los juegos de esa región (solo salen las regiones con juegos).
 // Al final, «Personalizado»: las listas propias de la sección (js/comun/personalizados.js) y
@@ -77,6 +78,7 @@ export function crearSelectorJuego(contenedor, claveGuardado, alElegir, propios)
     }
     actual = juego;
     escribir(claveGuardado, juego.id);
+    cambiarPaginaDeJuego(juego.id);
     pintar();
     alElegir(juego);
   }

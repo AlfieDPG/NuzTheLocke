@@ -115,6 +115,8 @@ copia local volvería a plantear quién pisa a quién.
 | `amistades/{par}` | los dos implicados | los dos implicados |
 | `lockes/{id}` | los que juegan ese locke | cada uno sus vidas, victorias, muertos y respuesta; el creador el resto |
 | `lockes/{id}/actividad` | los que juegan ese locke | cada uno lo suyo; el creador lo borra al borrar el locke |
+| `invitaciones/{codigo}` | cualquiera que tenga el código (sin lista); el creador, las suyas | el creador del locke |
+| `lockes/{id}/entradas/{uid}` | solo el creador del locke | quien entra con un enlace, y lo borra al entrar |
 
 Las tres están escuchadas en vivo (`onSnapshot`): si tu rival quita una vida desde su móvil,
 a ti te cambia en pantalla al momento, y en cuanto alguien te acepta como amigo te sale su
@@ -131,7 +133,13 @@ Nadie entra en tu lista ni en un locke tuyo sin querer:
   locke no aparece en su «Lockes» hasta que lo aceptan. Rechazar es salirse: se quita el
   uid de `jugadores` y deja de poder verlo.
 
-Las dos cosas llegan al **buzón** del panel lateral, con un número encima cuando hay algo
+- **Lockes, con un enlace** (`js/comun/invitaciones.js`). Aparte de lo anterior, quien creó el locke puede sacar un
+  enlace (`/?invitacion=código`) y mandarlo a quien quiera: entra quien lo abra, sin ser amigos, y si no tiene cuenta se
+  la crea ahí mismo (`js/invitacion.js`). Vale hasta que lo apague o termine el locke. El código no está en el locke
+  porque los que tienen seguidores los lee cualquiera; quien entra lo enseña en un papel (`entradas/{uid}`) y las reglas
+  miran que sea de ese locke.
+
+Las solicitudes de amigos y las invitaciones a amigos llegan al **buzón** del panel lateral, con un número encima cuando hay algo
 pendiente. Está ahí y no dentro de «Amigos» a propósito: una invitación puede llegarte
 mientras montas un equipo.
 

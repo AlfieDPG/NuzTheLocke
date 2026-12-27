@@ -20,6 +20,9 @@ rules_version = '2';
 //                            sus victorias y su respuesta a la invitación. Nombre, juego,
 //                            ganador y cerrarlo: solo quien lo creó. Si lo marca como «publico», cualquiera con
 //                            su enlace lo lee (y su actividad), sin sesión.
+//   invitaciones/{codigo} -> el enlace para entrar en un locke sin ser amigos: quién invita y a qué locke. Lo
+//                            lee cualquiera que tenga el código; lo pone y lo quita quien creó el locke.
+//   lockes/{id}/entradas/{uid} -> el código con el que ha entrado cada uno por el enlace. Ver «Entrar con un enlace».
 //   foro/{id}             -> hilos del foro y, dentro, sus comentarios. Los lee cualquiera con sesión.
 //                            Cada uno escribe lo suyo; los moderadores (moderadores/{uid}, a mano en la
 //                            consola) pueden borrar y fijar. Ver «Foro» más abajo.
@@ -909,16 +912,98 @@ service cloud.firestore {
         && apuestaCreadaBien()
         && lockeCorto();
 
+      // ---- Entrar con un enlace (js/comun/invitaciones.js) ----
+      // Quien no está dentro solo puede hacer una cosa: añadirse a sí mismo como «pendiente», al final de la
+      // lista, con sus casillas a cero y sin tocar nada más. Tiene que haber dejado en el mismo lote su papel
+      // en entradas/{uid}, que es donde se comprueba que el código es de este locke. A quien echaron el último
+      // no le vale el enlace. Al aceptar (ya como uno de dentro) se le ponen las vidas y, si hay apuesta, paga.
+      function soloMiEntrada(campo) {
+        return cambios(campo).affectedKeys().hasOnly([yo()]);
+      }
+
+      function entraConEnlace() {
+        let a = antes();
+        let d = despues();
+        return d.diff(a).affectedKeys().hasOnly(['jugadores', 'estados', 'nombres', 'fotos', 'vidas', 'marcador', 'actualizado'])
+          && a.estado == 'abierto'
+          && a.get('quitado', '') != yo()
+          && a.jugadores.size() < 20
+          && d.jugadores == a.jugadores.concat([yo()])
+          && soloMiEntrada('estados') && d.estados[yo()] == 'pendiente'
+          && soloMiEntrada('vidas') && d.vidas[yo()] == 0
+          && soloMiEntrada('marcador') && d.marcador[yo()] == 0
+          && soloMiEntrada('nombres') && d.nombres[yo()] is string && d.nombres[yo()].size() <= 40
+          && soloMiEntrada('fotos') && d.fotos[yo()] is string && d.fotos[yo()].size() <= 100000
+          && d.actualizado is number
+          && getAfter(/databases/$(database)/documents/lockes/$(id)/entradas/$(yo())).data.cuando == request.time;
+      }
+
       allow update: if identificado()
-        && yo() in antes().jugadores
-        && despues().creador == antes().creador
-        && mapasBien()
-        && contadoBien()
-        && apuestasLockeBien()
-        && cosasDelCreador()
-        && lockeCorto();
+        && (yo() in antes().jugadores
+          ? (despues().creador == antes().creador
+            && mapasBien()
+            && contadoBien()
+            && apuestasLockeBien()
+            && cosasDelCreador()
+            && lockeCorto())
+          : entraConEnlace());
 
       allow delete: if identificado() && yo() == antes().creador && sePuedeBorrar();
+    }
+
+    // ---------- Entrar con un enlace ----------
+    //
+    //   invitaciones/{codigo} -> { locke, creador, quien, nombre, juego, tipo: {nombre, color}, apuesta, creado }
+    //
+    // El código es largo y al azar: quien no lo tenga no encuentra la invitación (no se puede pedir la lista,
+    // salvo la de las tuyas). Se lee sin sesión para poder enseñar quién te invita antes de crear la cuenta.
+    // Solo la pone quien creó el locke, con su propio mote; borrarla apaga el enlace. El código no se guarda
+    // en el locke: los lockes con «publico» los lee cualquiera.
+
+    match /invitaciones/{codigo} {
+      function invitacionBien() {
+        let d = request.resource.data;
+        let suLocke = get(/databases/$(database)/documents/lockes/$(d.locke)).data;
+        return codigo.matches('^[A-Za-z0-9]{16,40}$')
+          && d.keys().hasOnly(['locke', 'creador', 'quien', 'nombre', 'juego', 'tipo', 'apuesta', 'creado'])
+          && d.creador == request.auth.uid
+          && suLocke.creador == request.auth.uid
+          && suLocke.estado == 'abierto'
+          && d.quien == get(/databases/$(database)/documents/perfiles/$(request.auth.uid)).data.mote
+          && d.nombre is string && d.nombre.size() <= 120
+          && d.juego is string && d.juego.size() <= 120
+          && d.tipo is map && d.tipo.keys().hasOnly(['nombre', 'color'])
+          && d.tipo.get('nombre', '') is string && d.tipo.get('nombre', '').size() <= 60
+          && d.tipo.get('color', '') is string && d.tipo.get('color', '').size() <= 20
+          && d.apuesta == suLocke.get('apuesta', 0)
+          && d.creado is number;
+      }
+
+      allow get: if true;
+      allow list: if identificado() && resource.data.creador == request.auth.uid;
+      allow create: if identificado() && invitacionBien();
+      allow update: if identificado()
+        && resource.data.creador == request.auth.uid
+        && request.resource.data.locke == resource.data.locke
+        && invitacionBien();
+      allow delete: if identificado() && resource.data.creador == request.auth.uid;
+    }
+
+    // El papel con el que se entra: { codigo, cuando }. Va en el mismo lote que apuntarse en el locke y se borra
+    // justo después. Solo lo lee quien creó el locke (lo limpia al borrarlo).
+    match /lockes/{id}/entradas/{uid} {
+      function esSuCreador() {
+        return get(/databases/$(database)/documents/lockes/$(id)).data.creador == request.auth.uid;
+      }
+
+      allow read: if identificado() && esSuCreador();
+      allow create, update: if identificado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['codigo', 'cuando'])
+        && request.resource.data.codigo is string
+        && request.resource.data.codigo.matches('^[A-Za-z0-9]{16,40}$')
+        && request.resource.data.cuando == request.time
+        && get(/databases/$(database)/documents/invitaciones/$(request.resource.data.codigo)).data.locke == id;
+      allow delete: if identificado() && (request.auth.uid == uid || esSuCreador());
     }
 
     // ---------- Actividad de un locke ----------

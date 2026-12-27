@@ -137,7 +137,7 @@ function limpio(objeto) {
 }
 
 export function enlaceDe(id) {
-  return new URL(`overlay.html?o=${encodeURIComponent(id)}`, location.href).href;
+  return new URL(`overlay.html?o=${encodeURIComponent(id)}`, document.baseURI).href;
 }
 
 // ---------- Los datos de un locke (los tuyos) ----------

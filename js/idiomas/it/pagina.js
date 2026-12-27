@@ -47,7 +47,7 @@ export default {
   "Apuesta": "Scommessa",
   "¿Cuánto?": "Quanto?",
   "Con apuesta, cada uno pone esos Pokédólares al entrar (sale en la invitación) y el ganador se lo lleva todo. Si los demás se rinden, se lo lleva el que queda. Solo al crear el locke.": "Con una scommessa, ognuno mette quei Pokédollari quando entra (compare nell'invito) e il vincitore si prende tutto. Se gli altri si arrendono, se lo prende chi resta. Solo quando si crea il locke.",
-  "Tú ya estás dentro. Pulsa «+» para invitar a tus amigos; hasta que acepten salen como «sin contestar».": "Ci sei già dentro. Premi «+» per invitare i tuoi amici; finché non accettano appaiono come «senza risposta».",
+  "Tú ya estás dentro. Con «Añadir gente» invitas a tus amigos (hasta que acepten salen como «sin contestar»); con el enlace entra quien lo abra, sin que tengáis que ser amigos.": "Ci sei già dentro. Con «Aggiungi persone» inviti i tuoi amici (finché non accettano appaiono come «senza risposta»); con il link entra chi lo apre, senza bisogno di essere amici.",
   "Por ejemplo: sin objetos en combate y solo Pokémon de Sinnoh": "Per esempio: niente strumenti in lotta e solo Pokémon di Sinnoh",
   "Reglas y extras": "Regole ed extra",
   "Árbitro": "Arbitro",
