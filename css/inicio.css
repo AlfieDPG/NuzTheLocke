@@ -581,7 +581,6 @@
 .inicio-lockes { --color-bloque: 214, 88, 76; }
 .inicio-equipos { --color-bloque: 64, 112, 214; }
 .inicio-amigos { --color-bloque: 80, 190, 215; }
-.inicio-avisos-web { --color-bloque: 241, 196, 15; }
 
 .inicio-pie .inicio-principal {
   background: rgb(var(--color-bloque));
@@ -666,229 +665,13 @@
   font-size: 1.1rem;
 }
 
-/* ---------- Bienvenida (sin sesión) ---------- */
-
-/* La portada: arriba qué es la web, en una frase, y a su derecha «Crear un locke» e «Iniciar sesión»; debajo, a
-   todo el ancho, sus secciones */
-.inicio-bienvenida {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 19rem);
-  gap: 1.1rem 2.2rem;
-  padding: 1.6rem;
-  overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(var(--color-vista), 0.16), rgba(var(--color-vista), 0) 55%),
-    var(--t-fondo-2);
-  box-shadow: inset 0 0 0 1px rgba(var(--color-vista), 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-/* El icono grande y casi transparente de fondo, abajo a la izquierda */
-.inicio-bienvenida::before {
-  content: "";
-  position: absolute;
-  left: -5rem;
-  bottom: -6rem;
-  width: 18rem;
-  height: 18rem;
-  background: url("../img/icono.svg") center / contain no-repeat;
-  opacity: 0.05;
-  transform: rotate(-20deg);
-  pointer-events: none;
-}
-
-.inicio-bienvenida-texto {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.8rem;
-}
-
-/* «Bienvenido a NuzTheLocke», pequeño encima de la frase */
-.inicio-bienvenida-saludo {
-  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
-  font-family: var(--letra-titulos);
-  font-size: 1.05rem;
-  font-weight: 800;
-}
-
-.inicio-bienvenida .inicio-bienvenida-texto h2 {
-  margin: 0;
-  font-family: var(--letra-marca);
-  padding: 0;
-  border: none;
-  font-size: var(--marca-2);
-  font-weight: normal;
-  text-wrap: balance;
-}
-
-.inicio-bienvenida-texto p {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.6;
-  opacity: 0.85;
-}
-
-.inicio-bienvenida-texto b {
-  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
-}
-
-/* «Crear un locke», grande, con «Iniciar sesión» debajo (neutro: el principal es el otro) */
-.inicio-bienvenida-empezar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.7rem;
-}
-
-.inicio-crear-locke,
-.inicio-bienvenida-empezar .inicio-entrar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-}
-
-.inicio-crear-locke {
-  padding: 0.95rem 1.4rem;
-  border: none;
-  background: rgb(var(--color-vista));
-  font-size: 1.35rem;
-  font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-#vista-inicio .inicio-crear-locke {
-  color: #fff;
-  font-family: var(--letra-titulos);
-}
-
-.inicio-crear-locke:hover {
-  filter: brightness(1.12);
-}
-
-#vista-inicio .inicio-crear-locke .icono {
-  width: 1.4rem;
-  height: 1.4rem;
-  color: #fff;
-  transition: transform 0.15s;
-}
-
-#vista-inicio .inicio-crear-locke:hover .icono {
-  transform: rotate(90deg);
-}
-
-.inicio-bienvenida-cuenta {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  opacity: 0.65;
-}
-
-.inicio-bienvenida-elige {
-  position: relative;
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 0.92rem;
-  opacity: 0.75;
-}
-
-.inicio-bienvenida-secciones {
-  position: relative;
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-/* Cada sección: su icono en su color y una línea de qué hace */
-.inicio-seccion {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.7rem;
-  min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: none;
-  border-radius: 0.55rem;
-  background: var(--inicio-tarjeta);
-  box-shadow: var(--inicio-tarjeta-sombra);
-  text-align: left;
-  transition: background 0.15s, box-shadow 0.15s;
-}
-
-.inicio-seccion:hover {
-  background: var(--inicio-tarjeta-encima);
-  box-shadow: inset 0 0 0 1px rgba(var(--color-seccion), 0.55), var(--inicio-tarjeta-sombra);
-}
-
-.inicio-seccion-icono {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 1.6rem;
-  height: 1.6rem;
-  color: color-mix(in srgb, rgb(var(--color-seccion)) var(--t-vivo), black);
-}
-
-#vista-inicio .inicio-seccion-icono .icono {
-  width: 1.4rem;
-  height: 1.4rem;
-}
-
-.inicio-seccion-datos {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.inicio-seccion-datos strong {
-  font-size: 0.92rem;
-}
-
-.inicio-seccion-datos span {
-  font-size: 0.78rem;
-  line-height: 1.35;
-  opacity: 0.65;
-}
-
-/* ---------- Notas y avisos ---------- */
+/* ---------- Avisos ---------- */
 
 .inicio-nota {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.55;
   opacity: 0.8;
-}
-
-.inicio-avisos-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  margin: 0.3rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Cada aviso, como los lockes: su color a la izquierda */
-.inicio-avisos-lista li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.55rem;
-  background: var(--inicio-tarjeta);
-  box-shadow: inset 3px 0 0 rgb(var(--color-aviso)), var(--inicio-tarjeta-sombra);
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.inicio-avisos-lista b {
-  color: var(--t-texto-fuerte);
 }
 
 .inicio-aviso-icono {
@@ -1110,19 +893,6 @@
     max-height: 10.2rem;
   }
 
-  /* La fila de abajo (avisos y sugerencias) mide lo que mide su contenido; lo de arriba, el resto */
-  .inicio-fijo > .inicio-fila-baja {
-    flex: none;
-    grid-template-rows: auto;
-  }
-
-  /* Los avisos, de dos en dos y enteros: caben todos, sin desplazar */
-  .inicio-fijo .inicio-avisos-lista {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    overflow: visible;
-  }
-
   /* Las sugerencias: el cuadro de texto ocupa lo que quede */
   .inicio-fijo .inicio-bloque > .sugerencias-form {
     flex: 1 1 auto;
@@ -1137,148 +907,6 @@
 
   .inicio-fijo .sugerencias-form .inicio-pie {
     flex: none;
-  }
-}
-
-/* Sin sesión también cabe en la pantalla: la bienvenida mantiene su alto y las columnas de abajo
-   se reparten el resto. En pantallas bajas, las secciones pierden su explicación. */
-@media (min-width: 761px) {
-  .inicio-fijo > .inicio-bienvenida {
-    flex: none;
-  }
-
-  .inicio-fijo .inicio-avisos-lista li {
-    font-size: 0.9rem;
-    line-height: 1.4;
-  }
-}
-
-@media (min-width: 761px) and (max-height: 760px) {
-  .inicio-fijo .inicio-seccion-datos span,
-  .inicio-fijo .inicio-bienvenida-cuenta {
-    display: none;
-  }
-
-  .inicio-fijo .inicio-bienvenida {
-    padding: 1.1rem 1.4rem;
-  }
-
-  .inicio-fijo .inicio-seccion {
-    align-items: center;
-  }
-}
-
-/* Sin sesión, la bienvenida es lo principal: se lleva todo el alto que sobra, con las secciones
-   y el texto más grandes, y lo de abajo (avisos y sugerencias) se queda en una franja baja. */
-@media (min-width: 761px) {
-  .inicio-invitado > .inicio-bienvenida {
-    flex: 1 1 auto;
-    min-height: 0;
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-
-  .inicio-invitado .inicio-bienvenida-texto {
-    gap: 0.75rem;
-  }
-
-  .inicio-invitado .inicio-bienvenida .inicio-bienvenida-texto h2 {
-    font-size: var(--marca-2);
-    line-height: 1.05;
-  }
-
-  .inicio-invitado .inicio-bienvenida-secciones {
-    grid-auto-rows: minmax(0, 1fr);
-    gap: 0.7rem;
-  }
-
-  .inicio-invitado .inicio-seccion {
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.7rem 1rem;
-  }
-
-  .inicio-invitado .inicio-seccion-datos strong {
-    font-family: var(--letra-titulos);
-    font-size: 1.2rem;
-  }
-
-  .inicio-invitado .inicio-seccion-datos span {
-    font-size: 0.86rem;
-  }
-
-  .inicio-invitado .inicio-seccion-icono,
-  .inicio-invitado #vista-inicio .inicio-seccion-icono .icono {
-    width: 1.9rem;
-    height: 1.9rem;
-  }
-
-  #vista-inicio.inicio-invitado .inicio-seccion-icono .icono {
-    width: 1.8rem;
-    height: 1.8rem;
-  }
-
-  .inicio-invitado .sugerencias-texto {
-    min-height: 4.5rem;
-  }
-
-  /* Doce secciones: en cuatro columnas y algo más pequeñas, para que quepan todas sin bajar */
-  .inicio-invitado .inicio-bienvenida-secciones {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.55rem;
-  }
-
-  .inicio-invitado .inicio-seccion {
-    align-items: flex-start;
-    gap: 0.65rem;
-    padding: 0.6rem 0.75rem;
-  }
-
-  .inicio-invitado .inicio-seccion-datos strong {
-    font-size: 1.05rem;
-  }
-
-  .inicio-invitado .inicio-seccion-datos span {
-    font-size: 0.78rem;
-    line-height: 1.3;
-  }
-
-  .inicio-invitado .inicio-seccion-icono,
-  #vista-inicio.inicio-invitado .inicio-seccion-icono .icono {
-    width: 1.5rem;
-    height: 1.5rem;
-  }
-
-  .inicio-invitado .inicio-bienvenida .inicio-bienvenida-texto h2 {
-    font-size: var(--marca-2);
-  }
-
-  .inicio-invitado .inicio-bienvenida-texto p {
-    font-size: 1rem;
-  }
-}
-
-/* Pantallas de portátil (no muy altas): cada sección sin su explicación (sale al pasar el ratón),
-   para que quepan las doce y el botón de entrar sin bajar */
-@media (min-width: 761px) and (max-height: 1000px) {
-  .inicio-invitado .inicio-seccion-datos span {
-    display: none;
-  }
-
-  .inicio-invitado .inicio-seccion {
-    align-items: center;
-  }
-}
-
-/* Ventanas no tan anchas: los botones, algo más estrechos */
-@media (min-width: 761px) and (max-width: 1250px) {
-  .inicio-bienvenida {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
-    gap: 1rem 1.4rem;
-  }
-
-  .inicio-crear-locke {
-    padding: 0.8rem 1rem;
-    font-size: 1.15rem;
   }
 }
 
@@ -1327,21 +955,6 @@
 
   .inicio-saludo h1 {
     font-size: var(--marca-1);
-  }
-
-  .inicio-bienvenida {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1.1rem;
-  }
-
-  .inicio-bienvenida .inicio-bienvenida-texto h2 {
-    font-size: var(--marca-1);
-  }
-}
-
-@media (max-width: 480px) {
-  .inicio-bienvenida-secciones {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1521,7 +1134,6 @@
    con negro: nada transparente), cosida al resto con una raya de puntos de costura a costura. La
    costura del bloque pasa por encima de la franja. Todas las costuras, neutras (también la de «Hoy»). */
 .inicio-hoy { --color-bloque: 76, 182, 92; }
-.inicio-bienvenida { --color-bloque: var(--color-vista); }
 
 #vista-inicio :is(.inicio-bloque, .inicio-hoy) {
   --banda: color-mix(in srgb, rgb(var(--color-bloque, 128, 128, 128)) 85%, black);
@@ -1544,11 +1156,6 @@
   border: var(--costura-parche) dashed var(--costura-color);
   border-radius: calc(1.1rem - var(--hueco-parche));
   pointer-events: none;
-}
-
-/* La bienvenida (sin sesión): su dibujo de fondo, detrás de todo */
-#vista-inicio .inicio-bienvenida::before {
-  z-index: -1;
 }
 
 /* La cabecera: un parche de su color con relieve, como el botón elegido del menú (color liso, reborde
@@ -1627,7 +1234,7 @@
 }
 
 /* Las tarjetas de dentro: neutras y macizas, con un canto abajo. Sin capa de color. */
-:is(.inicio-locke, .inicio-equipo, .inicio-novedad, .inicio-seccion, .inicio-avisos-lista li, .inicio-fijado) {
+:is(.inicio-locke, .inicio-equipo, .inicio-novedad, .inicio-seccion, .inicio-fijado) {
   border-radius: 0.8rem;
   background: var(--inicio-tarjeta);
   box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
@@ -1635,10 +1242,6 @@
 
 :is(.inicio-equipo, .inicio-novedad, .inicio-seccion):hover {
   background: var(--inicio-tarjeta-encima);
-}
-
-.inicio-seccion:hover {
-  box-shadow: inset 0 0 0 2px rgba(var(--color-seccion), 0.7), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
 .inicio-fijado {
@@ -1753,16 +1356,6 @@
   position: relative;
   border-radius: 0.7rem;
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
-}
-
-/* (En la portada, «Iniciar sesión» es neutro: sin costura) */
-.inicio-bienvenida-empezar .inicio-entrar {
-  background: var(--t-control);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
-}
-
-.inicio-bienvenida-empezar .inicio-entrar::after {
-  display: none;
 }
 
 .inicio-pie .inicio-principal::after,
@@ -1892,5 +1485,284 @@
     transition: none;
     animation: none !important;
     transform: none !important;
+  }
+}
+
+/* ---------- La portada (sin sesión) ----------
+   Un bloque con qué es la web y sus dos botones, igual de grandes, centrado; debajo, las secciones que se
+   pueden probar sin cuenta. En el ordenador ocupa la pantalla justa (el primer bloque se estira); si en alguna no
+   cupiera, baja en vez de cortarse. */
+.inicio-bienvenida {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.inicio-bienvenida-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  width: 100%;
+  max-width: 54rem;
+  box-sizing: border-box;
+  padding: 1rem;
+  text-align: center;
+}
+
+#vista-inicio .inicio-bienvenida-texto h2 {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-family: var(--letra-marca);
+  font-size: var(--marca-2);
+  font-weight: normal;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.inicio-bienvenida-texto p {
+  margin: 0;
+  max-width: 48rem;
+  font-size: 1.15rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+  opacity: 0.85;
+}
+
+.inicio-bienvenida-texto b {
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+/* Los dos botones, iguales: solo cambia el color («Crear un locke», en rojo; «Iniciar sesión», en azul) */
+.inicio-bienvenida-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 42rem;
+  margin-top: 0.4rem;
+}
+
+#vista-inicio .inicio-bienvenida-botones button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1.1rem 0.8rem;
+  border: none;
+  font-family: var(--letra-titulos);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+#vista-inicio .inicio-bienvenida-botones .icono {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+#vista-inicio .inicio-bienvenida-botones button {
+  background: rgb(var(--color-vista));
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+#vista-inicio .inicio-bienvenida-botones .inicio-entrar {
+  background: rgb(64, 112, 214);
+}
+
+.inicio-bienvenida-botones button:hover {
+  filter: brightness(1.12);
+}
+
+.inicio-bienvenida-texto .inicio-bienvenida-cuenta {
+  font-size: 0.92rem;
+  opacity: 0.65;
+}
+
+/* Lo que se puede probar sin cuenta */
+.inicio-sin-cuenta {
+  --color-bloque: 76, 182, 92;
+}
+
+.inicio-secciones {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+}
+
+/* Cada una: su insignia, el nombre y una línea de qué hace, centrado como lo de arriba */
+.inicio-seccion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.9rem 0.6rem 0.8rem;
+  border: none;
+  text-align: center;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.inicio-seccion:hover {
+  box-shadow: inset 0 0 0 2px rgba(var(--color-seccion), 0.7), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+#vista-inicio .inicio-seccion .inicio-insignia {
+  --color-insignia: rgb(var(--color-seccion));
+  width: 3rem;
+  height: 3rem;
+}
+
+#vista-inicio .inicio-seccion .inicio-insignia .icono {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.inicio-seccion-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.inicio-seccion-datos strong {
+  font-family: var(--letra-titulos);
+  font-size: 1.2rem;
+  line-height: 1.3;
+}
+
+.inicio-seccion-datos span {
+  font-size: 0.86rem;
+  line-height: 1.35;
+  text-wrap: balance;
+  opacity: 0.7;
+}
+
+@media (min-width: 761px) {
+  #vista-inicio.inicio-invitado {
+    height: auto;
+    min-height: calc(100vh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
+    min-height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta));
+    overflow: visible;
+  }
+
+  .inicio-invitado > .inicio-bienvenida {
+    flex: 1 1 auto;
+  }
+
+  .inicio-invitado > .inicio-sin-cuenta {
+    flex: none;
+  }
+}
+
+/* Pantallas grandes: la frase y los botones, más grandes, para que el bloque no se quede vacío */
+@media (min-width: 1600px) and (min-height: 850px) {
+  .inicio-bienvenida-texto {
+    gap: 1.6rem;
+    max-width: 66rem;
+  }
+
+  #vista-inicio .inicio-bienvenida-texto h2 {
+    font-size: calc(1.5 * var(--marca-2));
+  }
+
+  .inicio-bienvenida-texto p {
+    font-size: 1.25rem;
+  }
+
+  #vista-inicio .inicio-bienvenida-botones button {
+    padding-block: 1.3rem;
+    font-size: 1.55rem;
+  }
+
+  .inicio-bienvenida-texto .inicio-bienvenida-cuenta {
+    font-size: 1rem;
+  }
+}
+
+/* Donde no caben las siete en fila: cada una en una línea, solo con su nombre, y centradas */
+@media (max-width: 1250px) {
+  .inicio-secciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .inicio-seccion {
+    flex: 0 0 calc((100% - 3 * 0.6rem) / 4);
+    flex-direction: row;
+    gap: 0.7rem;
+    box-sizing: border-box;
+    padding: 0.7rem 0.8rem;
+    text-align: left;
+  }
+
+  #vista-inicio .inicio-seccion .inicio-insignia {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .inicio-seccion-datos strong {
+    font-size: 1.08rem;
+  }
+
+  .inicio-seccion-datos span {
+    display: none;
+  }
+}
+
+/* En el móvil el logo ya va justo encima, en la barra: aquí solo queda para los lectores de pantalla */
+@media (max-width: 760px) {
+  .inicio-invitado > .inicio-cabecera {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .inicio-bienvenida-texto {
+    gap: 1rem;
+    padding: 0.7rem 0.4rem;
+  }
+
+  #vista-inicio .inicio-bienvenida-texto h2 {
+    font-size: calc(1.5 * var(--marca-1));
+    line-height: 1.15;
+  }
+
+  .inicio-bienvenida-texto p {
+    font-size: 1rem;
+  }
+
+  .inicio-seccion {
+    flex-basis: calc((100% - 0.6rem) / 2);
+    gap: 0.5rem;
+    padding: 0.65rem 0.55rem;
+  }
+
+  #vista-inicio .inicio-seccion .inicio-insignia {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  #vista-inicio .inicio-seccion .inicio-insignia .icono {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .inicio-seccion-datos strong {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .inicio-bienvenida-botones {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -1,7 +1,6 @@
 // Francés: lo de js/idiomas/en/inicio.js, en el mismo orden.
 
 export default {
-  "Notas y avisos": "Notes et avis",
   "Novedades": "Nouveautés",
   "Novedades y avisos": "Nouveautés et avis",
   "PARA TENER EN CUENTA": "À SAVOIR",
@@ -12,22 +11,9 @@ export default {
   "Continuar": "Reprendre",
   "Ir a la Tienda": "Aller à la Boutique",
   "Ver todas ({n})": "Tout voir ({n})",
-  "Bienvenido a NuzTheLocke": "Bienvenue sur NuzTheLocke",
   "Todo lo que necesitas para jugar <b>Nuzlockes</b> (y cualquier otro locke) en un solo sitio: tus equipos, las rutas, los level caps, una calculadora de daño, un randomizer… y lockes compartidos con tus amigos.": "Tout ce qu'il faut pour jouer aux <b>Nuzlockes</b> (et à n'importe quel autre locke) au même endroit : tes équipes, les routes, les level caps, un calculateur de dégâts, un randomizer… et des lockes partagés avec tes amis.",
-  "Casi todo funciona sin cuenta. Con sesión, tus equipos se guardan en la nube y desbloqueas los lockes con amigos, los perfiles y los logros.": "Presque tout marche sans compte. Connecté, tes équipes sont enregistrées dans le cloud et tu débloques les lockes entre amis, les profils et les succès.",
-  "Elige una sección para empezar a explorar: cada una te lleva directa a su página.": "Choisis une section pour commencer à explorer : chacune t'emmène directement à sa page.",
-  "Juega con amigos: vidas, muertes y victorias, y tu partida vinculada al momento.": "Joue avec tes amis : vies, morts et victoires, avec ta partie liée en direct.",
-  "Monta tus equipos, guárdalos e importa o exporta pastes de Showdown.": "Monte tes équipes, enregistre-les et importe ou exporte des pastes de Showdown.",
-  "Marca dónde ya has hecho la captura en cada juego.": "Note où tu as déjà fait ta capture dans chaque jeu.",
   "El nivel máximo antes de cada combate importante.": "Le niveau maximum avant chaque combat important.",
-  "Las estadísticas base de todos los Pokémon, para ordenar a tu gusto.": "Les statistiques de base de tous les Pokémon, à trier comme tu veux.",
   "Cuánto daño hace cada ataque y en cuántos golpes cae.": "Combien de dégâts fait chaque capacité et en combien de coups il tombe.",
-  "Randomiza tu ROM de GBA, DS, 3DS o Switch sin que salga de tu navegador.": "Randomise ta ROM GBA, DS, 3DS ou Switch sans qu'elle quitte ton navigateur.",
-  "Juega a Rojo Fuego, Verde Hoja y los de DS desde la web, y emite tu partida a tus amigos.": "Joue à Rouge Feu, Vert Feuille et aux jeux DS depuis le site, et diffuse ta partie à tes amis.",
-  "Reta a un amigo con tus equipos y combatid por turnos sin salir de la web.": "Défie un ami avec tes équipes et combattez tour par tour sans quitter le site.",
-  "Busca compañeros para tu próximo locke, pide ayuda o charla.": "Trouve des partenaires pour ton prochain locke, demande de l'aide ou discute.",
-  "Retos diarios que dan Pokédólares para la Tienda y huevos para tu colección.": "Des défis quotidiens qui rapportent des Pokédollars pour la Boutique et des œufs pour ta collection.",
-  "Premios, castigos o lo que quieras: que decida la suerte.": "Récompenses, gages ou ce que tu veux : que le hasard décide.",
   "Hola, {nombre}": "Salut, {nombre}",
   "{n} sin contestar": "{n} sans réponse",
   "locke en marcha": "locke en cours",
@@ -68,5 +54,12 @@ export default {
 
   // ---------- La portada (sin sesión) ----------
   "Randomiza, juega y lleva tu locke con amigos, sin instalar nada": "Randomise, joue et suis ton locke entre amis, sans rien installer",
-  "Crear un locke": "Créer un locke"
+  "Crear un locke": "Créer un locke",
+  "Es gratis. Con cuenta tienes los lockes con amigos y tus equipos guardados en la nube.": "C'est gratuit. Avec un compte, tu as les lockes entre amis et tes équipes enregistrées dans le cloud.",
+  "Pruébalo sin cuenta": "Essaie sans compte",
+  "Juega a Rojo Fuego, Verde Hoja y los de DS desde la web.": "Joue à Rouge Feu, Vert Feuille et aux jeux DS depuis le site.",
+  "Randomiza tu ROM de GBA, DS, 3DS o Switch.": "Randomise ta ROM GBA, DS, 3DS ou Switch.",
+  "Marca dónde ya has hecho la captura en cada juego.": "Note où tu as déjà fait ta capture dans chaque jeu.",
+  "Las estadísticas base de todos los Pokémon.": "Les statistiques de base de tous les Pokémon.",
+  "Premios o castigos: que decida la suerte.": "Récompenses ou gages : que le hasard décide."
 };

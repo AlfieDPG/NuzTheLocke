@@ -1,7 +1,6 @@
 // Portugués (de Brasil): lo de js/idiomas/en/inicio.js, en el mismo orden.
 
 export default {
-  "Notas y avisos": "Notas e avisos",
   "Novedades": "Novidades",
   "Novedades y avisos": "Novidades e avisos",
   "PARA TENER EN CUENTA": "BOM SABER",
@@ -12,22 +11,9 @@ export default {
   "Continuar": "Continuar",
   "Ir a la Tienda": "Ir para a Loja",
   "Ver todas ({n})": "Ver todos ({n})",
-  "Bienvenido a NuzTheLocke": "Bem-vindo ao NuzTheLocke",
   "Todo lo que necesitas para jugar <b>Nuzlockes</b> (y cualquier otro locke) en un solo sitio: tus equipos, las rutas, los level caps, una calculadora de daño, un randomizer… y lockes compartidos con tus amigos.": "Tudo o que você precisa para jogar <b>Nuzlockes</b> (e qualquer outro locke) em um só lugar: seus times, as rotas, os level caps, uma calculadora de dano, um randomizer… e lockes compartilhados com seus amigos.",
-  "Casi todo funciona sin cuenta. Con sesión, tus equipos se guardan en la nube y desbloqueas los lockes con amigos, los perfiles y los logros.": "Quase tudo funciona sem conta. Com login, seus times ficam salvos na nuvem e você desbloqueia os lockes com amigos, os perfis e as conquistas.",
-  "Elige una sección para empezar a explorar: cada una te lleva directa a su página.": "Escolha uma seção para começar a explorar: cada uma leva direto à sua página.",
-  "Juega con amigos: vidas, muertes y victorias, y tu partida vinculada al momento.": "Jogue com amigos: vidas, mortes e vitórias, com seu jogo vinculado em tempo real.",
-  "Monta tus equipos, guárdalos e importa o exporta pastes de Showdown.": "Monte seus times, salve-os e importe ou exporte pastes do Showdown.",
-  "Marca dónde ya has hecho la captura en cada juego.": "Marque onde você já fez sua captura em cada jogo.",
   "El nivel máximo antes de cada combate importante.": "O nível máximo antes de cada batalha importante.",
-  "Las estadísticas base de todos los Pokémon, para ordenar a tu gusto.": "Os atributos base de todos os Pokémon, para ordenar como quiser.",
   "Cuánto daño hace cada ataque y en cuántos golpes cae.": "Quanto dano cada golpe causa e em quantos golpes ele cai.",
-  "Randomiza tu ROM de GBA, DS, 3DS o Switch sin que salga de tu navegador.": "Randomize sua ROM de GBA, DS, 3DS ou Switch sem que ela saia do seu navegador.",
-  "Juega a Rojo Fuego, Verde Hoja y los de DS desde la web, y emite tu partida a tus amigos.": "Jogue FireRed, LeafGreen e os jogos de DS no site, e transmita seu jogo para seus amigos.",
-  "Reta a un amigo con tus equipos y combatid por turnos sin salir de la web.": "Desafie um amigo com seus times e batalhem por turnos sem sair do site.",
-  "Busca compañeros para tu próximo locke, pide ayuda o charla.": "Encontre parceiros para seu próximo locke, peça ajuda ou converse.",
-  "Retos diarios que dan Pokédólares para la Tienda y huevos para tu colección.": "Desafios diários que dão Pokédólares para a Loja e ovos para sua coleção.",
-  "Premios, castigos o lo que quieras: que decida la suerte.": "Prêmios, castigos ou o que você quiser: deixe a sorte decidir.",
   "Hola, {nombre}": "Olá, {nombre}",
   "{n} sin contestar": "{n} sem resposta",
   "locke en marcha": "locke em andamento",
@@ -68,5 +54,12 @@ export default {
 
   // ---------- La portada (sin sesión) ----------
   "Randomiza, juega y lleva tu locke con amigos, sin instalar nada": "Randomize, jogue e leve seu locke com amigos, sem instalar nada",
-  "Crear un locke": "Criar um locke"
+  "Crear un locke": "Criar um locke",
+  "Es gratis. Con cuenta tienes los lockes con amigos y tus equipos guardados en la nube.": "É grátis. Com uma conta, você tem os lockes com amigos e seus times salvos na nuvem.",
+  "Pruébalo sin cuenta": "Experimente sem conta",
+  "Juega a Rojo Fuego, Verde Hoja y los de DS desde la web.": "Jogue FireRed, LeafGreen e os jogos de DS no site.",
+  "Randomiza tu ROM de GBA, DS, 3DS o Switch.": "Randomize sua ROM de GBA, DS, 3DS ou Switch.",
+  "Marca dónde ya has hecho la captura en cada juego.": "Marque onde você já fez sua captura em cada jogo.",
+  "Las estadísticas base de todos los Pokémon.": "Os atributos base de todos os Pokémon.",
+  "Premios o castigos: que decida la suerte.": "Prêmios ou castigos: deixe a sorte decidir."
 };

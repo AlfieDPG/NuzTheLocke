@@ -10,8 +10,8 @@
 //   · A la derecha: los amigos conectados (cinco y «+N»), tus últimos equipos y un cuadro para
 //     mandar sugerencias.
 //
-// Sin sesión, en vez de los lockes y los amigos, la portada: qué es la web en una frase, «Crear un locke» e
-// «Iniciar sesión», y debajo sus secciones.
+// Sin sesión, en vez de todo eso, la portada: qué es la web en una frase, «Crear un locke» e «Iniciar sesión»
+// (igual de grandes) y, debajo, las secciones que se pueden probar sin cuenta.
 
 import { totalDeAvisos, alCambiarAvisos } from "../avisos.js";
 import { icono } from "../comun/iconos.js";
@@ -62,7 +62,7 @@ const URL_DONAR = "";
 // AVISOS: un punto cada uno, con su icono (de js/comun/iconos.js) y un color en «r, g, b». El texto
 // admite HTML (<b>, <a>...). Cada texto va en español (es) y en inglés (en); si falta el inglés,
 // sale en español. Con sesión van fijados dentro de «Novedades y avisos» y «Ya lo he leído» los
-// esconde hasta que cambie alguno (se recuerda en este navegador); sin sesión, en su propio bloque.
+// esconde hasta que cambie alguno (se recuerda en este navegador); sin sesión no salen.
 
 const AVISOS = [
   {
@@ -679,77 +679,51 @@ function abrirNovedades() {
   dialogo.showModal();
 }
 
-// Sin sesión: los avisos, en su propio bloque
-function plantillaAvisos() {
-  if (!AVISOS.length) return "";
+// ---------- La portada (sin sesión) ----------
 
-  return `
-    <section class="inicio-bloque inicio-avisos-web">
-      <h2>${icono("campana")} ${t("Notas y avisos")}</h2>
-      <ul class="inicio-avisos-lista">${AVISOS.map(
-        (aviso) => `
-          <li style="--color-aviso: ${aviso.color}">
-            <span class="inicio-aviso-icono">${icono(aviso.icono)}</span>
-            <span>${segunIdioma(aviso.es, aviso.en)}</span>
-          </li>`
-      ).join("")}</ul>
-    </section>`;
-}
-
-// ---------- Bienvenida (sin sesión) ----------
-
-// Lo que hay en la web, con el icono y el color de su sección; pulsando uno se va a ella
+// Lo que se puede probar sin cuenta, con el icono y el color de su sección; pulsando uno se va a ella.
+// Solo las que van enteras sin iniciar sesión (Overlays, por ejemplo, la pide); el resto ya están en el menú
 const SECCIONES = [
-  { vista: "lockes", icono: "espadas", color: "214, 88, 76", nombre: "Lockes",
-    texto: "Juega con amigos: vidas, muertes y victorias, y tu partida vinculada al momento." },
-  { vista: "jugar", icono: "consola", color: "186, 62, 102", nombre: "Jugar",
-    texto: "Juega a Rojo Fuego, Verde Hoja y los de DS desde la web, y emite tu partida a tus amigos." },
   { vista: "randomizer", icono: "mezclar", color: "160, 205, 80", nombre: "Randomizer",
-    texto: "Randomiza tu ROM de GBA, DS, 3DS o Switch sin que salga de tu navegador." },
-  { vista: "crear", icono: "pokeball", color: "64, 112, 214", nombre: "Equipos",
-    texto: "Monta tus equipos, guárdalos e importa o exporta pastes de Showdown." },
-  { vista: "rutas", icono: "mapa", color: "82, 183, 136", nombre: "Rutas",
-    texto: "Marca dónde ya has hecho la captura en cada juego." },
+    texto: "Randomiza tu ROM de GBA, DS, 3DS o Switch." },
+  { vista: "jugar", icono: "consola", color: "186, 62, 102", nombre: "Jugar",
+    texto: "Juega a Rojo Fuego, Verde Hoja y los de DS desde la web." },
   { vista: "levelcaps", icono: "escudo", color: "0, 184, 169", nombre: "Level caps",
     texto: "El nivel máximo antes de cada combate importante." },
-  { vista: "pokedex", icono: "pokedex", color: "232, 82, 110", nombre: "Pokédex",
-    texto: "Las estadísticas base de todos los Pokémon, para ordenar a tu gusto." },
+  { vista: "rutas", icono: "mapa", color: "82, 183, 136", nombre: "Rutas",
+    texto: "Marca dónde ya has hecho la captura en cada juego." },
   { vista: "calculadora", icono: "calculadora", color: "155, 110, 230", nombre: "Calculadora",
     texto: "Cuánto daño hace cada ataque y en cuántos golpes cae." },
-  { vista: "lucha", icono: "lucha", color: "196, 88, 34", nombre: "Combates",
-    texto: "Reta a un amigo con tus equipos y combatid por turnos sin salir de la web." },
-  { vista: "foro", icono: "mensaje", color: "196, 128, 214", nombre: "Foro",
-    texto: "Busca compañeros para tu próximo locke, pide ayuda o charla." },
-  { vista: "juegos", icono: "mando", color: "76, 182, 92", nombre: "Juegos",
-    texto: "Retos diarios que dan Pokédólares para la Tienda y huevos para tu colección." },
+  { vista: "pokedex", icono: "pokedex", color: "232, 82, 110", nombre: "Pokédex",
+    texto: "Las estadísticas base de todos los Pokémon." },
   { vista: "ruleta", icono: "ruleta", color: "240, 150, 60", nombre: "Ruleta",
-    texto: "Premios, castigos o lo que quieras: que decida la suerte." }
+    texto: "Premios o castigos: que decida la suerte." }
 ];
 
 function plantillaBienvenida() {
   return `
     <section class="inicio-bloque inicio-bienvenida">
       <div class="inicio-bienvenida-texto">
-        <span class="inicio-bienvenida-saludo">${t("Bienvenido a NuzTheLocke")}</span>
         <h2>${t("Randomiza, juega y lleva tu locke con amigos, sin instalar nada")}</h2>
         <p>${t(`Todo lo que necesitas para jugar <b>Nuzlockes</b> (y cualquier otro locke) en un solo
           sitio: tus equipos, las rutas, los level caps, una calculadora de daño, un randomizer…
           y lockes compartidos con tus amigos.`)}</p>
+        ${hayNube()
+          ? `<div class="inicio-bienvenida-botones">
+              <button class="inicio-crear-locke">${icono("mas")} ${t("Crear un locke")}</button>
+              <button class="inicio-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>
+            </div>
+            <p class="inicio-bienvenida-cuenta">${t("Es gratis. Con cuenta tienes los lockes con amigos y tus equipos guardados en la nube.")}</p>`
+          : ""}
       </div>
-      ${hayNube()
-        ? `<div class="inicio-bienvenida-empezar">
-            <button class="inicio-crear-locke">${icono("mas")} ${t("Crear un locke")}</button>
-            <button class="inicio-entrar">${icono("persona")} ${t("Iniciar sesión")}</button>
-            <p class="inicio-bienvenida-cuenta">${t(`Casi todo funciona sin cuenta. Con sesión, tus equipos
-              se guardan en la nube y desbloqueas los lockes con amigos, los perfiles y los logros.`)}</p>
-          </div>`
-        : ""}
-      <p class="inicio-bienvenida-elige">${t("Elige una sección para empezar a explorar: cada una te lleva directa a su página.")}</p>
-      <div class="inicio-bienvenida-secciones">
+    </section>
+    <section class="inicio-bloque inicio-sin-cuenta">
+      <h2>${icono("rayo")} ${t("Pruébalo sin cuenta")}</h2>
+      <div class="inicio-secciones">
         ${SECCIONES.map(
           (cada) => `
-            <button class="inicio-seccion" data-vista="${cada.vista}" style="--color-seccion: ${cada.color}" title="${t(cada.texto)}">
-              <span class="inicio-seccion-icono">${icono(cada.icono)}</span>
+            <button class="inicio-seccion" data-vista="${cada.vista}" title="${t(cada.texto)}" style="--color-seccion: ${cada.color}">
+              <span class="inicio-insignia" aria-hidden="true">${icono(cada.icono)}</span>
               <span class="inicio-seccion-datos">
                 <strong>${t(cada.nombre)}</strong>
                 <span>${t(cada.texto)}</span>
@@ -1197,13 +1171,6 @@ function pintar() {
   const aviso = seccion.querySelector(".sugerencias-aviso");
   const avisoAntes = aviso ? aviso.outerHTML : "";
 
-  // Sin sesión, abajo, los avisos y las sugerencias
-  const pie = `
-    <div class="inicio-columnas inicio-fila-baja">
-      ${plantillaAvisos()}
-      <div class="inicio-lado">${plantillaSugerencias()}</div>
-    </div>`;
-
   // Con o sin sesión, la pantalla justa: sin scroll (css/inicio.css, «Con sesión, sin scroll»)
   seccion.classList.add("inicio-fijo");
   seccion.classList.toggle("inicio-invitado", invitado());
@@ -1216,16 +1183,19 @@ function pintar() {
            <div class="inicio-lado inicio-izq">${trozos.lockes}${trozos.novedades}</div>
            <div class="inicio-lado">${trozos.amigos}${trozos.equipos}${trozos.sugerencias}</div>
          </div>`
-      : pie}`;
+      : ""}`;
 
+  // (Sin sesión no hay sugerencias)
   const nuevo = seccion.querySelector(".sugerencias-texto");
-  nuevo.value = borrador;
-  if (seleccion) {
-    nuevo.focus();
-    nuevo.setSelectionRange(...seleccion);
+  if (nuevo) {
+    nuevo.value = borrador;
+    if (seleccion) {
+      nuevo.focus();
+      nuevo.setSelectionRange(...seleccion);
+    }
+    if (avisoAntes) seccion.querySelector(".sugerencias-aviso").outerHTML = avisoAntes;
+    seccion.querySelector(".sugerencias-form button").disabled = enviando;
   }
-  if (avisoAntes) seccion.querySelector(".sugerencias-aviso").outerHTML = avisoAntes;
-  seccion.querySelector(".sugerencias-form button").disabled = enviando;
   ajustarListas();
 }
 
