@@ -946,16 +946,34 @@ button.locke-anadir .icono {
   text-decoration-thickness: 2px;
 }
 
+/* El nombre y, a su derecha, «Eliminado» (si no caben juntos, baja entre el nombre y el título) */
+.locke-nombre-fila {
+  position: relative;
+  z-index: 1;   /* (por encima de los adornos del título, si llegan) */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  max-width: 100%;
+}
+
+/* Un parche rojo: macizo, con reborde, canto y la costura blanca por dentro */
 .locke-eliminado {
-  margin-left: auto;
-  padding: 0.15rem 0.55rem;
-  border-radius: 0.3rem;
+  flex: none;
+  padding: 0.32rem 0.55rem 0.28rem;
+  border-radius: 0.4rem;
   background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-rojo-oscuro) 55%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  outline: 1px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -3.5px;
   color: #fff;
-  font-size: 0.68rem;
-  font-weight: bold;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
 }
 
 .locke-jugador.eliminado .locke-cifra.victorias {
@@ -1179,7 +1197,7 @@ button.locke-medalla:hover img {
   margin-left: auto;
 }
 
-.locke-persona > :is(.locke-pendiente, .locke-eliminado) + .locke-rom {
+.locke-persona > .locke-pendiente + .locke-rom {
   margin-left: 0;
 }
 

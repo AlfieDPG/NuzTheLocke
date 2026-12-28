@@ -274,11 +274,13 @@ function plantillaJugador(locke, uid) {
           ${eliminado ? `<span class="locke-cara-fuera">${icono("calavera")}</span>` : ""}
         </div>
         <div class="locke-nombre-caja">
-          <span class="locke-quien">${nombre}${esMio ? ` <small>(${t("tú")})</small>` : ""}</span>
+          <div class="locke-nombre-fila">
+            <span class="locke-quien">${nombre}${esMio ? ` <small>(${t("tú")})</small>` : ""}</span>
+            ${eliminado ? `<span class="locke-eliminado">${t("Eliminado")}</span>` : ""}
+          </div>
           ${plantillaTituloDeUid(uid, "pequeno")}
         </div>
         ${pendiente ? `<span class="locke-pendiente">${t("Sin contestar")}</span>` : ""}
-        ${eliminado ? `<span class="locke-eliminado">${t("Eliminado")}</span>` : ""}
         ${pendiente ? "" : plantillaPuesto(locke, uid, "banner")}
       </div>
 
