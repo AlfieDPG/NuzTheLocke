@@ -817,6 +817,13 @@ export function escribirBW2(rom, datos) {
 
   if (perfil.tiendas.narc) {
     for (const t of datos.tiendas) narcs.tiendas.archivos[t.indice] = escribirTienda(t, datos.precios);
+    // Las que ahora venden otra cantidad (con «Más generaciones», las que salen al azar)
+    const { cuantos, suyos } = perfil.tiendas;
+    if (cuantos) {
+      const narc = leerNarc(rom.archivo(cuantos));
+      for (const t of datos.tiendas) if (suyos[t.indice]) narc.archivos[0][t.indice] = t.objetos.length;
+      rom.cambiar(cuantos, crearNarc(narc));
+    }
   } else {
     // Negro y Blanco: en el overlay (el del campo), una lista detrás de otra
     const offsets = perfil.tiendas.offsets(rom);

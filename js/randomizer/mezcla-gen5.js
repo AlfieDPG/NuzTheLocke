@@ -51,6 +51,13 @@ export const CON_ANADIDOS = [
 // mapa, los 4 primeros bytes dicen cuántos hay: se quedan los del hack)
 export const TABLAS = { "a/0/1/2": 0, "a/0/4/7": 4, "a/0/8/5": 0, "a/0/9/0": 0, "a/0/9/7": 0, "a/2/4/7": 0 };
 
+// Los dibujos de los Pokémon que te siguen por el mapa. Cada uno, una textura con ocho (dos pasos por lado: arriba, abajo,
+// izquierda y derecha) de 512 bytes. En el hack, dos los traen en otro orden y miran a donde no van (sus variocolores, bien):
+// dónde está, en cada uno, el lado que toca (repasados todos)
+const SEGUIDORES = "a/0/4/8";
+const DE_LADO = { 2909: [2, 1, 0, 3], 3125: [2, 1, 3, 0] }; // el 862 y el 934 (Dreepy)
+const LADO = 1024;
+
 // Los datos que se juntan, cada uno a su manera
 const POKEMON = "a/0/1/6";
 const ATAQUES = "a/0/2/1";
@@ -77,7 +84,10 @@ const VERSION = { IRE: 0x17, IRD: 0x16 }; // Negro 2 y Blanco 2, por dentro
 export async function mezclar(original, { parche, adaptacion, textos }, alAvanzar = () => {}) {
   const version = VERSION[original.codigo.slice(0, 3)];
   if (!version) throw new Error("La ROM tiene que ser de Negro 2 o Blanco 2.");
-  const hack = await montarHack(original, parche, adaptacion, (parte) => alAvanzar(parte * 0.7));
+  const esSuyo = (ruta) => ruta.startsWith("a/") && !DEL_HACK.includes(ruta);
+  original.adelantar([...adaptacion.partida.map(([ruta]) => ruta), ...[...original.rutas.keys()].filter(esSuyo)], [...adaptacion.overlays.keys()]);
+  await alAvanzar(0.12);
+  const hack = await montarHack(original, parche, adaptacion, (parte) => alAvanzar(0.18 + parte * 0.37));
 
   const juntar = {
     ...Object.fromEntries(CON_ANADIDOS.map((ruta) => [ruta, (suyo, delHack) => juntarArchivos(ruta, suyo, delHack)])),
@@ -91,12 +101,17 @@ export async function mezclar(original, { parche, adaptacion, textos }, alAvanza
     [EVOLUCIONES]: (suyo, delHack) => juntarDatos(suyo, delHack, (suyas, nuevas) => devolverEvoluciones(suyas, nuevas, (fila) => (octava = fila)))
   };
   let octava = null; // la evolución que no cabe en la tabla (de Eevee)
-  const rutas = [...hack.rutas.keys()].filter((ruta) => ruta.startsWith("a/") && !DEL_HACK.includes(ruta));
+  const rutas = [...hack.rutas.keys()].filter(esSuyo);
+  // (los que se devuelven tal cual, enseguida; lo que tarda es lo que hay que juntar, según lo que ocupa)
+  const cuesta = rutas.map((ruta) => (juntar[ruta] ? 200000 + hack.archivo(ruta).length : 200000));
+  const todo = cuesta.reduce((suma, x) => suma + x, 0);
+  let van = 0;
   for (const [i, ruta] of rutas.entries()) {
+    await alAvanzar(0.55 + (0.36 * van) / todo);
+    van += cuesta[i];
     const suyo = await original.archivo(ruta);
     const nuevo = juntar[ruta] ? juntar[ruta](suyo, hack.archivo(ruta)) : suyo;
     if (!hack.esIgual(ruta, nuevo)) hack.cambiar(ruta, nuevo);
-    await alAvanzar(0.7 + (0.2 * (i + 1)) / rutas.length);
   }
   venderLoNuevo(hack);
   // Los programas que se pasan a otras consolas, cada uno en su idioma
@@ -107,6 +122,7 @@ export async function mezclar(original, { parche, adaptacion, textos }, alAvanza
   hack.ponerRotulo(await original.leerRotulo());
   hack.quitarParteDSi(); // (la del hack es la de la Negro 2 en inglés, y no iría con lo demás)
 
+  await alAvanzar(0.92);
   await ponerOverlays(hack, original, adaptacion);
   await alAvanzar(0.97);
   const arm9 = hack.leerArm9();
@@ -131,7 +147,17 @@ function juntarArchivos(ruta, original, delHack) {
   if (narc.archivos.length < suyos.length) throw new Error(NO_VALE);
   if (ruta === DONDE_VIVEN) narc.archivos.forEach((archivo) => archivo.fill(0));
   suyos.forEach((archivo, i) => (narc.archivos[i] = archivo));
+  if (ruta === SEGUIDORES) for (const [i, orden] of Object.entries(DE_LADO)) enderezar(narc.archivos[i], orden);
   return crearNarc(narc);
+}
+
+// (BTX0: en 0x10, dónde empieza su TEX0; y en el 0x14 de este, dónde los dibujos)
+function enderezar(archivo, orden) {
+  const u32 = (i) => archivo[i] | (archivo[i + 1] << 8) | (archivo[i + 2] << 16) | (archivo[i + 3] << 24);
+  const inicio = u32(0x10) + u32(u32(0x10) + 0x14);
+  const antes = archivo.slice(inicio, inicio + LADO * orden.length);
+  if (antes.length < LADO * orden.length) throw new Error(NO_VALE);
+  orden.forEach((cual, k) => archivo.set(antes.subarray(cual * LADO, (cual + 1) * LADO), inicio + k * LADO));
 }
 
 function juntarTabla(original, delHack, desde) {

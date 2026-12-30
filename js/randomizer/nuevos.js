@@ -10,8 +10,6 @@
 // Una ROM que ya lo lleva se conoce por el título (./perfiles-gen5.js, esMezcla): es Negro 2 / Blanco 2, y no hay que
 // prepararla otra vez. Lo usan la sección «Randomizer» y «Jugar».
 
-import { t } from "../comun/idioma.js";
-
 const TEXTOS = (idioma) => `datos/mezcla-textos-${idioma}.json?v=1`;
 const texto = (bytes, desde, hasta) => new TextDecoder("latin1").decode(bytes.subarray(desde, hasta)).replace(/\0.*$/, "");
 
@@ -24,18 +22,23 @@ async function traerTextos(idioma) {
   return respuesta.json();
 }
 
-// original: el archivo (File) de la ROM de cada uno. Devuelve los bytes de la que sale. alAvanzar(frase): por dónde va
+// Los tramos que va a tener su barra (./avance.js): bajar el parche, solo la primera vez
+export const tramosDeJuntar = async () => ((await (await import("./mezcla-parche.js")).parcheGuardado()) ? ["mezclar"] : ["bajar", "mezclar"]);
+
+// original: el archivo (File) de la ROM de cada uno. Devuelve los bytes de la que sale. alAvanzar("bajar" o "mezclar", de 0
+// a 1): por dónde va (./avance.js)
 export async function juntarRoms(original, alAvanzar = () => {}) {
-  const [{ mezclar }, { traerParche, traerAdaptacion, NO_VALE }, { idiomaDeLaRom }, { RomPorTrozos }] = await Promise.all([
+  const [{ mezclar }, { traerParche, traerAdaptacion, guardarParche, NO_VALE }, { idiomaDeLaRom }, { RomPorTrozos }] = await Promise.all([
     import("./mezcla-gen5.js"), import("./mezcla-parche.js"), import("./mezcla-textos.js"), import("./rom-nds.js")
   ]);
   const suya = await RomPorTrozos.abrir(original);
   const idioma = /^IR[DE]/.test(suya.codigo) && idiomaDeLaRom(suya.codigo);
   if (!idioma) throw new Error(NO_VALE); // (antes de descargar nada)
-  const cuanto = (parte) => `${Math.floor(parte * 100)} %`;
   const [parche, adaptacion, textos] = await Promise.all([
-    traerParche((parte) => alAvanzar(t("Descargando las demás generaciones (solo la primera vez): {cuanto}", { cuanto: cuanto(parte) }))),
+    traerParche((parte) => alAvanzar("bajar", parte)),
     traerAdaptacion(), traerTextos(idioma)
   ]);
-  return (await mezclar(suya, { parche, adaptacion, textos }, (parte) => alAvanzar(t("Añadiendo las demás generaciones: {cuanto}", { cuanto: cuanto(parte) })))).bytes;
+  const { bytes } = await mezclar(suya, { parche, adaptacion, textos }, (parte) => alAvanzar("mezclar", parte));
+  setTimeout(guardarParche, 3000); // (ya con la ROM hecha)
+  return bytes;
 }

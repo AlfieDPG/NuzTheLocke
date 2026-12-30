@@ -29,6 +29,7 @@ import {
 import {
   apuntarEnLockesDelJuego, claveDeProgresoActual, alCambiarLockes, lockeDeProgreso, lockePorId, leerActividad, estadoDe
 } from "../comun/lockes.js";
+import { hierbaEnPueblos } from "../randomizer/reglas.js";
 import { usuarioActual } from "../comun/nube.js";
 import { crearFilaLockes, pintarFilaLockes, firmaLockes } from "../comun/progreso-lockes.js";
 import { plantillaCaptura, marcarSinCaptura, abrirCaptura, iniciarCapturas, quitarCaptura, quitarCapturasDelJuego, capturaDe } from "./capturas.js";
@@ -68,6 +69,7 @@ let usadas = new Set();
 let marcadas = leer(CLAVE_MARCADAS, {});
 // Juegos con los pueblos con hierba del randomizer (los apunta un locke al abrir sus Rutas)
 let hierba = leer(CLAVE_HIERBA_RUTAS, {}) || {};
+let pueblosPuestos = false; // si la lista pintada los lleva
 
 let soloPendientes = leer(CLAVE_PENDIENTES, false) === true;
 const recienTocadas = new Set(); // las marcadas con «Solo pendientes» puesto: siguen a la vista
@@ -129,6 +131,12 @@ let lecturaCompaneros = 0;
 function elLockeDeAqui() {
   const id = juego ? lockeDeProgreso(juego.id, "rutasPropias") : null;
   return id ? lockePorId(id) : null;
+}
+
+// ¿Salen los pueblos con hierba del randomizer? Los del locke elegido; sin él, los del último que los dejó puestos o los de tu ROM
+function conPueblos() {
+  const locke = juego && !juego.propio ? elLockeDeAqui() : null;
+  return locke ? hierbaEnPueblos(locke) : Boolean(juego && (hierba[juego.id] || (hierba.deMiRom || {})[juego.id]));
 }
 
 // Las caras, solo si son de otro locke que el de ahora (o aún no se han leído)
@@ -646,8 +654,8 @@ function elegirJuego(nuevo, seguir = false) {
     return;
   }
 
-  // (Con la hierba en los pueblos del randomizer, si un locke de este juego la lleva)
-  lugares = juego.propio ? lugaresDe(juego) : lugaresDelJuego(juego.id, Boolean(hierba[juego.id]));
+  pueblosPuestos = conPueblos();
+  lugares = juego.propio ? lugaresDe(juego) : lugaresDelJuego(juego.id, pueblosPuestos);
 
   // Solo cuentan las marcas de lugares que siguen existiendo. Si un lugar ha cambiado de
   // apartado (p. ej. de «rutas» a «postgame»), su marca se conserva.
@@ -676,13 +684,13 @@ export function mostrar() {
   if (juego && !editando && soloPendientes) filtrar();
   // Si se ha llegado desde un locke de «Lockes», el juego viene apuntado en CLAVE_JUEGO.
   // Si es el mismo que ya había, no hace nada.
-  const antes = JSON.stringify([marcadas, hierba]);
+  const antes = JSON.stringify([marcadas, hierba, pueblosPuestos]);
   marcadas = leer(CLAVE_MARCADAS, {}) || {};
   hierba = leer(CLAVE_HIERBA_RUTAS, {}) || {};
   const id = leer(CLAVE_JUEGO, null);
   selectorJuego.elegirPorId(id);
   // Mismo juego, pero con marcas nuevas (o los pueblos con hierba) desde fuera: se vuelve a pintar
-  if (juego && !editando && JSON.stringify([marcadas, hierba]) !== antes) elegirJuego(juego, true);
+  if (juego && !editando && JSON.stringify([marcadas, hierba, conPueblos()]) !== antes) elegirJuego(juego, true);
   // Las caras de los compañeros: si los lockes llegaron con la sección escondida, aún no estaban;
   // y si ya estaban, al volver se leen de nuevo (lo que hayan marcado mientras tanto)
   else if (juego && !editando) leerCompaneros().catch((error) => console.error(error));

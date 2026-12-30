@@ -8,7 +8,7 @@
 // se tocan: elegir la ROM y randomizar.
 //
 // La ROM no sale nunca del navegador: se lee, se randomiza aquí y se descarga. Las de GBA y DS, además, con
-// «Randomizar y jugar»: sin descargar nada, pasa a ser una partida nueva de «Jugar» (js/jugar/partidas.js).
+// «Jugar»: sin descargar nada, pasa a ser una partida nueva de «Jugar» (js/jugar/partidas.js).
 // Con «Más generaciones» (Negro 2 / Blanco 2), antes se le añade lo de las demás (./nuevos.js).
 //
 //   localStorage «poketeams-randomizer-v1»: { reglas } (las tuyas)
@@ -28,7 +28,7 @@ import { JUEGOS } from "../comun/juegos.js";
 import { datos, cargarDatos } from "../comun/datos.js";
 import { preguntar, confirmar, avisar } from "../comun/ventanas.js";
 import {
-  completarReglas, hayAlgo, misReglas, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo
+  completarReglas, hayAlgo, misReglas, apuntarHierbaDeMiRom, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo
 } from "./reglas.js";
 import { t, LOCALE, nombre as nombreDe } from "../comun/idioma.js";
 
@@ -93,7 +93,7 @@ const PESTANAS = [
         campos: [
           {
             k: "todo", tipo: "casilla", texto: "Pokémon, ataques, habilidades y objetos de la 6.ª a la 9.ª, con el tipo Hada", resumen: "Pokémon, ataques y habilidades de la 6.ª a la 9.ª", no: SIN_NUEVOS,
-            ayuda: "Solo hace falta la ROM de tu juego\n\nAñade a Negro 2 y Blanco 2 los Pokémon de la 6.ª a la 9.ª generación, con sus formas y megaevoluciones, y sus ataques, habilidades y objetos, además del tipo Hada. Salen en lo que randomices, a partes iguales con los de siempre. La historia, los mapas, los entrenadores y los niveles son los de tu juego.\n\n· Megaevoluciones: no hace falta megaaro. Con la megapiedra puesta, el botón sale al elegir ataque.\n· Lo nuevo se compra siempre al segundo dependiente de los Centros Pokémon. Los objetos para evolucionar, en Ciudad Engobe; las megapiedras, en Pueblo Ocre (1.ª generación), Ciudad Hormigón (2.ª y 3.ª), Ciudad Porcelana (4.ª a 6.ª) y Ciudad Fayenza (7.ª a 9.ª).\n· Empieza una partida nueva: una que ya tengas sin esto no sirve.\n· La primera vez se descargan 73 MB.\n\nLo nuevo sale de Pokémon Boundless Black 2, un hack de magickappy hecho con el trabajo de muchos artistas. La web lo descarga de su página y lo prepara aquí, en tu navegador."
+            ayuda: "Solo hace falta la ROM de tu juego\n\nAñade a Negro 2 y Blanco 2 los Pokémon de la 6.ª a la 9.ª generación, con sus formas y megaevoluciones, y sus ataques, habilidades y objetos, además del tipo Hada. Salen en lo que randomices, a partes iguales con los de siempre. La historia, los mapas, los entrenadores y los niveles son los de tu juego.\n\n· Megaevoluciones: no hace falta megaaro. Con la megapiedra puesta, el botón sale al elegir ataque.\n· Lo nuevo se compra al segundo dependiente de los Centros Pokémon. Los objetos para evolucionar, en Ciudad Engobe; las megapiedras, en Pueblo Ocre (1.ª generación), Ciudad Hormigón (2.ª y 3.ª), Ciudad Porcelana (4.ª a 6.ª) y Ciudad Fayenza (7.ª a 9.ª). Con «Tiendas especiales aleatorias», sale repartido al azar con todo lo demás.\n· Empieza una partida nueva: una que ya tengas sin esto no sirve.\n· La primera vez se descargan 73 MB.\n\nLo nuevo sale de Pokémon Boundless Black 2, un hack de magickappy hecho con el trabajo de muchos artistas. La web lo descarga de su página y lo prepara aquí, en tu navegador."
           }
         ]
       },
@@ -315,7 +315,7 @@ const PESTANAS = [
           { k: "objetos", tipo: "casilla", texto: "Objetos de los Pokémon salvajes aleatorios" },
           {
             k: "pueblos", tipo: "casilla", texto: "Hierba en los pueblos", no: ["frlg", "boundless", "sm", "usum", ...SWITCH],
-            ayuda: "Añade una zona de hierba alta invisible en los pueblos y ciudades que no tienen Pokémon salvajes. Salen los mismos Pokémon que en la ruta por la que se llega a ese pueblo."
+            ayuda: "Añade una zona de hierba alta en los pueblos y ciudades que no tienen Pokémon salvajes; los que ya los tienen en el agua se quedan como están. No se ve a simple vista: solo asoman las hojas al pisarla. Salen los mismos Pokémon que en la ruta por la que se llega a ese pueblo."
           }
         ]
       }
@@ -620,8 +620,8 @@ function plantillaLado(reglas) {
       </div>
       ${plantillaRegistro()}
       <div class="random-acciones">
-        ${rom && !rom.es3DS && !rom.carpeta ? `<button class="random-jugar" ${!rom.error && !trabajando && hayAlgo(reglas) ? "" : "disabled"} title="${t("Sin descargar nada: se queda en «Jugar», lista para jugar")}">${icono("consola")} ${t("Randomizar y jugar")}</button>` : ""}
-        <button class="random-ir" ${rom && !rom.error && !trabajando && hayAlgo(reglas) ? "" : "disabled"} title="${hayAlgo(reglas) ? "" : t("Cambia algo primero")}">${icono("mezclar")} ${trabajando ? t("Randomizando...") : t("Randomizar")}</button>
+        ${rom && !rom.es3DS && !rom.carpeta ? `<button class="random-jugar" ${!rom.error && !trabajando && hayAlgo(reglas) ? "" : "disabled"} title="${t("Randomizar y jugar aquí mismo, sin descargar nada")}">${icono("consola")} ${t("Jugar")}</button>` : ""}
+        <button class="random-ir" ${rom && !rom.error && !trabajando && hayAlgo(reglas) ? "" : "disabled"} title="${hayAlgo(reglas) ? "" : t("Cambia algo primero")}">${icono("mezclar")} ${t("Randomizar")}</button>
       </div>
     </aside>`;
 }
@@ -798,6 +798,7 @@ function pintar() {
     const elegido = JSON.stringify(completarReglas(reglas)) === JSON.stringify(reglasA);
     return `<button class="random-rapido ${elegido ? "elegido" : ""}" data-rapido="${a.id}" ${bloqueado ? "disabled" : ""}>${icono(a.icono)}${escaparHTML(t(a.titulo))}${cuantos ? `<small>${cuantos}</small>` : ""}</button>`;
   };
+  const bajada = vista.querySelector(".random-resumen")?.scrollTop || 0;
   vista.innerHTML = `
     <div class="random-cabecera">
       <div class="random-barra">
@@ -828,6 +829,8 @@ function pintar() {
     <input class="random-archivo" type="file" accept=".nds,.3ds,.gba" hidden>
     <input class="random-carpeta" type="file" webkitdirectory hidden>`;
   empaquetar();
+  medirLado();
+  vista.querySelector(".random-resumen").scrollTop = bajada; // (al cambiar algo, la lista se queda por donde iba)
 }
 
 // Las tarjetas, encajadas como piezas: en tantas columnas como quepan, cada una bajo la columna más corta
@@ -836,6 +839,13 @@ function pintar() {
 // opciones, ninguna tarjeta salta a otra columna.
 const ANCHO_TARJETA = 25; // rem
 const repartos = new Map();
+
+// «Lo que va a cambiar» ocupa siempre justo lo que queda de pantalla, y se desplaza solo su lista: arriba del todo tiene
+// encima la barra de la sección y al bajar, no (css/randomizer.css, --lado-arriba)
+function medirLado() {
+  const lado = vista && vista.querySelector(".random-lado");
+  if (lado && lado.offsetParent) lado.style.setProperty("--lado-arriba", `${Math.max(0, lado.getBoundingClientRect().top)}px`);
+}
 
 // Los selectores (pestañas, «Empezar con» y las opciones de una sola): su parche de lo elegido se desliza
 function deslizar() {
@@ -1058,12 +1068,19 @@ async function descargarRegistro(resultado, nombreRom, semilla) {
 }
 
 // jugar: las de GBA, a una partida nueva de «Jugar» en lugar de descargarla
+// Fuera de un locke, «Rutas» solo puede saber por aquí que esta ROM tiene hierba en los pueblos
+function apuntarLaHierba() {
+  if (!idLocke && rom.juego) apuntarHierbaDeMiRom(rom.juego, reglasActuales());
+}
+
 async function randomizar(jugar = false) {
   if (!rom || rom.error || trabajando) return;
   trabajando = true;
   pintar();
   const estado = () => vista.querySelector(".random-estado");
+  let avance = null;
   try {
+    const { abrirAvance, leerArchivo } = await import("./avance.js");
     if (!modulos.azar) {
       [modulos.azar, modulos.randomizar] = await Promise.all([import("./azar.js"), import("./randomizar.js")]);
     }
@@ -1071,10 +1088,10 @@ async function randomizar(jugar = false) {
     let nombre;
     let resultado = null;
     const semilla = semillaPara();
-    const extras = { conRegistro: conRegistro() };
-    // Que se vea «Randomizando...» antes de que el navegador se ponga a trabajar
-    await new Promise((resolver) => setTimeout(resolver, 30));
+    const extras = { conRegistro: conRegistro(), alAvanzar: (paso) => avance.paso(paso) };
     if (rom.es3DS) {
+      avance = abrirAvance(["preparar", "randomizar", "montar", "guardar"]);
+      await avance.empezar();
       // Un .3ds no se carga entero: se leen los archivos que hacen falta y el .3ds nuevo se monta con trozos del original
       const { Rom3DS, lectorDeArchivo, Sesion3DS } = await import("./rom-3ds.js");
       const juego3DS = await import("./juego-3ds.js");
@@ -1082,6 +1099,8 @@ async function randomizar(jugar = false) {
       await juego3DS.prepararRom(sesion);
       resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
+      apuntarLaHierba();
+      await avance.en("montar");
       const nuevo = await sesion.construirRom();
       nombre = rom.archivo.name.replace(/(\.3ds)?$/i, " (random).3ds");
       const piezas = nuevo.partes.map((x) => (x.rango ? rom.archivo.slice(x.rango.desde, x.rango.desde + x.rango.tam) : x));
@@ -1091,17 +1110,23 @@ async function randomizar(jugar = false) {
       const { SesionSwitch } = await import("./rom-switch.js");
       const motor = await import(rom.juego === "bdsp" ? "./juego-bdsp.js" : "./juego-swsh.js");
       const sesion = new SesionSwitch(rom.rutas, rom.juego, rom.nombre);
+      avance = abrirAvance(["preparar", "randomizar", "montar", "guardar"]);
+      await avance.empezar();
       await motor.prepararRom(sesion);
       resultado = await modulos.randomizar.randomizarROM(sesion, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
+      await avance.en("montar");
       bytes = sesion.zip();
       nombre = `${rom.nombre.replace(/\s*\/\s*/g, " y ")} (random).zip`;
     } else {
-      bytes = conNuevos() && !rom.junta
-        ? await (await import("./nuevos.js")).juntarRoms(rom.archivo, (frase) => (estado().textContent = frase))
-        : new Uint8Array(await rom.archivo.arrayBuffer());
+      const nuevos = conNuevos() && !rom.junta ? await import("./nuevos.js") : null;
+      avance = abrirAvance([...(nuevos ? await nuevos.tramosDeJuntar() : ["leer"]), "randomizar", "guardar"]);
+      await avance.empezar();
+      bytes = nuevos ? await nuevos.juntarRoms(rom.archivo, avance.en) : await leerArchivo(rom.archivo, (parte) => avance.en("leer", parte));
       resultado = await modulos.randomizar.randomizarROM(bytes, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
+      apuntarLaHierba();
+      await avance.en("guardar");
       if (jugar) {
         const { crearPartida } = await import("../jugar/partidas.js");
         const extension = rom.esGBA ? "gba" : "nds";
@@ -1116,6 +1141,7 @@ async function randomizar(jugar = false) {
         if (idLocke) sumarContador("randomizar-locke");
         sumarContador(`randomizar-${extension}`);
         await descargarRegistro(resultado, archivo, semilla);
+        await avance.acabar();
         trabajando = false;
         pintar();
         // La misma clave que CLAVE_ELEGIDO de js/jugar/index.js: «Jugar» la abre y empieza
@@ -1137,11 +1163,13 @@ async function randomizar(jugar = false) {
     sumarContador("randomizar");
     if (idLocke) sumarContador("randomizar-locke");
     sumarContador(`randomizar-${rom.es3DS ? "3ds" : rom.carpeta ? "switch" : rom.esGBA ? "gba" : "nds"}`);
+    await avance.acabar();
     trabajando = false;
     pintar();
     estado().textContent = t("Lista: {nombre}", { nombre });
   } catch (error) {
     console.error(error);
+    if (avance) avance.cerrar();
     trabajando = false;
     pintar();
     estado().textContent = t(error.message || "No se ha podido randomizar.");
@@ -1240,6 +1268,8 @@ export function iniciar() {
 
   // Al cambiar el ancho, las tarjetas se vuelven a encajar
   let anchoAntes = 0;
+  addEventListener("scroll", medirLado, { passive: true });
+  addEventListener("resize", medirLado);
   new ResizeObserver(() => {
     if (Math.abs(vista.clientWidth - anchoAntes) < 2) return;
     anchoAntes = vista.clientWidth;

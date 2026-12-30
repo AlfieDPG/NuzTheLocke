@@ -8,7 +8,9 @@
 //     { idLocke: { juego, version, entrenador, actualizada, archivo, equipo, cajas, medallas: [sí/no],
 //                  cajasMuertos: [posiciones], mirados: [llaves], muertosVistos: [llaves],
 //                  medallasVistas: [índices], arbitroVistas: [ids], arbitroSinMote: [llaves],
-//                  metidos: [llaves] (los de marcarMetidos, hasta la lectura siguiente), vistosLimpios } }
+//                  metidos: [llaves] (los de marcarMetidos, hasta la lectura siguiente), vistosLimpios,
+//                  aventura: el juego del locke (en Negro 2 / Blanco 2 con «Más generaciones», donde juego es
+//                  «boundless»), hierba: si se ha capturado algo en un pueblo con la hierba del randomizer } }
 
 import { leer, escribir } from "../comun/almacen.js";
 import { pokemonParaCopia } from "../comun/pokemon.js";
@@ -22,12 +24,12 @@ import { leerPartidaAnil, esPartidaAnil, prepararAnil } from "./anil.js";
 import { prepararBoundless, TAM_BOUNDLESS } from "./boundless.js";
 import { convertirPartida } from "./convertir.js";
 import { cargarPokedex } from "../pokedex/datos.js";
-import { marcarCapturas } from "./rutas.js";
+import { marcarCapturas, hayDeLosPueblos } from "./rutas.js";
 import { revisar, nivelTope } from "./arbitro.js";
 import { marcarMedallasNuevas } from "../comun/medallas.js";
 import { claveDeProgreso } from "../comun/lockes.js";
 import { cambiarDificultadDeCaps } from "../levelcaps/datos.js";
-import { hierbaEnPueblos, completarReglas, conMasGeneraciones } from "../randomizer/reglas.js";
+import { hierbaEnPueblos, completarReglas } from "../randomizer/reglas.js";
 import { CLAVE_HIERBA_RUTAS } from "../comun/selector-juego.js";
 import { nombreDeJuego, generacionDeJuego } from "../comun/juegos.js";
 import { tiposEnGeneracion } from "../comun/tipos.js";
@@ -216,15 +218,18 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
   }
   if (enVivo) leida = { ...(leida || enVivo.base), equipo: enVivo.equipo };
   // Negro 2 / Blanco 2 con «Más generaciones» (randomizer): la partida es como las de Boundless Black 2, pero la aventura
-  // (rutas, medallas, level caps) es la del juego
-  const mezcla = leida.juego === "boundless" && conMasGeneraciones(locke);
+  // (rutas, medallas, level caps) es la del juego. Vale también si el locke no lo dice (se randomizó aparte): solo puede ser eso
+  const mezcla = leida.juego === "boundless" && locke.juego === "b2w2";
   const juego = mezcla ? locke.juego : leida.juego;
   if (locke.juego && juego !== locke.juego) {
-    return { error: t("Esa partida es de {partida} y el locke, de {locke}.", { partida: nombreDeJuego(leida.juego), locke: nombreDeJuego(locke.juego) }) };
+    const suyo = leida.juego === "boundless" && leida.version === "Blanco 2" ? "b2w2" : leida.juego; // (el hack es de Negro 2)
+    return { error: t("Esa partida es de {partida} y el locke, de {locke}.", { partida: nombreDeJuego(suyo), locke: nombreDeJuego(locke.juego) }) };
   }
 
   const nueva = await convertirPartida(leida);
   const anterior = conLlavesHeredadas(partidaDe(locke.id) || {}, nueva);
+  // El locke estaba puesto como de Boundless Black 2 y ahora es de su juego: sus rutas y medallas se marcan desde el principio
+  if (mezcla && anterior.juego && !anterior.aventura) anterior.mirados = anterior.medallasVistas = [];
   const cajasMuertos = anterior.juego
     ? cajasMuertosDe(anterior)
     : nueva.cajas.flatMap((caja, i) => (NOMBRE_CEMENTERIO.test(caja.nombre) ? [i] : []));
@@ -239,7 +244,8 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
   const mirados = new Set(anterior.mirados || []);
   // Con la hierba en los pueblos del randomizer, esos pueblos también son lugares de captura (y
   // Rutas los enseña, como al llegar desde el locke)
-  const conHierba = hierbaEnPueblos(locke);
+  const hierba = Boolean(anterior.hierba) || hayDeLosPueblos(nueva, juego);
+  const conHierba = hierba || hierbaEnPueblos(locke);
   if (conHierba) {
     const juegos = leer(CLAVE_HIERBA_RUTAS, {}) || {};
     if (!juegos[juego]) escribir(CLAVE_HIERBA_RUTAS, { ...juegos, [juego]: true });
@@ -283,6 +289,8 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
     vistosLimpios: true,
     creados: anterior.creados || []
   };
+  if (mezcla) partida.aventura = juego;
+  if (hierba) partida.hierba = true;
   if (revision) {
     // Lo de antes de vincular cuenta como visto, y sin mote también
     const deAntes = primera ? revision.sinMote.map((llave) => `mote|${llave}`) : [];

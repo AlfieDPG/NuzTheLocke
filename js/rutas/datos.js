@@ -586,6 +586,8 @@ const PUEBLOS_HIERBA = {
   }
 };
 
+export const pueblosDeLaHierba = (idJuego) => (PUEBLOS_HIERBA[idJuego] || { nuevos: [] }).nuevos;
+
 // Los lugares de un juego de la web; con hierba, sus ciudades llevan además las de la hierba
 export function lugaresDelJuego(idJuego, conHierba = false) {
   const lugares = LUGARES[idJuego];

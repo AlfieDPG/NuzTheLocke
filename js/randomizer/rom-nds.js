@@ -73,7 +73,15 @@ export class RomNDS {
   esIgual(ruta, bytes) {
     const [inicio, fin] = this.sitio(this.id(ruta));
     if (fin - inicio !== bytes.length) return false;
-    for (let i = 0; i < bytes.length; i++) if (this.bytes[inicio + i] !== bytes[i]) return false;
+    let i = 0;
+    if (!((this.bytes.byteOffset + inicio) & 3) && !(bytes.byteOffset & 3)) { // de cuatro en cuatro: son cientos de megas
+      const cuantas = bytes.length >> 2;
+      const suyas = new Uint32Array(this.bytes.buffer, this.bytes.byteOffset + inicio, cuantas);
+      const otras = new Uint32Array(bytes.buffer, bytes.byteOffset, cuantas);
+      for (let k = 0; k < cuantas; k++) if (suyas[k] !== otras[k]) return false;
+      i = cuantas * 4;
+    }
+    for (; i < bytes.length; i++) if (this.bytes[inicio + i] !== bytes[i]) return false;
     return true;
   }
 
@@ -253,6 +261,11 @@ export class RomNDS {
 
 // Una ROM de la que solo se leen algunos archivos: por trozos, sin cargarla entera (las de Negro 2 y Blanco 2 son de 512 MB).
 // archivo: el File elegido. Solo leer: { codigo, titulo, archivo(ruta), leerOverlay(n), leerArm7(), leerRotulo() }
+// Si se van a leer muchos, adelantar([...]) antes: pedir uno cuesta unos 2 ms por pequeño que sea, y en frío bastante más
+const TANDA = 4 << 20; // lo más que se lee de una vez (un archivo más grande va solo)
+const JUNTOS = 1 << 16; // si entre dos hay menos que esto, se lee también lo de en medio
+const POR_DELANTE = 48 << 20; // cuánto se tiene pedido o leído sin usar
+
 export class RomPorTrozos {
   static async abrir(archivo) {
     const rom = new RomPorTrozos();
@@ -292,8 +305,58 @@ export class RomPorTrozos {
     return this.trozo(this.rotulo, this.rotulo + (version >= 0x100 ? 0x23c0 : 0xa00));
   }
 
-  archivoDe(id) {
-    return this.trozo(u32(this.fat, id * 8), u32(this.fat, id * 8 + 4));
+  // Lo que se va a leer (rutas o, los overlays, su número), en ese orden: los que están seguidos se leen de una vez, y
+  // mientras se trabaja con unos se van trayendo los siguientes
+  adelantar(rutas, overlays = []) {
+    const ids = [...rutas.map((ruta) => this.rutas.get(ruta)), ...overlays.map((n) => u32(this.overlays, n * 32 + 0x18))];
+    const turno = new Map();
+    for (const id of ids) if (id !== undefined && !turno.has(id)) turno.set(id, turno.size);
+    const sitios = [...turno.keys()].map((id) => ({ id, desde: u32(this.fat, id * 8), hasta: u32(this.fat, id * 8 + 4) }));
+    this.tandas = [];
+    this.tandaDe = new Map();
+    let tanda = null;
+    for (const { id, desde, hasta } of sitios.filter((x) => x.hasta > x.desde).sort((a, b) => a.desde - b.desde)) {
+      if (!tanda || desde - tanda.hasta > JUNTOS || Math.max(hasta, tanda.hasta) - tanda.desde > TANDA) {
+        tanda = { desde, hasta, faltan: 0, turno: Infinity, lectura: null };
+        this.tandas.push(tanda);
+      }
+      tanda.hasta = Math.max(tanda.hasta, hasta);
+      tanda.turno = Math.min(tanda.turno, turno.get(id));
+      tanda.faltan++;
+      this.tandaDe.set(id, tanda);
+    }
+    this.tandas.sort((a, b) => a.turno - b.turno);
+    this.pedirMas();
+  }
+
+  pedirMas() {
+    let van = 0;
+    for (const tanda of this.tandas) {
+      if (!tanda.faltan) continue;
+      if (van > POR_DELANTE) break;
+      van += tanda.hasta - tanda.desde;
+      if (!tanda.lectura) this.pedir(tanda);
+    }
+  }
+
+  pedir(tanda) {
+    tanda.lectura = this.trozo(tanda.desde, tanda.hasta);
+    tanda.lectura.catch(() => {}); // (si falla, ya lo dirá a quien la use)
+  }
+
+  async archivoDe(id) {
+    const [desde, hasta] = [u32(this.fat, id * 8), u32(this.fat, id * 8 + 4)];
+    const tanda = this.tandaDe && this.tandaDe.get(id);
+    if (!tanda) return this.trozo(desde, hasta);
+    this.tandaDe.delete(id); // (si se vuelve a pedir, se lee suelto)
+    if (!tanda.lectura) this.pedir(tanda);
+    const bytes = await tanda.lectura;
+    const solo = tanda.desde === desde && tanda.hasta === hasta;
+    if (!--tanda.faltan) {
+      tanda.lectura = null;
+      this.pedirMas();
+    }
+    return solo ? bytes : bytes.slice(desde - tanda.desde, hasta - tanda.desde);
   }
 }
 

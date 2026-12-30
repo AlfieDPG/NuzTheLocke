@@ -4,7 +4,7 @@
 // apunta qué salió ahí, igual que si se hiciera a mano. Nunca se desmarca nada, y cada Pokémon
 // se mira una sola vez: si desmarcas un lugar, no vuelve a marcarse solo.
 
-import { lugaresDelJuego } from "../rutas/datos.js";
+import { lugaresDelJuego, pueblosDeLaHierba } from "../rutas/datos.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { apuntarEnLockesDelJuego, claveDeProgreso } from "../comun/lockes.js";
 import { quitarAcentos } from "../comun/utilidades.js";
@@ -80,6 +80,17 @@ function captura(p) {
     if (p[campo] !== undefined && p[campo] !== null) salida[campo] = p[campo];
   }
   return salida;
+}
+
+// ¿Hay alguno capturado en un pueblo que solo tiene Pokémon salvajes con la hierba del randomizer? No cuentan los que nacen
+// de un huevo (a nivel 1) ni, donde se regala alguno, los de un nivel redondo (los regalos son de nivel 5, 20, 25...).
+export function hayDeLosPueblos(partida, idJuego) {
+  const pueblos = pueblosDeLaHierba(idJuego);
+  if (!pueblos.length) return false;
+  const conRegalo = new Set(((lugaresDelJuego(idJuego) || {}).eventos || []).flatMap(lugaresDelEvento));
+  return [...partida.equipo, ...partida.cajas.flatMap((caja) => caja.pokemon)].some((p) =>
+    pueblos.includes(p.lugar) && p.nivelCaptura > 1 && (EDICIONES[idJuego] || []).includes(p.origen) &&
+    (p.nivelCaptura % 5 !== 0 || !conRegalo.has(p.lugar)));
 }
 
 // partida: la convertida (js/partida/convertir.js). mirados: llaves de los Pokémon ya

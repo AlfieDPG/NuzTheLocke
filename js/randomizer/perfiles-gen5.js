@@ -323,8 +323,13 @@ const MEZCLA = {
   textosIntercambios: BW2.textosIntercambios,
   textosPremios: null,
   // (detrás de las suyas van las de Boundless, a las que no se llega)
-  // Lo nuevo se vende siempre (./mezcla-tiendas.js), aunque las tiendas salgan al azar
-  tiendas: { ...BW2.tiendas, conPrecios: BOUNDLESS.tiendas.conPrecios, fijo: esNuevo, protegidos: { has: esNuevo } },
+  // Lo nuevo se vende en unas cuantas (./mezcla-tiendas.js), salvo si las tiendas salen al azar: entonces va en el sorteo y
+  // cada una vuelve a vender los que vendía (suyos). «cuantos»: dónde se apunta cuántos vende cada una
+  tiendas: {
+    ...BW2.tiendas, conPrecios: BOUNDLESS.tiendas.conPrecios, cuantos: "a/2/8/3",
+    suyos: { 9: 10, 10: 4, 11: 11, 12: 4, 14: 11, 17: 3, 18: 9, 27: 7, 28: 9, 30: 7, 31: 10 },
+    protegidosSinAzar: esNuevo
+  },
   // Las mentas ya están hechas: solo hay que repartirlas por el camino
   sinMentas: false,
   mentasPropias: rango(749, 769)

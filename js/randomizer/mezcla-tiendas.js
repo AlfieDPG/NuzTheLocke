@@ -1,9 +1,10 @@
 // ---------- Blanco 2 / Negro 2 con más generaciones: dónde se consigue lo nuevo ----------
 //
 // Los objetos nuevos no están en ningún sitio del juego original. Para que la partida no dependa de que salgan por el suelo,
-// los vende siempre el segundo dependiente de los Centros Pokémon (el que en el juego vende Poké Balls raras y cartas), junto a
-// lo suyo. Se reparten por el orden en que se llega a cada ciudad (TIENDAS), y también se venden aunque las tiendas salgan al
-// azar (./perfiles-gen5.js, tiendas.fijo). El que vende MT, las MT nuevas.
+// los vende el segundo dependiente de los Centros Pokémon (el que en el juego vende Poké Balls raras y cartas), junto a lo
+// suyo. Se reparten por el orden en que se llega a cada ciudad (TIENDAS). El que vende MT, las MT nuevas. Si las tiendas se
+// randomizan, no: cada una vuelve a vender tantos como en el juego y lo nuevo sale al azar con lo demás (randomizarTiendas,
+// en ./randomizar.js, y tiendas.suyos, en ./perfiles-gen5.js: si aquí cambian las tiendas, ahí también).
 //
 // En la ROM: a/2/8/2 tiene un archivo por tienda (sus objetos, u16), y a/2/8/3, cuántos vende cada una (u8; como mucho 45). El
 // segundo dependiente de cada Centro abre la que dice su guion (el 2 de la zona: «fijar 0x8000 = tienda - 6»): comprobado en

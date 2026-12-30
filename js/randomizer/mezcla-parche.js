@@ -32,6 +32,14 @@ export const NO_VALE = "Esta ROM no vale para «Más generaciones»: tiene que s
 
 // ---------- Bajarlo ----------
 
+// Lo recién bajado, para la próxima vez. Se guarda al acabar (guardarParche), sin esperarlo: escribir 73 MB en el disco
+// a la vez que se lee la ROM lo hace todo mucho más lento
+let porGuardar = null;
+export function guardarParche() {
+  if (porGuardar) porGuardar();
+  porGuardar = null;
+}
+
 // El parche entero (Uint8Array). alAvanzar(de 0 a 1): lo que va bajado
 export async function traerParche(alAvanzar = () => {}) {
   const cache = await abrirCache();
@@ -44,7 +52,7 @@ export async function traerParche(alAvanzar = () => {}) {
   for (const sitio of VERSION.sitios) {
     try {
       const bytes = await bajar(sitio, alAvanzar);
-      if (cache) await cache.put(VERSION.sitios[0], new Response(bytes)).catch(() => {}); // (si no cabe, se baja la próxima vez)
+      if (cache) porGuardar = () => cache.put(VERSION.sitios[0], new Response(bytes)).catch(() => {}); // (si no cabe, se baja la próxima vez)
       return bytes;
     } catch (error) {
       console.warn("No se ha podido bajar el parche de", sitio, error);
@@ -139,8 +147,7 @@ export async function montarHack(original, parche, datos, alAvanzar = () => {}) 
   const bytes = new Uint8Array(datos.salida);
   await aplicarParche(parche, origen, bytes, {
     alAcabarVentana: async (hecho) => {
-      alAvanzar(hecho / datos.salida);
-      await new Promise((seguir) => setTimeout(seguir));
+      await alAvanzar(hecho / datos.salida);
     }
   });
   const sitios = lector(datos.bloque("remiendosDonde"));
@@ -182,7 +189,9 @@ export async function ponerOverlays(hack, original, datos) {
       }
       // Dónde está ese tramo en la suya: donde dice la tabla o, en otra versión u otro idioma, un poco antes o después
       const vale = (s) => {
-        for (let i = desde; i < desde + cuanto; i++) nuevo[i] = suyo[i + s] || 0;
+        const [a, b] = [Math.max(0, desde + s), Math.min(suyo.length, desde + s + cuanto)];
+        nuevo.fill(0, desde, desde + cuanto);
+        if (b > a) nuevo.set(suyo.subarray(a, b), a - s);
         for (const [q, trozo] of encima) nuevo.set(trozo, q);
         return sumaDe(nuevo, desde, desde + cuanto) === suma;
       };

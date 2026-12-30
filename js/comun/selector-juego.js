@@ -153,6 +153,7 @@ export const CLAVES_JUEGO = {
 // randomizer lo deja puesto al abrir sus Level caps (el de sus normas: todos los mismos).
 export const CLAVE_MULTIPLICADOR_CAPS = "poketeams-levelcaps-multiplicador-v1";
 
-// Juegos que en Rutas llevan los pueblos con hierba del randomizer: { idJuego: true }. Un locke
-// lo deja puesto (o lo quita) al abrir sus Rutas, según sus normas.
+// Juegos que en Rutas llevan los pueblos con hierba del randomizer: { idJuego: true, deMiRom: { idJuego: sí/no } }.
+// Un locke lo deja puesto (o lo quita) al abrir sus Rutas. deMiRom: si la llevaba la última ROM de ese juego que se
+// randomizó fuera de un locke (la apunta js/randomizer/reglas.js, y vale para los lockes sin normas de randomizer).
 export const CLAVE_HIERBA_RUTAS = "poketeams-rutas-hierba-v1";

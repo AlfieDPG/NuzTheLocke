@@ -77,7 +77,6 @@ export default {
     "Delete the game “{nombre}”? Its ROM and its save are deleted from this browser (download them first if you want them).",
   "Sin descargar nada: se queda en «Jugar», lista para jugar":
     "Without downloading anything: it stays in “Play”, ready to play",
-  "Randomizar y jugar": "Randomize and play",
   "Emitir": "Stream",
   "Para emitir en directo hace falta iniciar sesión: solo te pueden ver tus amigos.":
     "To stream live you need to sign in: only your friends can watch you.",

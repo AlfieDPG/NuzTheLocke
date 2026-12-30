@@ -3,7 +3,7 @@
 //   · Tus partidas (./partidas.js): cada una con su ROM, su partida guardada y, si quieres, el locke que va
 //     siguiendo. «Nueva partida»: eliges la ROM (.gba o .nds), el locke y si randomizarla aquí mismo (con las normas del
 //     locke y tu semilla de ese locke, como en la sección «Randomizer», o con tus normas de esa sección). La ROM no
-//     sale de este navegador. «Randomizar y jugar» de la sección «Randomizer» también crea una.
+//     sale de este navegador. El botón «Jugar» de la sección «Randomizer» también crea una.
 //   · El emulador es EmulatorJS con mGBA (GBA) o melonDS (DS), en un marco (emulador.html). Guarda la partida con el id de cada una, y la
 //     web guarda además una copia (por si el navegador borra la del emulador).
 //   · Con un locke, la web mira el juego mientras juegas:
@@ -28,7 +28,7 @@ import { huecoAbajo } from "../comun/hueco-abajo.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { leer, escribir } from "../comun/almacen.js";
-import { confirmar, avisar, preguntar, esperar } from "../comun/ventanas.js";
+import { confirmar, avisar, preguntar } from "../comun/ventanas.js";
 import { usuarioActual, hayNube } from "../comun/nube.js";
 import {
   misLockes, alCambiarLockes, lockePorId, apuntarMuerto, estaEliminado, puestosDe, combatesDe, nombreCombate, victoriasDe, muertosDe
@@ -45,8 +45,8 @@ import { prepararGBA, esPartidaGBA, buscarEquipo, equipoEnMemoria, CAJAS_GBA } f
 import { convertirPartida } from "../partida/convertir.js";
 import { esPartidaDS, leerPartidaDS, equipoEnEstadoDS, buscarEquiposDS } from "../partida/nds.js";
 import { prepararBoundless } from "../partida/boundless.js";
-import { yaJunta, juntarRoms } from "../randomizer/nuevos.js";
-import { completarReglas } from "../randomizer/reglas.js";
+import { yaJunta, juntarRoms, tramosDeJuntar } from "../randomizer/nuevos.js";
+import { completarReglas, apuntarHierbaDeMiRom } from "../randomizer/reglas.js";
 import { nombreDeJuego } from "../comun/juegos.js";
 import { medallasDelJuego } from "../comun/medallas.js";
 import { entregarPartida, registrarFuente, quitarFuente } from "../partida/vinculo.js";
@@ -74,7 +74,7 @@ const cuerpo = vista.querySelector(".jugar-cuerpo");
 const tira = vista.querySelector(".jugar-tira");
 
 // Lo que piden otras secciones al venir: { locke } (el botón «Jugar» de un locke: su partida o una nueva para él) o
-// { partida } (la recién creada con «Randomizar y jugar»: se empieza a jugar)
+// { partida } (la recién creada con «Jugar» en «Randomizer»: se empieza a jugar)
 export const CLAVE_ELEGIDO = "poketeams-jugar-v1";
 // Los que se saben mirar mientras se juega (ids de js/comun/juegos.js)
 const JUEGOS = ["frlg", "dp", "platino", "hgss", "bw", "b2w2"];
@@ -168,12 +168,24 @@ const elegirArchivo = (acepta) =>
     entrada.click();
   });
 
-// La ROM lista para randomizar con esas normas: con «Más generaciones», en Negro 2 / Blanco 2, antes se le añade lo de las
-// demás (../randomizer/nuevos.js)
-async function romParaNormas(archivo, bytes, reglas, alAvanzar) {
+// La ROM de ese archivo, randomizada con esas normas y esa semilla, con la ventana de la barra (../randomizer/avance.js). Con
+// «Más generaciones», en Negro 2 / Blanco 2, antes se le añade lo de las demás (../randomizer/nuevos.js).
+// Devuelve { bytes, resultado }
+async function randomizarCon(archivo, bytes, reglas, semilla) {
+  const [{ randomizarROM }, { abrirAvance }] = await Promise.all([import("../randomizer/randomizar.js"), import("../randomizer/avance.js")]);
   const tipo = queRom(bytes);
-  if (!tipo || tipo.juego !== "b2w2" || yaJunta(bytes) || !completarReglas(reglas).nuevos.todo) return bytes;
-  return juntarRoms(archivo, alAvanzar);
+  const conNuevos = Boolean(tipo && tipo.juego === "b2w2" && !yaJunta(bytes) && completarReglas(reglas).nuevos.todo);
+  const avance = abrirAvance([...(conNuevos ? await tramosDeJuntar() : []), "randomizar"]);
+  try {
+    await avance.empezar();
+    if (conNuevos) bytes = await juntarRoms(archivo, avance.en);
+    const resultado = await randomizarROM(bytes, reglas, semilla, { alAvanzar: avance.paso });
+    await avance.acabar();
+    return { bytes, resultado };
+  } catch (error) {
+    avance.cerrar();
+    throw error;
+  }
 }
 
 // Las partidas que han llegado de la cuenta sin su ROM (hay que elegirla otra vez: ./nube-partidas.js)
@@ -216,17 +228,12 @@ async function recuperarRom(id, datos) {
   }
   let bytes = new Uint8Array(await archivo.arrayBuffer());
   if (conRandom) {
-    const espera = esperar(t("Randomizando..."));
     try {
-      bytes = await romParaNormas(archivo, bytes, datos.random.reglas, espera.decir);
-      const { randomizarROM } = await import("../randomizer/randomizar.js");
-      await randomizarROM(bytes, datos.random.reglas, datos.random.semilla);
+      ({ bytes } = await randomizarCon(archivo, bytes, datos.random.reglas, datos.random.semilla));
     } catch (error) {
       console.error(error);
       avisar(t(error.message || "No se ha podido randomizar."));
       return null;
-    } finally {
-      espera.cerrar();
     }
   }
   const rom = { nombre: datos.rom || archivo.name, bytes };
@@ -286,7 +293,6 @@ async function nuevaPartida(idLocke = "") {
       </label>
       <label class="jugar-nueva-fila"><span>${t("Randomizar")}</span><select class="jugar-nueva-random"></select></label>
       <p class="jugar-nota">${t("Si la ROM ya viene randomizada (de la sección «Randomizer»), deja «No»: si no, se randomizaría dos veces.")}</p>
-      <p class="jugar-nota jugar-nueva-progreso" role="status" hidden></p>
       <p class="jugar-nueva-error con-error" hidden></p>
     </div>
     </div>
@@ -346,34 +352,26 @@ async function nuevaPartida(idLocke = "") {
       let randomizada = false;
       let random = null;
       if (como !== "no") {
-        boton.innerHTML = `${icono("mezclar")} ${t("Randomizando...")}`;
         try {
-          const { randomizarROM } = await import("../randomizer/randomizar.js");
-          await new Promise((resolver) => setTimeout(resolver, 30)); // que se vea «Randomizando...»
           const reglas = como === "locke" ? lockePorId(idElegido).randomizer.reglas : misNormas;
           // Con las del locke, tu semilla de ese locke (la misma ROM que en «Randomizer»); con las tuyas, una nueva
           const semilla = await semillaDe(como === "locke" ? idElegido : "");
-          const progreso = dialogo.querySelector(".jugar-nueva-progreso");
-          bytes = await romParaNormas(original, bytes, reglas, (frase) => {
-            progreso.hidden = false;
-            progreso.textContent = frase;
-          });
-          progreso.hidden = true;
-          const resultado = await randomizarROM(bytes, reglas, semilla);
+          const hecha = await randomizarCon(original, bytes, reglas, semilla);
+          bytes = hecha.bytes;
+          const { resultado } = hecha;
           // Con las normas del locke, sus tipos, estadísticas y MT (combates, bolsa y analizador)
           if (como === "locke" && idElegido && resultado) {
             import("../comun/randomizados.js")
               .then(({ guardarRandomizados }) => guardarRandomizados(idElegido, tipo.juego, resultado.especies, resultado.mt, resultado.niveles))
               .catch((fallo) => console.error("No se han podido apuntar los datos del randomizer", fallo));
           }
+          if (como !== "locke") apuntarHierbaDeMiRom(tipo.juego, reglas); // (para «Rutas»)
           randomizada = true;
           random = { semilla, reglas };
         } catch (fallo) {
           console.error(fallo);
-          dialogo.querySelector(".jugar-nueva-progreso").hidden = true;
           error(t(fallo.message || "No se ha podido randomizar."));
           boton.disabled = false;
-          boton.innerHTML = `${icono("reanudar")} ${t("Crear y jugar")}`;
           return;
         }
       }

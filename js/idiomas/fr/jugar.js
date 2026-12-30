@@ -62,7 +62,6 @@ export default {
   "La partida guardada de «{nombre}» se cambiará por la del archivo. ¿Seguro?": "La sauvegarde de « {nombre} » sera remplacée par celle du fichier. Tu es sûr ?",
   "¿Borrar la partida «{nombre}»? Se borran de este navegador su ROM y su partida guardada (descárgalas antes si las quieres).": "Supprimer la partie « {nombre} » ? Sa ROM et sa sauvegarde sont supprimées de ce navigateur (télécharge-les avant si tu les veux).",
   "Sin descargar nada: se queda en «Jugar», lista para jugar": "Sans rien télécharger : elle reste dans « Jouer », prête à jouer",
-  "Randomizar y jugar": "Randomiser et jouer",
   "Emitir": "Diffuser",
   "Para emitir en directo hace falta iniciar sesión: solo te pueden ver tus amigos.": "Pour diffuser en direct, il faut se connecter : seuls tes amis peuvent te voir.",
   "Espera a que arranque el juego para emitir.": "Attends que le jeu démarre pour diffuser.",

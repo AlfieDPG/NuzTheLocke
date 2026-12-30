@@ -1103,30 +1103,40 @@ function venderMentas(datos) {
 }
 
 // Las tiendas especiales de la historia y las de MT (las normales no se tocan). Donde se vendía una
-// MT, otra MT (sin repetir en la misma tienda); lo demás, cualquier objeto que no sea MT. Lo que el juego dice que se vende
-// siempre (perfil.tiendas.fijo), se queda
+// MT, otra MT; lo demás, cualquier objeto que no sea MT. Sin repetir en la misma tienda. Con «Más generaciones», cada una
+// vende tantos como en el juego original (perfil.tiendas.suyos), no los que se le añaden cuando no van al azar
 function randomizarTiendas(datos, reglas, azar, objetos) {
   const mts = objetosMT(datos);
   const esMT = new Set(mts);
   // Sin lo que ya venden las tiendas normales, si se pide (en la 4.ª generación esas tiendas no están en la lista: perfil.tiendas.objetosNormales)
   const normales = new Set(reglas.objetos.sinNormales ? [...(datos.perfil.tiendas.objetosNormales || []), ...datos.tiendas.filter((t) => datos.perfil.tiendas.normales.includes(t.indice)).flatMap((t) => t.objetos)] : []);
   const lista = objetos.usables.filter((id) => !(reglas.objetos.sinMalos && objetos.malos.has(id)) && !normales.has(id));
-  const { fijo = () => false } = datos.perfil.tiendas;
+  const { suyos = {} } = datos.perfil.tiendas;
+  datos.tiendasAlAzar = true;
   for (const t of datos.tiendas) {
     if (datos.perfil.tiendas.normales.includes(t.indice)) continue;
     const otraMT = sacoDeMT(azar, mts);
+    const puestos = new Set();
+    const otro = () => {
+      const quedan = lista.filter((id) => !puestos.has(id));
+      const id = azar.elegir(quedan.length ? quedan : lista);
+      puestos.add(id);
+      return id;
+    };
     // (los huecos libres, 0, se quedan libres)
-    t.objetos = t.objetos.map((id) => (!id || fijo(id) ? id : esMT.has(id) ? otraMT() : azar.elegir(lista)));
+    t.objetos = t.objetos.slice(0, suyos[t.indice]).map((id) => (!id ? id : esMT.has(id) ? otraMT() : otro()));
   }
 }
 
 // Que estos objetos se vendan en alguna tienda especial de las de la historia (si no está ya, en
 // el sitio de otro objeto). primera: una tienda concreta (aunque sea una normal), si se quiere.
 // Lo que pone una llamada no lo quita la siguiente: las piedras no pisan un Caramelo Raro.
-// Si el juego lo dice (perfil.tiendas): en el sitio de uno de «sacrificables» y nunca en el de uno de «protegidos»
+// Si el juego lo dice (perfil.tiendas): en el sitio de uno de «sacrificables» y nunca en el de uno de «protegidos» (o de
+// «protegidosSinAzar», los que solo se venden seguro cuando las tiendas no van al azar)
 // Los que no existen en el juego (las Piedras Día, Noche y Alba en la 3.ª generación) no se venden
 function venderSiempre(datos, azar, pedidos, primera) {
-  const { sacrificables = [], protegidos = new Set() } = datos.perfil.tiendas;
+  const { sacrificables = [], protegidos = new Set(), protegidosSinAzar } = datos.perfil.tiendas;
+  const intocable = (id) => protegidos.has(id) || Boolean(protegidosSinAzar && !datos.tiendasAlAzar && protegidosSinAzar(id));
   const noExiste = datos.perfil.objetosInexistentes || (() => false);
   const ids = pedidos.filter((id) => !noExiste(id));
   const tiendas = datos.tiendas.filter((t) => datos.perfil.tiendas.historia.includes(t.indice) && t.objetos.length);
@@ -1137,7 +1147,7 @@ function venderSiempre(datos, azar, pedidos, primera) {
     if ((concreta ? [concreta] : tiendas).some((t) => t.objetos.includes(id))) continue;
     // En la que toque o, si ahí ya no queda sitio (las hay de un solo hueco), en otra
     for (const donde of concreta ? [concreta] : azar.barajar(tiendas)) {
-      const libres = donde.objetos.map((_, k) => k).filter((k) => !fijos.has(`${donde.indice}:${k}`) && !ids.includes(donde.objetos[k]) && !protegidos.has(donde.objetos[k]));
+      const libres = donde.objetos.map((_, k) => k).filter((k) => !fijos.has(`${donde.indice}:${k}`) && !ids.includes(donde.objetos[k]) && !intocable(donde.objetos[k]));
       if (!libres.length) continue;
       // Mejor en un hueco libre (0) que en el sitio de otro objeto
       const vacios = libres.filter((k) => !donde.objetos[k]);
@@ -1309,9 +1319,12 @@ function fotoDe(datos, movimientos) {
 
 // ---------- Todo ----------
 
-// conRegistro: también devuelve «registro» ({ antes, ahora, nombres }): todo lo que ha cambiado, con spoilers
-export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro = false } = {}) {
+// conRegistro: también devuelve «registro» ({ antes, ahora, nombres }): todo lo que ha cambiado, con spoilers.
+// alAvanzar(de 0 a 1, qué): antes de cada paso, por dónde va (./avance.js). Se espera a lo que devuelva
+export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro = false, alAvanzar = null } = {}) {
   const reglas = completarReglas(reglasEntrada);
+  const avisar = (paso) => alAvanzar && alAvanzar(paso);
+  await avisar("leer");
   // Una ROM de DS o de GBA (los bytes) o un juego de 3DS ya preparado (ver ./rom-3ds.js)
   const rom = bytes.es3DS || bytes.esSwitch ? bytes : esRomGBA(bytes) ? new RomGBA(bytes) : new RomNDS(bytes);
   const M = await cargarMotor(rom);
@@ -1363,8 +1376,9 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   const originalesIntercambios = datos.intercambios.map((x) => ({ da: x.da, pide: x.pide }));
   const yaDobles = new Set(datos.entrenadores.filter((t) => t.combate === 1).map((t) => t.indice));
   const hecho = [];
-  const hacer = (nombre, activo, funcion) => {
+  const hacer = async (nombre, activo, funcion) => {
     if (!activo) return;
+    await avisar(nombre);
     funcion();
     hecho.push(nombre);
   };
@@ -1372,40 +1386,40 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   const r = reglas;
   // Sin los ataques que no sirven: en lo que aprenden, las MT y los tutores al azar
   datos.sinAtaquesInutiles = r.ataques.sinMalos;
-  hacer("hierba en los pueblos", conHierba, () => {});
+  await hacer("hierba en los pueblos", conHierba, () => {});
   // Primero lo que cambia a los Pokémon (las evoluciones, antes que los tipos y las habilidades,
   // que siguen a las familias)
-  hacer("datos de los ataques", r.movimientos.generacion, () => ataquesDeGeneracion(datos, deGeneracion(datosObjetos, r.movimientos.generacion).ataques));
-  hacer("datos de los ataques al azar", r.movimientos.azar && (r.movimientos.potencia || r.movimientos.precision || r.movimientos.tipo), () =>
+  await hacer("datos de los ataques", r.movimientos.generacion, () => ataquesDeGeneracion(datos, deGeneracion(datosObjetos, r.movimientos.generacion).ataques));
+  await hacer("datos de los ataques al azar", r.movimientos.azar && (r.movimientos.potencia || r.movimientos.precision || r.movimientos.tipo), () =>
     randomizarDatosAtaques(datos, reglas, azar("datos-ataques")));
-  hacer("captura más fácil", r.captura.minimo > 0, () => capturaMasFacil(datos, r.captura.minimo));
-  hacer("estadísticas de otra generación", r.stats.generacion, () => statsDeGeneracion(datos, deGeneracion(datosObjetos, r.stats.generacion).stats));
-  hacer("estadísticas", r.stats.modo !== "no", () => randomizarStats(datos, azar("stats")));
+  await hacer("captura más fácil", r.captura.minimo > 0, () => capturaMasFacil(datos, r.captura.minimo));
+  await hacer("estadísticas de otra generación", r.stats.generacion, () => statsDeGeneracion(datos, deGeneracion(datosObjetos, r.stats.generacion).stats));
+  await hacer("estadísticas", r.stats.modo !== "no", () => randomizarStats(datos, azar("stats")));
   datos.evolucionesAlAzar = r.evoluciones.modo !== "no";
-  hacer("evoluciones al azar", datos.evolucionesAlAzar, () => randomizarEvolucionesAlAzar(datos, azar("evoluciones")));
-  hacer("evoluciones", r.evoluciones.dificiles || r.evoluciones.objetos || r.evoluciones.niveles, () => randomizarEvoluciones(datos, reglas));
-  hacer("tipos", r.tipos.modo !== "no", () => randomizarTipos(datos, reglas, azar("tipos")));
-  hacer("habilidades", r.habilidades.modo !== "no", () => randomizarHabilidades(datos, reglas, azar("habilidades")));
-  hacer("ataques", r.ataques.modo !== "no", () => randomizarAtaques(datos, reglas, azar("ataques")));
-  hacer("iniciales", r.iniciales.modo !== "no" && datos.perfil.iniciales !== false, () => randomizarIniciales(datos, reglas, azar("iniciales")));
+  await hacer("evoluciones al azar", datos.evolucionesAlAzar, () => randomizarEvolucionesAlAzar(datos, azar("evoluciones")));
+  await hacer("evoluciones", r.evoluciones.dificiles || r.evoluciones.objetos || r.evoluciones.niveles, () => randomizarEvoluciones(datos, reglas));
+  await hacer("tipos", r.tipos.modo !== "no", () => randomizarTipos(datos, reglas, azar("tipos")));
+  await hacer("habilidades", r.habilidades.modo !== "no", () => randomizarHabilidades(datos, reglas, azar("habilidades")));
+  await hacer("ataques", r.ataques.modo !== "no", () => randomizarAtaques(datos, reglas, azar("ataques")));
+  await hacer("iniciales", r.iniciales.modo !== "no" && datos.perfil.iniciales !== false, () => randomizarIniciales(datos, reglas, azar("iniciales")));
   // (antes de los entrenadores: el rival lleva los mismos ataques)
   if (r.ataques.modo !== "no") primerosCombatesSeguros(datos, reglas, azar("primeros-combates"));
   randomizarFormas(datos, reglas, azar);
-  hacer("estáticos", r.estaticos.modo !== "no", () => randomizarEstaticos(datos, reglas, azar("estaticos")));
-  hacer("tótems", datos.totems && datos.totems.length && (r.estaticos.totems !== "no" || r.estaticos.aliados !== "no" || r.estaticos.aura === "azar"), () => randomizarTotems(datos, reglas, azar("totems")));
-  hacer("intercambios", r.intercambios.modo !== "no" || r.intercambios.objetos || r.intercambios.ivs, () =>
+  await hacer("estáticos", r.estaticos.modo !== "no", () => randomizarEstaticos(datos, reglas, azar("estaticos")));
+  await hacer("tótems", datos.totems && datos.totems.length && (r.estaticos.totems !== "no" || r.estaticos.aliados !== "no" || r.estaticos.aura === "azar"), () => randomizarTotems(datos, reglas, azar("totems")));
+  await hacer("intercambios", r.intercambios.modo !== "no" || r.intercambios.objetos || r.intercambios.ivs, () =>
     randomizarIntercambios(datos, reglas, azar("intercambios"), objetos));
-  hacer("salvajes", r.salvajes.modo !== "no" || r.salvajes.nivel, () => randomizarSalvajes(datos, reglas, azar("salvajes")));
-  hacer("un solo Pokémon por zona", r.salvajes.unico && datos.salvajes.some((a) => a.campo), () => unSoloPorZona(datos, azar("unico")));
-  hacer("claros ocultos", r.salvajes.modo !== "no" && datos.perfil.claros, () => randomizarClaros(datos, reglas, azar("claros")));
-  hacer("objetos de los salvajes", r.salvajes.objetos, () => {
+  await hacer("salvajes", r.salvajes.modo !== "no" || r.salvajes.nivel, () => randomizarSalvajes(datos, reglas, azar("salvajes")));
+  await hacer("un solo Pokémon por zona", r.salvajes.unico && datos.salvajes.some((a) => a.campo), () => unSoloPorZona(datos, azar("unico")));
+  await hacer("claros ocultos", r.salvajes.modo !== "no" && datos.perfil.claros, () => randomizarClaros(datos, reglas, azar("claros")));
+  await hacer("objetos de los salvajes", r.salvajes.objetos, () => {
     randomizarObjetosSalvajes(datos, azar("objetos-salvajes"), objetos);
     parteDeFormas(datos, "objetos", (formas) => randomizarObjetosSalvajes(datos, azar("objetos-salvajes-formas"), objetos, formas));
   });
   const rival = r.iniciales.modo !== "no" && r.iniciales.rivalInicial;
   const entrenadores = r.entrenadores.modo !== "no" || r.entrenadores.extras.length || r.entrenadores.objetos.length ||
     r.entrenadores.evolucionados || r.entrenadores.nivel || r.entrenadores.dobles || rival || r.ataques.modo !== "no";
-  hacer("entrenadores", entrenadores, () =>
+  await hacer("entrenadores", entrenadores, () =>
     randomizarEntrenadores(datos, reglas, azar("entrenadores"), rival ? lineas : new Map(), objetos, azar("jefes")));
 
   // Los ataques de las MT y de los tutores (el programa principal y el overlay 36)
@@ -1432,8 +1446,8 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
       const nuevos = elegir("tutores-ataques", movimientos.tutor);
       movimientos.tutor = movimientos.tutor.map((v, k) => (fijos.includes(k) ? v : nuevos[k]));
     }
-    hacer("ataques de las MT", mtAtaques, () => {});
-    hacer("ataques de los tutores", tutoresAtaques, () => {});
+    await hacer("ataques de las MT", mtAtaques, () => {});
+    await hacer("ataques de los tutores", tutoresAtaques, () => {});
     // Qué ataque es cada MT y cada tutor (ya con los nuevos) para dar más compatibilidad a los de su tipo
     const mtDe = (i) => {
       const { tm, hm } = bitsMT(datos);
@@ -1441,22 +1455,22 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
       return k >= 0 ? datos.ataques[movimientos.mt[k]] : null;
     };
     const tutorDe = (k) => datos.ataques[movimientos.tutor[k]];
-    hacer("MT", r.mt.compat !== "no", () => {
+    await hacer("MT", r.mt.compat !== "no", () => {
       compatibilidad(datos, "mt", reglas, azar("mt"), mtDe);
       parteDeFormas(datos, "mt", (formas) => compatibilidad(datos, "mt", reglas, azar("mt-formas"), mtDe, formas));
     });
-    hacer("tutores", r.tutores.compat !== "no" && datos.perfil.tutores, () => {
+    await hacer("tutores", r.tutores.compat !== "no" && datos.perfil.tutores, () => {
       compatibilidad(datos, "tutor", reglas, azar("tutores"), tutorDe);
       parteDeFormas(datos, "tutor", (formas) => compatibilidad(datos, "tutor", reglas, azar("tutores-formas"), tutorDe, formas));
     });
     if (mtAtaques || tutoresAtaques) M.escribirMovimientos(rom, movimientos, datos.ataques);
   }
-  hacer("MO para todos", r.mt.mo && !datos.perfil.sinMT, () => moParaTodos(datos));
+  await hacer("MO para todos", r.mt.mo && !datos.perfil.sinMT, () => moParaTodos(datos));
   // Las mentas: antes de repartir lo del suelo (pueden salir ahí)
   const mentas = r.objetos.mentas && Boolean(datos.perfil.mentas) && !datos.perfil.sinObjetos;
   if (mentas) datos.mentasPuestas = datos.perfil.mentas;
-  hacer("objetos del suelo", r.objetos.suelo && !datos.perfil.sinObjetos && !datos.perfil.sinObjetosSuelo, () => randomizarObjetosSuelo(datos, reglas, azar("suelo"), objetos));
-  hacer("tiendas", r.objetos.tiendas && !datos.perfil.sinObjetos, () => randomizarTiendas(datos, reglas, azar("tiendas"), objetos));
+  await hacer("objetos del suelo", r.objetos.suelo && !datos.perfil.sinObjetos && !datos.perfil.sinObjetosSuelo, () => randomizarObjetosSuelo(datos, reglas, azar("suelo"), objetos));
+  await hacer("tiendas", r.objetos.tiendas && !datos.perfil.sinObjetos, () => randomizarTiendas(datos, reglas, azar("tiendas"), objetos));
   // Los Caramelos Raros antes que las piedras: su tienda puede tener solo dos huecos (en la 4.ª generación) y si las piedras
   // los cogen, ya no caben. (Una tienda o, si sus existencias cambian con las medallas, todas sus listas)
   const caramelos = r.objetos.caramelos && !datos.perfil.sinObjetos;
@@ -1464,10 +1478,10 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
     const azarCaramelos = azar("caramelos");
     for (const tienda of [].concat(datos.perfil.tiendas.primera)) venderSiempre(datos, azarCaramelos, [CARAMELO_RARO], tienda);
   }
-  hacer("piedras en las tiendas", r.objetos.piedras && !datos.perfil.sinObjetos, () => venderSiempre(datos, azar("piedras"), PIEDRAS_EVOLUTIVAS));
-  hacer("mentas", mentas, () => (datos.perfil.mentasEnSuelo ? esparcirMentas(datos, azar("mentas"), objetos) : venderMentas(datos)));
-  hacer("precios", r.objetos.precios && !datos.perfil.sinObjetos, () => equilibrarPrecios(datos, objetos));
-  hacer("esenciales baratos", caramelos, () => {
+  await hacer("piedras en las tiendas", r.objetos.piedras && !datos.perfil.sinObjetos, () => venderSiempre(datos, azar("piedras"), PIEDRAS_EVOLUTIVAS));
+  await hacer("mentas", mentas, () => (datos.perfil.mentasEnSuelo ? esparcirMentas(datos, azar("mentas"), objetos) : venderMentas(datos)));
+  await hacer("precios", r.objetos.precios && !datos.perfil.sinObjetos, () => equilibrarPrecios(datos, objetos));
+  await hacer("esenciales baratos", caramelos, () => {
     // En los juegos con los precios en decenas (5.ª generación y 3DS), 1 = 10 ₽
     const precio = datos.perfil.preciosEnDecenas === false ? PRECIO_ESENCIAL : PRECIO_ESENCIAL / 10;
     for (const id of [CARAMELO_RARO, ...POKE_BALLS]) {
@@ -1475,15 +1489,16 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
     }
   });
   // (antes de escribir los scripts)
-  hacer("Pokédex Nacional", r.varios.pokedex, () => M.ponerPokedexNacional(datos));
+  await hacer("Pokédex Nacional", r.varios.pokedex, () => M.ponerPokedexNacional(datos));
   // (sin tocar ni las MT ni los tutores, no se han leído otra vez: los de antes)
   const fotoAhora = fotoAntes && paraElRegistro(() => fotoDe(datos, movimientos || { mt: fotoAntes.mt || [], tutor: fotoAntes.tutor || [] }));
   if (datos.perfil.mezcla) {
     const puestas = M.ponerOpcionesDeMezcla(rom, datos, reglas.nuevos);
-    hacer("el Pokémon te sigue", puestas.seguidor, () => {});
-    hacer("level caps por medallas", puestas.tope, () => {});
-    hacer("recordar ataques", puestas.recordar, () => {});
+    await hacer("el Pokémon te sigue", puestas.seguidor, () => {});
+    await hacer("level caps por medallas", puestas.tope, () => {});
+    await hacer("recordar ataques", puestas.recordar, () => {});
   }
+  await avisar("escribir");
   M.escribirBW2(rom, datos);
   if (mentas) M.ponerMentas(rom);
   // Las evoluciones que han quedado distintas (para el .txt y el locke)
@@ -1492,17 +1507,18 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
 
   // Los nombres de los entrenadores (se escriben con los demás textos, al final)
   let nombresEntrenadores = null;
-  hacer("nombres de entrenadores", r.entrenadores.nombres, () => {
+  await hacer("nombres de entrenadores", r.entrenadores.nombres, () => {
     nombresEntrenadores = M.leerNombresEntrenadores(rom);
     barajarNombres(datos, nombresEntrenadores, azar("nombres"));
   });
   // Retoques del programa
-  hacer("combates dobles", r.entrenadores.dobles, () => M.ponerCombatesDobles(rom, yaDobles));
-  hacer("texto rápido", r.varios.texto, () => M.ponerTextoRapido(rom));
-  hacer("Bolsa en los combates", r.varios.bolsa && M.ponerBolsaEnCombates, () => M.ponerBolsaEnCombates(rom));
+  await hacer("combates dobles", r.entrenadores.dobles, () => M.ponerCombatesDobles(rom, yaDobles));
+  await hacer("texto rápido", r.varios.texto, () => M.ponerTextoRapido(rom));
+  await hacer("Bolsa en los combates", r.varios.bolsa && M.ponerBolsaEnCombates, () => M.ponerBolsaEnCombates(rom));
 
   // Que lo que se lee cuadre: descripciones de las MT, tipo de las iniciales y diálogos de los
   // intercambios
+  await avisar("textos");
   const viejos = originalesIntercambios;
   const nombres = M.nombresPokemon(rom);
   const cambiosIntercambio = new Map();

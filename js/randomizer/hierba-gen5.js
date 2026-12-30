@@ -7,8 +7,8 @@
 //
 // Dónde está cada cosa (comprobado con las ROM españolas de los cuatro):
 //   a/0/1/2    cabeceras de zona (archivo 0, 48 bytes cada una): matriz u16 en 4, tabla de
-//              salvajes en 20 (u8 en Negro 2 y Blanco 2, 255 = ninguna; u16 en Negro y Blanco,
-//              0xFFFF)
+//              salvajes en 20 (u16; en Negro y Blanco, 0xFFFF = ninguna; en Negro 2 y Blanco 2, los
+//              13 bits de abajo, 0x1FFF = ninguna, y los 3 de arriba son otra cosa: se respetan)
 //   a/0/0/9    matrices: u32 con zonas, u16 ancho, u16 alto, mapas u32[], zonas u32[]; la 0 es el
 //              mundo
 //   a/0/0/8    mapas: «WB», u16 secciones, desde 4 dónde empieza cada una; la 1, los permisos:
@@ -31,7 +31,7 @@ const RUTA = { 1: 317, 2: 319, 3: 321, 4: 326, 5: 329, 6: 331, 7: 337, 9: 348, 1
 
 // Pueblos: zona, sus mapas, de dónde salen los Pokémon y dónde va la hierba ([x0, x1, y0, y1],
 // las casillas de suelo de dentro). Los que tienen agua con Pokémon no están (Engobe, Hormigón,
-// Arenisca, Marga, Gres y, en Negro y Blanco, Fayenza)
+// Arenisca, Marga, Gres y, en Negro y Blanco, Fayenza), a propósito
 const PUEBLOS_BW2 = [
   { zona: 439, mapas: [283, 284], origen: RUTA[19], hierba: [[115, 124, 684, 687]] }, // Ocre
   { zona: 62, mapas: [38, 39, 40, 41], origen: RUTA[4], hierba: [[413, 420, 463, 467]] }, // Mayólica
@@ -54,6 +54,8 @@ const PUEBLOS_BW1 = [
   { zona: 120, mapas: [74, 75, 76, 77], origen: RUTA[9], hierba: [[407, 416, 178, 180]] }, // Caolín
   { zona: 406, mapas: [83], origen: RUTA[12], hierba: [[643, 663, 161, 161]] } // Ladrillo
 ];
+
+const NINGUNA_BW2 = 0x1fff;
 
 const POR_ESTACION = 232;
 const HUECO = 4;
@@ -80,6 +82,7 @@ function hayPokemon(t) {
 export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
   const segundos = perfil.id !== "bw1";
   const pueblos = segundos ? PUEBLOS_BW2 : PUEBLOS_BW1;
+  const ninguna = segundos ? NINGUNA_BW2 : 0xffff;
   const narcCabeceras = leerNarc(rom.archivo("a/0/1/2"));
   const cab = narcCabeceras.archivos[0];
   const matriz = leerNarc(rom.archivo("a/0/0/9")).archivos[0];
@@ -89,10 +92,10 @@ export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
   const inicioMapa = sitiosNarc(mapas);
 
   const tablaDe = (zona) => {
-    const v = segundos ? cab[zona * 48 + 20] : u16(cab, zona * 48 + 20);
-    return v === (segundos ? 0xff : 0xffff) ? -1 : v;
+    const v = u16(cab, zona * 48 + 20) & ninguna;
+    return v === ninguna ? -1 : v;
   };
-  const ponerTabla = (zona, id) => (segundos ? (cab[zona * 48 + 20] = id) : poner16(cab, zona * 48 + 20, id));
+  const ponerTabla = (zona, id) => poner16(cab, zona * 48 + 20, (u16(cab, zona * 48 + 20) & ~ninguna) | id);
   const ancho = u16(matriz, 4), alto = u16(matriz, 6);
   const celdasDe = (zona) => {
     const celdas = [];
@@ -115,7 +118,6 @@ export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
     if (origen < 0) continue;
     // Si ya se puede capturar algo (en el agua, pescando), se queda como está
     if (tabla >= 0 && hayPokemon(salvajes.archivos[tabla])) continue;
-    if (tabla < 0 && segundos && salvajes.archivos.length >= 0xff) continue;
 
     // Las casillas
     let cuantas = 0;

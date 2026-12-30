@@ -2239,6 +2239,193 @@ dialog.ventana-pregunta.ventana-parche:not(#_) > .ventana-desliza > h2:first-chi
   font-weight: normal;
 }
 
+/* La barra de lo que tarda (esperar(texto, { barra: true }) de js/comun/ventanas.js): un surco hundido con el pespunte por
+   hacer y una Poké Ball de tela que rueda por él (--van, de 0 a 1) y deja detrás la tira del color de la sección, ya cosida.
+   Al llenarse, la bola se cierra como en una captura: se sacude y salta el hilo en tres estrellas. Todo con transform: así
+   se mueve también mientras la página está ocupada trabajando. */
+/* (cabe siempre entera: sin barras de desplazamiento, aunque la bola al girar o las estrellas asomen de su sitio) */
+.ventana-desliza:has(> .ventana-avance) {
+  margin-right: 0;
+  padding-right: 0;
+  overflow: visible;
+}
+
+.ventana-avance {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.9rem;
+  padding-bottom: 0.15rem;
+}
+
+.ventana-parche .ventana-avance-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0;
+  color: var(--t-texto);
+  font-size: 0.92rem;
+  font-weight: normal;
+}
+
+.ventana-avance-cuanto {
+  flex: none;
+  min-width: 3.2ch;
+  color: var(--t-texto-fuerte);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ventana-barra {
+  --bola: 2.75rem;
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: var(--bola);
+}
+
+.ventana-barra-hueco {
+  position: relative;
+  height: 1.3rem;
+  overflow: hidden;
+  border-radius: 0.65rem;
+  background:
+    repeating-linear-gradient(90deg, rgba(var(--t-tinte), 0.16) 0 0.45rem, transparent 0.45rem 0.75rem) 0.6rem 50% / 100% 2px no-repeat,
+    var(--t-hundido);
+  box-shadow: inset 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* (acaba debajo del centro de la bola) */
+.ventana-barra-hueco i {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgb(var(--color-ventana, var(--color-vista)));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.28);
+  transform: translateX(calc((var(--van, 0) - 1) * (100% - var(--bola)) - var(--bola) / 2));
+  transition: transform 0.45s ease-out;
+}
+
+/* Las rayas del satén y el pespunte van hacia atrás, a la velocidad a la que rueda la bola */
+.ventana-barra-hueco i::before,
+.ventana-barra-hueco i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: -1.5rem;
+  animation: ventana-barra 0.31s linear infinite;
+}
+
+.ventana-barra-hueco i::before {
+  top: 2px;
+  bottom: 2px;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.13) 0 0.55rem, transparent 0.55rem 1.36rem);
+}
+
+.ventana-barra-hueco i::after {
+  top: calc(50% - 1px);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.75) 0 0.45rem, transparent 0.45rem 0.75rem);
+}
+
+.ventana-barra-punta {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--van, 0) * (100% - var(--bola))));
+  transition: transform 0.45s ease-out;
+  pointer-events: none;
+}
+
+.ventana-bola,
+.ventana-estrellas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--bola);
+  height: var(--bola);
+}
+
+/* La sombra y la luz se quedan quietas; lo que gira es el dibujo */
+.ventana-bola {
+  transform-origin: 50% 85%;
+}
+
+.ventana-bola::after {
+  content: "";
+  position: absolute;
+  inset: 6.25%; /* (lo que hay del borde del dibujo a la bola) */
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.3), transparent 38%), radial-gradient(circle at 40% 32%, transparent 58%, rgba(0, 0, 0, 0.24));
+}
+
+.ventana-bola svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: ventana-rueda 1.45s linear infinite;
+}
+
+.ventana-estrellas {
+  overflow: visible;
+}
+
+.ventana-estrellas path {
+  fill: none;
+  stroke: #ffd267;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+/* Llena: llega de golpe, deja de rodar (js/comun/ventanas.js la endereza), se sacude y saltan las estrellas */
+.ventana-barra-llena :is(.ventana-barra-hueco i, .ventana-barra-punta) {
+  transition-duration: 0.22s;
+}
+
+.ventana-barra-llena .ventana-barra-hueco i::before,
+.ventana-barra-llena .ventana-barra-hueco i::after {
+  animation-play-state: paused;
+}
+
+.ventana-barra-llena .ventana-bola {
+  animation: ventana-cierra 0.42s 0.18s ease-in-out;
+}
+
+.ventana-barra-llena .ventana-estrellas path {
+  animation: ventana-estrella 0.5s 0.26s ease-out both;
+}
+
+.ventana-estrellas path:nth-child(1) { --x: -26px; --y: -12px; }
+.ventana-estrellas path:nth-child(2) { --x: -11px; --y: -27px; }
+.ventana-estrellas path:nth-child(3) { --x: 12px; --y: -27px; }
+
+@keyframes ventana-barra {
+  to { transform: translateX(-1.5rem); }
+}
+
+@keyframes ventana-rueda {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes ventana-cierra {
+  25% { transform: rotate(-17deg) scale(1.04, 0.96); }
+  60% { transform: rotate(13deg); }
+  80% { transform: rotate(-5deg); }
+}
+
+@keyframes ventana-estrella {
+  from { opacity: 1; transform: scale(0.2); }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.1); }
+  80% { opacity: 1; transform: translate(var(--x), var(--y)) scale(0.95) rotate(20deg); }
+  to { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.6) rotate(35deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ventana-barra :is(i::before, i::after, .ventana-bola, .ventana-bola svg, .ventana-estrellas path) {
+    animation: none !important;
+  }
+}
+
 dialog.ventana-parche:not(#_) .ventana-campo {
   margin-top: 0.8rem;
   border: none;

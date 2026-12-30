@@ -130,15 +130,34 @@ export function normasDeCodigo(texto) {
   return completarReglas(limpias);
 }
 
-// ¿Las normas de este locke ponen hierba en los pueblos? (entonces esos pueblos salen en Rutas)
-export function hierbaEnPueblos(locke) {
-  return Boolean(locke && locke.randomizer && completarReglas(locke.randomizer.reglas).salvajes.pueblos);
+// Lo de la ROM de un locke se sabe por sus normas. Si no tiene (se randomizó aparte, en «Randomizer» o en «Jugar»), por la
+// partida que tiene vinculada y por la última ROM que se randomizó de ese juego.
+// (Las mismas claves que js/partida/partidas.js y js/comun/selector-juego.js)
+const CLAVE_PARTIDAS = "poketeams-partidas-v1";
+const CLAVE_HIERBA_RUTAS = "poketeams-rutas-hierba-v1";
+const partidaVinculada = (locke) => (leer(CLAVE_PARTIDAS, {}) || {})[locke.id] || {};
+
+// Al randomizar una ROM fuera de un locke: si lleva o no la hierba en los pueblos
+export function apuntarHierbaDeMiRom(idJuego, reglas) {
+  const juegos = leer(CLAVE_HIERBA_RUTAS, {}) || {};
+  const conHierba = Boolean(completarReglas(reglas).salvajes.pueblos);
+  if (Boolean((juegos.deMiRom || {})[idJuego]) === conHierba) return;
+  escribir(CLAVE_HIERBA_RUTAS, { ...juegos, deMiRom: { ...juegos.deMiRom, [idJuego]: conHierba } });
 }
 
-// ¿Las normas de este locke (de Negro 2 / Blanco 2) añaden los Pokémon de las demás generaciones? Entonces los datos (qué
-// Pokémon, ataques y objetos hay, y cómo es la partida) son los de Boundless Black 2, y la aventura, la de su juego
+// ¿Hay hierba en los pueblos en la ROM de este locke? (entonces esos pueblos salen en Rutas)
+export function hierbaEnPueblos(locke) {
+  if (!locke) return false;
+  if (locke.randomizer && completarReglas(locke.randomizer.reglas).salvajes.pueblos) return true;
+  if (partidaVinculada(locke).hierba) return true; // ya se ha capturado alguno en uno de ellos
+  return !locke.randomizer && Boolean(((leer(CLAVE_HIERBA_RUTAS, {}) || {}).deMiRom || {})[locke.juego]);
+}
+
+// ¿La ROM de este locke (de Negro 2 / Blanco 2) lleva los Pokémon de las demás generaciones? Entonces los datos (qué Pokémon,
+// ataques y objetos hay, y cómo es la partida) son los de Boundless Black 2, y la aventura, la de su juego
 export function conMasGeneraciones(locke) {
-  return Boolean(locke && locke.juego === "b2w2" && locke.randomizer && completarReglas(locke.randomizer.reglas).nuevos.todo);
+  if (!locke || locke.juego !== "b2w2") return false;
+  return Boolean(locke.randomizer && completarReglas(locke.randomizer.reglas).nuevos.todo) || partidaVinculada(locke).juego === "boundless";
 }
 export const juegoDeDatos = (locke) => (conMasGeneraciones(locke) ? "boundless" : (locke && locke.juego) || "");
 
