@@ -40,11 +40,15 @@ export default {
   "Conectados": "Online",
   "Ver perfil": "View profile",
   "Amigo": "Friend",
-  "Nadie ahora mismo.": "Nobody right now.",
+  "Empieza tu primer locke": "Start your first locke",
+  "¿Listo para el siguiente locke?": "Ready for your next locke?",
+  "Elige el juego y las normas, juégalo por tu cuenta o con amigos y apunta aquí cómo va.": "Pick the game and the rules, play solo or with friends, and track how it's going here.",
+  "Ahora no hay nadie conectado": "Nobody's online right now",
+  "Juega con tus amigos": "Play with your friends",
+  "Agrégalos para hacer lockes juntos y ver aquí quién está conectado.": "Add them to run lockes together and see who's online here.",
+  "Ver amigos": "See friends",
   "Aún no tienes amigos.": "You don't have any friends yet.",
-  "Últimos equipos": "Latest teams",
   "Equipo": "Team",
-  "Ninguno guardado.": "None saved.",
   "Ver todos ({n})": "See all ({n})",
 
   // Sugerencias

@@ -2,7 +2,8 @@
 //
 // Dibujos que pisan los bordes de una pieza (el marco del juego, la cámara, un recuadro...), como los
 // de los marcos de foto: lianas, nieve amontonada, cinta adhesiva, remaches, cristales... Todos hechos
-// por código, en colores lisos con su borde más oscuro.
+// por código, en colores lisos con su borde más oscuro. Los que son un marco entero (un telón, una
+// pizarra, una Pokédex...) están en ./adornos-escenas.js y ./adornos-mundo.js.
 //
 //   pintarAdorno(ctx, id, x, y, w, h, { color, color2, tamano })
 //     color y color2: solo los usan los que no tienen colores propios («conColor»). tamano: 1, el normal.
@@ -10,21 +11,14 @@
 import { oscuro, claro, conAlfa, sombrear, azarDe as azarFijo } from "./colores.js";
 import { trazar, poligono } from "./formas.js";
 import { coser } from "./acabados.js";
+import { usarFuente } from "./fuentes.js";
+import { pieza, figura, enEsquinas } from "./adornos-base.js";
+import { telon, pizarra, pergamino, palmeras, vitral, mina, ventana, metro, colinas, estallidos, cristales } from "./adornos-escenas.js";
+import { lente, mandos, espiral, villano, umbral, acampada } from "./adornos-mundo.js";
 
 const DOS_PI = Math.PI * 2;
 
 // ---------- Los de siempre ----------
-
-// Una forma lisa con su borde más oscuro (y, si es grande, su costura por el medio)
-function pieza(ctx, trazar, relleno, borde, grosor) {
-  trazar();
-  ctx.fillStyle = relleno;
-  ctx.fill();
-  ctx.lineJoin = "round";
-  ctx.lineWidth = grosor;
-  ctx.strokeStyle = borde;
-  ctx.stroke();
-}
 
 // Una hoja que apunta hacia «angulo» (0 = arriba), con su nervio cosido
 function hoja(ctx, x, y, angulo, tam, color) {
@@ -270,31 +264,6 @@ function nieve(ctx, x, y, w, h, u, azar) {
 
 // ---------- Los nuevos ----------
 
-// Una forma de ./formas.js con su borde
-function figura(ctx, id, x, y, w, h, relleno, borde, grosor, giro = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(giro);
-  pieza(ctx, () => {
-    ctx.beginPath();
-    trazar(ctx, id, -w / 2, -h / 2, w, h, 0);
-  }, relleno, borde, grosor);
-  ctx.restore();
-}
-
-// Lo mismo en las esquinas que se digan: dibujar(ctx) con el origen en la esquina y hacia dentro en positivo
-function enEsquinas(ctx, x, y, w, h, cuales, dibujar) {
-  const todas = { ai: [x, y, 1, 1], ad: [x + w, y, -1, 1], bi: [x, y + h, 1, -1], bd: [x + w, y + h, -1, -1] };
-  for (const cual of cuales) {
-    const [px, py, sx, sy] = todas[cual];
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.scale(sx, sy);
-    dibujar(ctx, cual);
-    ctx.restore();
-  }
-}
-
 // Cinta adhesiva en las esquinas, cada trozo a su aire
 function cintas(ctx, x, y, w, h, u, azar, color) {
   for (const [px, py, giro] of [[x + u * 1.3, y + u * 1.1, -0.72], [x + w - u * 1.3, y + u * 1.1, 0.72], [x + u * 1.3, y + h - u * 1.1, 0.72], [x + w - u * 1.3, y + h - u * 1.1, -0.72]]) {
@@ -397,36 +366,6 @@ function sakura(ctx, x, y, w, h, u, azar) {
     ctx.fill();
     ctx.restore();
   }
-}
-
-// Racimos de cristales que crecen en dos esquinas
-function cristales(ctx, x, y, w, h, u, azar, color, color2) {
-  const uno = (px, py, giro, alto, ancho, tono) => {
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(giro);
-    const a = ancho / 2;
-    const cima = alto * 0.76;
-    pieza(ctx, () => {
-      ctx.beginPath();
-      poligono(ctx, [[-a, 0], [-a, -cima], [0, -alto], [a, -cima], [a, 0], [0, ancho * 0.4]], 0);
-    }, tono, oscuro(tono, 0.55), Math.max(1.5, u * 0.16));
-    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
-    ctx.beginPath();
-    poligono(ctx, [[-a, 0], [-a, -cima], [0, -alto], [-a * 0.2, -cima], [-a * 0.2, ancho * 0.2]], 0);
-    ctx.fill();
-    ctx.fillStyle = conAlfa(oscuro(tono, 0.5), 0.35);
-    ctx.beginPath();
-    poligono(ctx, [[a, 0], [a, -cima], [a * 0.35, -cima * 0.94], [a * 0.35, ancho * 0.25]], 0);
-    ctx.fill();
-    ctx.restore();
-  };
-  enEsquinas(ctx, x, y, w, h, ["bi", "ad"], () => {
-    // Dentro de la esquina, y crece hacia dentro: las puntas salen en abanico
-    for (const [px, py, giro, alto, ancho, cual] of [
-      [2.6, 0.2, 2.2, 3.4, 1.1, 1], [0.2, 2.6, 2.6, 3.4, 1.1, 0], [1.6, 0.4, 2.05, 5, 1.4, 0], [0.4, 1.6, 2.72, 5, 1.4, 1], [0.8, 0.8, 2.38, 6.4, 1.8, 0]
-    ]) uno(px * u, py * u, giro, alto * u * (0.92 + azar() * 0.16), ancho * u, cual ? color2 : color);
-  });
 }
 
 // Pintura (o baba) que gotea del borde de arriba
@@ -568,24 +507,6 @@ function hibisco(ctx, x, y, w, h, u, azar, color, color2) {
     una(u * 0.8, u * 3.2, u * 1.5, 2, color2);
     una(u * 1.1, u * 1, u * 2.4, 0.2, color);
   });
-}
-
-// Estallidos de cómic
-function estallidos(ctx, x, y, w, h, u, azar, color, color2) {
-  const g = Math.max(2.5, u * 0.3);
-  for (const [px, py, t] of [[x + w - u * 0.6, y + u * 0.6, 5.6], [x + u * 0.6, y + h - u * 0.6, 4.8]]) {
-    figura(ctx, "estallido", px, py, u * t * 1.15, u * t, color, "#141110", g, 0.2);
-    figura(ctx, "estallido", px, py, u * t * 0.72, u * t * 0.62, color2, "#141110", g * 0.7, -0.1);
-  }
-  ctx.strokeStyle = "#141110";
-  ctx.lineCap = "round";
-  ctx.lineWidth = g;
-  ctx.beginPath();
-  for (let i = 0; i < 3; i++) {
-    ctx.moveTo(x + u * (0.5 + i * 0.95), y - u * 0.4);
-    ctx.lineTo(x + u * (0.1 + i * 0.7), y - u * (1.5 - i * 0.22));
-  }
-  ctx.stroke();
 }
 
 // Fuegos fatuos
@@ -875,14 +796,29 @@ export const ADORNOS = {
   hud: { nombre: "Visor", pintar: hud, colores: ["#5cf2ff", "#ff5ca8"] },
   pixeles: { nombre: "Píxeles", pintar: pixeles, colores: ["#58d68d", "#2e86c1"] },
   cintas: { nombre: "Cinta adhesiva", pintar: cintas, colores: ["#f3d47c"] },
-  estallidos: { nombre: "Estallidos", pintar: estallidos, colores: ["#ffd22e", "#ff4b3e"] },
+  estallidos: { nombre: "Estallidos", pintar: estallidos, colores: ["#ffd22e", "#ff4b3e"], fuente: "bangers" },
   grafiti: { nombre: "Espray", pintar: grafiti, colores: ["#ff3d8b", "#27d3c3"] },
   goteo: { nombre: "Goteo", pintar: goteo, colores: ["#9b4dff"] },
   fantasmas: { nombre: "Fuegos fatuos", pintar: fantasmas, colores: ["#b77bff"] },
   telarana: { nombre: "Telaraña", pintar: telarana, colores: ["#d9d3e6"] },
   garras: { nombre: "Zarpazos", pintar: garras, colores: ["#d9342b"] },
   pokeball: { nombre: "Poké Balls", pintar: pokeball },
-  banderines: { nombre: "Banderines", pintar: banderines, colores: ["#ff6b6b", "#4dabf7"] }
+  banderines: { nombre: "Banderines", pintar: banderines, colores: ["#ff6b6b", "#4dabf7"] },
+  telon: { nombre: "Telón", pintar: telon, colores: ["#b3182f", "#f4c64e"] },
+  pizarra: { nombre: "overlay|Pizarra", pintar: pizarra, colores: ["#a86f3c"] },
+  pergamino: { nombre: "Pergamino", pintar: pergamino, colores: ["#d8b06a", "#b3262b"] },
+  palmeras: { nombre: "Palmeras y neón", pintar: palmeras, colores: ["#ff4fd0", "#38e1ff"] },
+  vitral: { nombre: "Vidriera", pintar: vitral, colores: ["#1c1a26"] },
+  mina: { nombre: "Vigas de mina", pintar: mina, colores: ["#8a5a30", "#48c8ff"] },
+  ventana: { nombre: "Ventana de PC", pintar: ventana, colores: ["#2f5fd0"] },
+  metro: { nombre: "Líneas de metro", pintar: metro, colores: ["#e5383b", "#2f9be8"] },
+  colinas: { nombre: "Colinas de papel", pintar: colinas, colores: ["#5fae72", "#ff9f45"] },
+  lente: { nombre: "Pokédex", pintar: lente, colores: ["#e8343c"] },
+  mandos: { nombre: "Consola", pintar: mandos, colores: ["#8bac0f", "#a8325a"] },
+  espiral: { nombre: "Anillas y garabatos", pintar: espiral, colores: ["#ffe27a", "#4aa3df"] },
+  villano: { nombre: "Guarida villana", pintar: villano, colores: ["#c8142a", "#f2eef0"] },
+  umbral: { nombre: "Ultraumbral", pintar: umbral, colores: ["#8fe9ff", "#ff7ae0"] },
+  acampada: { nombre: "Cañas y hojas", pintar: acampada, colores: ["#c9a455", "#5a3d1e"] }
 };
 
 // Lo que mide el trazo de un adorno (y, con él, lo que puede salirse de la pieza)
@@ -892,6 +828,8 @@ export function pintarAdorno(ctx, id, x, y, w, h, { color = "", color2 = "", tam
   const adorno = ADORNOS[id];
   if (!adorno || w < 40 || h < 40) return;
   const [c1, c2] = adorno.colores || [];
+  // (el que lleva letras dentro pide la suya, que al llegar se repinta)
+  if (adorno.fuente) usarFuente(adorno.fuente);
   ctx.save();
   ctx.setLineDash([]);
   try {

@@ -64,6 +64,11 @@ export function formaDeJuego(juego, especie, forma) {
   return ((juego === "boundless" && FORMAS_BOUNDLESS[especie]) || FORMAS[especie] || {})[forma];
 }
 
+// Todas las de una especie en ese juego: { número: [id de PokeAPI, nombre en Showdown] }
+export function formasDeJuego(juego, especie) {
+  return (juego === "boundless" && FORMAS_BOUNDLESS[especie]) || FORMAS[especie] || {};
+}
+
 // De un id de PokeAPI: { especie, showdown }, o null
 export function formaPorId(id) {
   for (const tabla of [FORMAS, FORMAS_BOUNDLESS]) {

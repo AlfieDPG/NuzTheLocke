@@ -4,7 +4,7 @@
 // juego. Si es randomizada y no se apuntó, no se sabe: mejor no decir nada que decir lo del juego original.
 
 import { mtDelLocke, nivelesDelLocke } from "../comun/randomizados.js";
-import { completarReglas } from "../randomizer/reglas.js";
+import { completarReglas, juegoDeDatos } from "../randomizer/reglas.js";
 import { cargarDatosEditor, GRUPOS } from "../partida/datos-editor.js";
 import { OBJETOS_EN } from "../partida/datos-3ds.js";
 import { JUEGOS_CON_MOD } from "../versus/leer-mod.js";
@@ -32,10 +32,11 @@ async function nivelesDelJuego(juego) {
 //          luego? (por encima del tope) }] o null si no se sabe nada }
 export async function aprendeDelLocke(locke, bolsa, pokemon, { datosDe, objetoDe }) {
   const { juego } = locke;
+  const deDatos = juegoDeDatos(locke); // (con «Más generaciones», los del juego no valen)
   const [tablaMT, tablaNiveles, original] = await Promise.all([
     mtDelLocke(locke.id).catch(() => null),
     nivelesDelLocke(locke.id).catch(() => null),
-    nivelesDelJuego(juego).catch(() => null)
+    nivelesDelJuego(deDatos).catch(() => null)
   ]);
   const reglas = locke.randomizer ? completarReglas(locke.randomizer.reglas) : null;
 
@@ -67,7 +68,7 @@ export async function aprendeDelLocke(locke, bolsa, pokemon, { datosDe, objetoDe
   let delJuego = false; // quién las aprende, de PokeAPI
   if (bolsa && tablaMT) {
     maquinas = bolsa.map((objeto) => ({ objeto, ataque: tablaMT.ataqueDe(objeto) }));
-  } else if (bolsa && !mtCambiadas && GRUPOS[juego]) {
+  } else if (bolsa && !mtCambiadas && GRUPOS[deDatos]) {
     const enseñan = ((await cargarDatosEditor()).maquinas || {})[juego] || {};
     maquinas = bolsa.filter((objeto) => !/^HM/.test(OBJETOS_EN[objeto] || "")).map((objeto) => ({ objeto, ataque: enseñan[objeto] }));
     delJuego = true;

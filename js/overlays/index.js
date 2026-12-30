@@ -10,7 +10,7 @@ import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { usuarioActual, alCambiarSesion, hayNube } from "../comun/nube.js";
 import { deslizarElegidos, olvidarDeslizadores } from "../comun/deslizadores.js";
-import { misLockes, lockePorId, alCambiarLockes } from "../comun/lockes.js";
+import { misLockes, lockePorId, alCambiarLockes, yaNoExiste } from "../comun/lockes.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t, idioma } from "../comun/idioma.js";
 import { alGuardarPartida } from "../partida/partidas.js";
@@ -39,9 +39,28 @@ let errorLista = "";
 const lockesParaElegir = () => misLockes().filter((locke) => locke.estado !== "cerrado");
 const overlayDe = (id) => (overlays || []).find((cada) => cada.id === id);
 
+// Uno terminado no se puede elegir, pero el overlay que ya lo tenía lo sigue enseñando (y se dice que ha terminado)
 function nombreDeLocke(id) {
   const locke = id && lockePorId(id);
-  return locke ? locke.nombre || t("Locke") : "";
+  if (!locke) return "";
+  const nombre = locke.nombre || t("Locke");
+  return locke.estado === "cerrado" ? t("{nombre} (terminado)", { nombre }) : nombre;
+}
+
+// Los lockes para el overlay que se edita: los de ahora y, si es de uno terminado, también ese
+function lockesDelEditor(idLocke) {
+  const lista = lockesParaElegir().map((locke) => ({ id: locke.id, nombre: locke.nombre }));
+  if (!idLocke || lista.some(({ id }) => id === idLocke) || !lockePorId(idLocke)) return lista;
+  return [{ id: idLocke, nombre: nombreDeLocke(idLocke) }, ...lista];
+}
+
+// Los que eran de un locke que se ha borrado se quedan sin locke
+function soltarLosBorrados() {
+  for (const overlay of overlays || []) {
+    if (!yaNoExiste(overlay.idLocke)) continue;
+    Object.assign(overlay, { idLocke: "", datos: null });
+    guardarOverlay(overlay.id, { idLocke: "" }).catch((error) => console.error("No se ha podido soltar un overlay de su locke", error));
+  }
 }
 
 // ---------- La lista ----------
@@ -52,6 +71,7 @@ async function cargarLista() {
   errorLista = "";
   try {
     overlays = await misOverlays();
+    soltarLosBorrados();
     if (overlays.some((overlay) => overlay.idLocke)) iniciarDirectoOverlays();
   } catch (error) {
     console.error(error);
@@ -103,7 +123,7 @@ function pintarLista() {
           <div class="ov-tarjeta-pie">
             <span class="ov-tarjeta-texto">
               <strong>${escaparHTML(overlay.nombre || t("Overlay"))}</strong>
-              <small>${overlay.ancho} × ${overlay.alto}${overlay.idLocke ? ` · ${escaparHTML(nombreDeLocke(overlay.idLocke) || t("Locke que ya no está"))}` : ` · ${t("Sin locke")}`}</small>
+              <small>${overlay.ancho} × ${overlay.alto}${overlay.idLocke ? (nombreDeLocke(overlay.idLocke) ? ` · ${escaparHTML(nombreDeLocke(overlay.idLocke))}` : "") : ` · ${t("Sin locke")}`}</small>
             </span>
             ${boton("ov-obs", "directo", t("Poner en OBS"))}
             ${lleno ? "" : boton("ov-duplicar", "copiar", t("Duplicar"))}
@@ -318,7 +338,7 @@ function editar(id) {
   abrirEditor(vistaEditor, overlay, {
     volver: dejarDeEditar,
     obs: abrirObs,
-    lockes: () => lockesParaElegir().map((locke) => ({ id: locke.id, nombre: locke.nombre })),
+    lockes: lockesDelEditor,
     // La lista se queda con lo último guardado
     alGuardado: (cual, cambios) => Object.assign(overlayDe(cual) || {}, copia(cambios)),
     alElegirLocke(cual, idLocke) {
@@ -459,6 +479,7 @@ export function iniciar() {
   });
   // Los nombres de los lockes de las tarjetas (y los datos de lo que se ve) llegan después
   alCambiarLockes(() => {
+    soltarLosBorrados();
     if (seccion.hidden) return;
     if (editando()) datosNuevos();
     else if (overlays) pintarLista();

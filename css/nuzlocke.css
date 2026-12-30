@@ -5211,6 +5211,13 @@
   aspect-ratio: 1;
 }
 
+/* Los cristales de Alola, de pie (2:3) */
+#vista-levelcaps .caps-medallas .caps-medalla-imagen.cristal {
+  width: 2.4rem;
+  max-width: 88%;
+  aspect-ratio: 2 / 3;
+}
+
 #vista-levelcaps .caps-cuenta {
   grid-column: 1 / -1;
   font-family: var(--letra-titulos);
@@ -5557,6 +5564,109 @@
   height: 1.75rem;
   object-fit: contain;
   filter: grayscale(1) opacity(0.35);
+}
+
+/* Los cristales de Alola, de pie (2:3): algo más altos; el hueco, igual en todas las fichas, también en las que no llevan */
+#vista-levelcaps .caps-tira:has(.cristal) .cap-medalla {
+  height: 2.3rem;
+}
+
+#vista-levelcaps .caps-tira .cap-medalla-imagen.cristal {
+  width: auto;
+  height: 2.3rem;
+}
+
+/* El botón que cambia de rival según la versión del juego: dentro de la ficha, debajo del cristal, sin mover nada de lo
+   de encima. Lo que le falte de sitio (--sitio) lo gana la ficha por abajo. Las ajustadas a lo alto de la pantalla
+   siguen con lo suyo en medio, y el botón va en el hueco que ya quedaba debajo */
+#vista-levelcaps .caps-linea:has(.cap-otro) {
+  --sitio: 1.7rem;
+}
+
+#vista-levelcaps .caps-linea .cap:has(.cap-otro) {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 0;
+}
+
+#vista-levelcaps .caps-linea .cap:has(.cap-otro)::before {
+  content: "";
+  flex: 1 1 0;
+}
+
+#vista-levelcaps .caps-linea .cap:has(.cap-otro) label {
+  flex: none;
+}
+
+#vista-levelcaps .caps-tira .cap-otro-hueco {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: var(--sitio);
+}
+
+/* Las demás de su línea, a la misma altura que ella: lo que crece la fila va primero debajo del cristal, luego encima
+   de todo y, si aún sobra, a partes iguales */
+#vista-levelcaps .caps-linea:has(.cap-otro) .cap:not(:has(.cap-otro)) {
+  align-items: stretch;
+}
+
+#vista-levelcaps .caps-linea:has(.cap-otro) .cap:not(:has(.cap-otro)) label::before {
+  content: "";
+  flex: 1 0 0;
+  max-height: var(--sitio);
+  margin: auto 0 -0.35rem; /* sin el hueco de la columna */
+}
+
+#vista-levelcaps .caps-linea:has(.cap-otro) .cap:not(:has(.cap-otro)) label > input {
+  margin-bottom: 0;
+}
+
+#vista-levelcaps .caps-linea:has(.cap-otro) .cap:not(:has(.cap-otro)) .cap-medalla {
+  flex: 1000 0 2.3rem;
+  align-items: flex-start;
+  height: auto;
+  max-height: calc(2.3rem + var(--sitio));
+  margin: 0 0 auto;
+}
+
+#vista-levelcaps .caps-tira .cap-otro {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 1.5rem;
+  margin: -0.5rem 0 0; /* a 0.25rem del cristal (la ficha tiene 0.75rem de relleno) */
+  padding: 0;
+  border: none;
+  border-radius: 0.55rem;
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Con el dedo, algo más de sitio para acertar (fuera del botón se marca la ficha) */
+#vista-levelcaps .caps-tira .cap-otro::before {
+  content: "";
+  position: absolute;
+  inset: -0.15rem -0.6rem -0.7rem;
+}
+
+#vista-levelcaps .caps-tira .cap-otro:hover {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 82%, white);
+}
+
+#vista-levelcaps .caps-tira .cap-otro:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+#vista-levelcaps .caps-tira .cap-otro .icono {
+  width: 0.9rem;
+  height: 0.9rem;
 }
 
 #vista-levelcaps .caps-tira .cap-medalla-imagen.ganada {

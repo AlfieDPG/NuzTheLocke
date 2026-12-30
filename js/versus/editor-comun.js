@@ -9,6 +9,7 @@ import { cargarDatos, datos, buscarPorNombreIngles } from "../comun/datos.js";
 import { esPropio } from "../comun/propios.js";
 import { pedirJSON, URL_API } from "../comun/api.js";
 import { formasDeTipoDe, etiquetaEnIngles } from "../comun/formas.js";
+import { formasDeJuego } from "../comun/formas-juego.js";
 import { generoDe, generosPosibles } from "../comun/pokemon.js";
 import { cargarPokedex } from "../pokedex/datos.js";
 import { NATURALEZAS, entrenoDe } from "../equipos/entreno.js";
@@ -33,7 +34,7 @@ import {
 } from "../partida/escribirvitro.js";
 import { lugarAnil } from "../partida/anil.js";
 import {
-  existeEnAnil, bolsilloAnil, habilidadesAnil, lugaresAnil, aprendeAnil, especieAnil, LUGAR_INTERCAMBIO_ANIL
+  existeEnAnil, bolsilloAnil, habilidadesAnil, lugaresAnil, aprendeAnil, especieAnil, tieneFormaAnil, LUGAR_INTERCAMBIO_ANIL
 } from "../partida/escribiranil.js";
 import {
   existeEnBoundless, bolsilloBoundless, habilidadesBoundless, lugaresBoundless, lugarBoundless, aprendeBoundless, especieBoundless,
@@ -120,6 +121,13 @@ const HUEVO = { 1: "タマゴ", 2: "Egg", 3: "Œuf", 4: "Uovo", 5: "Ei", 7: "Hue
 
 // Estadísticas base que cambiaron después de gen 7 (la Pokédex trae las de ahora)
 const BASES_ANTIGUAS = { 681: [60, 50, 150, 50, 150, 60] }; // Aegislash
+
+// Habilidades que cambiaron: Gengar tuvo Levitación hasta la 6.ª generación (las tablas traen la de ahora)
+const HABILIDAD_ANTIGUA = { 94: [6, 26] }; // especie: [última generación, habilidad]
+
+// Los que en su juego no tienen lista de ataques por nivel (Deoxys en Rojo Fuego; Darkrai, Shaymin o Arceus en Perla
+// Reluciente): la del primero de estos que la tenga
+const OTROS_JUEGOS = ["usum", "oras", "b2w2", "platino"];
 
 // Las balls, por su número en el juego (del 1 al 26)
 const BALLS = [
@@ -479,10 +487,40 @@ export function formasDe(especie, juego) {
   return lista;
 }
 
-export function basesDe(especie, forma) {
+// juego: solo hace falta en Boundless Black 2, que tiene formas que en los demás no están (las de Hisui y Paldea)
+export function basesDe(especie, forma, juego) {
   const opcion = formasDe(especie).find((f) => f.forma === forma) || {};
-  return (!opcion.idForma && BASES_ANTIGUAS[especie]) ||
-    ((opcion.idForma && filasPokedex.get(opcion.idForma)) || filaNormal(especie) || {}).bases || [1, 1, 1, 1, 1, 1];
+  const idForma = (juego === "boundless" && idDeForma(especie, forma, juego)) || opcion.idForma;
+  return (!idForma && BASES_ANTIGUAS[especie]) ||
+    ((idForma && filasPokedex.get(idForma)) || filaNormal(especie) || {}).bases || [1, 1, 1, 1, 1, 1];
+}
+
+const idDeForma = (especie, forma, juego) => (formasDeJuego(juego, especie)[forma] || [])[0] || 0;
+
+// Las formas que son otro Pokémon de verdad y se quedan puestas, para el intercambio prodigioso (./intercambio.js):
+// las regionales y las que cada uno tiene de nacimiento o elige en su juego (Deoxys, Wormadam, Rotom, Basculin, los
+// Tótem, Oricorio, Lycanroc, Urshifu). Fuera las megas, las de un objeto, las del género y las fusiones.
+// [{ forma, idForma, region ("" si no es regional), fila (la de la Pokédex) }]
+const REGIONAL = /^(Alola|Galar|Hisui|Paldea)/;
+const CON_FORMAS_PROPIAS = new Set([386, 413, 479, 550, 641, 642, 645, 741, 745, 892, 905]);
+// Las que todavía no estaban: los Rotom en Diamante / Perla, los Tótem en Negro / Blanco y Lycanroc Crepuscular en Sol / Luna
+const FORMAS_QUE_NO_ESTAN = { dp: [10008, 10009, 10010, 10011, 10012], bw: [10019, 10020, 10021], sm: [10152] };
+
+export function formasParaSorteo(especie, juego) {
+  const gen = genDe(juego);
+  if (juego === "vitro" || gen === 3) return [];
+  const lista = [];
+  for (const [numero, [idForma, nombre]] of Object.entries(formasDeJuego(juego, especie))) {
+    const region = (REGIONAL.exec(nombre) || [""])[0];
+    if (nombre.includes("Zen") || (!region && !CON_FORMAS_PROPIAS.has(especie))) continue;
+    const esta = juego === "boundless" ? true
+      : juego === "anil" ? tieneFormaAnil(especie, numero)
+      : !((gen < 7 || juego === "bdsp") && idForma > ULTIMA_FORMA_GEN6) && !(gen < 8 && esFormaGen8(idForma));
+    if (!esta || (FORMAS_QUE_NO_ESTAN[juego] || []).includes(idForma) || lista.some((f) => f.idForma === idForma)) continue;
+    const fila = filasPokedex.get(idForma);
+    if (fila) lista.push({ forma: Number(numero), idForma, region, fila });
+  }
+  return lista;
 }
 
 // Lo de la especie (y su forma) que hace falta para editarla o crearla: habilidades posibles
@@ -495,14 +533,22 @@ export async function datosEspecie(especie, forma, juego) {
   // Vitro: sus habilidades y los ataques que aprende en su juego; lo demás, como siempre
   if (esVitro(juego)) {
     const propia = fangame(juego).especie ? fangame(juego).especie(especie, forma) : null;
+    // Las formas de Boundless: sus tablas solo dicen lo de cada especie, así que lo suyo va como en los juegos de siempre
+    const idForma = juego === "boundless" && forma ? idDeForma(especie, forma, juego) : 0;
+    const deForma = idForma && delEditor && delEditor.habilidades[idForma];
+    const aprendeForma = deForma && ["swsh", "usum"].map((j) => (delEditor.aprende[j] || {})[idForma]).find(Boolean);
     const general = await datosEspecie(especie, 0, "swsh").catch(() => ({ generoRatio: 4, difGenero: false, felicidad: 70, ciclos: 20 }));
     return {
       ...general,
       ...(propia ? { generoRatio: propia.generoRatio, felicidad: propia.felicidad, ciclos: propia.ciclos } : {}),
       opcion,
-      bases: propia ? propia.bases : basesDe(especie, forma),
-      habilidades: fangame(juego).habilidades(especie, forma).map(({ id, num }) => ({ num, ...habilidad(id) })),
-      aprende: await fangame(juego).aprende(especie)
+      bases: propia && !deForma ? propia.bases : basesDe(especie, forma, juego),
+      habilidades: deForma
+        ? deForma.map(([hab, hueco]) => ({ num: numero[hueco], ...habilidad(hab) })).sort((a, b) => a.num - b.num)
+        : fangame(juego).habilidades(especie, forma).map(({ id, num }) => ({ num, ...habilidad(id) })),
+      aprende: aprendeForma
+        ? aprendeForma.map(([ataqueId, nivel]) => ({ id: ataqueId, nivel })).filter((a) => fangame(juego).existe("ataques", a.id))
+        : await fangame(juego).aprende(especie)
     };
   }
 
@@ -510,11 +556,13 @@ export async function datosEspecie(especie, forma, juego) {
   const local = delEditor && delEditor.especies[especie] && (delEditor.habilidades[id] || delEditor.habilidades[especie]);
   if (local) {
     const [generoRatio, felicidad, ciclos, diferencias] = delEditor.especies[especie];
-    const delJuego = delEditor.aprende[juego] || {};
+    const [hastaGen, antigua] = HABILIDAD_ANTIGUA[especie] || [];
+    const suyas = genDe(juego) <= hastaGen ? [[antigua, 1]] : delEditor.habilidades[id] || delEditor.habilidades[especie];
+    const ataques = [juego, ...OTROS_JUEGOS].map((j) => delEditor.aprende[j] || {}).map((tabla) => tabla[id] || tabla[especie]).find((lista) => lista && lista.length);
     return {
       opcion,
       bases: basesDe(especie, forma),
-      habilidades: (delEditor.habilidades[id] || delEditor.habilidades[especie])
+      habilidades: suyas
         .map(([hab, hueco]) => ({ num: numero[hueco], ...habilidad(hab) }))
         .filter((h) => h.id <= LIMITES[juego].habilidades && (h.num !== 4 || genDe(juego) >= 5))
         .sort((a, b) => a.num - b.num),
@@ -522,7 +570,7 @@ export async function datosEspecie(especie, forma, juego) {
       difGenero: Boolean(diferencias),
       felicidad,
       ciclos,
-      aprende: (delJuego[id] || delJuego[especie] || [])
+      aprende: (ataques || [])
         .filter(([ataqueId]) => ataqueId <= LIMITES[juego].ataques)
         .map(([ataqueId, nivel]) => ({ id: ataqueId, nivel }))
     };
@@ -731,7 +779,8 @@ export function comprobarSitio(h, sitio, llave) {
 // web (su juego de origen sale como «NuzTheLocke») y los que dejan de serlo
 export function cambiarHuecos(idLocke, hacer, detalle = "") {
   return cambiarPartida(idLocke, (original) => {
-    const h = abrirHuecos(original, basesDe);
+    const juego = formatoDeSeguro(original).id;
+    const h = abrirHuecos(original, (especie, forma) => basesDe(especie, forma, juego));
     const r = hacer(h) || [];
     return { nuevo: escribirHuecos(h), ...(Array.isArray(r) ? { metidos: r } : r) };
   }, detalle);

@@ -23,6 +23,7 @@ import { leerGfpak, escribirGfpak } from "./gfpak.js";
 import { SALVAJES, ESTATICOS, REGALOS, INTERCAMBIOS, TIENDAS, ATAQUE, NIDOS, AVENTURAS } from "./esquemas-swsh.js";
 import { leerTextos6, escribirTextos6, aTexto } from "./textos-3ds.js";
 import { montarFormas } from "./formas.js";
+import { HABILIDADES_NUNCA_EN } from "./vetados.js";
 
 export const ULTIMA_ESPECIE = 898;
 export const ULTIMO_ATAQUE = 826;
@@ -145,9 +146,7 @@ export function perfilDe(sesion) {
     // Los objetos se clasifican con la tabla de 7.ª generación (los números no han cambiado; los nuevos no salen)
     ultimoObjeto: 959, objetosGen: 7,
     tipos: TIPOS,
-    // Cambio de Táctica, Disfraz, Unión, Escudo Limitado, Dominio de Poder, Sistema Alfa, Tragamisil, Cara de Hielo,
-    // Mutapetito y Unidad Ecuestre
-    habilidadesNunca: [176, 197, 208, 209, 210, 211, 225, 241, 248, 258, 266, 267],
+    habilidadesNunca: HABILIDADES_NUNCA_EN.swsh,
     legendarios: [716, 717, 718, 719, 720, 721, 772, 773, ...Array.from({ length: 25 }, (_, k) => 785 + k), ...Array.from({ length: 11 }, (_, k) => 888 + k)],
     maxEvoluciones: 9, evoForma: "directa",
     // MT y DT: qué ataque enseña cada uno no se puede cambiar (está en el programa), quién lo aprende sí

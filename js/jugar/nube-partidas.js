@@ -9,6 +9,8 @@
 //   usuarios/{uid}/jugar/{id}      { datos: { nombre, consola, juego, idLocke, rom, randomizada, random,
 //                                    creada, jugada }, savActualizado, actualizado }
 //   usuarios/{uid}/jugarSav/{id}   { sav: base64, actualizado }   (aparte: así la lista no baja las partidas)
+//                                    Las de 1 MB (Negro 2 / Blanco 2 con «Más generaciones») no caben tal cual: van
+//                                    comprimidas, «gz:» y el base64
 //
 // Cada partida del navegador lleva «dueno» (el uid con el que se creó): solo se suben las tuyas (o las de
 // nadie, creadas sin sesión, que pasan a ser tuyas). «subida»: ya está en la cuenta; si deja de estar, es que
@@ -36,6 +38,18 @@ function deBase64(texto) {
   const bytes = new Uint8Array(binario.length);
   for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
   return bytes;
+}
+
+const CABE = 600000; // bytes sin comprimir (las reglas admiten 900000 letras de base64)
+const COMPRIMIDA = "gz:";
+const pasarPor = async (bytes, por) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(por)).arrayBuffer());
+
+async function savATexto(bytes) {
+  return bytes.length <= CABE ? aBase64(bytes) : COMPRIMIDA + aBase64(await pasarPor(bytes, new CompressionStream("gzip")));
+}
+
+async function textoASav(texto) {
+  return String(texto).startsWith(COMPRIMIDA) ? pasarPor(deBase64(texto.slice(COMPRIMIDA.length)), new DecompressionStream("gzip")) : deBase64(texto);
 }
 
 // Lo que se sube de los datos (sin lo que solo vale en este navegador)
@@ -76,7 +90,7 @@ async function subir(id) {
   if (savActualizado && savActualizado !== datos.savSubido) {
     const sav = await savDe(id);
     if (sav && sav.length) {
-      await fn.setDoc(fn.doc(bd, "usuarios", usuario.uid, "jugarSav", id), { sav: aBase64(new Uint8Array(sav)), actualizado: ahora });
+      await fn.setDoc(fn.doc(bd, "usuarios", usuario.uid, "jugarSav", id), { sav: await savATexto(new Uint8Array(sav)), actualizado: ahora });
     }
   }
   await fn.setDoc(fn.doc(bd, "usuarios", usuario.uid, "jugar", id), { datos: datosParaSubir(datos), savActualizado, actualizado: ahora });
@@ -117,7 +131,7 @@ export async function sincronizarPartidas() {
     let sav = null;
     if (remota.savActualizado) {
       const documento = await fn.getDocFromServer(fn.doc(bd, "usuarios", usuario.uid, "jugarSav", id));
-      if (documento.exists()) sav = deBase64(documento.data().sav);
+      if (documento.exists()) sav = await textoASav(documento.data().sav);
     }
     await ponerDesdeLaNube(id, { ...datosBajados(remota.datos || {}), id }, sav, {
       dueno: usuario.uid, subida: true, savActualizado: remota.savActualizado || 0, savSubido: remota.savActualizado || 0

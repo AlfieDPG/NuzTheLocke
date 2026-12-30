@@ -29,22 +29,33 @@ function avisar(texto) {
   estado.textContent = texto;
 }
 
-// Cae un Pokémon o llega una medalla: la capa «Avisos» entra, se queda un momento y se va. Solo entonces se
+// Los datos de un overlay sin locke pueden traer solo una prueba de sus avisos: eso no son datos
+const datosDe = (overlay) => (overlay.datos && overlay.datos.equipo ? overlay.datos : null);
+
+// Cae un Pokémon, llega una medalla...: la capa «Avisos» entra, se queda un momento y se va. Solo entonces se
 // pinta en cada fotograma
 function animar() {
   if (animando) return;
   animando = true;
   const paso = (momento) => {
     const quedan = avisador.quedan();
-    if (ultimo) pintor.pintar(ultimo, ultimo.datos || null, quedan ? { avisos: avisador.ahora(momento) } : {});
+    if (ultimo) pintor.pintar(ultimo, datosDe(ultimo), quedan ? { avisos: avisador.ahora(momento) } : {});
     if (quedan) requestAnimationFrame(paso);
     else animando = false;
   };
   requestAnimationFrame(paso);
 }
 
+let ultimaPrueba = null; // «Probar en OBS», desde el editor: la que ya había al abrir esta página no sale
+function pruebaDe(overlay) {
+  const { cuando = 0, sucesos = [] } = (overlay.datos || {}).prueba || {};
+  const nueva = ultimaPrueba !== null && cuando > ultimaPrueba;
+  ultimaPrueba = Math.max(ultimaPrueba || 0, cuando);
+  return nueva ? sucesos : [];
+}
+
 function lanzarAvisos(overlay) {
-  const sucesos = avisador.mirar(overlay);
+  const sucesos = [...avisador.mirar(overlay), ...pruebaDe(overlay)];
   const capas = (overlay.capas || []).filter((capa) => capa.tipo === "aviso" && !capa.oculta);
   if (!sucesos.length || !capas.length) return;
   // Con su imagen ya cargada: entraría sin ella
@@ -82,7 +93,7 @@ async function iniciar() {
         prepararFuentes(overlay).then(() => {
           if (esta !== vuelta) return;
           ultimo = overlay;
-          if (!animando) pintor.pintar(overlay, overlay.datos || null);
+          if (!animando) pintor.pintar(overlay, datosDe(overlay));
           lanzarAvisos(overlay);
         });
       },

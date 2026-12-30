@@ -1,11 +1,12 @@
 // ---------- Editor de overlays: el panel de la izquierda ----------
 //
-// Cuatro pestañas:
+// Cinco pestañas:
 //   Añadir     lo de tu locke (con todas sus maneras de verse), sus datos sueltos, textos, formas, imágenes
 //              y huecos. Un clic lo pone en el centro; arrastrado, donde se suelte
 //   Opciones   lo de la capa elegida (o lo que tengan en común varias); sin ninguna, el lienzo. Son siempre
 //              las mismas opciones: lo que cambia es a qué van. Arriba se elige si a todo el equipo o solo a
 //              uno (./piezas.js) y, en los efectos, si a todo, a la caja, a la imagen o a la letra
+//   Animaciones  los avisos que saltan en el directo: reproducirlos, cuándo salen y cómo (./animaciones.js)
 //   Temas      el overlay con cada tema; un clic lo viste entero (o solo lo elegido)
 //   Diseños    cómo se reparte la pantalla
 //
@@ -14,7 +15,7 @@
 
 import {
   abierto, elegidas, conEjemplo, alCambiar, capasElegidas, capaElegida, enVivo, apuntar, cambiar, datosActuales, verEjemplo, temaDelOverlay, redondo,
-  lasPiezas, piezaElegida, elegirPieza
+  lasPiezas, piezaElegida, elegirPieza, elegir
 } from "./estado.js";
 import { TIPOS, GRUPOS_CAPA, TAMANOS, NOMBRES_OPCION, S_EFECTOS, S_AJUSTES, capaNueva, cambiosDe, tituloDeCampo, seccionesDePieza, seccionesDeCapa } from "./capas.js";
 import { partesDe, conLoSuyo, comoSeVe, escribirEn, esEfecto, esSuya, llevaAlgoSuyo, hayEfectos } from "./piezas.js";
@@ -22,18 +23,21 @@ import { TEMAS, GRUPOS_TEMA, aplicarTema, vestir, variar } from "./temas.js";
 import { CONSOLAS, consolaDeJuego, disenosPara, capasDeDiseno, escalarCapas } from "./disenos.js";
 import { DE_SU_TIPO } from "./acabados.js";
 import { esNada } from "./colores.js";
-import { CAMPOS, valorDeCampo, dibujarPieza } from "./pintar.js";
-import { anadir, ponerVariante, ponerTema, ponerDiseno, comoLosDemas, paraTodos, ocultarPieza } from "./operaciones.js";
+import { CAMPOS, valorDeCampo, dibujarPieza, pintarOverlay } from "./pintar.js";
+import { LETREROS, capasDeLetrero } from "./letreros.js";
+import { FORMAS } from "./formas.js";
+import { anadir, anadirLetrero, ponerVariante, ponerTema, ponerDiseno, comoLosDemas, paraTodos, ocultarPieza } from "./operaciones.js";
 import { campoHTML, refrescarCampo, pintarCampo, activarCampos, gruposDeFormas, interruptor } from "./campos.js";
 import { miniatura, pintarCapaSola, pintarEntero, abrirGaleria } from "./flotante.js";
 import { empezarEncuadre, sePuedeEncuadrar, cogerColor, ajustesVista, cambiarVista, piezasEn, probarAvisos } from "./lienzo.js";
 import { meterArchivo } from "./subir.js";
+import { htmlAnimaciones, dibujarAnimaciones, firmaAnimaciones, accionesAnimaciones, elegirAnimacion, escribirAnimacion } from "./animaciones.js";
 import { lockePorId } from "../comun/lockes.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
-import { t } from "../comun/idioma.js";
+import { idioma, t } from "../comun/idioma.js";
 
-const PESTANAS = [["anadir", "Añadir", "mas"], ["opciones", "Opciones", "ajustes"], ["temas", "overlay|Temas", "paleta"], ["disenos", "Diseños", "plantilla"]];
+const PESTANAS = [["anadir", "Añadir", "mas"], ["opciones", "Opciones", "ajustes"], ["animaciones", "Animaciones", "reanudar"], ["temas", "overlay|Temas", "paleta"], ["disenos", "Diseños", "plantilla"]];
 const CLAVE_SECCIONES = "nuzthelocke-overlays-secciones";
 
 let raiz = null;
@@ -63,10 +67,12 @@ let arrastrado = null; // { tipo, variante, cambios }
 export const loArrastrado = () => arrastrado;
 
 const queAnade = (boton) => {
-  const { tipo, variante, cambios } = boton.dataset;
+  const { tipo, variante, cambios, letrero } = boton.dataset;
+  if (letrero !== undefined) return { letrero: LETREROS[letrero] };
   return { tipo, variante: variante === undefined ? null : TIPOS[tipo].variantes[variante], cambios: cambios ? JSON.parse(cambios) : {} };
 };
-export function ponerAnadido({ tipo, variante, cambios }, en = null) {
+export function ponerAnadido({ tipo, variante, cambios, letrero }, en = null) {
+  if (letrero) return anadirLetrero(letrero, en);
   return anadir(tipo, { variante, cambios, en });
 }
 
@@ -119,10 +125,17 @@ function htmlAnadir() {
     </div>
     ${tipos("dibujo").filter(([tipo]) => tipo === "texto").map(conVariantes).join("")}
     <div class="ov-tipo">
-      <h6>${icono("formas")} <span>${t("overlay|Formas")}</span> <button type="button" class="ov-mas-maneras" data-hacer="formas">${t("Ver todas")}</button></h6>
+      <h6>${icono("formas")} <span>${t("Formas geométricas")}</span> <button type="button" class="ov-mas-maneras" data-hacer="formas">${t("Todas las formas")}</button></h6>
       <div class="ov-formas ov-formas-anadir">
-        ${gruposDeFormas().flatMap(({ opciones }) => opciones).filter(({ id }) => FORMAS_ANADIR.includes(id)).map(({ id, nombre }) => `<button type="button" draggable="true" data-tipo="forma" data-cambios='${JSON.stringify({ silueta: id })}' title="${escaparHTML(t(nombre))}" aria-label="${escaparHTML(t(nombre))}"><canvas width="60" height="48" data-forma="${id}"></canvas></button>`).join("")}
+        ${FORMAS_ANADIR.map((id) => ({ id, nombre: FORMAS[id].nombre })).map(({ id, nombre }) => `<button type="button" draggable="true" data-tipo="forma" data-cambios='${JSON.stringify({ silueta: id })}' title="${escaparHTML(t(nombre))}" aria-label="${escaparHTML(t(nombre))}"><canvas width="60" height="48" data-forma="${id}"></canvas></button>`).join("")}
       </div>
+    </div>
+    <div class="ov-tipo">
+      <h6>${icono("capas")} <span>${t("Letreros por capas")}</span> <button type="button" class="ov-mas-maneras" data-desplegar="letreros">${desplegados.has("letreros") ? t("Ver menos") : t("Ver las {n}", { n: LETREROS.length })}</button></h6>
+      <div class="ov-minis">
+        ${LETREROS.slice(0, desplegados.has("letreros") ? LETREROS.length : VISTAS).map(({ nombre }, i) => `<button type="button" class="ov-mini" draggable="true" data-letrero="${i}" title="${escaparHTML(t(nombre))}"><canvas width="168" height="112"></canvas><span>${escaparHTML(t(nombre))}</span></button>`).join("")}
+      </div>
+      <p class="ov-pista">${t("Cada trozo es una capa: muévelo, cámbiale el color o la forma, o pon más encima.")}</p>
     </div>
     <h5>${escaparHTML(t(GRUPOS_CAPA.hueco))}</h5>
     <div class="ov-minis">
@@ -130,16 +143,28 @@ function htmlAnadir() {
         <button type="button" class="ov-mini" draggable="true" data-tipo="${tipo}" title="${escaparHTML(t(definicion.nombre))}"><canvas width="168" height="112"></canvas><span>${escaparHTML(t(definicion.nombre))}</span></button>`).join("")}
     </div>`;
 }
-const FORMAS_ANADIR = ["tarjeta", "pildora", "circulo", "hexagono", "rombo", "escudo", "estrella", "corazon", "rayo", "nube", "cinta", "brocha", "estallido", "pokeball", "calavera"];
+const FORMAS_ANADIR = [
+  "rectangulo", "tarjeta", "circulo", "triangulo", "linea", "rombo", "hexagono", "estrella", "flechaFina", "aro", "trapecio", "inclinada", "semicirculo", "marcoFino", "cinta", "escudo", "estallido", "corazon", "rayo", "pokeball"
+];
 
 function pintarAnadir() {
   cuerpo.innerHTML = htmlAnadir();
   for (const boton of cuerpo.querySelectorAll(".ov-mini")) {
-    const { tipo, variante } = queAnade(boton);
+    const { tipo, variante, letrero } = queAnade(boton);
+    if (letrero) {
+      miniatura(boton.querySelector("canvas"), (ctx, w, h) => pintarLetrero(ctx, w, h, letrero));
+      continue;
+    }
     miniatura(boton.querySelector("canvas"), (ctx, w, h) => pintarCapaSola(ctx, w, h, piezaNueva(tipo, variante), datosActuales()));
   }
   const formas = Object.fromEntries(gruposDeFormas().flatMap(({ opciones }) => opciones).map((opcion) => [opcion.id, opcion.pintar]));
   for (const canvas of cuerpo.querySelectorAll("[data-forma]")) miniatura(canvas, formas[canvas.dataset.forma]);
+}
+
+function pintarLetrero(ctx, w, h, letrero) {
+  const e = Math.min((w * 0.92) / letrero.an, (h * 0.92) / letrero.al);
+  const [ancho, alto] = [w / e, h / e];
+  pintarOverlay(ctx, { ancho, alto, idioma, capas: capasDeLetrero(letrero, temaDelOverlay(), { x: ancho / 2, y: alto / 2 }) }, datosActuales(), { muestras: true });
 }
 
 // ---------- Opciones ----------
@@ -465,6 +490,7 @@ function pintarDisenos() {
 
 function firma() {
   if (pestana === "anadir") return `anadir|${temaDelOverlay()}|${abierto.idLocke}|${conEjemplo}|${[...desplegados]}|${CAMPOS.map((campo) => valorDeCampo(campo, datosActuales())).join()}`;
+  if (pestana === "animaciones") return `animaciones|${temaDelOverlay()}|${firmaAnimaciones()}`;
   if (pestana === "temas") return `temas|${altoMini()}`;
   if (pestana === "disenos") return `disenos|${consolaPuesta()}|${deDisenos.camara}|${deDisenos.conservar}|${temaDelOverlay()}|${abierto.ancho}x${abierto.alto}`;
   const capas = capasElegidas();
@@ -473,7 +499,12 @@ function firma() {
   return `${capas.map((capa) => capa.id)}|${(piezaElegida() || { clave: "" }).clave}|${lasPiezas().map((pieza) => pieza.clave)}|${parte}|${lasPartes(capas).map(([id]) => id)}|${Object.keys(secciones).filter((id) => secciones[id])}|${seccionesDe(capas).map(([id, , campos]) => `${id}:${campos.map(([prop]) => prop)}`)}`;
 }
 
-const PINTAR = { anadir: pintarAnadir, opciones: pintarOpciones, temas: pintarTemas, disenos: pintarDisenos };
+function pintarAnimaciones() {
+  cuerpo.innerHTML = htmlAnimaciones();
+  dibujarAnimaciones(cuerpo);
+}
+
+const PINTAR = { anadir: pintarAnadir, opciones: pintarOpciones, animaciones: pintarAnimaciones, temas: pintarTemas, disenos: pintarDisenos };
 
 // Con el botón del ratón bajado no se rehace nada: el clic que viene se perdería
 let bajado = false;
@@ -604,6 +635,7 @@ function activar() {
         if (sePuedeEncuadrar(capa)) empezarEncuadre(capa);
       },
       probar: () => probarAvisos(capasElegidas()),
+      animaciones: () => irAPestana("animaciones"),
       cuentagotas: cogerColor
     }
   });
@@ -611,13 +643,14 @@ function activar() {
   cuerpo.addEventListener("change", alCambiarSuelto);
   cuerpo.addEventListener("input", (e) => {
     if (e.target.dataset.medida) ponerMedida(e.target, false);
+    else if (e.target.matches("[data-letrero], [data-anim-dura]")) escribirAnimacion(e.target, false);
   });
   cuerpo.addEventListener("dragstart", (e) => {
-    const boton = e.target.closest("[data-tipo][draggable]");
+    const boton = e.target.closest(":is([data-tipo], [data-letrero])[draggable]");
     if (!boton) return;
     arrastrado = queAnade(boton);
     e.dataTransfer.effectAllowed = "copy";
-    e.dataTransfer.setData("text/plain", t(TIPOS[arrastrado.tipo].nombre));
+    e.dataTransfer.setData("text/plain", t((arrastrado.letrero || TIPOS[arrastrado.tipo]).nombre));
   });
   cuerpo.addEventListener("dragend", () => (arrastrado = null));
 }
@@ -658,6 +691,7 @@ function cambiarTamano(ancho, alto) {
 function alCambiarSuelto(e) {
   const el = e.target;
   if (el.dataset.medida) ponerMedida(el, true);
+  else if (el.matches("[data-letrero], [data-anim-dura]")) escribirAnimacion(el, true);
   else if (el.classList.contains("ov-tamano")) {
     const tamano = TAMANOS[el.value];
     if (tamano) cambiarTamano(tamano.ancho, tamano.alto);
@@ -705,7 +739,8 @@ const AL_PULSAR = {
   "diseno-conservar"() {
     deDisenos.conservar = !deDisenos.conservar;
     actualizar();
-  }
+  },
+  ...accionesAnimaciones(irAPestana)
 };
 
 function alPulsar(e) {
@@ -733,14 +768,16 @@ function alPulsar(e) {
   else if (d.parte !== undefined) {
     parte = d.parte;
     actualizar();
-  } else if (d.tema) ponerTema(d.tema, { formas: deTemas.formas, soloElegidas: deTemas.soloElegidas && elegidas.length > 0 });
+  } else if (d.animacion) elegirAnimacion(d.animacion);
+  else if (d.aviso) elegir([d.aviso]);
+  else if (d.tema) ponerTema(d.tema, { formas: deTemas.formas, soloElegidas: deTemas.soloElegidas && elegidas.length > 0 });
   else if (d.diseno !== undefined) {
     const diseno = losDisenos()[d.diseno];
     ponerDiseno(t(diseno.nombre), capasNuevas(diseno));
   } else if (d.fondo) {
     cambiarVista({ fondo: d.fondo });
     actualizar();
-  } else if (d.tipo && boton.draggable) ponerAnadido(queAnade(boton));
+  } else if ((d.tipo || d.letrero) && boton.draggable) ponerAnadido(queAnade(boton));
   else if (d.hacer && !boton.closest(".ov-campo[data-campo]") && AL_PULSAR[d.hacer]) AL_PULSAR[d.hacer](boton);
 }
 

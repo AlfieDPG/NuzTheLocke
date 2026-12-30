@@ -71,6 +71,7 @@ export function existeEnAnil(tipo, id) {
   tablas();
   if (tipo === "ataques") return inversas.ataques.has(id);
   if (tipo === "objetos") return inversas.objetos.has(id);
+  if (tipo === "habilidades") return inversas.habilidades.has(id);
   return true;
 }
 
@@ -87,6 +88,12 @@ export function habilidadesAnil(especie, forma = 0) {
   const lista = [[fila.h[0], 1], [fila.h[1], 2], ...fila.o.map((id) => [id, 4])];
   const vistas = new Set();
   return lista.filter(([id]) => id && !vistas.has(id) && vistas.add(id)).map(([id, num]) => ({ id, num }));
+}
+
+// ¿Tiene el juego esa forma de esa especie?
+export function tieneFormaAnil(especie, forma) {
+  const t = tablas();
+  return Boolean(t.filas[`${inversas.especies.get(especie) || ""}_${forma}`]);
 }
 
 // Lo general de una especie para el editor: género, amistad de base y ciclos del huevo

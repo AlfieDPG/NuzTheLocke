@@ -9,6 +9,7 @@
 import { savDe } from "./partidas.js";
 import { prepararGBA, esPartidaGBA, leerPartidaGBA } from "../partida/gba.js";
 import { esPartidaDS, leerPartidaDS } from "../partida/nds.js";
+import { prepararBoundless, TAM_BOUNDLESS } from "../partida/boundless.js";
 import { convertirPartida } from "../partida/convertir.js";
 
 // Versión -> [Pokémon de la carátula, color]
@@ -22,7 +23,7 @@ const DE_VERSION = {
 export const colorDeVersion = (version) => (DE_VERSION[version] || [0, "#888"])[1];
 
 const DE_JUEGO = { frlg: "Rojo Fuego", dp: "Diamante", platino: "Platino", hgss: "HeartGold", bw: "Negro", b2w2: "Negro 2" };
-const GEN_DE = { frlg: 3, dp: 4, platino: 4, hgss: 4, bw: 5, b2w2: 5 };
+const GEN_DE = { frlg: 3, dp: 4, platino: 4, hgss: 4, bw: 5, b2w2: 5, boundless: 5 };
 
 // { especie, color } de una partida (de la lista) con su resumen, si lo hay
 export function portadaDe(p, resumen) {
@@ -43,6 +44,8 @@ export async function resumenDe(p) {
     const consola = p.consola || "gba";
     if (sav && (consola === "nds" ? esPartidaDS(sav) : esPartidaGBA(sav))) {
       if (consola === "gba") await prepararGBA();
+      // (la de Negro 2 / Blanco 2 con «Más generaciones», como las de Boundless Black 2)
+      else if (sav.length >= TAM_BOUNDLESS) await prepararBoundless();
       const leida = consola === "nds" ? leerPartidaDS(sav) : leerPartidaGBA(sav);
       const enCajas = (leida.cajas || []).flatMap((caja) => caja.pokemon || []).filter((x) => x && !x.huevo);
       const { equipo, cajas } = await convertirPartida({

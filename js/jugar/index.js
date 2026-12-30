@@ -28,7 +28,7 @@ import { huecoAbajo } from "../comun/hueco-abajo.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { leer, escribir } from "../comun/almacen.js";
-import { confirmar, avisar, preguntar } from "../comun/ventanas.js";
+import { confirmar, avisar, preguntar, esperar } from "../comun/ventanas.js";
 import { usuarioActual, hayNube } from "../comun/nube.js";
 import {
   misLockes, alCambiarLockes, lockePorId, apuntarMuerto, estaEliminado, puestosDe, combatesDe, nombreCombate, victoriasDe, muertosDe
@@ -44,6 +44,9 @@ import { prepararSeccion } from "../navegacion.js";
 import { prepararGBA, esPartidaGBA, buscarEquipo, equipoEnMemoria, CAJAS_GBA } from "../partida/gba.js";
 import { convertirPartida } from "../partida/convertir.js";
 import { esPartidaDS, leerPartidaDS, equipoEnEstadoDS, buscarEquiposDS } from "../partida/nds.js";
+import { prepararBoundless } from "../partida/boundless.js";
+import { yaJunta, juntarRoms } from "../randomizer/nuevos.js";
+import { completarReglas } from "../randomizer/reglas.js";
 import { nombreDeJuego } from "../comun/juegos.js";
 import { medallasDelJuego } from "../comun/medallas.js";
 import { entregarPartida, registrarFuente, quitarFuente } from "../partida/vinculo.js";
@@ -131,7 +134,9 @@ const nombreDeLocke = (id) => (lockePorId(id) || {}).nombre || t("Locke");
 function queRom(bytes) {
   const texto = (desde, hasta) => String.fromCharCode(...bytes.subarray(desde, hasta));
   if (bytes.length > 0x200 && bytes[0xb2] === 0x96) return /^BP[RG]/.test(texto(0xac, 0xb0)) ? { consola: "gba", juego: "frlg" } : null;
-  const juego = bytes.length > 0x200 && JUEGO_DE_CODIGO_DS[texto(0x0c, 0x0f)];
+  // Negro 2 / Blanco 2 con «Más generaciones» (randomizer): va con el código de Boundless Black 2, pero es su juego
+  const junta = bytes.length > 0x200 && yaJunta(bytes);
+  const juego = junta ? "b2w2" : bytes.length > 0x200 && JUEGO_DE_CODIGO_DS[texto(0x0c, 0x0f)];
   return juego ? { consola: "nds", juego } : null;
 }
 
@@ -150,6 +155,25 @@ async function semillaDe(idLocke) {
     escribir(CLAVE_SEMILLAS, semillas);
   }
   return semillas[idLocke];
+}
+
+// Un archivo elegido por el usuario (o null)
+const elegirArchivo = (acepta) =>
+  new Promise((resolver) => {
+    const entrada = document.createElement("input");
+    entrada.type = "file";
+    entrada.accept = acepta;
+    entrada.addEventListener("change", () => resolver(entrada.files[0] || null));
+    entrada.addEventListener("cancel", () => resolver(null));
+    entrada.click();
+  });
+
+// La ROM lista para randomizar con esas normas: con «Más generaciones», en Negro 2 / Blanco 2, antes se le añade lo de las
+// demás (../randomizer/nuevos.js)
+async function romParaNormas(archivo, bytes, reglas, alAvanzar) {
+  const tipo = queRom(bytes);
+  if (!tipo || tipo.juego !== "b2w2" || yaJunta(bytes) || !completarReglas(reglas).nuevos.todo) return bytes;
+  return juntarRoms(archivo, alAvanzar);
 }
 
 // Las partidas que han llegado de la cuenta sin su ROM (hay que elegirla otra vez: ./nube-partidas.js)
@@ -183,29 +207,26 @@ async function recuperarRom(id, datos) {
       ? t("Esta partida no tiene su ROM en este navegador. Elige la ROM randomizada con la que la empezaste.")
       : t("Esta partida no tiene su ROM en este navegador. Elige la ROM de {juego}.", { juego: nombreDeJuego(datos.juego || "frlg") });
   if (!(await confirmar(texto, { aceptar: t("Elegir la ROM") }))) return null;
-  const archivo = await new Promise((resolver) => {
-    const entrada = document.createElement("input");
-    entrada.type = "file";
-    entrada.accept = datos.consola === "nds" ? ".nds" : ".gba";
-    entrada.addEventListener("change", () => resolver(entrada.files[0] || null));
-    entrada.addEventListener("cancel", () => resolver(null));
-    entrada.click();
-  });
+  const archivo = await elegirArchivo(datos.consola === "nds" ? ".nds" : ".gba");
   if (!archivo) return null;
   const extension = (archivo.name.split(".").pop() || "").toLowerCase();
   if (extension !== (datos.consola || "gba")) {
     avisar(t("Esa ROM no es de esta consola."));
     return null;
   }
-  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  let bytes = new Uint8Array(await archivo.arrayBuffer());
   if (conRandom) {
+    const espera = esperar(t("Randomizando..."));
     try {
+      bytes = await romParaNormas(archivo, bytes, datos.random.reglas, espera.decir);
       const { randomizarROM } = await import("../randomizer/randomizar.js");
       await randomizarROM(bytes, datos.random.reglas, datos.random.semilla);
     } catch (error) {
       console.error(error);
       avisar(t(error.message || "No se ha podido randomizar."));
       return null;
+    } finally {
+      espera.cerrar();
     }
   }
   const rom = { nombre: datos.rom || archivo.name, bytes };
@@ -224,6 +245,7 @@ async function nuevaPartida(idLocke = "") {
   const dialogo = document.createElement("dialog");
   dialogo.className = "ventana-web ventana-parche jugar-nueva";
   let archivo = null;
+  let original = null; // el archivo elegido (File)
   let bytes = null;
   let tipo = null; // { consola, juego } de la ROM elegida
 
@@ -264,6 +286,7 @@ async function nuevaPartida(idLocke = "") {
       </label>
       <label class="jugar-nueva-fila"><span>${t("Randomizar")}</span><select class="jugar-nueva-random"></select></label>
       <p class="jugar-nota">${t("Si la ROM ya viene randomizada (de la sección «Randomizer»), deja «No»: si no, se randomizaría dos veces.")}</p>
+      <p class="jugar-nota jugar-nueva-progreso" role="status" hidden></p>
       <p class="jugar-nueva-error con-error" hidden></p>
     </div>
     </div>
@@ -300,6 +323,7 @@ async function nuevaPartida(idLocke = "") {
         }
         error("");
         archivo = elegido.name;
+        original = elegido;
         bytes = leidos;
         tipo = deQue;
         dialogo.querySelector(".jugar-nueva-archivo").textContent = `${archivo} · ${nombreDeJuego(tipo.juego)}`;
@@ -329,6 +353,12 @@ async function nuevaPartida(idLocke = "") {
           const reglas = como === "locke" ? lockePorId(idElegido).randomizer.reglas : misNormas;
           // Con las del locke, tu semilla de ese locke (la misma ROM que en «Randomizer»); con las tuyas, una nueva
           const semilla = await semillaDe(como === "locke" ? idElegido : "");
+          const progreso = dialogo.querySelector(".jugar-nueva-progreso");
+          bytes = await romParaNormas(original, bytes, reglas, (frase) => {
+            progreso.hidden = false;
+            progreso.textContent = frase;
+          });
+          progreso.hidden = true;
           const resultado = await randomizarROM(bytes, reglas, semilla);
           // Con las normas del locke, sus tipos, estadísticas y MT (combates, bolsa y analizador)
           if (como === "locke" && idElegido && resultado) {
@@ -340,6 +370,7 @@ async function nuevaPartida(idLocke = "") {
           random = { semilla, reglas };
         } catch (fallo) {
           console.error(fallo);
+          dialogo.querySelector(".jugar-nueva-progreso").hidden = true;
           error(t(fallo.message || "No se ha podido randomizar."));
           boton.disabled = false;
           boton.innerHTML = `${icono("reanudar")} ${t("Crear y jugar")}`;
@@ -419,10 +450,10 @@ function plantillaMedallas(juego, resumen) {
   if (!lista.length) return "";
   const tienes = (resumen && resumen.medallas) || [];
   return `
-    <span class="jugar-medallas ${lista.length > 8 ? "dos-filas" : ""}">
-      ${lista.map((m, i) => {
-        const titulo = escaparHTML(tienes[i] ? m.nombre : t("{medalla} (sin conseguir)", { medalla: m.nombre }));
-        return `<img class="jugar-medalla ${tienes[i] ? "conseguida" : ""}" src="${escaparHTML(m.imagen)}" alt="${titulo}" title="${titulo}" loading="lazy">`;
+    <span class="jugar-medallas ${lista.length > 8 ? "dos-filas" : ""} ${lista[0].cristal ? "pruebas" : ""}">
+      ${lista.map((m) => {
+        const titulo = escaparHTML(tienes[m.indice] ? m.nombre : t("{medalla} (sin conseguir)", { medalla: m.nombre }));
+        return `<img class="jugar-medalla ${tienes[m.indice] ? "conseguida" : ""}" src="${escaparHTML(m.imagen)}" alt="${titulo}" title="${titulo}" loading="lazy">`;
       }).join("")}
     </span>`;
 }
@@ -1010,6 +1041,8 @@ async function empezar(id) {
     const sigue = Boolean(datos.idLocke) && lockesJugables().some((locke) => locke.id === datos.idLocke);
     const idLocke = sigue ? datos.idLocke : "";
     await prepararGBA();
+    const junta = yaJunta(rom.bytes);
+    if (junta) await prepararBoundless();
     // Lo que pasa la partida a «Lockes» lo pone esa sección al iniciarse
     if (idLocke) await prepararSeccion("versus");
     cambiarPartida(id, { jugada: Date.now() }).catch((error) => console.error(error));
@@ -1018,6 +1051,7 @@ async function empezar(id) {
     partida = {
       consola,
       juego: datos.juego || "frlg",
+      juegoDatos: junta ? "boundless" : datos.juego || "frlg", // de qué juego son los números de sus Pokémon
       idLocke,
       lockeParado: Boolean(datos.idLocke) && !sigue,
       clave: id,
@@ -1174,7 +1208,7 @@ function entregar() {
   const { idLocke, sav } = partida;
   const equipo = partida.equipoCrudo;
   // Sin partida guardada todavía, lo demás (vacío) de base
-  const base = { juego: partida.juego, version: "", gen: GEN_DE[partida.juego], entrenador: "", medallas: null, abiertas: partida.consola === "gba" ? CAJAS_GBA : 0, cajas: [] };
+  const base = { juego: partida.juegoDatos, version: "", gen: GEN_DE[partida.juego], entrenador: "", medallas: null, abiertas: partida.consola === "gba" ? CAJAS_GBA : 0, cajas: [] };
   const enVivo = equipo ? { equipo, base } : null;
   if (!sav && !enVivo) return;
   partida.entregando = partida.entregando
@@ -1225,9 +1259,10 @@ function mirarMemoriaDS(juego) {
   const memoria = juego.Module && juego.Module.HEAPU8;
   if (!memoria) return;
   const gen = GEN_DE[partida.juego];
+  const deJunta = partida.juegoDatos === "boundless";
   if (partida.sav && !partida.llavesGuardadas) recordarGuardado(partida.sav);
   const validos = (partida.sitiosEquipo || [])
-    .map((sitio) => ({ sitio, equipo: equipoEnEstadoDS(memoria, sitio, gen) }))
+    .map((sitio) => ({ sitio, equipo: equipoEnEstadoDS(memoria, sitio, gen, deJunta) }))
     .filter(({ equipo }) => equipo && esTuEquipo(equipo));
   if (validos.length) {
     const elegido = validos.find(({ equipo }) => firmaGuardada(equipo) !== partida.firmaGuardada) || validos[0];
@@ -1245,21 +1280,22 @@ const TROZO_BUSQUEDA = 8 << 20; // la memoria se recorre a trozos, para no parar
 
 async function buscarEnMemoriaDS(juego, gen) {
   const yo = partida;
+  const deJunta = yo.juegoDatos === "boundless";
   yo.buscando = true;
   try {
     const sitios = [];
     for (let desde = 0; ; desde += TROZO_BUSQUEDA) {
       const memoria = juego.Module.HEAPU8; // puede crecer entre un trozo y otro
       if (partida !== yo || desde >= memoria.length) break;
-      sitios.push(...buscarEquiposDS(memoria, gen, desde, desde + TROZO_BUSQUEDA));
+      sitios.push(...buscarEquiposDS(memoria, gen, desde, desde + TROZO_BUSQUEDA, deJunta));
       await new Promise((resolver) => setTimeout(resolver, 0));
     }
     if (partida !== yo) return;
     const memoria = juego.Module.HEAPU8;
     const conocidos = yo.llavesGuardadas;
-    const parecido = (sitio) => (equipoEnEstadoDS(memoria, sitio, gen) || []).filter((p) => conocidos && conocidos.has(p.llave)).length;
+    const parecido = (sitio) => (equipoEnEstadoDS(memoria, sitio, gen, deJunta) || []).filter((p) => conocidos && conocidos.has(p.llave)).length;
     const tuyos = sitios.filter((sitio) => {
-      const equipo = equipoEnEstadoDS(memoria, sitio, gen);
+      const equipo = equipoEnEstadoDS(memoria, sitio, gen, deJunta);
       return equipo && esTuEquipo(equipo);
     });
     // Los que más se parecen a tu partida guardada (en combate, el rival también tiene su lista)
@@ -1316,7 +1352,7 @@ function alVerEquipo(equipo) {
 }
 
 async function pintarEquipo(equipo) {
-  const { equipo: convertido } = await convertirPartida({ juego: partida.juego, gen: GEN_DE[partida.juego], equipo, cajas: [] });
+  const { equipo: convertido } = await convertirPartida({ juego: partida.juegoDatos, gen: GEN_DE[partida.juego], equipo, cajas: [] });
   if (!partida) return;
   partida.equipoVisto = convertido.map((p, i) => ({ ...p, ps: equipo[i].ps, psMax: equipo[i].psMax }));
   pintarPanel();
@@ -1337,7 +1373,7 @@ function vigilarDebilitados(equipo) {
 }
 
 async function avisarDebilitado(crudo) {
-  const [p] = (await convertirPartida({ juego: partida.juego, gen: GEN_DE[partida.juego], equipo: [crudo], cajas: [] })).equipo;
+  const [p] = (await convertirPartida({ juego: partida.juegoDatos, gen: GEN_DE[partida.juego], equipo: [crudo], cajas: [] })).equipo;
   if (!partida) return;
   const nombre = p.mote ? `${p.mote} (${enIngles ? delJuego(p.en) || p.nombre : p.nombre})` : enIngles ? delJuego(p.en) || p.nombre : p.nombre;
   partida.avisos.unshift({

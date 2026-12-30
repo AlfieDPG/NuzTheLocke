@@ -6,7 +6,6 @@ export default {
   "Juegos": "Games",
   "Ver más": "See more",
   "Ver menos": "See less",
-  "Reto del día": "Daily challenge",
   "Tienda": "Shop",
   "Pokédólares": "Pokédollars",
 
@@ -81,7 +80,7 @@ export default {
   "Con cada logro, según su nivel: {niveles}. También los que ya tenías.":
     "With every achievement, by tier: {niveles}. Including the ones you already had.",
 
-  // Fase 2: Supereficaz, ¿Más o menos?, clasificación y compartir
+  // Fase 2: Supereficaz, ¿Más o menos? y clasificación
   "Supereficaz": "Super effective",
   "{rondas} rivales y {segundos} segundos. Elige el tipo de ataque que más daño le hace a cada uno.":
     "{rondas} opponents and {segundos} seconds. Pick the attack type that does the most damage to each one.",
@@ -99,13 +98,12 @@ export default {
   "Más": "Higher",
   "Menos": "Lower",
   "¿{derecha} tiene más o menos {estadistica} que {izquierda}?": "Does {derecha} have higher or lower {estadistica} than {izquierda}?",
-  "Copiar mis resultados de hoy": "Copy today's results",
   "hasta {n}": "up to {n}",
   "Jugado": "Played",
-  "¡Copiado! Pégalo donde quieras.": "Copied! Paste it wherever you like.",
-  "Termina algún reto primero.": "Finish a challenge first.",
   "Clasificación": "Leaderboard",
-  "Esta semana": "This week",
+  "clasificacion|Hoy": "Today",
+  "clasificacion|Semana": "Week",
+  "clasificacion|Siempre": "All time",
 
   // Fase 3: Locke del día
   "Locke del día": "Locke of the day",
@@ -477,12 +475,9 @@ export default {
   "Tu racha esta semana": "Your streak this week",
   "+{n} en cada reto": "+{n} on every challenge",
   "Juega hoy y mañana: la racha da Pokédólares extra": "Play today and tomorrow: your streak gives extra Pokédollars",
-  "Siempre": "All time",
   "con amigos": "with friends",
   "Qué Pokédólares contar": "Which Pokédollars to count",
-  "Cuando tengas amigos, aquí verás cómo les ha ido en este reto.": "Once you have friends, you'll see here how they did in this challenge.",
   "aún no": "not yet",
-  "Hoy, en este reto": "Today, in this challenge",
   "Gástalos en la Tienda": "Spend them in the Shop",
   "Los retos de hoy": "Today's challenges",
   "Tienda": "Shop",

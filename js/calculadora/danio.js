@@ -7,7 +7,8 @@
 //   ataque:      { tipo, potencia, clase: "fisico" | "especial", contacto?, punetazo?,
 //                  mordisco?, pulso?, sonido?, secundario? (ver ./ataques.js) }
 //   campo:       { clima: "" | "sol" | "lluvia" | "arena" | "nieve", reflejo, luz, critico,
-//                  gen: la generación del juego (sin ella, las reglas de hoy) }
+//                  gen: la generación del juego (sin ella, las reglas de hoy), numeros: la del crítico y la
+//                  parálisis, si es otra (Negro 2 / Blanco 2 con «Más generaciones») }
 //
 // Lo que cambia con la generación: la tabla de tipos, el crítico (×2 hasta la 5ª), la parálisis (¼ de la
 // Velocidad hasta la 6ª), Explosión (hasta la 4ª, contra la mitad de la Defensa), la nieve, el orden de las
@@ -262,8 +263,9 @@ export function statEnCombate(c, i, campo = {}, { etapa = (c.etapas || [])[i] ||
   }
   // Con Pies Rápidos, la parálisis no le frena
   if (i === 5 && c.paralizado && habilidad !== "quickfeet") {
-    valor = Math.floor(valor / (gen >= 7 ? 2 : 4));
-    cambios.push(gen >= 7 ? t("Paralizado: Velocidad ×½") : t("Paralizado: Velocidad ×¼"));
+    const mitad = (campo.numeros || gen) >= 7;
+    valor = Math.floor(valor / (mitad ? 2 : 4));
+    cambios.push(mitad ? t("Paralizado: Velocidad ×½") : t("Paralizado: Velocidad ×¼"));
   }
   return { valor: Math.max(1, valor), cambios };
 }
@@ -499,7 +501,7 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   }
 
   base = redondear((base + 2) * porClima);
-  if (critico) base = Math.floor(base * (gen >= 6 ? 1.5 : 2));
+  if (critico) base = Math.floor(base * ((campo.numeros || gen) >= 6 ? 1.5 : 2));
   final *= porPantalla * porVidasfera;
   for (let azar = 85; azar <= 100; azar++) {
     let d = Math.floor((base * azar) / 100);

@@ -70,7 +70,7 @@ const ESTADOS = [["quemado", `🔥 ${t("Quemado")}`], ["paralizado", `⚡ ${t("P
 //   ataques: [4] ({ id, es, tipo, potencia, clase, prioridad, categoria... } o null) }
 const lados = { atacante: null, defensor: null };
 let elegido = -1;       // el hueco (0..3) del ataque elegido del atacante
-const campo = { clima: "", reflejo: false, luz: false, critico: false }; // y gen, la del juego elegido (sin ella, las reglas de hoy)
+const campo = { clima: "", reflejo: false, luz: false, critico: false }; // y gen, la del juego elegido (sin ella, las reglas de hoy), y numeros (./danio.js)
 let juego = "";         // el valor del desplegable (./elegir-juego.js)
 let reglas = null;      // las de ese juego (./generaciones.js)
 
@@ -100,6 +100,7 @@ async function ponerJuego(valor) {
   if (firmaPuesta !== firma) return; // mientras, se ha elegido otro
   reglas = nuevas;
   campo.gen = (reglas && reglas.gen) || undefined;
+  campo.numeros = (reglas && reglas.numeros) || undefined;
   for (const c of Object.values(lados)) {
     if (!c) continue;
     c.ataques = c.ataques.map((a) => a && conDatos(a));
@@ -704,7 +705,7 @@ function pintarCentro() {
       <span class="calc-etiqueta calc-velocidad ${antes.clase}">${icono("rayo")} ${escaparHTML(antes.texto)}</span>
       <span class="calc-etiqueta">${textoEfectividad(r.efectividad)}</span>
       ${r.stab ? `<span class="calc-etiqueta">${t("STAB ×1,5")}</span>` : ""}
-      ${campo.critico ? `<span class="calc-etiqueta">${campo.gen && campo.gen < 6 ? t("Crítico ×2") : t("Crítico ×1,5")}</span>` : ""}
+      ${campo.critico ? `<span class="calc-etiqueta">${(campo.numeros || campo.gen || 9) < 6 ? t("Crítico ×2") : t("Crítico ×1,5")}</span>` : ""}
       ${r.extras.map((texto) => `<span class="calc-etiqueta">${escaparHTML(texto)}</span>`).join("")}
     </div>`;
 }

@@ -18,7 +18,6 @@ import { ACABADOS, RELLENOS, RELLENOS_POKEMON, rellenoDe } from "./acabados.js";
 import { ENCUADRES } from "./imagenes.js";
 import { DISPOSICIONES, mejorRejilla } from "./pintar.js";
 import { esNada } from "./colores.js";
-import { ANIMACIONES } from "./avisos.js";
 
 export const MAX_CAPAS = 60;
 export const TAMANOS = [
@@ -418,11 +417,13 @@ export const TIPOS = {
     ]
   },
 
-  // No se ve hasta que pasa algo (./avisos.js); al editar, con uno de muestra
+  // No se ve hasta que pasa algo (./avisos.js); al editar, con uno de muestra. De qué avisa y cómo se mueve se elige
+  // en la pestaña «Animaciones» (./animaciones.js)
   aviso: {
     nombre: "Avisos animados", icono: "campana", grupo: "locke",
     nueva: () => ({
-      an: 620, al: 180, avisaMuerte: true, textoMuerte: t("Ha caído"), avisaMedalla: true, textoMedalla: t("¡Medalla nueva!"), animacion: "salto", segundos: 6, verFoto: true, gris: true,
+      an: 620, al: 180, avisaMuerte: true, textoMuerte: t("Ha caído"), avisaMedalla: true, textoMedalla: t("¡Medalla nueva!"), avisaCaptura: true, textoCaptura: t("¡Capturado!"),
+      avisaEvolucion: true, textoEvolucion: t("¡Ha evolucionado!"), avisaLider: false, textoLider: t("¡Combate ganado!"), animacion: "salto", segundos: 6, verFoto: true, gris: true,
       imagen: "arte", imgTrazo: 0, imgTrazoColor: "#ffffff", ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 58
     }),
     variantes: [
@@ -432,12 +433,7 @@ export const TIPOS = {
       { nombre: "Cinta", cambios: { fondoOpacidad: 1, silueta: "cinta", verFoto: false, imgTrazo: 0 } }
     ],
     opciones: [
-      ["contenido", "Avisos animados", [
-        ["probar", "probar"],
-        ["avisaMuerte", "si"], ["textoMuerte", "texto", {}, (capa) => capa.avisaMuerte !== false],
-        ["avisaMedalla", "si"], ["textoMedalla", "texto", {}, (capa) => capa.avisaMedalla !== false],
-        ["animacion", "elegir", ANIMACIONES], ["segundos", "deslizador", { min: 2, max: 20, defecto: 6 }], ["colorTitulo", "color"]
-      ]],
+      ["contenido", "Avisos animados", [["probar", "probar"], ["colorTitulo", "color"]]],
       ["foto", "Imagen", [["verFoto", "si"], [...IMAGEN_POKEMON, lleva("verFoto")], ["gris", "si", {}, lleva("verFoto")], ["imgTrazo", "deslizador", { min: 0, max: 20, defecto: 0 }, lleva("verFoto")], ["imgTrazoColor", "color", {}, (capa) => capa.verFoto && capa.imgTrazo]]],
       S_CAJA, S_TEXTURA, S_LETRA
     ]
@@ -569,7 +565,6 @@ export const NOMBRES_OPCION = () => ({
   src: t("Imagen"), ajuste: t("Encuadre"), recorteAuto: t("Recortar lo transparente"), pixel: t("Pixel art"),
   encuadre: t("Encuadre"), encuadrar: t("A mano"), enCaja: t("Solo dentro de su caja"), zoom: t("Zoom"), despX: t("Izquierda y derecha"), despY: t("Arriba y abajo"), giroImagen: t("Girar la imagen"), espejo: t("Mirar al otro lado"),
   imgTrazo: t("Contorno de pegatina"), imgTrazoColor: t("Color de la pegatina"), imgSombra: t("Sombra de la imagen"),
-  avisaMuerte: t("Al caer un Pokémon"), textoMuerte: t("Qué dice"), avisaMedalla: t("Al ganar una medalla"), textoMedalla: t("Qué dice"), animacion: t("Cómo entra"), segundos: t("Segundos"),
   verFoto: t("Con imagen"), probar: t("Verlo en marcha"),
   cuenta: t("Se enciende"), desde: t("A partir de"), aireIconos: t("Entre uno y otro"), numeroY: t("Altura"), numeroEscala: t("Tamaño"), numeroColor: t("Color"),
   fuente: t("Letra"), fuentePropia: t("Tu letra"), tamano: t("Tamaño"), color: t("Color"), color2: t("Segundo color"), estiloLetra: t("Estilo"),

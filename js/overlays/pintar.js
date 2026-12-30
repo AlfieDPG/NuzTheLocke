@@ -30,7 +30,7 @@ import { pedirImagen, esperarImagenes, quedanImagenes, alLlegarImagen, imagenesE
 import { FUENTES, prepararFuentes, alLlegarFuente } from "./fuentes.js";
 import { oscuro, claro, mezclar, conAlfa, esClaro, esNada, haciaColor, sombrear } from "./colores.js";
 import { listaDe, piezasDe, tienePiezas, conLoSuyo, comoSeVe, cajaSuya, encajeAlDia } from "./piezas.js";
-import { sucesosDeMuestra, nombreDeSuceso, movimientoDe, estaApagado } from "./avisos.js";
+import { sucesosDeMuestra, nombreDeSuceso, letreroDe, movimientoDe, estaApagado } from "./avisos.js";
 import { t } from "../comun/idioma.js";
 
 export { FUENTES, prepararFuentes, esperarImagenes, quedanImagenes };
@@ -223,7 +223,7 @@ const siluetaDe = (capa) => (existeForma(capa.silueta) ? capa.silueta : "tarjeta
 const RECTAS = new Set(["tarjeta", "pildora", "chaflan", "tecnica", "pixelada", "papel", "inclinada", "celo"]);
 
 // Las que son más un dibujo que una caja
-const DELANTE = new Set(["mancha", "salpicadura", "nube", "brochazo", ...Object.keys(FORMAS).filter((id) => FORMAS[id].grupo === "dibujos")]);
+const DELANTE = new Set(["mancha", "salpicadura", "nube", "brochazo", ...Object.keys(FORMAS).filter((id) => FORMAS[id].grupo === "dibujos" || FORMAS[id].regular)]);
 
 const meter = (zona, m) => ({ x: zona.x + m, y: zona.y + m, w: Math.max(1, zona.w - m * 2), h: Math.max(1, zona.h - m * 2) });
 
@@ -1542,17 +1542,17 @@ const PINTAR = {
     });
   },
 
-  // El aviso de una muerte o de una medalla (./avisos.js), con su suceso ya puesto (./enAviso): la imagen al lado
-  // del texto o, si la capa es más alta que ancha, encima
+  // Un aviso (./avisos.js) con su suceso ya puesto (enAviso): la imagen al lado del texto o, si la capa es más alta
+  // que ancha, encima
   aviso(ctx, capa) {
     const { suceso } = capa;
     if (!suceso) return;
-    const deMedalla = suceso.que === "medalla";
+    const dePixel = suceso.que === "medalla" || suceso.que === "lider";
     const zona = cajaDeCapa(ctx, capa);
     const img = capa.verFoto === false ? null : pedirAviso(suceso, capa);
     const deLado = capa.an >= capa.al * 1.35;
     let tam = capa.tamano || 44;
-    const titulo = (deMedalla ? capa.textoMedalla : capa.textoMuerte) || "";
+    const titulo = letreroDe(capa, suceso.que, suceso.cosa);
     const altoDe = () => tam * (titulo ? 1.95 : 1.2);
     // (con la imagen encima, el texto se lleva como mucho la mitad)
     const cabe = zona.h * (img && !deLado ? 0.5 : 0.96);
@@ -1566,7 +1566,7 @@ const PINTAR = {
         : { x: zona.x + aire, y: zona.y + aire, w: zona.w - aire * 2, h: zona.h - alto - aire * 2 };
       const sitio = encajar(img, "entero", sitioFoto, sitioFoto);
       ponerImagen(ctx, img, sitio, {
-        pixel: deMedalla || ESTILOS_PIXEL.has(capa.imagen), filtro: suceso.apagado ? "grayscale(1) brightness(0.85)" : "", trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff"
+        pixel: dePixel || ESTILOS_PIXEL.has(capa.imagen), filtro: suceso.apagado ? "grayscale(1) brightness(0.85)" : "", trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff"
       });
       if (deLado) {
         const x = sitioFoto.x + sitioFoto.w + aire + tam * 0.2;
@@ -1612,8 +1612,8 @@ export const TIPOS_DE_CAPA = Object.keys(PINTAR);
 
 // ---------- Avisos (./avisos.js) ----------
 
-// La imagen de un aviso: el Pokémon o la medalla. (La página de OBS la pide antes de que salga)
-export const pedirAviso = ({ que, cosa }, capa) => pedirImagen(que === "medalla" ? [cosa.imagen] : urlsDe(cosa, capa.imagen || "arte"));
+// La imagen de un aviso: el Pokémon, la medalla o el líder. (La página de OBS la pide antes de que salga)
+export const pedirAviso = ({ que, cosa }, capa) => (que === "medalla" ? pedirImagen([cosa.imagen]) : pedirImagen(urlsDe(que === "lider" ? { retrato: cosa.imagen } : cosa, capa.imagen || "arte")));
 
 // La capa «Avisos» tal como toca ahora: con lo que ha pasado y su movimiento, con uno de muestra o sin verse
 function enAviso(capa, datos, { avisos = null, muestras = false, sinAvisos = false }, overlay) {
@@ -1633,7 +1633,7 @@ function pintarChispas(ctx, capa) {
   const cuantas = 18;
   const [cx, cy] = [capa.x + capa.an / 2, capa.y + capa.al / 2];
   const lejos = 0.42 + 0.34 * (1 - (1 - chispas) ** 3);
-  const lado = Math.max(10, Math.min(46, Math.min(capa.an, capa.al) * 0.2)) * (1 - chispas * 0.55);
+  const lado = Math.max(14, Math.min(64, Math.min(capa.an, capa.al) * 0.3)) * (1 - chispas * 0.55);
   ctx.save();
   ctx.globalAlpha = (capa.opacidad ?? 1) * Math.min(1, (1 - chispas) * 1.8);
   for (let i = 0; i < cuantas; i++) {
@@ -1942,7 +1942,10 @@ function ponerCapa(ctx, capa, dibujo, escala, { fusion = true } = {}) {
   if (filtro) ctx.filter = filtro;
   if (movimiento) ctx.translate(movimiento.x, movimiento.y);
   colocar(ctx, capa);
-  if (movimiento) ctx.scale(movimiento.escala, movimiento.escala);
+  if (movimiento) {
+    if (movimiento.giro) ctx.rotate((movimiento.giro * Math.PI) / 180);
+    ctx.scale(movimiento.escala * (movimiento.estira || 0.001), movimiento.escala);
+  }
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(dibujo.lienzo, -capa.an / 2 - dibujo.aire, -capa.al / 2 - dibujo.aire, dibujo.lienzo.width / escala, dibujo.lienzo.height / escala);
   ctx.restore();

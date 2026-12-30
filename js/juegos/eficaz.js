@@ -185,8 +185,6 @@ async function acabar() {
   // intentos = respondidas; las que quedaron sin responder cuentan como falladas
   estado.acierto = bien === RONDAS;
   estado.intentos = estado.respuestas.slice();
-  const cuadros = Array.from({ length: RONDAS }, (_, i) => (estado.respuestas[i] === rondas[i].buena ? "🟩" : "🟥")).join("");
-  estado.resumen = `${t("Supereficaz")} ${cuadros} ${bien}/${RONDAS}`;
   const apuntando = terminar(JUEGO, estado, bien * POR_ACIERTO);
   pintar();
   await apuntando;

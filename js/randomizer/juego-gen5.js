@@ -26,17 +26,20 @@
 import { leerNarc, crearNarc } from "./rom-nds.js";
 import { leerTextos, escribirTextos } from "./textos-bw.js";
 import { descomprimirLZ } from "./lz.js";
-import { perfilDe } from "./perfiles-gen5.js";
+import { perfilDe, versionDe } from "./perfiles-gen5.js";
 import { IPS, aplicarIPS } from "./parches-gen5.js";
+import { ponerSeguidor, quitarSeguidor } from "./mezcla-guiones.js";
+import { ponerTope, ponerRecordador } from "./mezcla-programa.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen5.js";
 import { ponerMentasGen5, mentasPosiblesGen5, mentasYaPuestasGen5, PRIMERA_MENTA_GEN5, MENTAS_GEN5 } from "./mentas-gen5.js";
-import { sitioMTExtra, compatExtra, ARCHIVO_COMPAT, FILAS_MT_EXTRA, FILA_MO07, abrirBolsa, escribirPrevias } from "./boundless.js";
+import { tablaMTExtra, compatExtra, archivoCompat, FILA_MO07, abrirBolsa, escribirPrevias, leerOctavaEvolucion, ponerOctavaEvolucion } from "./boundless.js";
 import { montarFormas } from "./formas.js";
 
 // Las mentas (./mentas-gen5.js): en la web, 1231-1251; en el juego, en los huecos del 505 al 525
 const PRIMERA_MENTA_WEB = 1231;
 const objetoAlJuego = (id) => (id >= PRIMERA_MENTA_WEB && id < PRIMERA_MENTA_WEB + MENTAS_GEN5 ? PRIMERA_MENTA_GEN5 + id - PRIMERA_MENTA_WEB : id);
 
+export { versionDe };
 export const ULTIMA_ESPECIE = 649;
 export const ULTIMO_ATAQUE = 559;
 export const ULTIMA_HABILIDAD = 164;
@@ -44,7 +47,12 @@ export const ULTIMA_HABILIDAD = 164;
 const FIN_LISTA_SCRIPTS = 0xfd13;
 // Los claros ocultos (solo Negro 2 y Blanco 2): la parte de cada versión va en un sitio
 const CLAROS = "a/2/7/3";
-const claroDeVersion = (rom) => (rom.codigo.startsWith("IRD") ? 0 : 1);
+const claroDeVersion = (rom) => (versionDe(rom) === "IRD" ? 0 : 1);
+// Con qué dibujo sale cada uno en un claro: filas de cuatro u16 [especie, sexo (2: los dos), forma, dibujo]. Faltan 103 de
+// Teselia, y de uno que falta el juego coge un dibujo cualquiera. BOLA: la que hace de Foongus y Amoonguss
+const DIBUJOS_CLAROS = "a/2/0/8";
+const FILA_DIBUJO = 8;
+const BOLA = 0x6e;
 // Tipos por su número en el juego (como en js/comun/tipos.js)
 export const TIPOS = [
   "normal", "fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel",
@@ -92,11 +100,10 @@ function poner32(b, i, v) {
 
 // ---------- Leer ----------
 
-// Con qué MT y MO es compatible: 13 bytes de sus datos (0x28). En Boundless, 16: también sus MT96-119 (bits 101-124) y
-// su MO07 (bit 125), de su archivo de a/0/2/5 (ver ./boundless.js)
+// Con qué MT y MO es compatible: 13 bytes de sus datos (0x28). En Boundless, más: también sus MT96 en adelante (del bit
+// 101 en adelante: perfil.mtExtra dice cuántas) y, detrás, su MO07, de su archivo de a/0/2/5 (ver ./boundless.js)
 const BIT_MT96 = 101;
-const BIT_MO07 = 125;
-const compatDe = (narcs, perfil) => (perfil.mtExtra ? compatExtra(narcs.compatMT && narcs.compatMT.archivos[ARCHIVO_COMPAT]) : null);
+const compatDe = (narcs, perfil) => (perfil.mtExtra ? compatExtra(narcs.compatMT && narcs.compatMT.archivos[archivoCompat(narcs.compatMT.archivos)]) : null);
 
 function leerMT(d, perfil, extra, especie) {
   if (!extra) return d.slice(40, 53);
@@ -104,18 +111,39 @@ function leerMT(d, perfil, extra, especie) {
   mt.set(d.slice(40, 53));
   mt[12] &= 0x1f; // (de los datos, solo hasta el bit 100)
   const poner = (bit) => (mt[bit >> 3] |= 1 << (bit & 7));
-  for (let f = 0; f < FILAS_MT_EXTRA; f++) if (extra.leer(f, especie)) poner(BIT_MT96 + f);
-  if (extra.leer(FILA_MO07, especie)) poner(BIT_MO07);
+  for (let f = 0; f < perfil.mtExtra; f++) if (extra.leer(f, especie)) poner(BIT_MT96 + f);
+  if (extra.leer(FILA_MO07, especie)) poner(BIT_MT96 + perfil.mtExtra);
   return mt;
 }
 
-function escribirMT(d, mt, extra, especie) {
+function escribirMT(d, mt, perfil, extra, especie) {
   d.set(mt.slice(0, 13), 40);
   if (!extra) return;
   d[52] &= 0x1f;
   const tiene = (bit) => Boolean(mt[bit >> 3] & (1 << (bit & 7)));
-  for (let f = 0; f < FILAS_MT_EXTRA; f++) extra.poner(f, especie, tiene(BIT_MT96 + f));
-  extra.poner(FILA_MO07, especie, tiene(BIT_MO07));
+  for (let f = 0; f < perfil.mtExtra; f++) extra.poner(f, especie, tiene(BIT_MT96 + f));
+  extra.poner(FILA_MO07, especie, tiene(BIT_MT96 + perfil.mtExtra));
+}
+
+// Una fila de la tabla de evoluciones: [método, dato, especie]
+const EN_LA_TABLA = 7;
+
+function leerEvolucion(perfil, metodo, dato, valor) {
+  // La especie (en Boundless, con la forma en los bits de arriba: la regional que da una piedra...); la que no se
+  // sabe traducir se escribe luego tal cual (crudo)
+  const especie = delJuego(perfil, valor & 0x7ff);
+  return {
+    metodo, dato: metodo === EVO.otroEnEquipo ? delJuego(perfil, dato) || dato : dato, especie, especieOriginal: especie,
+    forma: valor >> 11, ...(especie ? {} : { crudo: [metodo, dato, valor] })
+  };
+}
+
+// e: la especie (o la forma) que evoluciona
+function filaEvolucion(perfil, e, evo) {
+  if (evo.crudo && !evo.especie) return evo.crudo;
+  // La forma (Boundless), solo si sigue siendo la misma especie; si no, la normal (1: con 0, una forma conservaría la suya)
+  const forma = evo.especie === evo.especieOriginal ? evo.forma || 0 : e.entrada && perfil.evoForma ? 1 : 0;
+  return [evo.metodo, evo.metodo === EVO.otroEnEquipo ? alJuego(perfil, evo.dato) || evo.dato : evo.dato, alJuego(perfil, evo.especie) | (forma << 11)];
 }
 
 // Lo de una entrada de los datos (la de una especie o la de una forma), o null si no la hay
@@ -126,18 +154,9 @@ function leerEntrada(narcs, perfil, extra, entrada) {
   const stats = ORDEN_STATS.map((o) => d[o]); // PS, Ata, Def, AtE, DfE, Vel
   const e = narcs.evoluciones.archivos[entrada];
   const evoluciones = [];
-  for (let k = 0; e && k < 7; k++) {
-    const metodo = u16(e, k * 6);
-    const valor = u16(e, k * 6 + 4);
-    if (!metodo || !valor) continue;
-    // La especie (en Boundless, con la forma en los bits de arriba: la regional que da una piedra...); la que no se
-    // sabe traducir se escribe luego tal cual (crudo)
-    const especie = delJuego(perfil, valor & 0x7ff);
-    const dato = u16(e, k * 6 + 2);
-    evoluciones.push({
-      metodo, dato: metodo === EVO.otroEnEquipo ? delJuego(perfil, dato) || dato : dato, especie, especieOriginal: especie,
-      forma: valor >> 11, ...(especie ? {} : { crudo: [metodo, dato, valor] })
-    });
+  for (let k = 0; e && k < EN_LA_TABLA; k++) {
+    const [metodo, dato, valor] = [0, 2, 4].map((o) => u16(e, k * 6 + o));
+    if (metodo && valor) evoluciones.push(leerEvolucion(perfil, metodo, dato, valor));
   }
   const alta = perfil.habilidad16 && conMarca16(d);
   return {
@@ -154,12 +173,18 @@ function leerEntrada(narcs, perfil, extra, entrada) {
   };
 }
 
-function leerEspecies(narcs, perfil) {
+// octava: la evolución que el hack pone en el programa, porque no cabe en la tabla (la octava de Eevee: ./boundless.js)
+function leerEspecies(narcs, perfil, octava) {
   const especies = [];
   const extra = compatDe(narcs, perfil);
   for (let id = 1; id <= ultimaDe(perfil); id++) {
     const e = leerEntrada(narcs, perfil, extra, alJuego(perfil, id));
     if (e) especies[id] = { id, ...e };
+  }
+  if (octava) {
+    const e = especies[octava.en];
+    e.maxEvoluciones = EN_LA_TABLA + 1;
+    if (octava.metodo && octava.valor) e.evoluciones.push(leerEvolucion(perfil, octava.metodo, octava.dato, octava.valor));
   }
   for (const e of especies) if (e) for (const evo of e.evoluciones) if (especies[evo.especie]) especies[evo.especie].previa = e.id;
   return especies;
@@ -284,13 +309,12 @@ export function leerMovimientos(rom) {
   const lista = (inicio, cuantos) => Array.from({ length: cuantos }, (_, k) => u16(arm9, inicio + k * 2));
   const mt = [...lista(marca, 92), ...lista(marca + 98 * 2, 3)]; // las 95 MT, sin las MO
   const mo = lista(marca + 92 * 2, 6);
-  // Boundless: y sus MT96-119 (en su tabla: el ataque, en +2 de cada fila de 6 bytes)
-  const sitioExtra = perfilDe(rom).mtExtra ? sitioMTExtra(arm9) : -1;
-  if (perfilDe(rom).mtExtra && sitioExtra < 0) throw new Error("No se han encontrado las MT96-119.");
-  if (sitioExtra >= 0) for (let k = 0; k < FILAS_MT_EXTRA; k++) mt.push(u16(arm9, sitioExtra + k * 6 + 2));
+  // Boundless: y sus MT96 en adelante (en su tabla: el ataque, en +2 de cada fila)
+  const extra = perfilDe(rom).mtExtra ? tablaMTExtra(arm9) : null;
+  if (extra) for (let k = 0; k < extra.cuantas; k++) mt.push(u16(arm9, extra.sitio + k * extra.paso + 2));
 
   // Negro y Blanco no tienen tutores de ataques
-  if (!perfilDe(rom).tutores) return { arm9, overlay: null, marca, sitio: -1, sitioExtra, mt, mo, tutor: [], cambiados: false };
+  if (!perfilDe(rom).tutores) return { arm9, overlay: null, marca, sitio: -1, extra, mt, mo, tutor: [], cambiados: false };
 
   const overlay = rom.leerOverlay(OVERLAY_TUTORES);
   const sitio = SITIOS_TUTOR.find((base) => {
@@ -299,7 +323,7 @@ export function leerMovimientos(rom) {
   });
   if (sitio === undefined) throw new Error("No se han encontrado los tutores.");
   const tutor = Array.from({ length: TUTORES }, (_, k) => u16(overlay, sitio + k * 12));
-  return { arm9, overlay, marca, sitio, sitioExtra, mt, mo, tutor, cambiados: false };
+  return { arm9, overlay, marca, sitio, extra, mt, mo, tutor, cambiados: false };
 }
 
 // El color del disco de cada MT: una tabla en el programa principal (detrás de esta marca), con
@@ -318,7 +342,7 @@ export function escribirMovimientos(rom, m, ataques) {
   for (let i = 0; i + prefijo.length <= m.arm9.length && paletas < 0; i++) {
     if (prefijo.every((b, k) => m.arm9[i + k] === b)) paletas = i;
   }
-  // (las de Boundless, MT96-119, no están en esa tabla)
+  // (las de Boundless, de la MT96 en adelante, no están en esa tabla)
   if (paletas >= 0) {
     m.mt.slice(0, 95).forEach((id, k) => {
       const objeto = k < 92 ? MT01 + k : MT93 + (k - 92);
@@ -328,7 +352,7 @@ export function escribirMovimientos(rom, m, ataques) {
   }
   m.mt.slice(0, 92).forEach((id, k) => poner16(m.arm9, m.marca + k * 2, id));
   m.mt.slice(92, 95).forEach((id, k) => poner16(m.arm9, m.marca + (98 + k) * 2, id));
-  if (m.sitioExtra >= 0) m.mt.slice(95).forEach((id, k) => poner16(m.arm9, m.sitioExtra + k * 6 + 2, id));
+  if (m.extra) m.mt.slice(95).forEach((id, k) => poner16(m.arm9, m.extra.sitio + k * m.extra.paso + 2, id));
   rom.escribirArm9(m.arm9);
   if (m.overlay) {
     m.tutor.forEach((id, k) => poner16(m.overlay, m.sitio + k * 12, id));
@@ -444,13 +468,16 @@ export function leerBW2(rom) {
     ({ tiendas, overlay: overlayTiendas } = leerTiendasOverlay(rom, perfil));
   }
   const precios = narcs.objetos.archivos.map((o) => (o.length >= 2 ? u16(o, 0) : 0));
-  const especies = leerEspecies(narcs, perfil);
+  const octava = perfil.mtExtra ? leerOctavaEvolucion(rom.leerArm9()) : null;
+  const especies = leerEspecies(narcs, perfil, octava);
 
   return {
     // Las mentas, si en esta versión se pueden poner: por el suelo, como en la 4.ª generación
     perfil: {
       ...perfil,
-      mentas: !perfil.sinMentas && (mentasYaPuestasGen5(rom) || mentasPosiblesGen5(rom)) ? Array.from({ length: MENTAS_GEN5 }, (_, k) => PRIMERA_MENTA_WEB + k) : null,
+      // (la mezcla con lo de la 6.ª a la 9.ª ya las trae hechas: solo se reparten)
+      mentas: perfil.mentasPropias ||
+        (!perfil.sinMentas && (mentasYaPuestasGen5(rom) || mentasPosiblesGen5(rom)) ? Array.from({ length: MENTAS_GEN5 }, (_, k) => PRIMERA_MENTA_WEB + k) : null),
       mentasEnSuelo: true
     },
     narcs,
@@ -600,23 +627,26 @@ function escribirEspecies(narcs, { especies, formas }, perfil) {
     }
     e.objetos.forEach((o, k) => poner16(d, 12 + k * 2, o));
     d[8] = e.captura;
-    escribirMT(d, e.mt, extra, entrada);
+    escribirMT(d, e.mt, perfil, extra, entrada);
     if (e.tutor.length && d.length >= 76) d.set(e.tutor, 60);
     const v = narcs.evoluciones.archivos[entrada];
     if (!v) continue;
     v.fill(0);
-    e.evoluciones.slice(0, 7).forEach((evo, k) => {
-      if (evo.crudo && !evo.especie) {
-        evo.crudo.forEach((x, i) => poner16(v, k * 6 + i * 2, x));
-        return;
-      }
-      // La forma (Boundless), solo si sigue siendo la misma especie; si no, la normal (1: con 0, una forma conservaría la suya)
-      const forma = evo.especie === evo.especieOriginal ? evo.forma || 0 : e.entrada && perfil.evoForma ? 1 : 0;
-      poner16(v, k * 6, evo.metodo);
-      poner16(v, k * 6 + 2, evo.metodo === EVO.otroEnEquipo ? alJuego(perfil, evo.dato) || evo.dato : evo.dato);
-      poner16(v, k * 6 + 4, alJuego(perfil, evo.especie) | (forma << 11));
-    });
+    e.evoluciones.slice(0, EN_LA_TABLA).forEach((evo, k) => filaEvolucion(perfil, e, evo).forEach((x, i) => poner16(v, k * 6 + i * 2, x)));
   }
+}
+
+// La que no cabe en la tabla va en el programa (Boundless: ./boundless.js); si ya no hay ninguna, una fila vacía
+function escribirOctava(rom, { especies }, perfil) {
+  const e = especies.find((x) => x && x.maxEvoluciones > EN_LA_TABLA);
+  if (!e) return;
+  const evo = e.evoluciones[EN_LA_TABLA];
+  const [metodo, dato, valor] = evo ? filaEvolucion(perfil, e, evo) : [0, 0, 0];
+  const arm9 = rom.leerArm9();
+  const ahora = leerOctavaEvolucion(arm9);
+  if (ahora.metodo === metodo && ahora.dato === dato && ahora.valor === valor) return;
+  ponerOctavaEvolucion(arm9, { metodo, dato, valor });
+  rom.escribirArm9(arm9);
 }
 
 function escribirAprende(narcs, { aprende, formas }, perfil) {
@@ -686,9 +716,26 @@ function escribirEntrenadores(narcs, entrenadores, perfil) {
   }
 }
 
+// Una bola en el suelo para los de los claros que no tienen dibujo. (Los de la 6.ª generación en adelante no van en esta
+// lista: Boundless les pone la bola él solo, o su dibujo a los pocos que lo tienen)
+function dibujosDeClaros(rom, especies) {
+  const narc = leerNarc(rom.archivo(DIBUJOS_CLAROS));
+  const lista = narc.archivos[0];
+  const tienen = new Set();
+  for (let i = 0; i + FILA_DIBUJO <= lista.length; i += FILA_DIBUJO) if (!u16(lista, i + 4)) tienen.add(u16(lista, i));
+  const faltan = [...new Set(especies)].filter((id) => id && id <= ULTIMA_ESPECIE && !tienen.has(id));
+  if (!faltan.length) return;
+  const nueva = new Uint8Array(lista.length + faltan.length * FILA_DIBUJO);
+  nueva.set(lista);
+  faltan.forEach((id, k) => [id, 2, 0, BOLA].forEach((valor, j) => poner16(nueva, lista.length + k * FILA_DIBUJO + j * 2, valor)));
+  narc.archivos[0] = nueva;
+  rom.cambiar(DIBUJOS_CLAROS, crearNarc(narc));
+}
+
 export function escribirBW2(rom, datos) {
   const { narcs, perfil } = datos;
   escribirEspecies(narcs, datos, perfil);
+  escribirOctava(rom, datos, perfil);
   escribirAprende(narcs, datos, perfil);
   // Boundless: de quién viene cada uno (para recordar sus ataques), si las evoluciones han salido al azar
   if (perfil.mtExtra && datos.evolucionesAlAzar) escribirPrevias(narcs.compatMT.archivos, datos);
@@ -763,7 +810,10 @@ export function escribirBW2(rom, datos) {
     a[h.forma] = 0;
     clarosCambian = true;
   }
-  if (clarosCambian) rom.cambiar(CLAROS, crearNarc(datos.claros.narc));
+  if (clarosCambian) {
+    rom.cambiar(CLAROS, crearNarc(datos.claros.narc));
+    dibujosDeClaros(rom, datos.claros.huecos.map((h) => alJuego(perfil, h.especie)));
+  }
 
   if (perfil.tiendas.narc) {
     for (const t of datos.tiendas) narcs.tiendas.archivos[t.indice] = escribirTienda(t, datos.precios);
@@ -824,7 +874,7 @@ export function actualizarTextos(rom, { mt, iniciales, intercambios, estaticos, 
   if (mt) {
     const descripciones = leer(sistema, textos.descripcionObjetos);
     const deAtaques = leer(sistema, textos.descripcionAtaques);
-    // (en Boundless, también sus MT96-119: perfil.mtItems)
+    // (en Boundless, también las suyas: perfil.mtItems)
     mt.forEach((id, k) => {
       const objeto = perfil.mtItems ? perfil.mtItems[k] : k < 92 ? MT01 + k : MT93 + (k - 92);
       if (objeto < descripciones.length) descripciones[objeto] = deAtaques[id] || "";
@@ -945,11 +995,33 @@ const hex = (texto) => texto.match(/../g).map((x) => parseInt(x, 16));
 export function ponerPokedexNacional(datos) {
   const perfil = datos.perfil;
   if (!perfil.parcheNacional) return;
+  // (en una mezcla a la que ya se le puso el Pokémon que te sigue, ese script está cambiado: antes, como era)
+  if (perfil.mezcla) quitarSeguidor(datos.narcs.scripts.archivos);
   const original = datos.narcs.scripts.archivos[perfil.scriptPokedex];
   const ampliado = new Uint8Array(original.length + 4);
   ampliado.set(original);
   datos.narcs.scripts.archivos[perfil.scriptPokedex] = aplicarIPS(ampliado, IPS[perfil.parcheNacional]);
 }
+// Las opciones de Negro 2 / Blanco 2 con más generaciones (./mezcla-gen5.js), o quitarlas de una ROM que ya las llevara:
+// el Pokémon que te sigue por el mapa y el nivel tope por medallas (en cada una, el del Pokémon más alto del líder de la
+// siguiente, tal y como queda su equipo; con las ocho, el de la campeona) y recordar ataques desde el menú del equipo. Antes de
+// escribirBW2. Devuelve las que se han puesto
+export function ponerOpcionesDeMezcla(rom, datos, { seguidor, tope, recordar }) {
+  const guiones = datos.narcs.scripts.archivos;
+  const sigue = seguidor && ponerSeguidor(guiones);
+  if (!sigue) quitarSeguidor(guiones);
+  let minimo = 1;
+  const niveles = datos.perfil.topes.map((jefe) => {
+    const suyo = datos.entrenadores.find((e) => e.indice === jefe);
+    return (minimo = Math.max(minimo, ...suyo.pokemon.map((p) => p.nivel)));
+  });
+  const arm9 = rom.leerArm9();
+  const topado = ponerTope(arm9, tope ? niveles : null) && tope;
+  const recuerda = ponerRecordador(arm9, recordar) && recordar;
+  rom.escribirArm9(arm9);
+  return { seguidor: Boolean(sigue), tope: Boolean(topado), recordar: Boolean(recuerda) };
+}
+
 // Hierba en los pueblos que no tienen (ver ./hierba-gen5.js). Antes de leerBW2: así los Pokémon
 // nuevos se randomizan con los demás salvajes. Devuelve las zonas que la llevan.
 export function ponerHierbaEnPueblos(rom) {
@@ -965,6 +1037,7 @@ const DE_ESPERA_A_SIGUIENTE = 0xb8;
 
 // Las mentas en la ROM (si la versión lo permite: perfil.mentas)
 export function ponerMentas(rom) {
+  if (perfilDe(rom).mentasPropias) return true;
   return ponerMentasGen5(rom, { leerNarc, crearNarc, leerTextos, escribirTextos });
 }
 

@@ -11,6 +11,7 @@
 //   libre: true       -> gimnasio que se puede hacer en cualquier orden (GS Vitro): su nivel no es suyo, sino el
 //                        tope de cuántas medallas llevas (TOPES_LIBRES)
 // tramo: "..."        -> título que sale en la lista antes de ese combate (como «Alto Mando»)
+// otro: { version, nombre } -> en la otra versión del juego («luna»: Luna y Ultraluna) ese combate es contra otro
 // zona: 4             -> niveles que la dificultad del juego suma en ese combate en Reto (en Fácil, los resta)
 
 import { enIngles, idioma } from "../comun/idioma.js";
@@ -42,7 +43,8 @@ export function etiquetaDe(c) {
 
 // Identifica el combate aunque se añadan otros a la lista más adelante.
 // Incluye el lugar porque hay rivales que se repiten (Azul en la Ruta 22, en Ciudad Celeste...).
-// Los personalizados llevan su propio id: así se pueden cambiar sin perder la marca.
+// Los personalizados llevan su propio id: así se pueden cambiar sin perder la marca. Los de la web, solo si se
+// les ha corregido el nombre: su id es la clave de antes (NO cambiarlo: se perderían las marcas ya guardadas).
 export function claveCombate(c) {
   return c.id || `${c.etiqueta}|${c.nombre}|${c.lugar || ""}`;
 }
@@ -53,8 +55,17 @@ const campeon = (nombre, nivel, extra = {}) => ({ tipo: "campeon", etiqueta: "Ca
 // Una campeona: la etiqueta guardada sigue siendo «Campeón» (va en la clave de las marcas), pero se enseña «Campeona»
 const campeona = (nombre, nivel, extra = {}) => campeon(nombre, nivel, { mujer: true, ...extra });
 const historia = (etiqueta, nombre, nivel, extra = {}) => ({ tipo: "historia", etiqueta, nombre, nivel, ...extra });
-const prueba = (etiqueta, nombre, nivel) => ({ tipo: "prueba", etiqueta, nombre, nivel });
+// Las pruebas de Alola, con el nombre a secas (pedido el 2026-12-30). Antes salían «Kahuna Mayla» o «Lurantis
+// dominante»: su id es la clave de entonces. antes: el nombre que tenía, si además era otro (Kaudan, «Hala»)
+const prueba = (etiqueta, nombre, nivel, id) => ({ tipo: "prueba", etiqueta, nombre, nivel, id });
+const kahuna = (etiqueta, nombre, nivel, antes = nombre) => prueba(etiqueta, nombre, nivel, `${etiqueta}|Kahuna ${antes}|`);
+const dominante = (etiqueta, nombre, nivel, antes = nombre) => prueba(etiqueta, nombre, nivel, `${etiqueta}|${antes} dominante|`);
 const extra = (etiqueta, nombre, nivel, lugar) => ({ tipo: "extra", etiqueta, nombre, nivel, lugar });
+// El dominante de Liam: Gumshoos en Sol y Ultrasol, Raticate de Alola en Luna y Ultraluna
+const deLiam = (nivel) => ({
+  ...dominante("Prueba de Liam", "Gumshoos", nivel, "Gumshoos / Raticate"),
+  otro: { version: "luna", nombre: "Raticate de Alola" }
+});
 // Un gimnasio en cualquier orden: su nivel lo pone combatesDelJuego
 const libre = (nombre, lugar) => ({ tipo: "gimnasio", etiqueta: "Gimnasio", nombre, lugar, nivel: 0, libre: true });
 
@@ -279,21 +290,26 @@ const DATOS = [
       campeona("Dianta", 68)
     ]
   },
+  // El orden de Alola, repasado el 2026-12-30 con las guías de WikiDex y Serebii. En Poni no es el mismo:
+  //   · Sol / Luna: Hela, a la entrada del Cañón de Poni, y al fondo Kommo-o
+  //   · Ultrasol / Ultraluna: Kommo-o, la prueba de Rika y, la última, Hela (en la Isla Exeggutor). Entre Kommo-o y Rika
+  //     está Ultra Necrozma (nivel 60), que no sale: quitado el 2026-12-30 (pedido)
+  // Al cambiarlo, cambiar también «gimnasios» en js/comun/medallas.js
   {
     id: "sm",
     combates: [
-      prueba("Prueba de Liam", "Gumshoos / Raticate dominante", 12),
-      prueba("Gran prueba (Melemele)", "Kahuna Hala", 15),
-      prueba("Prueba de Nereida", "Wishiwashi dominante", 20),
-      prueba("Prueba de Kiawe", "Salazzle / Marowak dominante", 22),
-      prueba("Prueba de Lulú", "Lurantis dominante", 24),
-      prueba("Gran prueba (Akala)", "Kahuna Mayla", 27),
-      prueba("Prueba de Chris", "Vikavolt dominante", 29),
-      prueba("Prueba de Zarala", "Mimikyu dominante", 33),
-      prueba("Gran prueba (Ula-Ula)", "Kahuna Denio", 39),
-      prueba("Cañón de Poni", "Kommo-o dominante", 45),
-      prueba("Gran prueba (Poni)", "Kahuna Hela", 54),
-      am("Hala", 55, { aprox: true }), am("Mayla", 55, { aprox: true }),
+      deLiam(12),
+      kahuna("Gran prueba (Melemele)", "Kaudan", 15, "Hala"),
+      dominante("Prueba de Nereida", "Wishiwashi", 20),
+      dominante("Prueba de Kiawe", "Salazzle", 22, "Salazzle / Marowak"),
+      dominante("Prueba de Lulú", "Lurantis", 24),
+      kahuna("Gran prueba (Akala)", "Mayla", 27),
+      dominante("Prueba de Chris", "Vikavolt", 29),
+      dominante("Prueba de Zarala", "Mimikyu", 33),
+      kahuna("Gran prueba (Ula-Ula)", "Denio", 39),
+      kahuna("Gran prueba (Poni)", "Hela", 48),
+      dominante("Cañón de Poni", "Kommo-o", 45),
+      am("Kaudan", 55, { aprox: true, id: "Alto Mando|Hala|" }), am("Mayla", 55, { aprox: true }),
       am("Zarala", 55, { aprox: true }), am("Kahili", 55, { aprox: true }),
       campeon("Kukui", 58, { aprox: true })
     ]
@@ -301,21 +317,20 @@ const DATOS = [
   {
     id: "usum",
     combates: [
-      historia("Escuela de Entrenadores", "Profesora Emily", 10),
-      prueba("Prueba de Liam", "Gumshoos / Raticate dominante", 12),
-      prueba("Gran prueba (Melemele)", "Kahuna Hala", 16),
-      prueba("Prueba de Nereida", "Araquanid dominante", 20),
-      prueba("Prueba de Kiawe", "Marowak dominante", 22),
-      prueba("Prueba de Lulú", "Lurantis dominante", 24),
-      prueba("Gran prueba (Akala)", "Kahuna Mayla", 28),
-      prueba("Prueba de Chris", "Togedemaru dominante", 33),
-      prueba("Prueba de Zarala", "Mimikyu dominante", 35),
-      prueba("Gran prueba (Ula-Ula)", "Kahuna Denio", 44),
-      prueba("Cañón de Poni", "Kommo-o dominante", 49),
-      prueba("Gran prueba (Poni)", "Kahuna Hela", 54),
-      prueba("Prueba de Mina", "Ribombee dominante", 55),
-      historia("Ultrópolis", "Ultra Necrozma", 60),
-      am("Hala", 57), am("Mayla", 57), am("Zarala", 57), am("Kahili", 57),
+      deLiam(12),
+      kahuna("Gran prueba (Melemele)", "Kaudan", 16, "Hala"),
+      dominante("Prueba de Nereida", "Araquanid", 20),
+      dominante("Prueba de Kiawe", "Marowak", 22),
+      dominante("Prueba de Lulú", "Lurantis", 24),
+      kahuna("Gran prueba (Akala)", "Mayla", 28),
+      dominante("Prueba de Chris", "Togedemaru", 33),
+      dominante("Prueba de Zarala", "Mimikyu", 35),
+      kahuna("Gran prueba (Ula-Ula)", "Denio", 44),
+      dominante("Cañón de Poni", "Kommo-o", 49),
+      prueba("Prueba de Rika", "Ribombee", 55, "Prueba de Mina|Ribombee dominante|"),
+      kahuna("Gran prueba (Poni)", "Hela", 54),
+      // Aquí el primero es Lario, no Kaudan como en Sol / Luna (antes salía «Hala»: de ahí su id)
+      am("Lario", 57, { id: "Alto Mando|Hala|" }), am("Mayla", 57), am("Zarala", 57), am("Kahili", 57),
       campeon("Tilo", 60)
     ]
   },
@@ -344,6 +359,38 @@ const DATOS = [
 // Combates de cada juego por id (el mismo de js/comun/juegos.js), tal cual: las medallas
 // (js/comun/medallas.js) van por su posición aquí
 export const COMBATES = Object.fromEntries(DATOS.map((j) => [j.id, j.combates]));
+
+// El nombre de ahora de uno apuntado en la actividad de un locke con el de antes («Kahuna Mayla» -> «Mayla»), que
+// está en su id. Primero en su juego: «Hala» es Kaudan en Sol / Luna y Lario en Ultrasol / Ultraluna. Y, si cambia con
+// la versión, el de la suya (version: la de la partida de quien lo ha vencido, si se sabe)
+export function nombreDeAhora(nombre, idJuego, version = "") {
+  const combates = [idJuego, "sm", "usum"].flatMap((id) => COMBATES[id] || []);
+  const combate = combates.find((c) => (c.id && c.id.split("|")[1] === nombre) || (c.otro && c.nombre === nombre));
+  if (!combate) return nombre;
+  return esDeLaOtra(combate, version) ? combate.otro.nombre : combate.nombre;
+}
+
+// ---------- La versión del juego (Sol o Luna, Ultrasol o Ultraluna) ----------
+//
+// Hay combates que cambian con ella (otro, arriba). Con la partida vinculada se sabe cuál es; si no, se elige en «Level
+// caps» (de serie, la primera). Va con los ajustes, por clave de progreso, como la dificultad.
+
+const esDeLaOtra = (c, version) => Boolean(c.otro && version && version.toLowerCase().includes(c.otro.version));
+
+export function cambiaConLaVersion(idJuego) {
+  return (COMBATES[idJuego] || []).some((c) => c.otro);
+}
+
+// Si toca la otra versión. version: la de la partida («Ultraluna»), o "" si no se sabe
+export function otraVersionDeCaps(idJuego, clave, version = "") {
+  if (version) return (COMBATES[idJuego] || []).some((c) => esDeLaOtra(c, version));
+  return cambiaConLaVersion(idJuego) && Boolean(((leer(CLAVE_AJUSTES, {}) || {}).otraVersionCaps || {})[clave]);
+}
+
+export function cambiarOtraVersionDeCaps(clave, si) {
+  const ajustes = leer(CLAVE_AJUSTES, {}) || {};
+  escribir(CLAVE_AJUSTES, { ...ajustes, otraVersionCaps: { ...ajustes.otraVersionCaps, [clave]: Boolean(si) } });
+}
 
 // Si en «Level caps» sale Kanto en HeartGold / SoulSilver. Va con los ajustes (se guarda en la cuenta); al
 // crear un locke de HGSS se pone como se elija en él
@@ -392,12 +439,14 @@ export function nivelDeCombate(c, multiplicador = 1) {
 //     medalla (el 1.º, 13; el 2.º, 17...), y después los que faltan, todos con el de la siguiente
 //     medalla: vayas al que vayas, ese es tu tope
 //   · con otra dificultad, «suma»: los niveles que cambia en cada uno (ver nivelDeCombate)
+//   · con otraVersion, los que cambian con ella, con el nombre de esa (y en «otro», el de la primera)
 // superados: claves (claveCombate) de los combates superados
-export function combatesDelJuego(idJuego, superados = new Set(), { conKanto = false, dificultad = "normal" } = {}) {
+export function combatesDelJuego(idJuego, superados = new Set(), { conKanto = false, dificultad = "normal", otraVersion = false } = {}) {
   const signo = SUMA_DIFICULTAD[dificultad] || 0;
   const lista = (COMBATES[idJuego] || [])
     .filter((c) => conKanto || c.opcional !== "kanto")
-    .map((c) => (signo && c.zona ? { ...c, suma: signo * c.zona } : c));
+    .map((c) => (signo && c.zona ? { ...c, suma: signo * c.zona } : c))
+    .map((c) => (otraVersion && c.otro ? { ...c, nombre: c.otro.nombre, otro: { ...c.otro, nombre: c.nombre } } : c));
   const topes = TOPES_LIBRES[idJuego];
   if (!topes) return lista;
   const libres = lista.filter((c) => c.libre);

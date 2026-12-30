@@ -11,6 +11,8 @@ import { TIPOS, capaNueva, idNuevo, cambiosDe, opcionesDePieza, propsDeTipo } fr
 import { comoSeVe, escribirEn, quitarLoSuyo, ponerATodas, enLosPropios, esEfecto, cajaSuya } from "./piezas.js";
 import { elementosDe } from "./pintar.js";
 import { TEMAS, vestir, variar } from "./temas.js";
+import { FORMAS } from "./formas.js";
+import { capasDeLetrero } from "./letreros.js";
 import { idioma, t } from "../comun/idioma.js";
 
 // ---------- Medidas ----------
@@ -81,10 +83,29 @@ export function anadir(tipo, { variante = null, cambios = {}, en = null, conTema
   let capa = capaNueva(tipo, 0, 0);
   if (conTema) capa = vestir(capa, temaDelOverlay());
   if (variante) capa = variar(capa, cambiosDe(variante, capa));
+  // Una forma: con su medida, si la tiene, y para siempre (un tema no la cambia por otra)
+  const { medida } = (tipo === "forma" && FORMAS[cambios.silueta]) || {};
+  if (medida) [capa.an, capa.al] = medida;
   Object.assign(capa, cambios);
+  if (tipo === "forma" && cambios.silueta) capa.suForma = true;
   if (tipo === "fondo") Object.assign(capa, { x: 0, y: 0, an: abierto.ancho, al: abierto.alto });
   else if (!("x" in cambios)) colocarNueva(capa, en);
   return meterCapas("Añadir", [capa], { alFondo: tipo === "fondo" }) ? capa : null;
+}
+
+// Un letrero (./letreros.js): sus capas, en un grupo
+export function anadirLetrero(letrero, en = null) {
+  const e = Math.min(1, (abierto.ancho * 0.9) / letrero.an, (abierto.alto * 0.9) / letrero.al);
+  const capas = capasDeLetrero(letrero, temaDelOverlay(), en || { x: abierto.ancho / 2, y: abierto.alto / 2 });
+  const { x, y, an, al } = cajaDeVarias(capas);
+  if (e < 1) {
+    for (const capa of capas) {
+      const antes = { ...capa };
+      escalarCapa(capa, antes, e);
+      Object.assign(capa, { an: redondo(antes.an * e), al: redondo(antes.al * e), x: redondo(x + an / 2 + (antes.x - x - an / 2) * e), y: redondo(y + al / 2 + (antes.y - y - al / 2) * e) });
+    }
+  }
+  return meterCapas("Añadir", capas);
 }
 
 // ---------- Duplicar, borrar, copiar y pegar ----------

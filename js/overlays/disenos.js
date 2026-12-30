@@ -482,6 +482,18 @@ const VERTICALES = [
   { id: "v-camara", nombre: "La cámara arriba", hacer: verticalCamaraArriba }
 ];
 
+// Los avisos animados (./avisos.js) van en todos, donde menos molestan: arriba, en el centro de la pantalla del juego
+export function sitioDeAviso(capas, alto = 180) {
+  const juego = capas.find((capa) => capa.tipo === "pantalla");
+  return juego ? { x: juego.x + juego.an / 2, y: juego.y + Math.min(juego.al / 2, alto / 2 + juego.al * 0.07) } : null;
+}
+function conAvisos(capas) {
+  const sitio = sitioDeAviso(capas);
+  if (!sitio) return capas;
+  const [an, al] = [580, 168];
+  return [...capas, con("aviso", { ...caja(sitio.x - an / 2, sitio.y - al / 2, an, al), tamano: 54 })];
+}
+
 // Los que hay para una combinación; cada uno, con capas(grosor de los marcos)
 export function disenosPara({ consola = "gba", camara = true, vertical = false }) {
   const c = CONSOLAS[consola] || CONSOLAS.gba;
@@ -492,7 +504,7 @@ export function disenosPara({ consola = "gba", camara = true, vertical = false }
       id, nombre,
       capas(grosor = 14) {
         G = grosor;
-        return ordenar([fondo(an, al), ...hacer(c, camara)]);
+        return conAvisos(ordenar([fondo(an, al), ...hacer(c, camara)]));
       }
     })),
     { id: "vacio", nombre: "overlay|Vacío", capas: () => [fondo(an, al)] }

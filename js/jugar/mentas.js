@@ -8,6 +8,7 @@
 //
 // consola: «gba» o «nds» (en DS, la 4.ª y la 5.ª generación)
 
+import { TAM_BOUNDLESS } from "../partida/boundless.js";
 import { PRIMERA_MENTA_GEN3, PRIMERA_MENTA_WEB, MENTAS } from "../partida/datos-gba.js";
 
 const TAM_OBJETO = 44;
@@ -45,6 +46,7 @@ export async function partidaConMentas(sav, consola) {
     let partida;
     if (consola === "nds") {
       const [{ leerMochilaDS }, { leerPartidaDS }] = await Promise.all([import("../partida/mochilads.js"), import("../partida/nds.js")]);
+      if (sav.length >= TAM_BOUNDLESS) return false; // Negro 2 / Blanco 2 con «Más generaciones»: ya las lleva
       bolsa = leerMochilaDS(sav);
       partida = leerPartidaDS(sav);
     } else {

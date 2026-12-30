@@ -11,7 +11,7 @@ import {
 import { MAX_CAPAS } from "./capas.js";
 import { FUSIONES } from "./pintar.js";
 import { trozos, llevarA, poner, alternarOculta, alternarBloqueo, alternarRecorte, renombrar, renombrarGrupo, agrupar, duplicar, borrar } from "./operaciones.js";
-import { dibujoDe, resaltar } from "./lienzo.js";
+import { dibujoDe, resaltar, probarAvisos } from "./lienzo.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { t } from "../comun/idioma.js";
@@ -62,6 +62,7 @@ function filaHTML({ capa, grupo, capas, dentro }) {
       ${capa.recortada ? `<i class="ov-recorte" title="${t("Recortada a la capa de debajo")}"></i>` : ""}
       <canvas width="80" height="52"></canvas>
       <span class="ov-capa-nombre">${escaparHTML(nombreDeCapa(capa))}</span>
+      ${capa.tipo === "aviso" ? boton("ov-tocar", "", "reanudar", t("Reproducir")) : ""}
       ${boton(`ov-candado ${capa.bloqueada ? "puesto" : ""}`, "", capa.bloqueada ? "candado" : "candadoAbierto", capa.bloqueada ? t("overlay|Desbloquear") : t("overlay|Bloquear"))}
     </li>`;
 }
@@ -243,6 +244,7 @@ function activar() {
     if (!pulsado) elegirFila(fila, e);
     else if (pulsado.classList.contains("ov-ver")) alternarOculta(idsDe(fila));
     else if (pulsado.classList.contains("ov-candado")) alternarBloqueo(idsDe(fila));
+    else if (pulsado.classList.contains("ov-tocar")) probarAvisos([capaDe(fila.dataset.capa)]);
     else if (pulsado.classList.contains("ov-plegar")) {
       if (!plegados.delete(fila.dataset.grupo)) plegados.add(fila.dataset.grupo);
       pintarLista();

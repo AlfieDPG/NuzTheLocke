@@ -9,6 +9,8 @@
 //   · Pulsando un Pokémon de la ventana se edita (./editor.js), con la partida vigilada y en
 //     los juegos que se saben escribir; en un hueco libre, se crea. Arrastrándolos, se cambian
 //     de sitio. «Meter equipo» (./meter-equipo.js) y «Copias», que deshace una edición.
+//   · Otras pestañas: la bolsa (./bolsa.js), los eventos (./eventos.js) y el intercambio prodigioso
+//     (./intercambio.js), que se guarda en el momento.
 //
 // Los demás no ven nada de esto: solo lo que ya veían (el cementerio, las vidas, la actividad) y
 // que has editado tu partida.
@@ -34,6 +36,7 @@ import { POR_CAJA } from "../partida/tresds.js";
 import { pintarBolsa, activarBolsa } from "./bolsa.js";
 import { pintarEventos, activarEventos } from "./eventos.js";
 import { hayEventos } from "../partida/eventos.js";
+import { pintarIntercambio, activarIntercambio, intercambiando, dejarIntercambio, olvidarIntercambio } from "./intercambio.js";
 import { mover } from "../partida/huecos.js";
 import { prepararConversion, cajaConDetalle, pasteDeEquipo } from "../partida/convertir.js";
 import { copiarAlPortapapeles } from "../equipos/exportar.js";
@@ -58,7 +61,7 @@ let dialogoCopias = null;
 let idAbierto = null; // locke de la ventana «Partida»
 let idMuertos = null; // locke de la ventana de los muertos
 let propuestos = [];
-let pestana = "cajas"; // en la ventana «Partida»: «cajas» o «bolsa»
+let pestana = "cajas"; // en la ventana «Partida»: «cajas», «bolsa», «eventos» o «intercambio»
 let alCerrarSuelta = null; // con una partida suelta (la de «Jugar»), lo que se hace al cerrar la ventana
 
 function misMuertos(locke) {
@@ -264,7 +267,7 @@ function textoSitio(sitio) {
   return sitio.equipo !== undefined ? `e${sitio.equipo}` : `c${sitio.caja}-${sitio.hueco}`;
 }
 
-// Las pestañas (Cajas, Bolsa, Eventos): el parche de la elegida es uno solo (el ::before de la fila,
+// Las pestañas (Cajas, Bolsa, Eventos, Intercambio): el parche de la elegida es uno solo (el ::before de la fila,
 // css/versus.css) y se desliza de una a otra, como en «En marcha / Terminados». La fila no se vuelve a
 // pintar al cambiar de pestaña (pintarPartida): se le dice dónde está la elegida y cuánto mide. La
 // primera vez se pone sin deslizarse (.desliza llega después).
@@ -299,6 +302,7 @@ function plantillaSoloVer(locke) {
 }
 
 function pintarPartida() {
+  if (intercambiando()) return; // a mitad de un intercambio: al acabar se pinta
   const guardada = partidaGuardada(idAbierto);
   const locke = lockePorId(idAbierto);
   // Suelta: la del emulador de la web («Jugar»), sin archivo vinculado ni cajas de muertos; se edita siempre
@@ -316,14 +320,16 @@ function pintarPartida() {
   if (!conSitio || (pestana === "eventos" && !hayEventos(guardada.juego))) pestana = "cajas";
   // El hueco del editor, a la derecha de las cajas, ya desde que se abre (en la bolsa no hace falta)
   reservarEditor(conSitio && pestana === "cajas");
-  dialogo.classList.toggle("en-bolsa", pestana === "bolsa" || pestana === "eventos"); // el tamaño
+  dialogo.classList.toggle("en-bolsa", pestana !== "cajas"); // el tamaño
   dialogo.classList.toggle("en-eventos", pestana === "eventos"); // su color
+  dialogo.classList.toggle("en-intercambio", pestana === "intercambio");
   const cuando = new Date(partida.actualizada).toLocaleString(LOCALE, {
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
   });
-  // Editando, tres pestañas: las cajas, la bolsa y los eventos (en los juegos que tienen)
+  // Editando, las pestañas: las cajas, la bolsa, los eventos (en los juegos que tienen) y el intercambio
   const pestanas = [["cajas", t("Cajas"), "caja"], ["bolsa", t("Bolsa"), "mochila"]];
   if (hayEventos(guardada.juego)) pestanas.push(["eventos", t("Eventos"), "bandera"]);
+  pestanas.push(["intercambio", t("Intercambio"), "intercambiar"]);
   const titulo = conSitio
     ? `<span class="partida-pestanas">${pestanas
         .map(([id, texto, dibujo]) => `<button class="partida-pestana ${pestana === id ? "activa" : ""}" data-pestana="${id}">${icono(dibujo)} ${texto}</button>`)
@@ -372,6 +378,12 @@ function pintarPartida() {
     return pintarEventos(dialogo.querySelector(".partida-cuerpo"), idAbierto).catch((error) => {
       console.error(error);
       dialogo.querySelector(".partida-cuerpo").innerHTML = `<p>${escaparHTML(t(error.message || "No se han podido leer los eventos."))}</p>`;
+    });
+  }
+  if (pestana === "intercambio") {
+    return pintarIntercambio(dialogo.querySelector(".partida-cuerpo"), idAbierto, partida).catch((error) => {
+      console.error(error);
+      dialogo.querySelector(".partida-cuerpo").innerHTML = `<p>${escaparHTML(t(error.message || "No se ha podido cargar. Revisa tu conexión."))}</p>`;
     });
   }
   if (pestana === "bolsa") {
@@ -532,6 +544,7 @@ export async function abrirPartidaSuelta(id, alCerrar) {
 
 // Guarda los cambios (si hay) y cierra. Si no se puede guardar, se queda abierta.
 async function cerrarPartida() {
+  if (intercambiando()) return; // se está guardando
   const boton = dialogo.querySelector(".partida-cerrar");
   if (hayCambios(idAbierto)) {
     boton.disabled = true;
@@ -760,6 +773,8 @@ export function iniciarPartida(alRepintar, alAvisar) {
   dialogo = document.querySelector("#dialogo-partida");
   dialogoMuertos = document.querySelector("#dialogo-partida-muertos");
   dialogoCopias = document.querySelector("#dialogo-copias");
+  // Al girar el móvil o cambiar el tamaño de la ventana, el parche de la pestaña elegida se vuelve a medir
+  if ("ResizeObserver" in window) new ResizeObserver(() => deslizarPestanas()).observe(dialogo);
 
   // Cerrar (también con Escape) guarda los cambios que haya
   dialogo.querySelector(".partida-cerrar").addEventListener("click", cerrarPartida);
@@ -770,6 +785,7 @@ export function iniciarPartida(alRepintar, alAvisar) {
     else cerrarPartida();
   });
   dialogo.addEventListener("close", () => {
+    olvidarIntercambio();
     if (editorEnLado()) cerrarEditor();
     if (hayCambios(idAbierto)) descartarCambios();
     idAbierto = null;
@@ -786,8 +802,9 @@ export function iniciarPartida(alRepintar, alAvisar) {
   dialogo.querySelector(".partida-titulo").addEventListener("click", (e) => {
     if (e.target.closest(".partida-ayuda")) document.querySelector("#dialogo-ayuda-partida").showModal();
     const otra = e.target.closest(".partida-pestana");
-    if (otra && otra.dataset.pestana !== pestana) {
+    if (otra && otra.dataset.pestana !== pestana && !intercambiando()) {
       if (editorEnLado()) cerrarEditor();
+      dejarIntercambio();
       pestana = otra.dataset.pestana;
       pintarPartida();
       dialogo.querySelector(".partida-cuerpo").scrollTop = 0;
@@ -795,6 +812,15 @@ export function iniciarPartida(alRepintar, alAvisar) {
   });
   activarBolsa(dialogo.querySelector(".partida-cuerpo"), () => idAbierto);
   activarEventos(dialogo.querySelector(".partida-cuerpo"), () => idAbierto);
+  activarIntercambio(dialogo.querySelector(".partida-cuerpo"), {
+    alTerminar: pintarPartida,
+    alEditar: (sitio) => {
+      dejarIntercambio();
+      pestana = "cajas";
+      pintarPartida();
+      abrirEditor(idAbierto, sitio);
+    }
+  });
   const ayuda = document.querySelector("#dialogo-ayuda-partida");
   ayuda.querySelector(".ayuda-partida-cerrar").addEventListener("click", () => ayuda.close());
   alCambiarBorrador(() => {

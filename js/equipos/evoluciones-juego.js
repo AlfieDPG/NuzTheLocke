@@ -23,7 +23,7 @@ const IMPOSIBLES = {
 };
 
 // Las que solo salen de una forma regional: su número -> las claves de esa forma en la Pokédex
-const DE_FORMA_REGIONAL = {
+export const DE_FORMA_REGIONAL = {
   862: [10175], // Obstagoon, de Linoone de Galar
   863: [10161], // Perrserker, de Meowth de Galar
   864: [10173], // Cursola, de Corsola de Galar

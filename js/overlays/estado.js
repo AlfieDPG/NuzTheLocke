@@ -21,6 +21,7 @@
 import { guardarOverlay, datosDelLocke, tamanoDe, MAX_TAMANO } from "./datos.js";
 import { datosDeEjemplo, TIPOS, MAX_CAPAS, idNuevo } from "./capas.js";
 import { rellenarTexto } from "./pintar.js";
+import { FORMAS } from "./formas.js";
 import { piezasDe, listaDe, encajeAlDia } from "./piezas.js";
 import { avisar } from "../comun/ventanas.js";
 import { t } from "../comun/idioma.js";
@@ -158,6 +159,7 @@ export function nombreDeCapa(capa) {
   if (capa.tipo === "texto" && capa.texto) return rellenarTexto(capa.texto, datosActuales(), capa.de).replace(/\s+/g, " ").trim().slice(0, 60) || base;
   if (capa.tipo === "dato") return capa.titulo || base;
   if (capa.tipo === "pokemon") return `${t("Pokémon")} ${(capa.posicion || 0) + 1}`;
+  if (capa.tipo === "forma" && FORMAS[capa.silueta] && !capa.adorno) return t(FORMAS[capa.silueta].nombre);
   if (capa.tipo === "pantalla" && capa.rol === "segunda") return t("Segunda pantalla");
   return base;
 }
@@ -258,10 +260,10 @@ export function programarGuardado() {
 
 // Si quedaba algo por guardar, ya (al cerrar, al abrir la ventana de OBS)
 export function guardarPendiente() {
-  if (!temporizador) return;
+  if (!temporizador) return Promise.resolve();
   clearTimeout(temporizador);
   temporizador = null;
-  guardarYa();
+  return guardarYa();
 }
 
 let avisado = false;

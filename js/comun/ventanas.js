@@ -6,6 +6,7 @@
 //   if (!(await confirmar("¿Borrar «X»?"))) return;   -> true / false
 //   await avisar("No se ha podido guardar.");          -> cuando se cierra
 //   const texto = await preguntar("¿Cuántos?", "5");   -> lo escrito, o null si se cancela
+//   const espera = esperar("Descargando...");          -> sin botones: espera.decir(texto) y, al acabar, espera.cerrar()
 //
 // El texto puede llevar saltos de línea: una línea en blanco separa párrafos. Si la pregunta
 // empieza por un verbo («¿Borrar…», «¿Quitar…») el botón lo lleva, y si es de los que no
@@ -119,6 +120,21 @@ export function avisar(texto) {
     texto,
     botones: [{ texto: t("Vale"), clase: "ventana-aceptar", valor: undefined, cancelar: true }]
   }).then(() => undefined);
+}
+
+// Mientras se hace algo que tarda y no se puede tocar nada
+export function esperar(texto) {
+  const dialogo = document.createElement("dialog");
+  dialogo.className = "ventana-web ventana-pregunta ventana-parche";
+  dialogo.innerHTML = `<div class="ventana-desliza"><h2 role="status">${escaparHTML(texto)}</h2></div>`;
+  dialogo.addEventListener("cancel", (e) => e.preventDefault());
+  dialogo.addEventListener("close", () => dialogo.remove());
+  document.body.appendChild(dialogo);
+  dialogo.showModal();
+  return {
+    decir: (frase) => (dialogo.querySelector("h2").textContent = frase),
+    cerrar: () => dialogo.close()
+  };
 }
 
 export function preguntar(texto, valor = "") {

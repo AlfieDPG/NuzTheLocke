@@ -41,19 +41,17 @@ const UNOVA_ALTO_MANDO = {
 };
 
 // Los Pokémon dominantes no son entrenadores: se usa su sprite de la forma dominante
-// («pokemon:10121» es gumshoos-totem). Cuando la prueba cambia según la versión
-// (Sol/Luna) se pone el de la primera.
+// («pokemon:10121» es gumshoos-totem).
 const ALOLA = {
-  "Kahuna Hala": "hala", "Kahuna Mayla": "olivia", "Kahuna Denio": "nanu",
-  "Kahuna Hela": "hapu", "Kukui": "kukui",
+  // Los kahunas (Mayla y, en Sol / Luna, Kaudan salen también en el Alto Mando)
+  "Kaudan": "hala", "Mayla": "olivia", "Denio": "nanu", "Hela": "hapu",
 
-  // Alto Mando (Hala y Mayla salen también antes como kahunas, con otro nombre)
-  "Hala": "hala", "Mayla": "olivia", "Zarala": "acerola", "Kahili": "kahili",
+  "Zarala": "acerola", "Kahili": "kahili", "Kukui": "kukui",
 
-  "Gumshoos / Raticate dominante": "pokemon:10121",
-  "Lurantis dominante": "pokemon:10128",
-  "Mimikyu dominante": "pokemon:10144",
-  "Kommo-o dominante": "pokemon:10146"
+  "Gumshoos": "pokemon:10121", "Raticate de Alola": "pokemon:10093",
+  "Lurantis": "pokemon:10128",
+  "Mimikyu": "pokemon:10144",
+  "Kommo-o": "pokemon:10146"
 };
 
 const RETRATOS = {
@@ -123,20 +121,19 @@ const RETRATOS = {
 
   sm: {
     ...ALOLA,
-    "Wishiwashi dominante": "pokemon:10127",
-    "Salazzle / Marowak dominante": "pokemon:10129",
-    "Vikavolt dominante": "pokemon:10122"
+    "Wishiwashi": "pokemon:10127",
+    "Salazzle": "pokemon:10129",
+    "Vikavolt": "pokemon:10122"
   },
 
   usum: {
     ...ALOLA,
-    "Profesora Emily": "teacher",
+    "Lario": "molayne",
     "Tilo": "hau",
-    "Araquanid dominante": "pokemon:10153",
-    "Marowak dominante": "pokemon:10149",
-    "Togedemaru dominante": "pokemon:10154",
-    "Ribombee dominante": "pokemon:10150",
-    "Ultra Necrozma": "pokemon:10157"
+    "Araquanid": "pokemon:10153",
+    "Marowak": "pokemon:10149",
+    "Togedemaru": "pokemon:10154",
+    "Ribombee": "pokemon:10150"
   },
 
   swsh: {
@@ -172,15 +169,16 @@ export function personajesDeLaWeb() {
   const vistos = new Set();
   personajes = [];
   for (const juego of JUEGOS) {
-    for (const combate of COMBATES[juego.id] || []) {
-      const imagen = retratoDeLaWeb(juego.id, combate.nombre);
+    // (los que cambian con la versión del juego, los dos)
+    for (const suyo of (COMBATES[juego.id] || []).flatMap((c) => (c.otro ? [c.nombre, c.otro.nombre] : [c.nombre]))) {
+      const imagen = retratoDeLaWeb(juego.id, suyo);
       if (!imagen || vistos.has(imagen)) continue;
       vistos.add(imagen);
-      const nombre = textoDeCombate(combate.nombre);
+      const nombre = textoDeCombate(suyo);
       personajes.push({
         nombre,
         imagen,
-        buscar: `${combate.nombre} ${nombre}`.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+        buscar: `${suyo} ${nombre}`.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
       });
     }
   }

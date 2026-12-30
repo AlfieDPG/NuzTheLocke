@@ -5,10 +5,9 @@
 // al terminar, ver js/comun/fichas.js):
 //
 //   localStorage «poketeams-juegos-v1»:
-//     { dia, cuenta, silueta: { intentos: [numero], fin, acierto, fichas, bono, resumen }, pistas: {...},
+//     { dia, cuenta, silueta: { intentos: [numero], fin, acierto, fichas, bono }, pistas: {...},
 //       eficaz: {...}, masomenos: {...} }
-//   (de otro día o de otra cuenta, no vale y se empieza de cero). «resumen» es la línea del
-//   resultado para compartir (con cuadraditos de colores), que se arma al terminar.
+//   (de otro día o de otra cuenta, no vale y se empieza de cero).
 
 import { leer, escribir } from "../comun/almacen.js";
 import { sumarContador } from "../comun/contadores.js";

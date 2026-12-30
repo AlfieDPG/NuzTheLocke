@@ -705,18 +705,17 @@
   padding: 1.4rem 1.7rem 1.6rem;
 }
 
-@media (max-width: 1350px) {
+@media (max-width: 1200px) {
   .retos-cuerpo {
     grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr);
     grid-template-areas: "cartilla juego" "cartilla lado";
     grid-template-rows: auto 1fr;
   }
 
-  /* Lo de los amigos, debajo del reto y en dos columnas */
-  .retos-cuerpo .retos-lado {
+  /* La clasificación, debajo del reto y de dos en dos */
+  .retos-lado .clasificacion-lista {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    align-items: start;
   }
 }
 
@@ -930,15 +929,6 @@
   font-size: 0.72rem;
 }
 
-.cartilla-pie {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-top: auto; /* si la columna es más alta que la lista, «Copiar mis resultados» abajo del todo */
-  padding: 0.6rem 0.3rem 0;
-  border-top: 1px solid rgba(var(--t-tinte), 0.07);
-}
-
 /* La columna de los amigos */
 .retos-lado {
   display: flex;
@@ -946,14 +936,8 @@
   gap: 1rem;
 }
 
-.retos-lado > :last-child,
-.retos-lado > :last-child > .retos-caja {
+.retos-lado > :last-child {
   flex: 1;
-}
-
-.retos-hoy {
-  display: flex;
-  flex-direction: column;
 }
 
 .retos-caja {
@@ -1003,16 +987,19 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
-/* La clasificación de la columna: compacta y sin desplazamiento propio (algunos marcos de foto
-   —Llamarada, Escarcha...— sobresalen unos píxeles y harían salir una barra aunque seáis dos).
-   Con muchos amigos, se desplaza la columna entera. */
+/* La clasificación de la columna: compacta, con todas las filas del mismo alto (js/juegos/index.js cuenta
+   las que caben hasta abajo) y sin desplazamiento propio (algunos marcos de foto —Llamarada,
+   Escarcha...— sobresalen unos píxeles y harían salir una barra). */
 .retos-lado .clasificacion-lista {
   gap: 0.2rem;
 }
 
 .retos-lado .clasificacion-fila {
+  flex: none;
   gap: 0.55rem;
-  padding: 0.35rem 0.55rem;
+  height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0 0.7rem 0 0.55rem;
   border-radius: 10px;
   background: transparent;
 }
@@ -1026,8 +1013,7 @@
   font-size: 1rem;
 }
 
-.retos-lado .clasificacion-foto,
-.amigos-hoy .clasificacion-foto {
+.retos-lado .clasificacion-foto {
   width: 1.9rem;
   height: 1.9rem;
   font-size: 0.85rem;
@@ -1035,56 +1021,23 @@
 
 .retos-lado .clasificacion-quien strong {
   font-size: 0.88rem;
+  line-height: 1.15;
 }
 
 .retos-lado .clasificacion-quien small {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
+  line-height: 1.1;
 }
 
 .retos-lado .clasificacion-fila .ficha-cifra {
   font-size: 0.92rem;
 }
 
-.amigos-hoy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.amigos-hoy li {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 0.88rem;
-}
-
-.amigos-hoy strong {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.amigos-hoy-puntos {
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  background: rgba(var(--t-bien-rgb), 0.2);
+/* En «Hoy», quien aún no ha jugado */
+.clasificacion-aun-no {
+  flex: none;
+  color: var(--t-gris);
   font-size: 0.78rem;
-  font-weight: bold;
-}
-
-.juegos-compartir-enlace {
-  align-self: flex-start;
-  font: inherit;
-}
-
-:is(#vista-juegos, #vista-tienda) .juegos-compartir-enlace .icono {
-  width: 0.9rem;
-  height: 0.9rem;
 }
 
 .eficaz-reloj {
@@ -1319,14 +1272,6 @@
   gap: 0.35rem;
   padding: 0.6rem 0.4rem;
   font-size: 1rem;
-}
-
-/* ---------- Compartir ---------- */
-
-.juegos-copiado {
-  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
-  font-weight: bold;
-  font-size: 0.9rem;
 }
 
 /* ---------- Clasificación ---------- */
@@ -1808,24 +1753,6 @@ button.lockedia-poke:hover {
 .clasificacion-lista.corta .clasificacion-puesto {
   width: 1.1rem;
   font-size: 1rem;
-}
-
-/* Copiar los resultados: discreto, como un enlace */
-.juegos-compartir-enlace {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--t-gris-2);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.juegos-compartir-enlace:hover {
-  color: var(--t-texto);
-  text-decoration: underline;
 }
 
 /* ---------- Más marcos y fondos de la Tienda ---------- */
@@ -4556,11 +4483,6 @@ img.con-marco.con-marco {
     scrollbar-width: thin;
   }
 
-  /* La cartilla: «Copiar mis resultados» abajo del todo */
-  #vista-juegos .cartilla-pie {
-    margin-top: auto;
-  }
-
   /* Lo que crece en cada reto para llenar el alto */
   #vista-juegos :is(.silueta-cuerpo, .test-cuerpo, .eficaz-cuerpo, .masomenos-duelo, .juego-intro, .lockedia-escena) {
     flex: 1 1 auto;
@@ -4743,14 +4665,39 @@ img.con-marco.con-marco {
   }
 }
 
-/* Pantallas medianas: lo de los amigos debajo del reto, del alto de lo que tenga (sin desplazarse) */
-@media (min-width: 1001px) and (max-width: 1350px) {
+/* Con las tres columnas, la clasificación enseña justo los que caben hasta abajo (js/juegos/index.js) */
+@media (min-width: 1201px) {
+  #vista-juegos .retos-lado {
+    overflow: visible;
+  }
+
+  #vista-juegos .clasificacion-caja {
+    min-height: 0;
+  }
+
+  #vista-juegos .clasificacion-caja .clasificacion-lista {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+}
+
+/* Pantallas medianas (tabletas tumbadas): el reto y la cartilla llenan la pantalla y la clasificación va debajo del
+   reto, bajando la página */
+@media (min-width: 1001px) and (max-width: 1200px) {
+  #vista-juegos:not([hidden]) {
+    height: auto;
+  }
+
   #vista-juegos .retos-cuerpo {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: max(calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - 4.5rem), 34rem) auto;
   }
 
   #vista-juegos .retos-cuerpo .retos-lado {
     overflow: visible;
+  }
+
+  #vista-juegos .retos-cuerpo .retos-cartilla {
+    align-self: start;
   }
 }
 
@@ -5074,8 +5021,7 @@ img.con-marco.con-marco {
 }
 
 /* La tarjeta de la izquierda (los retos del día) mide lo que miden sus filas: ya no llega hasta
-   abajo del todo ni deja un hueco antes de «Copiar mis resultados». Si no cupiera (ventanas bajas),
-   se desplaza por dentro. */
+   abajo del todo. Si no cupiera (ventanas bajas), se desplaza por dentro. */
 @media (min-width: 1001px) {
   #vista-juegos .retos-cartilla {
     align-self: start;
@@ -6130,33 +6076,7 @@ img.con-marco.con-marco {
   color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
 }
 
-/* «Copiar mis resultados»: un botón neutro en relieve */
-#vista-juegos .cartilla-pie {
-  padding: 0.6rem 0.2rem 2px;
-}
-
-#vista-juegos .juegos-compartir-enlace {
-  height: 2.3rem;
-  box-sizing: border-box;
-  padding: 1px 0.9rem 0;
-  border-radius: 0.7rem;
-  background: var(--t-control);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
-  color: var(--t-texto);
-  font-weight: 800;
-}
-
-#vista-juegos .juegos-compartir-enlace:hover {
-  background: var(--t-control-2);
-  text-decoration: none;
-}
-
-#vista-juegos .juegos-compartir-enlace .icono {
-  position: relative;
-  top: -0.5px;
-}
-
-/* ---- La derecha: Esta semana / Siempre en su surco, la clasificación y lo de hoy ---- */
+/* ---- La derecha: Hoy / Semana / Siempre en su surco y la clasificación ---- */
 #vista-juegos .retos-caja {
   gap: 0.7rem;
 }
@@ -6214,15 +6134,9 @@ img.con-marco.con-marco {
 }
 
 /* Tú en la clasificación: una pieza en relieve (sin el tinte de color) */
-#vista-juegos .retos-lado .clasificacion-fila.mia {
+:is(#vista-juegos .retos-lado, #dialogo-clasificacion) .clasificacion-fila.mia {
   background: var(--t-panel);
   box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
-}
-
-#vista-juegos .amigos-hoy-puntos {
-  background: color-mix(in srgb, var(--t-bien) 70%, black);
-  color: #fff;
-  font-weight: 800;
 }
 
 /* ---- Dentro del reto: casillas hundidas y botones de hacer algo del color de la sección ---- */
@@ -6410,6 +6324,61 @@ img.con-marco.con-marco {
 @media (min-width: 1001px) {
   #vista-juegos .retos-cartilla {
     align-self: stretch;
+  }
+}
+
+/* Portátiles (poco alto): la cartilla, más apretada, para que quepa sin barra; y en los más bajos, sin la línea de
+   lo que da cada reto */
+@media (min-width: 1001px) and (max-height: 760px) {
+  #vista-juegos .reto-fila {
+    gap: 0.4rem;
+    min-height: 3.05rem;
+    padding: 0.25rem 0.4rem;
+  }
+
+  #vista-juegos .reto-marca {
+    width: 26px;
+    height: 26px;
+    margin: 0 1px;
+  }
+
+  #vista-juegos .reto-fila.hecho .reto-marca::after {
+    width: 20px;
+    height: 20px;
+  }
+
+  #vista-juegos .cartilla-retos {
+    gap: 0.3rem;
+  }
+
+  #vista-juegos .cartilla-sub {
+    margin-top: 0.3rem;
+    padding-top: 0.35rem;
+  }
+}
+
+@media (min-width: 1001px) and (max-height: 670px) {
+  #vista-juegos .reto-fila {
+    min-height: 2.5rem;
+  }
+
+  #vista-juegos .reto-fila .reto-texto small {
+    display: none;
+  }
+
+  /* Locke del día: los tuyos, más bajos (si no, no cabía el botón) */
+  #vista-juegos .lockedia-opciones .lockedia-poke {
+    gap: 0.15rem;
+    padding-block: 0.3rem;
+  }
+
+  #vista-juegos .lockedia-opciones .lockedia-poke img {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  #vista-juegos .lockedia-opciones .lockedia-poke strong {
+    font-size: 0.95rem;
   }
 }
 
@@ -7157,14 +7126,6 @@ img.con-marco.con-marco {
   align-items: center;
 }
 
-/* «Hoy, en este reto»: con más de cuatro amigos, «y n más» */
-#vista-juegos .amigos-hoy li.amigos-hoy-mas {
-  justify-content: center;
-  color: var(--t-gris-2);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
 /* ---------- La ventana de un regalo, en «Parches» (js/comun/regalos.js) ----------
    El título en la cabecera (verde), el texto, la cantidad en un parche verde con su costura y la firma */
 dialog.regalo-ventana.ventana-parche:not(#_) {
@@ -7207,9 +7168,8 @@ dialog.regalo-ventana.ventana-parche:not(#_) {
 /* ---------- Juegos, arreglos (2026-11-27) ----------
    Tú en la clasificación: antes, una pieza neutra casi del color del bloque (no se distinguía). Ahora un
    parche del color de la sección, con reborde, canto y costura blanca, como lo elegido de los selectores;
-   lo de dentro, en blanco. «Hoy, en este reto»: seis amigos y, con más, «Ver todos (n)» en su cabecera
-   (como en Combates e Inicio), que los abre todos en una ventana Parches (#dialogo-juegos-hoy). */
-#vista-juegos .retos-lado .clasificacion-fila.mia {
+   lo de dentro, en blanco. Igual en la ventana de «Ver todos» (#dialogo-clasificacion). */
+:is(#vista-juegos .retos-lado, #dialogo-clasificacion) .clasificacion-fila.mia {
   position: relative;
   background: rgb(var(--color-vista));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
@@ -7217,7 +7177,7 @@ dialog.regalo-ventana.ventana-parche:not(#_) {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
-#vista-juegos .retos-lado .clasificacion-fila.mia::after {
+:is(#vista-juegos .retos-lado, #dialogo-clasificacion) .clasificacion-fila.mia::after {
   content: "";
   position: absolute;
   inset: 4px;
@@ -7226,81 +7186,94 @@ dialog.regalo-ventana.ventana-parche:not(#_) {
   pointer-events: none;
 }
 
-#vista-juegos .retos-lado .clasificacion-fila.mia :is(.clasificacion-puesto, .clasificacion-quien strong, .clasificacion-quien small, .ficha-cifra) {
+:is(#vista-juegos .retos-lado, #dialogo-clasificacion) .clasificacion-fila.mia :is(.clasificacion-puesto, .clasificacion-quien strong, .clasificacion-quien small, .ficha-cifra, .clasificacion-aun-no) {
   color: #fff;
 }
 
-:root[data-tema="claro"] #vista-juegos .retos-lado .clasificacion-fila.mia :is(.clasificacion-puesto, .clasificacion-quien strong, .clasificacion-quien small, .ficha-cifra) {
+/* Su inicial, si no hay foto: sobre el fondo de la foto, no sobre el parche */
+:is(#vista-juegos .retos-lado, #dialogo-clasificacion) .clasificacion-fila.mia .clasificacion-foto {
+  color: var(--t-texto);
+  text-shadow: none;
+}
+
+:root[data-tema="claro"] :is(#vista-juegos .retos-lado, #dialogo-clasificacion) .clasificacion-fila.mia :is(.clasificacion-puesto, .clasificacion-quien strong, .clasificacion-quien small, .ficha-cifra, .clasificacion-aun-no) {
   color: var(--t-tinta);
   text-shadow: none;
 }
 
-/* «Ver todos (n)» en la cabecera de «Hoy, en este reto»: un tono más claro que la cabecera, sencillo */
-#vista-juegos .retos-caja h3 .juegos-ver-todos {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
+/* «Ver todos (n)», al pie de la clasificación: un botón neutro en relieve */
+#vista-juegos .juegos-ver-todos {
+  display: flex;
   align-items: center;
-  gap: 0.15rem;
+  justify-content: center;
+  gap: 0.25rem;
   flex: none;
-  margin-left: auto;
-  padding: 0.15rem 0.35rem 0.15rem 0.65rem;
+  height: 2.3rem;
+  box-sizing: border-box;
+  padding: 1px 0.8rem 0;
   border: none;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--banda) 80%, white);
-  color: #fff;
-  font-family: var(--letra);
-  font-size: 0.8rem;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit;
+  font-size: 0.85rem;
   font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
   cursor: pointer;
 }
 
-#vista-juegos .retos-caja h3 .juegos-ver-todos:hover {
-  background: color-mix(in srgb, var(--banda) 70%, white);
+#vista-juegos .juegos-ver-todos[hidden] {
+  display: none;
 }
 
-#vista-juegos .retos-caja h3 .juegos-ver-todos .icono {
-  width: 0.9rem;
-  height: 0.9rem;
-  filter: none;
+#vista-juegos .juegos-ver-todos:hover {
+  background: var(--t-control-2);
+}
+
+#vista-juegos .juegos-ver-todos .icono {
+  width: 0.95rem;
+  height: 0.95rem;
   transition: transform 0.15s;
 }
 
-#vista-juegos .retos-caja h3 .juegos-ver-todos:hover .icono {
+#vista-juegos .juegos-ver-todos:hover .icono {
   transform: translateX(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #vista-juegos .retos-caja h3 .juegos-ver-todos .icono {
+  #vista-juegos .juegos-ver-todos .icono {
     transition: none;
   }
 }
 
-/* La ventana: la lista entera, cada uno en una pieza en relieve */
-#dialogo-juegos-hoy {
-  width: min(26rem, 92vw);
+/* La ventana: la clasificación entera, cada uno en una pieza en relieve y tú, en el parche de color */
+#dialogo-clasificacion {
+  width: min(28rem, 92vw);
 }
 
-#dialogo-juegos-hoy .amigos-hoy {
+#dialogo-clasificacion .clasificacion-lista {
   gap: 0.45rem;
   padding: 2px 2px 4px;
 }
 
-#dialogo-juegos-hoy .amigos-hoy li {
-  padding: 0.4rem 0.6rem;
+#dialogo-clasificacion .clasificacion-fila {
+  gap: 0.7rem;
+  padding: 0.4rem 0.8rem;
   border-radius: 0.75rem;
   background: var(--t-panel);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-panel) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
 
-#dialogo-juegos-hoy .amigos-hoy-puntos {
-  background: color-mix(in srgb, var(--t-bien) 70%, black);
-  color: #fff;
-  font-weight: 800;
+#dialogo-clasificacion .clasificacion-foto {
+  width: 2.2rem;
+  height: 2.2rem;
 }
 
-#dialogo-juegos-hoy .juegos-nota {
-  margin: 0;
+#dialogo-clasificacion .clasificacion-puesto {
+  font-size: 1.1rem;
+}
+
+#dialogo-clasificacion .clasificacion-fila .ficha-cifra {
+  font-size: 1rem;
 }

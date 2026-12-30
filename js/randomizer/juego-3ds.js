@@ -22,6 +22,7 @@ import { leerTextos6, escribirTextos6, aTexto } from "./textos-3ds.js";
 import { leerAmx, escribirAmx, leer16, poner16 as poner16Amx } from "./amx.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-3ds.js";
 import { montarFormas } from "./formas.js";
+import { HABILIDADES_NUNCA_EN, ATAQUES_NUNCA_EN } from "./vetados.js";
 
 export const ULTIMA_ESPECIE = 802;
 export const ULTIMO_ATAQUE = 719;
@@ -88,7 +89,7 @@ const XY = {
   ],
   extras: [174, 175, 304, 344, 345, 346, 347, 348, 349, 350, 351, 470, 471, 472, 473, 474, 475, 476, 477, 478, 479, 324, 325, 438, 439, 573, 327, 328],
   legendarios: [716, 717, 718, 719, 720, 721],
-  habilidadesNunca: [176],
+  habilidadesNunca: HABILIDADES_NUNCA_EN.xy,
   megas: MEGAS_XY,
   // Las iniciales: los regalos del DllField.cro (cada 0x18 bytes: especie u16, forma +4, nivel +5) y lo que se ve al elegir (DllPoke3Select.cro)
   iniciales: { cro: "DllField.cro", desde: 0xf805c, tam: 0x18, forma: 4, pantalla: "DllPoke3Select.cro", extra: 0x10, texto: 63 },
@@ -155,8 +156,7 @@ const ORAS = {
   extras: [683, 684, 685, 686, 687, 688, 689, 690, 691, 692, 693, 694, 695, 696, 697, 698, 518, 583, 944, 946],
   legendarios: [716, 717, 718, 719, 720, 721],
   megas: MEGAS_ORAS,
-  // Las del clima primigenio (solo Groudon, Kyogre y Rayquaza) y Cambio de Táctica
-  habilidadesNunca: [176, 189, 190, 191],
+  habilidadesNunca: HABILIDADES_NUNCA_EN.oras,
   // El Poochyena del principio y el Zigzagoon y el Ralts del tutorial de captura de Blasco: siguen aleatorios, pero sin lo que
   // acaba el combate antes de tiempo (ver randomizar.js)
   primerosCombates: [261, 263, 280],
@@ -248,10 +248,8 @@ const SM = {
   },
   // Las 100 MT, seguidas, tras esta marca del programa (que en Sol y Luna viene sin comprimir)
   tm: { prefijo: "034003410342034303", dos: 92, hm: 0, descObjetos: 35, descAtaques: 112 },
-  // Cambio de Táctica, Disfraz, Unión (Greninja), Escudo Limitado, Dominio de Poder, Sistema Alfa
-  habilidadesNunca: [176, 197, 208, 209, 210, 211, 225],
-  // Brecha Negra: desde la 7.ª generación solo la puede usar Darkrai
-  ataquesNunca: [464]
+  habilidadesNunca: HABILIDADES_NUNCA_EN.sm,
+  ataquesNunca: ATAQUES_NUNCA_EN.sm
 };
 
 // Ultrasol y Ultraluna: casi igual que Sol y Luna, con otros números de archivo, de línea de texto y de entrenador
@@ -273,7 +271,7 @@ const USUM = {
   ],
   // Los de Sol y Luna y Poipole, Naganadel, Stakataka, Blacephalon y Zeraora
   legendarios: [...SM.legendarios, 803, 804, 805, 806, 807],
-  habilidadesNunca: [...SM.habilidadesNunca, 232, 233],
+  habilidadesNunca: HABILIDADES_NUNCA_EN.usum,
   // Las iniciales: en el texto 39, lo que dice Kukui de cada una, sus gritos, la confirmación y los nombres; el 51 es la
   // pantalla de elegir de Sol y Luna (no se usa: de molde para «Rowlet, de tipo Planta» en cada idioma); en el 38 las presenta
   inicialesGarc: {

@@ -37,7 +37,7 @@
 
 import { leer } from "../comun/almacen.js";
 import { CLAVE_MULTIPLICADOR_CAPS } from "../comun/selector-juego.js";
-import { tieneMedallas } from "../comun/medallas.js";
+import { tieneMedallas, tienePruebas } from "../comun/medallas.js";
 import { combatesDelJuego, claveCombate, dificultadDeCaps, nivelDeCombate } from "../levelcaps/datos.js";
 import { conKanto, claveDeProgreso } from "../comun/lockes.js";
 import { completarReglas } from "../randomizer/reglas.js";
@@ -97,9 +97,10 @@ const nombreDe = (p) => p.mote || p.nombre || "";
 // Es el del próximo gimnasio; con todos los gimnasios hechos, el más alto hasta el Campeón. Los
 // combates de historia sin marcar de antes no lo bajan: se perdona de más, mejor que acusar a
 // alguien por no haber marcado un combate. null si no se sabe cuál toca: juegos sin medallas
-// que leer (el tope no se movería nunca) y listas de level caps propias.
+// que leer (el tope no se movería nunca), Alola (sus pruebas pueden ir marcadas a mano) y listas
+// de level caps propias.
 export function nivelTope(locke) {
-  if (locke.capsPropios || !tieneMedallas(locke.juego)) return null;
+  if (locke.capsPropios || !tieneMedallas(locke.juego) || tienePruebas(locke.juego)) return null;
   const clave = claveDeProgreso(locke.juego, locke.id, "capsPropios");
   const superados = new Set((leer(CLAVE_SUPERADOS, {}) || {})[clave] || []);
   const combates = combatesDelJuego(locke.juego, superados, { conKanto: conKanto(locke), dificultad: dificultadDeCaps(clave) })
@@ -126,7 +127,7 @@ export function nivelTope(locke) {
 
 // Monotipo con el tipo que elija cada uno: el que comparten más del equipo; si empatan, el primero del que
 // se capturó antes. Con uno solo todavía no se sabe ("").
-function tipoDelEquipo(conTipos) {
+export function tipoDelEquipo(conTipos) {
   if (conTipos.length < 2) return "";
   const cuenta = new Map();
   const porFecha = [...conTipos].sort((uno, otro) => String(uno.p.fecha).localeCompare(String(otro.p.fecha)));

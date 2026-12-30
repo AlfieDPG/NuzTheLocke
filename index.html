@@ -38,8 +38,6 @@
       if (colores === "daltonicos") document.documentElement.dataset.colores = "daltonicos";
       if (tema === "oscuro" || tema === "claro") {
         document.documentElement.dataset.tema = tema;
-      } else if (!tema && matchMedia("(prefers-color-scheme: light)").matches) {
-        document.documentElement.dataset.tema = "claro";
       }
     } catch (error) {}
   </script>
@@ -1053,14 +1051,14 @@
     </div>
   </dialog>
 
-  <!-- Juegos: «Ver todos» de «Hoy, en este reto» (lo pinta js/juegos/index.js) -->
-  <dialog id="dialogo-juegos-hoy" class="dialogo-juegos-hoy ventana-parche">
+  <!-- Juegos: «Ver todos» de la clasificación (lo pinta js/juegos/index.js) -->
+  <dialog id="dialogo-clasificacion" class="ventana-parche">
     <div class="ventana-desliza">
-      <h2 class="juegos-hoy-titulo"></h2>
-      <div class="juegos-hoy-cuerpo"></div>
+      <h2 class="clasificacion-titulo"></h2>
+      <ol class="clasificacion-lista"></ol>
     </div>
     <div class="dialogo-botones">
-      <button type="button" class="boton-gris juegos-hoy-cerrar">Cerrar</button>
+      <button type="button" class="boton-gris clasificacion-cerrar">Cerrar</button>
     </div>
   </dialog>
 
@@ -1090,7 +1088,7 @@
   <dialog id="dialogo-salon" class="dialogo-sesion ventana-parche">
     <div class="ventana-desliza">
       <h2>Equipo final</h2>
-      <div class="escaparate-lista salon-equipos"></div>
+      <div class="salon-equipos"></div>
       <div class="salon-mvp-elegir" hidden>
         <span class="etiqueta-campo">MVP</span>
         <div class="salon-mvp-caras"></div>
@@ -1265,6 +1263,8 @@
       <h3>Bolsa</h3>
       <p>En la pestaña «Bolsa», cada bolsillo (objetos, medicinas, MT, bayas y objetos clave): cambia cuántos tienes, quítalos o mete otros.</p>
       <p>Los cambios se guardan todos juntos al cerrar la ventana de las cajas. Hazlo con el juego cerrado en el emulador: el juego solo lee la partida al arrancar. Con «Copias» vuelves a como estaba antes de guardar.</p>
+      <h3>Intercambio</h3>
+      <p>En la pestaña «Intercambio» das un Pokémon y en su sitio aparece otro al azar, del mismo nivel y con el objeto que llevaba. Tú eliges qué puede salir: cualquiera, uno en la etapa que toca a su nivel, de primera etapa o de fuerza similar. Los IVs y la naturaleza salen al azar, y también la habilidad y los ataques si lo enciendes. Se guarda en el momento, sin esperar a cerrar la ventana.</p>
       <h3>Qué ven los demás</h3>
       <p>Nada de tu partida: solo el cementerio, las vidas y, en la actividad, lo que has editado.</p>
     </div>
@@ -1286,6 +1286,7 @@
 
       <h3>Nintendo DS</h3>
       <p data-t>Pulsa «Elegir ROM» y elige el archivo <b>.nds</b>. Te descarga otro .nds, con «(random)» en el nombre: ábrelo en tu emulador (DeSmuME, melonDS...) en lugar del de siempre.</p>
+      <p data-t>Para tener Pokémon, ataques y habilidades de la 6.ª a la 9.ª en <b>Negro 2 y Blanco 2</b>, enciende «Más generaciones». Solo hace falta la ROM de tu juego: lo nuevo se descarga solo (73 MB, la primera vez) de Pokémon Boundless Black 2, un hack de magickappy y muchos artistas. Empieza una partida nueva con la ROM que sale.</p>
 
       <h3>Nintendo 3DS</h3>
       <p data-t>Pulsa «Elegir ROM» y elige el archivo <b>.3ds</b>. Tiene que estar <b>descifrado</b>: si la web dice que está cifrado, descífralo antes (en la consola, con GodMode9). Te descarga otro .3ds, con «(random)» en el nombre: ábrelo en tu emulador (Citra, Lime3DS, Azahar...).</p>

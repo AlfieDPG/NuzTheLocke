@@ -123,6 +123,12 @@
   opacity: 0.3;
 }
 
+/* Los cristales de Alola, de pie (2:3) */
+.seguir-medallas.pruebas img {
+  width: 1.5rem;
+  height: 2.25rem;
+}
+
 .seguir-medallas img.conseguida {
   filter: none;
   opacity: 1;

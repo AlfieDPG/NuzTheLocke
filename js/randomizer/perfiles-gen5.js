@@ -2,15 +2,17 @@
 //
 // Lo que cambia de un juego a otro (dónde está cada archivo, qué script lleva qué, qué entrenadores
 // son importantes...). El resto del código es el mismo para todos. Se elige por las tres primeras
-// letras del código de la ROM: IRB / IRA (Negro / Blanco), IRE / IRD (Negro 2 / Blanco 2) e IMW (Boundless Black 2).
+// letras del código de la ROM: IRB / IRA (Negro / Blanco), IRE / IRD (Negro 2 / Blanco 2) e IMW (Boundless Black 2; y, con
+// el título marcado, Negro 2 / Blanco 2 con lo de la 6.ª a la 9.ª generación: ./mezcla-gen5.js).
 // Los números de scripts, textos y offsets salen de la tabla de UPR-ZX (gen5_offsets.ini) y se han
 // comprobado con las ROM españolas.
 
 import { ESTATICOS_BW1 } from "./estaticos-bw1.js";
 import { ESTATICOS_BW2 } from "./estaticos-bw2.js";
 import {
-  delJuego, alJuego, ULTIMA_DEL_HACK, dibujoDe, estaticosBoundless, ULTIMO_OBJETO, tablaObjetosBoundless, objetoWeb, MT_BOUNDLESS, MEGAS_BOUNDLESS
+  delJuego, alJuego, ULTIMA_DEL_HACK, dibujoDe, estaticosBoundless, ULTIMO_OBJETO, tablaObjetosBoundless, objetoWeb, mtDelHack, tablaMTExtra, MEGAS_BOUNDLESS, PRIMERO_NUEVO
 } from "./boundless.js";
+import { HABILIDADES_NUNCA_EN, ULTIMA_HABILIDAD_BOUNDLESS } from "./vetados.js";
 
 // Dónde empieza la lista de objetos de cada tienda de Blanco / Negro (en el overlay 21), por código
 // de ROM completo: cambia de un idioma a otro
@@ -34,6 +36,10 @@ const COMUN = {
   // Los que luchan con una IA aparte (no se les cambia el modo de combate)
   fuenteMT: "ataques-por-nivel"
 };
+
+// Qué juego es: las tres letras de su código. Una mezcla (./mezcla-gen5.js) lleva el de Boundless: lo dice su título
+export const esMezcla = (rom) => /^POKEMON [BW]2\+9$/.test(rom.titulo || "") && rom.codigo.startsWith("IMW");
+export const versionDe = (rom) => (esMezcla(rom) ? (rom.titulo.includes("W2") ? "IRD" : "IRE") : rom.codigo.slice(0, 3));
 
 // ---------- Negro 2 / Blanco 2 ----------
 
@@ -70,12 +76,12 @@ const BW2 = {
   // Los 24 primeros intercambios son restos de Negro / Blanco; uno más no se usa (en Blanco 2 el 24,
   // en Negro 2 el 25)
   intercambiosUsados: (rom, cuantos) => {
-    const sinUsar = rom.codigo.startsWith("IRD") ? 24 : 25;
+    const sinUsar = versionDe(rom) === "IRD" ? 24 : 25;
     return Array.from({ length: cuantos }, (_, i) => i).filter((i) => i >= 24 && i !== sinUsar);
   },
   scriptsIntercambio: [],
   // Lo que dicen los de los intercambios (textos de la historia)
-  textosIntercambios: (rom) => [rom.codigo.startsWith("IRD") ? 537 : 529, 555, 193, 594, 628],
+  textosIntercambios: (rom) => [versionDe(rom) === "IRD" ? 537 : 529, 555, 193, 594, 628],
   tiendas: {
     narc: true,
     mt: [7, 10, 12, 17, 24],
@@ -224,9 +230,6 @@ const BW1 = {
 // Lo de Negro 2, con sus números de especie (traducidos a los nacionales), las especies, ataques y habilidades hasta la
 // 9.ª generación y el tipo hada. Lo suyo (sus objetos, sus MT96-119 y sus tiendas) va como lo demás.
 
-// Las habilidades que no salen: las de una sola especie (cambiar de forma, Unidad Ecuestre...) y las que el hack no
-// tiene (279 y 303, sin nombre). Del 304 en adelante el hack las numera a su manera: hasta la 307 (Títere Tóxico)
-const HABILIDADES_NUNCA_BOUNDLESS = [176, 197, 208, 209, 210, 211, 225, 241, 248, 258, 266, 267, 278, 279, 303, 304, 305, 306];
 const rango = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, k) => desde + k);
 const BOUNDLESS = {
   ...BW2,
@@ -235,9 +238,9 @@ const BOUNDLESS = {
   especies: { delJuego, alJuego, ultimaDelJuego: ULTIMA_DEL_HACK },
   ultimaEspecie: 1025,
   ultimoAtaque: 919,
-  ultimaHabilidad: 307,
+  ultimaHabilidad: ULTIMA_HABILIDAD_BOUNDLESS,
   habilidad16: true,
-  habilidadesNunca: HABILIDADES_NUNCA_BOUNDLESS,
+  habilidadesNunca: HABILIDADES_NUNCA_EN.boundless,
   maxEvoluciones: 7,
   evoForma: "masUno", // a qué forma se evoluciona, en los bits de arriba de la especie (./formas.js)
   tipos: [
@@ -262,12 +265,7 @@ const BOUNDLESS = {
   ultimoObjeto: ULTIMO_OBJETO,
   tablaObjetos: tablaObjetosBoundless,
   objetoWeb,
-  // Sus MT96-119 (ataque en su tabla del programa; quién las aprende, en su archivo de a/0/2/5) y su MO07: van en los
-  // bits 101-124 y 125 de la compatibilidad de cada especie (16 bytes)
-  mtItems: MT_BOUNDLESS,
-  mtExtra: true,
-  bitsMT: { tm: 92, hm: 6, extra: 27, moSueltas: [125] },
-  bloquesMT: 16,
+  // (y sus MT96 en adelante, que son más o menos según la versión del hack: conSusMT)
   rutas: { ...BW2.rutas, compatMT: "a/0/2/5" },
   megas: new Map(MEGAS_BOUNDLESS),
   // Las que tienen una mega (para su habilidad: ./formas.js): las de arriba y las que cambian sin megapiedra
@@ -306,10 +304,53 @@ const BOUNDLESS = {
   aspectoIniciales: { ...BW2.aspectoIniciales, dibujoDe }
 };
 
+// ---------- Negro 2 / Blanco 2 con lo de la 6.ª a la 9.ª generación (./mezcla-gen5.js) ----------
+//
+// Los Pokémon, ataques, habilidades y objetos de Boundless en la aventura de Negro 2 o Blanco 2: sus guiones, entrenadores,
+// tiendas, estáticos e intercambios son los del juego original
+const esNuevo = (objeto) => objeto >= PRIMERO_NUEVO;
+const MEZCLA = {
+  ...BOUNDLESS,
+  mezcla: true,
+  juegos: BW2.juegos,
+  parcheNacional: BW2.parcheNacional,
+  sinHierba: false,
+  bolsaBloqueada: false, // (ya se abre al mezclar)
+  // Para el nivel tope por medallas (./mezcla-programa.js): el líder que da cada una, por orden, y la campeona
+  topes: [...BW2.grupos.slice(0, 8), BW2.grupos.at(-1)].map(([jefe]) => jefe),
+  iniciales: BW2.iniciales,
+  estaticos: BW2.estaticos,
+  textosIntercambios: BW2.textosIntercambios,
+  textosPremios: null,
+  // (detrás de las suyas van las de Boundless, a las que no se llega)
+  // Lo nuevo se vende siempre (./mezcla-tiendas.js), aunque las tiendas salgan al azar
+  tiendas: { ...BW2.tiendas, conPrecios: BOUNDLESS.tiendas.conPrecios, fijo: esNuevo, protegidos: { has: esNuevo } },
+  // Las mentas ya están hechas: solo hay que repartirlas por el camino
+  sinMentas: false,
+  mentasPropias: rango(749, 769)
+};
+
 const PERFILES = { IRE: BW2, IRD: BW2, IRB: BW1, IRA: BW1, IMW: BOUNDLESS };
 
-// El perfil de una ROM, o null si no se sabe randomizar
+// Boundless con las MT que lleva esta versión: las suyas (la 96 en adelante: el ataque, en su tabla del programa; quién las
+// aprende, en su archivo de a/0/2/5) van del bit 101 en adelante de la compatibilidad de cada especie y, detrás, su MO07
+function conSusMT(perfil, rom) {
+  const tabla = tablaMTExtra(rom.leerArm9());
+  if (!tabla) throw new Error("Esta versión de Boundless Black 2 es distinta de las que conoce la web.");
+  const suyas = tabla.cuantas;
+  return {
+    ...perfil, mtItems: mtDelHack(suyas), mtExtra: suyas, bitsMT: { tm: 92, hm: 6, extra: 3 + suyas, moSueltas: [101 + suyas] },
+    bloquesMT: Math.ceil((102 + suyas) / 8)
+  };
+}
+
+// El perfil de una ROM, o null si no se sabe randomizar (el de cada una, una sola vez: hay que mirar su programa)
+const deCadaRom = new WeakMap();
 export function perfilDe(rom) {
-  return PERFILES[rom.codigo.slice(0, 3)] || null;
+  if (!deCadaRom.has(rom)) {
+    const perfil = esMezcla(rom) ? MEZCLA : PERFILES[rom.codigo.slice(0, 3)] || null;
+    deCadaRom.set(rom, perfil && perfil.especies ? conSusMT(perfil, rom) : perfil);
+  }
+  return deCadaRom.get(rom);
 }
 

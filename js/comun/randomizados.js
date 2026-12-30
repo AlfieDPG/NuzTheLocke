@@ -20,6 +20,8 @@
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 
+const MT_DE_SIEMPRE = 128;
+
 export async function guardarRandomizados(idLocke, juego, especies, mt = null, niveles = null, evoluciones = null) {
   const usuario = usuarioActual();
   const acceso = baseDeDatos();
@@ -32,9 +34,12 @@ export async function guardarRandomizados(idLocke, juego, especies, mt = null, n
   if (mt) recordarMTEnEsteNavegador(idLocke, mt);
   recordarNivelesEnEsteNavegador(idLocke, niveles);
   const documento = { especies: especies || {}, juego: juego || "", creado: Date.now() };
-  if (mt) documento.mt = mt;
+  // (Boundless Black 2 tiene más MT de las que admitían las reglas: van aparte, como los ataques por nivel)
+  const muchas = mt && mt.objetos.length > MT_DE_SIEMPRE;
+  if (mt && !muchas) documento.mt = mt;
   const ref = fn.doc(bd, "lockes", idLocke, "randomizados", usuario.uid);
   await fn.setDoc(ref, documento);
+  if (muchas) await fn.updateDoc(ref, { mt }).catch((error) => console.warn("Las MT, solo en este navegador", error));
   // Aparte: si las reglas publicadas aún no lo admiten, lo demás ya está guardado (y esto, en este navegador)
   if (niveles) await fn.updateDoc(ref, { niveles }).catch((error) => console.warn("Los ataques por nivel, solo en este navegador", error));
   if (evoluciones) await fn.updateDoc(ref, { evoluciones }).catch((error) => console.warn("Las evoluciones, solo en este navegador", error));
@@ -252,13 +257,4 @@ export function leerUna(texto) {
   const numeros = (stats || "").split(",").map(Number);
   if (!tipos || numeros.length !== 6 || numeros.some((n) => !Number.isInteger(n) || n < 1 || n > 255)) return null;
   return { tipos: tipos.split("/").filter(Boolean).slice(0, 2), stats: numeros, ...(formas === undefined ? {} : { formas }) };
-}
-
-// Al borrar el locke
-export async function borrarRandomizados(idLocke) {
-  const acceso = baseDeDatos();
-  if (!acceso) return;
-  const { bd, fn } = acceso;
-  const todos = await fn.getDocs(fn.collection(bd, "lockes", idLocke, "randomizados"));
-  await Promise.all(todos.docs.map((documento) => fn.deleteDoc(documento.ref)));
 }

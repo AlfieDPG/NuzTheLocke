@@ -8,7 +8,8 @@
 //     redondas que van las esquinas, en las que tienen; «dentro»: tantos píxeles hacia dentro.
 //
 //   hueco: [izquierda, arriba, derecha, abajo], qué parte de la caja queda libre para lo de dentro
-//   grupo: «cajas» (para meter cosas), «papel» (irregulares) o «dibujos» (para adornar)
+//   grupo: «basicas» (geométricas), «cajas» (para meter cosas), «papel» (irregulares) o «dibujos» (para adornar)
+//   regular: en su dibujito va igual de alta que de ancha; medida: [ancho, alto] con los que se añade
 
 const DOS_PI = Math.PI * 2;
 
@@ -77,12 +78,97 @@ const puntas = (cuantas, dentro, giro = 0) => Array.from({ length: cuantas * 2 }
 
 // ---------- Todas ----------
 
+// Un hueco con la misma silueta, a una distancia del borde: lo de fuera hacia un lado y lo de dentro hacia el otro
+const alReves = (puntos) => puntos.slice().reverse();
+const esquinasDe = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+
 export const FORMAS = {
+  // Geométricas: para montar algo por capas (./letreros.js)
+  rectangulo: { nombre: "Rectángulo", grupo: "basicas", hueco: [0, 0, 1, 1], trazo: (ctx, x, y, w, h) => poligono(ctx, esquinasDe(x, y, w, h), 0) },
+  linea: { nombre: "overlay|Línea", grupo: "basicas", hueco: [0, 0, 1, 1], medida: [420, 12], muestra: 0.12, trazo: (ctx, x, y, w, h) => rectangulo(ctx, x, y, w, h, Math.min(w, h) / 2) },
+  semicirculo: {
+    nombre: "Semicírculo", grupo: "basicas", hueco: [0.16, 0.24, 0.84, 1], medida: [360, 180],
+    trazo(ctx, x, y, w, h) {
+      ctx.moveTo(x, y + h);
+      ctx.ellipse(x + w / 2, y + h, w / 2, h, 0, Math.PI, DOS_PI);
+      ctx.closePath();
+    }
+  },
+  cuarto: {
+    nombre: "Cuarto de círculo", grupo: "basicas", regular: true, hueco: [0.3, 0.3, 1, 1], medida: [260, 260],
+    trazo(ctx, x, y, w, h) {
+      ctx.moveTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.ellipse(x + w, y + h, w, h, 0, Math.PI, Math.PI * 1.5);
+      ctx.closePath();
+    }
+  },
+  aro: {
+    nombre: "Aro", grupo: "basicas", regular: true, hueco: [0.2, 0.2, 0.8, 0.8], medida: [280, 280],
+    trazo(ctx, x, y, w, h) {
+      const g = Math.min(w, h) * 0.07;
+      ctx.moveTo(x + w, y + h / 2);
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, DOS_PI);
+      ctx.closePath();
+      ctx.moveTo(x + w - g, y + h / 2);
+      ctx.ellipse(x + w / 2, y + h / 2, w / 2 - g, h / 2 - g, 0, 0, DOS_PI, true);
+      ctx.closePath();
+    }
+  },
+  marcoFino: {
+    nombre: "Marco fino", grupo: "basicas", hueco: [0.06, 0.08, 0.94, 0.92],
+    trazo(ctx, x, y, w, h) {
+      const g = Math.max(2, Math.min(w, h) * 0.035);
+      poligono(ctx, esquinasDe(x, y, w, h), 0);
+      poligono(ctx, alReves(esquinasDe(x + g, y + g, w - g * 2, h - g * 2)), 0);
+    }
+  },
+  marcoGordo: {
+    nombre: "Marco grueso", grupo: "basicas", hueco: [0.14, 0.14, 0.86, 0.86],
+    trazo(ctx, x, y, w, h) {
+      const g = Math.min(w, h) * 0.13;
+      poligono(ctx, esquinasDe(x, y, w, h), 0);
+      poligono(ctx, alReves(esquinasDe(x + g, y + g, w - g * 2, h - g * 2)), 0);
+    }
+  },
+  trianguloRecto: { nombre: "Triángulo rectángulo", grupo: "basicas", regular: true, hueco: [0.08, 0.44, 0.6, 0.94], medida: [260, 260], trazo: deLados([[0, 0], [1, 1], [0, 1]]) },
+  trapecio: { nombre: "Trapecio", grupo: "basicas", hueco: [0.16, 0, 0.84, 1], trazo: deLados([[0.18, 0], [0.82, 0], [1, 1], [0, 1]]) },
+  pentagono: { nombre: "Pentágono", grupo: "basicas", regular: true, hueco: [0.18, 0.28, 0.82, 0.92], medida: [280, 270], trazo: deLados([[0.5, 0], [1, 0.38], [0.81, 1], [0.19, 1], [0, 0.38]]) },
+  estrella4: { nombre: "Estrella de 4 puntas", grupo: "basicas", regular: true, hueco: [0.32, 0.32, 0.68, 0.68], medida: [260, 260], trazo: deLados(puntas(4, 0.19)) },
+  estrella6: { nombre: "Estrella de 6 puntas", grupo: "basicas", regular: true, hueco: [0.26, 0.26, 0.74, 0.74], medida: [260, 260], trazo: deLados(puntas(6, 0.29)) },
+  estrella8: { nombre: "Estrella de 8 puntas", grupo: "basicas", regular: true, hueco: [0.22, 0.22, 0.78, 0.78], medida: [260, 260], trazo: deLados(puntas(8, 0.36)) },
+  flechaFina: {
+    nombre: "Flecha fina", grupo: "basicas", hueco: [0.04, 0.3, 0.7, 0.7], medida: [420, 120],
+    trazo(ctx, x, y, w, h) {
+      const c = Math.min(h, w * 0.5);
+      const [a, b] = [y + h * 0.34, y + h * 0.66];
+      poligono(ctx, [[x, a], [x + w - c, a], [x + w - c, y], [x + w, y + h / 2], [x + w - c, y + h], [x + w - c, b], [x, b]], 0);
+    }
+  },
+  flechaDoble: {
+    nombre: "Flecha doble", grupo: "basicas", hueco: [0.24, 0.3, 0.76, 0.7], medida: [420, 120],
+    trazo(ctx, x, y, w, h) {
+      const c = Math.min(h, w * 0.35);
+      const [a, b] = [y + h * 0.34, y + h * 0.66];
+      poligono(ctx, [[x, y + h / 2], [x + c, y], [x + c, a], [x + w - c, a], [x + w - c, y], [x + w, y + h / 2], [x + w - c, y + h], [x + w - c, b], [x + c, b], [x + c, y + h]], 0);
+    }
+  },
+  angulo: { nombre: "Punta", grupo: "basicas", regular: true, hueco: [0.3, 0.2, 0.7, 0.8], medida: [200, 260], trazo: deLados([[0, 0], [0.5, 0], [1, 0.5], [0.5, 1], [0, 1], [0.5, 0.5]]) },
+  rayas: {
+    nombre: "Rayas inclinadas", grupo: "basicas", hueco: [0.1, 0.1, 0.9, 0.9],
+    trazo(ctx, x, y, w, h) {
+      for (let i = 0; i < 3; i++) poligono(ctx, enCaja([[0.2 + i * 0.32, 0], [0.36 + i * 0.32, 0], [0.16 + i * 0.32, 1], [i * 0.32, 1]], x, y, w, h), 0);
+    }
+  },
+  onda: {
+    nombre: "Onda", grupo: "basicas", hueco: [0.02, 0.24, 0.98, 0.76], medida: [520, 150],
+    trazo: deCurvas([["M", 0, 0.2], ["C", 0.2, -0.12, 0.3, -0.02, 0.5, 0.14], ["C", 0.7, 0.3, 0.82, 0.3, 1, 0.06], ["L", 1, 0.8], ["C", 0.8, 1.12, 0.7, 1.02, 0.5, 0.86], ["C", 0.3, 0.7, 0.18, 0.7, 0, 0.94], ["Z"]])
+  },
   // Para meter cosas
   tarjeta: { nombre: "Tarjeta", grupo: "cajas", hueco: [0, 0, 1, 1], trazo: rectangulo },
   pildora: { nombre: "Píldora", grupo: "cajas", hueco: [0.06, 0, 0.94, 1], trazo: (ctx, x, y, w, h) => rectangulo(ctx, x, y, w, h, Math.min(w, h) / 2) },
   circulo: {
-    nombre: "Círculo", grupo: "cajas", hueco: [0.14, 0.12, 0.86, 0.86], cuadrada: true,
+    nombre: "Círculo", grupo: "basicas", hueco: [0.14, 0.12, 0.86, 0.86], cuadrada: true,
     trazo(ctx, x, y, w, h) {
       const r = Math.min(w, h) / 2;
       ctx.moveTo(x + w / 2 + r, y + h / 2);
@@ -91,17 +177,17 @@ export const FORMAS = {
     }
   },
   ovalo: {
-    nombre: "Óvalo", grupo: "cajas", hueco: [0.14, 0.12, 0.86, 0.86],
+    nombre: "Óvalo", grupo: "basicas", hueco: [0.14, 0.12, 0.86, 0.86],
     trazo(ctx, x, y, w, h) {
       ctx.moveTo(x + w, y + h / 2);
       ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, DOS_PI);
       ctx.closePath();
     }
   },
-  hexagono: { nombre: "Hexágono", grupo: "cajas", hueco: [0.12, 0.12, 0.88, 0.82], trazo: deLados([[0.5, 0], [1, 0.25], [1, 0.75], [0.5, 1], [0, 0.75], [0, 0.25]]) },
-  hexagonoPlano: { nombre: "Hexágono tumbado", grupo: "cajas", hueco: [0.14, 0.06, 0.86, 0.94], trazo: deLados([[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]]) },
-  octogono: { nombre: "Octógono", grupo: "cajas", hueco: [0.1, 0.08, 0.9, 0.92], trazo: deLados([[0.29, 0], [0.71, 0], [1, 0.29], [1, 0.71], [0.71, 1], [0.29, 1], [0, 0.71], [0, 0.29]]) },
-  rombo: { nombre: "Rombo", grupo: "cajas", hueco: [0.24, 0.2, 0.76, 0.78], trazo: deLados([[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]]) },
+  hexagono: { nombre: "Hexágono", grupo: "basicas", hueco: [0.12, 0.12, 0.88, 0.82], trazo: deLados([[0.5, 0], [1, 0.25], [1, 0.75], [0.5, 1], [0, 0.75], [0, 0.25]]) },
+  hexagonoPlano: { nombre: "Hexágono tumbado", grupo: "basicas", hueco: [0.14, 0.06, 0.86, 0.94], trazo: deLados([[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]]) },
+  octogono: { nombre: "Octógono", grupo: "basicas", hueco: [0.1, 0.08, 0.9, 0.92], trazo: deLados([[0.29, 0], [0.71, 0], [1, 0.29], [1, 0.71], [0.71, 1], [0.29, 1], [0, 0.71], [0, 0.29]]) },
+  rombo: { nombre: "Rombo", grupo: "basicas", hueco: [0.24, 0.2, 0.76, 0.78], trazo: deLados([[0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5]]) },
   inclinada: {
     nombre: "Inclinada", grupo: "cajas", hueco: [0.1, 0, 0.9, 1],
     trazo(ctx, x, y, w, h, r) {
@@ -209,6 +295,29 @@ export const FORMAS = {
     trazo(ctx, x, y, w, h) {
       const c = Math.min(h * 0.42, w * 0.14);
       poligono(ctx, [[x, y], [x + w, y], [x + w - c, y + h / 2], [x + w, y + h], [x, y + h], [x + c, y + h / 2]], 0);
+    }
+  },
+  cintaPlegada: {
+    nombre: "Cinta curvada", grupo: "cajas", hueco: [0.12, 0.06, 0.88, 0.8],
+    trazo: deCurvas([["M", 0, 0.3], ["Q", 0.08, 0.34, 0.16, 0.3], ["L", 0.16, 0.12], ["Q", 0.5, -0.1, 0.84, 0.12], ["L", 0.84, 0.3], ["Q", 0.92, 0.34, 1, 0.3], ["L", 0.94, 0.66], ["L", 1, 1], ["Q", 0.9, 1.02, 0.8, 0.94], ["L", 0.8, 0.82], ["Q", 0.5, 0.66, 0.2, 0.82], ["L", 0.2, 0.94], ["Q", 0.1, 1.02, 0, 1], ["L", 0.06, 0.66], ["Z"]])
+  },
+  etiquetaDoble: {
+    nombre: "Cinta de dos colas", grupo: "cajas", hueco: [0.12, 0, 0.88, 1],
+    trazo(ctx, x, y, w, h) {
+      const c = Math.min(h * 0.45, w * 0.1);
+      const corte = Math.min(w * 0.18, h * 1.6);
+      for (const [a, b, d] of [[x, x + corte, c], [x + w, x + w - corte, -c]]) poligono(ctx, d > 0 ? [[a, y], [b, y], [b, y + h], [a, y + h], [a + d, y + h / 2]] : [[b, y], [a, y], [a + d, y + h / 2], [a, y + h], [b, y + h]], 0);
+    }
+  },
+  bocadilloPensar: {
+    nombre: "Pensamiento", grupo: "cajas", hueco: [0.14, 0.14, 0.86, 0.68],
+    trazo(ctx, x, y, w, h) {
+      FORMAS.nube.trazo(ctx, x, y - h * 0.02, w, h * 0.82);
+      for (const [px, py, r] of [[0.26, 0.86, 0.055], [0.17, 0.96, 0.035]]) {
+        ctx.moveTo(x + px * w + r * h, y + py * h);
+        ctx.arc(x + px * w, y + py * h, r * h, 0, DOS_PI);
+        ctx.closePath();
+      }
     }
   },
   pendon: {
@@ -319,17 +428,48 @@ export const FORMAS = {
       poligono(ctx, enCaja(p.map(([a, b]) => [a / 7, b / 6]), x, y, w, h), 0);
     }
   },
-  estrella: { nombre: "Estrella", grupo: "dibujos", hueco: [0.26, 0.28, 0.74, 0.74], trazo: (ctx, x, y, w, h, r) => poligono(ctx, enCaja(puntas(5, 0.225), x, y + h * 0.04, w, h), Math.min(r || Math.min(w, h) * 0.05, Math.min(w, h) * 0.08)) },
+  estrella: { nombre: "Estrella", grupo: "basicas", regular: true, hueco: [0.26, 0.28, 0.74, 0.74], trazo: (ctx, x, y, w, h, r) => poligono(ctx, enCaja(puntas(5, 0.225), x, y + h * 0.04, w, h), Math.min(r || Math.min(w, h) * 0.05, Math.min(w, h) * 0.08)) },
   destello: { nombre: "Destello", grupo: "dibujos", hueco: [0.34, 0.34, 0.66, 0.66], trazo: deCurvas([["M", 0.5, 0], ["Q", 0.54, 0.46, 1, 0.5], ["Q", 0.54, 0.54, 0.5, 1], ["Q", 0.46, 0.54, 0, 0.5], ["Q", 0.46, 0.46, 0.5, 0], ["Z"]]) },
   estallido: { nombre: "Estallido", grupo: "dibujos", hueco: [0.2, 0.2, 0.8, 0.8], trazo: (ctx, x, y, w, h) => poligono(ctx, enCaja(puntas(14, 0.4), x, y, w, h), 0) },
   sello: { nombre: "Sello", grupo: "dibujos", hueco: [0.16, 0.16, 0.84, 0.84], trazo: (ctx, x, y, w, h) => poligono(ctx, enCaja(puntas(18, 0.45), x, y, w, h), Math.min(w, h) * 0.03) },
+  engranaje: {
+    nombre: "Engranaje", grupo: "dibujos", hueco: [0.3, 0.3, 0.7, 0.7],
+    trazo(ctx, x, y, w, h) {
+      const dientes = 9;
+      const puntos = [];
+      for (let i = 0; i < dientes; i++) {
+        for (const [d, r] of [[-0.3, 0.38], [-0.2, 0.5], [0.2, 0.5], [0.3, 0.38]]) {
+          const a = ((i + d) / dientes) * DOS_PI - Math.PI / 2;
+          puntos.push([0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r]);
+        }
+      }
+      poligono(ctx, enCaja(puntos, x, y, w, h), 0);
+      ctx.moveTo(x + w * 0.66, y + h / 2);
+      ctx.ellipse(x + w / 2, y + h / 2, w * 0.16, h * 0.16, 0, 0, DOS_PI, true);
+      ctx.closePath();
+    }
+  },
+  montana: { nombre: "Montaña", grupo: "dibujos", hueco: [0.24, 0.5, 0.76, 0.98], trazo: deLados([[0, 1], [0.34, 0.2], [0.44, 0.38], [0.62, 0], [1, 1]]) },
+  sol: {
+    nombre: "Sol", grupo: "dibujos", hueco: [0.3, 0.3, 0.7, 0.7],
+    trazo(ctx, x, y, w, h) {
+      ctx.moveTo(x + w * 0.78, y + h / 2);
+      ctx.ellipse(x + w / 2, y + h / 2, w * 0.28, h * 0.28, 0, 0, DOS_PI);
+      ctx.closePath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * DOS_PI - Math.PI / 2;
+        const p = (d, r) => [0.5 + Math.cos(a + d) * r, 0.5 + Math.sin(a + d) * r];
+        poligono(ctx, enCaja([p(-0.17, 0.33), p(0, 0.5), p(0.17, 0.33)], x, y, w, h), 0);
+      }
+    }
+  },
   rayo: { nombre: "Rayo", grupo: "dibujos", hueco: [0.3, 0.2, 0.7, 0.7], trazo: deLados([[0.62, 0], [0.12, 0.56], [0.44, 0.56], [0.3, 1], [0.9, 0.38], [0.56, 0.38], [0.76, 0]]) },
   gota: { nombre: "Gota", grupo: "dibujos", hueco: [0.24, 0.4, 0.76, 0.9], trazo: deCurvas([["M", 0.5, 0], ["C", 0.6, 0.24, 0.9, 0.42, 0.9, 0.66], ["C", 0.9, 0.87, 0.72, 1, 0.5, 1], ["C", 0.28, 1, 0.1, 0.87, 0.1, 0.66], ["C", 0.1, 0.42, 0.4, 0.24, 0.5, 0], ["Z"]]) },
   llama: { nombre: "Llama", grupo: "dibujos", hueco: [0.24, 0.42, 0.76, 0.92], trazo: deCurvas([["M", 0.52, 0], ["C", 0.6, 0.2, 0.86, 0.3, 0.9, 0.58], ["C", 0.96, 0.84, 0.74, 1, 0.5, 1], ["C", 0.26, 1, 0.06, 0.86, 0.1, 0.6], ["C", 0.12, 0.44, 0.24, 0.38, 0.26, 0.22], ["C", 0.34, 0.3, 0.38, 0.38, 0.38, 0.46], ["C", 0.5, 0.36, 0.56, 0.18, 0.52, 0], ["Z"]]) },
   hoja: { nombre: "Hoja", grupo: "dibujos", hueco: [0.26, 0.26, 0.74, 0.74], trazo: deCurvas([["M", 0, 1], ["C", -0.02, 0.5, 0.16, 0.02, 1, 0], ["C", 0.98, 0.84, 0.5, 1.02, 0.14, 0.9], ["Q", 0.06, 0.94, 0, 1], ["Z"]]) },
   luna: { nombre: "Luna", grupo: "dibujos", hueco: [0.1, 0.24, 0.5, 0.76], trazo: deCurvas([["M", 0.72, 0.02], ["C", 0.34, 0.1, 0.3, 0.76, 0.94, 0.74], ["C", 0.78, 1.02, 0.4, 1.08, 0.18, 0.84], ["C", -0.1, 0.52, 0.06, -0.06, 0.72, 0.02], ["Z"]]) },
   corona: { nombre: "Corona", grupo: "dibujos", hueco: [0.14, 0.5, 0.86, 0.94], trazo: deLados([[0.08, 1], [0, 0.24], [0.27, 0.5], [0.5, 0], [0.73, 0.5], [1, 0.24], [0.92, 1]]) },
-  triangulo: { nombre: "Triángulo", grupo: "dibujos", hueco: [0.28, 0.44, 0.72, 0.92], trazo: deLados([[0.5, 0], [1, 1], [0, 1]]) },
+  triangulo: { nombre: "Triángulo", grupo: "basicas", regular: true, hueco: [0.28, 0.44, 0.72, 0.92], trazo: deLados([[0.5, 0], [1, 1], [0, 1]]) },
   cruz: { nombre: "Cruz", grupo: "dibujos", hueco: [0.34, 0.2, 0.66, 0.8], trazo: deLados([[0.36, 0], [0.64, 0], [0.64, 0.24], [0.94, 0.24], [0.94, 0.5], [0.64, 0.5], [0.64, 1], [0.36, 1], [0.36, 0.5], [0.06, 0.5], [0.06, 0.24], [0.36, 0.24]]) },
   mas: { nombre: "Botiquín", grupo: "dibujos", hueco: [0.2, 0.2, 0.8, 0.8], trazo: (ctx, x, y, w, h) => poligono(ctx, enCaja([[0.33, 0], [0.67, 0], [0.67, 0.33], [1, 0.33], [1, 0.67], [0.67, 0.67], [0.67, 1], [0.33, 1], [0.33, 0.67], [0, 0.67], [0, 0.33], [0.33, 0.33]], x, y, w, h), Math.min(w, h) * 0.05) },
   aspa: { nombre: "Aspa", grupo: "dibujos", hueco: [0.34, 0.34, 0.66, 0.66], trazo: deLados([[0.18, 0], [0.5, 0.32], [0.82, 0], [1, 0.18], [0.68, 0.5], [1, 0.82], [0.82, 1], [0.5, 0.68], [0.18, 1], [0, 0.82], [0.32, 0.5], [0, 0.18]]) },
@@ -383,7 +523,7 @@ export const FORMAS = {
   }
 };
 
-export const GRUPOS_FORMA = { cajas: "overlay|Cajas", papel: "Irregulares", dibujos: "Dibujos" };
+export const GRUPOS_FORMA = { basicas: "Geométricas", cajas: "overlay|Cajas", papel: "Irregulares", dibujos: "Dibujos" };
 export const existeForma = (id) => Object.prototype.hasOwnProperty.call(FORMAS, id);
 
 export function trazar(ctx, id, x, y, w, h, radio = 0, dentro = 0) {

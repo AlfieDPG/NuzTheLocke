@@ -22,7 +22,7 @@ import { claseEnTercera } from "../comun/efectividad.js";
 import { formaDeJuego } from "../comun/formas-juego.js";
 import { leerRandomizados } from "../comun/randomizados.js";
 import { usuarioActual } from "../comun/nube.js";
-import { completarReglas } from "../randomizer/reglas.js";
+import { completarReglas, juegoDeDatos, conMasGeneraciones } from "../randomizer/reglas.js";
 import { evolucionesAlAzar, formasRegionales } from "../equipos/evoluciones-juego.js";
 import { t } from "../comun/idioma.js";
 
@@ -96,10 +96,22 @@ function ataquesDe(deHoy, cambios, gen, genDatos) {
 
 // ---------- Las reglas ----------
 
-function montar({ gen, juego, ataques, cambios = {}, especies = null, avisos = [], mas = {} }) {
-  const suyos = cambios[gen] || { stats: {}, habilidades: {} };
+// «Más generaciones» (Negro 2 / Blanco 2 con lo de la 6.ª a la 9.ª): los Pokémon, los ataques y los números del combate (los
+// críticos, la parálisis) de siempre son los de la 5.ª; lo nuevo, los tipos y la tabla de tipos, los de hoy
+const GEN_DE_LA_MEZCLA = 5;
+const ULTIMA_HABILIDAD_DE_LA_5 = 164;
+
+function ataquesDeLaMezcla(deHoy, cambios, genDatos) {
+  const ataques = new Map(ataquesDe(deHoy, cambios, genDatos, genDatos));
+  for (const [id, a] of ataques) if ((deHoy.get(id) || {}).tipo === "fairy") ataques.set(id, { ...a, tipo: "fairy" });
+  return ataques;
+}
+
+// numeros: la generación de los números del combate, si no es la de las reglas
+function montar({ gen, juego, ataques, cambios = {}, especies = null, avisos = [], numeros = null, mas = {} }) {
+  const suyos = cambios[gen || numeros] || { stats: {}, habilidades: {} };
   return {
-    gen, juego, ataques, avisos, deLaRom: Boolean(especies),
+    gen, numeros, juego, ataques, avisos, deLaRom: Boolean(especies),
     evolucionesAzar: false, facil: null, ...mas,
     tipos(p) {
       const rom = deLaRom(especies, juego, p);
@@ -115,7 +127,9 @@ function montar({ gen, juego, ataques, cambios = {}, especies = null, avisos = [
     habilidades(p, lasDeHoy) {
       const rom = deLaRom(especies, juego, p);
       if (rom && rom.habilidad) return [rom.habilidad];
-      return suyos.habilidades[claveDe(p)] || lasDeHoy.filter((h) => !(gen && gen < 5 && h.oculta)).map((h) => h.id);
+      const deAntes = suyos.habilidades[claveDe(p)];
+      if (deAntes && numeros) return [...deAntes, ...lasDeHoy.map((h) => h.id).filter((h) => h > ULTIMA_HABILIDAD_DE_LA_5 && !deAntes.includes(h))];
+      return deAntes || lasDeHoy.filter((h) => !(gen && gen < 5 && h.oculta)).map((h) => h.id);
     }
   };
 }
@@ -129,7 +143,7 @@ export async function reglasDelJuego(juego = null) {
 
 // Las de un locke: las de su juego y, si tu ROM está randomizada y se sabe cómo quedó, con sus Pokémon
 export async function reglasDelLocke(locke) {
-  const juego = locke.juego || null;
+  const juego = juegoDeDatos(locke) || null; // (con «Más generaciones», no el suyo)
   const gen = generacionDeJuego(juego);
   const usuario = usuarioActual();
   const [deHoy, cambios, especies] = await Promise.all([
@@ -145,9 +159,11 @@ export async function reglasDelLocke(locke) {
     avisos.push(t("No sé cómo ha quedado tu ROM: los tipos y las estadísticas son los del juego"));
   }
   if (random && random.movimientos.azar) avisos.push(t("Los datos de los ataques son los del juego, no los de tu ROM"));
+  const mezcla = conMasGeneraciones(locke);
+  const deAtaques = random && random.movimientos.generacion;
   return montar({
-    gen, juego, cambios, especies: suyas, avisos,
-    ataques: ataquesDe(deHoy, cambios, gen, (random && random.movimientos.generacion) || gen),
+    gen, juego, cambios, especies: suyas, avisos, numeros: mezcla ? GEN_DE_LA_MEZCLA : null,
+    ataques: mezcla ? ataquesDeLaMezcla(deHoy, cambios, deAtaques || GEN_DE_LA_MEZCLA) : ataquesDe(deHoy, cambios, gen, deAtaques || gen),
     mas: { evolucionesAzar: evolucionesAlAzar(locke), facil: random ? random.evoluciones : null }
   });
 }

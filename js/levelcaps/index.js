@@ -6,8 +6,9 @@
 // de la web o una subida), y botones para moverlos, quitarlos y añadir más.
 
 import {
-  COMBATES, textoDeCombate, etiquetaDe, claveCombate, combatesDelJuego, kantoEnCaps, cambiarKantoEnCaps,
-  DIFICULTADES, tieneDificultad, dificultadDeCaps, cambiarDificultadDeCaps, nivelDeCombate
+  textoDeCombate, etiquetaDe, claveCombate, combatesDelJuego, kantoEnCaps, cambiarKantoEnCaps,
+  DIFICULTADES, tieneDificultad, dificultadDeCaps, cambiarDificultadDeCaps, nivelDeCombate,
+  cambiaConLaVersion, otraVersionDeCaps, cambiarOtraVersionDeCaps
 } from "./datos.js";
 import { retratoDeLaWeb } from "./retratos.js";
 import { abrirElegirImagen } from "./elegir-imagen.js";
@@ -20,9 +21,9 @@ import { escaparHTML } from "../comun/utilidades.js";
 import { icono } from "../comun/iconos.js";
 import { campoNumero } from "../comun/numero.js";
 import { capsPropios, tipoDeCombate, MAX_COMBATES } from "../comun/personalizados.js";
-import { apuntarEnLockesDelJuego, claveDeProgresoActual, alCambiarLockes } from "../comun/lockes.js";
+import { apuntarEnLockesDelJuego, claveDeProgresoActual, lockeDeProgreso, lockePorId, versionJugada, alCambiarLockes } from "../comun/lockes.js";
 import { crearFilaLockes, pintarFilaLockes, firmaLockes } from "../comun/progreso-lockes.js";
-import { medallasDelJuego } from "../comun/medallas.js";
+import { combatesDeMedallas, medallasDelJuego, rotuloDeMedallas } from "../comun/medallas.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { t } from "../comun/idioma.js";
 
@@ -58,6 +59,8 @@ let combates = [];
 let superados = new Set();
 let multiplicador = 1;
 let dificultad = "normal"; // la del juego, si la tiene (Boundless): ver ./datos.js
+let version = "";           // la que se juega («Ultraluna»), si se sabe, en los juegos que cambian con ella
+let otraVersion = false;    // si toca la segunda (Luna, Ultraluna): ver ./datos.js
 const guardados = leer(CLAVE_SUPERADOS, {});
 const multiplicadores = leer(CLAVE_MULTIPLICADOR, {});
 
@@ -124,7 +127,7 @@ function pintarDificultad() {
 // ---------- Medallas ----------
 //
 // Las del juego (js/comun/medallas.js), cada una con su gimnasio de la lista: se ven en
-// color las de los gimnasios superados. Los personalizados no tienen.
+// color las de los gimnasios superados. En Alola, los cristales Z de las pruebas. Los personalizados no tienen.
 
 let medallaDe = new Map(); // claveCombate -> { imagen, nombre }
 
@@ -133,7 +136,7 @@ function calcularMedallas() {
   if (!juego || juego.propio) return [];
   // La posición de cada medalla es la de su gimnasio en la lista tal cual (los de cualquier orden se mueven al
   // marcarlos) y solo cuentan los gimnasios que salen (sin Kanto, las de Kanto no)
-  const gimnasios = (COMBATES[juego.id] || []).filter((c) => c.tipo === "gimnasio" && !c.seccion);
+  const gimnasios = combatesDeMedallas(juego.id);
   const salen = new Map(combates.map((c) => [claveCombate(c), c]));
   return medallasDelJuego(juego.id).map((medalla) => {
     const combate = gimnasios[medalla.gimnasio] && salen.get(claveCombate(gimnasios[medalla.gimnasio]));
@@ -143,14 +146,15 @@ function calcularMedallas() {
 }
 
 function imagenMedalla(medalla, clase) {
-  return `<img class="${clase}" src="${medalla.imagen}" alt="${escaparHTML(medalla.nombre)}" title="${escaparHTML(medalla.nombre)}" loading="lazy">`;
+  const nombre = escaparHTML(medalla.cristal || medalla.nombre);
+  return `<img class="${clase} ${medalla.cristal ? "cristal" : ""}" src="${medalla.imagen}" alt="${nombre}" title="${nombre}" loading="lazy">`;
 }
 
 // ---------- Arriba: el próximo combate en grande y, a su lado, las medallas y el progreso ----------
 //
 // (Diseño «El próximo, en grande», elegido el 2026-11-27.) El próximo combate, en un parche grande del
 // color de su tipo: su retrato, dónde es, su nombre, tu level cap y «Superado». A su lado, un bloque con
-// las medallas del juego (en gris las que faltan) y el progreso. Sin medallas (Alola, los personalizados),
+// las medallas del juego (en gris las que faltan) y el progreso. Sin medallas (los personalizados),
 // solo el progreso.
 
 function pintarResumen() {
@@ -168,10 +172,10 @@ function pintarResumen() {
   const medallas = calcularMedallas().filter((m) => m.combate);
   medallasCaja.classList.toggle("sin-medallas", !medallas.length);
   medallasCaja.querySelector(".caps-medallas-cabeza").innerHTML = medallas.length
-    ? `<h3>${icono("trofeo")} ${t("Medallas")}</h3>`
+    ? `<h3>${icono("trofeo")} ${rotuloDeMedallas(juego.id)}</h3>`
     : `<h3>${icono("escudo")} ${t("Progreso")}</h3>`;
   const fila = medallasCaja.querySelector(".caps-medallas-fila");
-  fila.style.setProperty("--columnas", medallas.length > 8 ? 8 : 4);
+  fila.style.setProperty("--columnas", medallas.length > 12 ? 8 : medallas.length > 8 ? 6 : 4);
   // Sin medallas, en su sitio la cuenta en grande
   fila.innerHTML = medallas.length
     ? medallas.map((m) => imagenMedalla(m, `caps-medalla-imagen ${superados.has(claveCombate(m.combate)) ? "ganada" : ""}`)).join("")
@@ -237,7 +241,29 @@ function filaCombate(c, siguiente) {
         <span class="cap-nivel" ${tituloNivel(c)}>${t("Nv. {nivel}", { nivel: textoNivel(c) })}</span>
         <span class="cap-medalla">${medalla ? imagenMedalla(medalla, `cap-medalla-imagen ${hecho ? "ganada" : ""}`) : ""}</span>
       </label>
+      ${c.otro && !version ? plantillaOtraVersion(c.otro.nombre) : ""}
     </li>`;
+}
+
+// El rival que cambia con la versión del juego (Gumshoos en Sol, Raticate de Alola en Luna): si no se sabe a cuál se juega
+// (sin partida vinculada), un botón debajo de la medalla para cambiarlo por el otro
+function plantillaOtraVersion(elOtro) {
+  const texto = escaparHTML(t("Cambiar por {nombre}", { nombre: textoDeCombate(elOtro) }));
+  return `<div class="cap-otro-hueco"><button type="button" class="cap-otro" data-otra-version title="${texto}" aria-label="${texto}">${icono("intercambiar")}</button></div>`;
+}
+
+function cambiarDeVersion() {
+  otraVersion = !otraVersion;
+  cambiarOtraVersionDeCaps(claveGuardado(), otraVersion);
+  pintarLista();
+  const boton = lista.querySelector("[data-otra-version]");
+  if (!boton) return;
+  boton.focus({ preventScroll: true });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // El retrato nuevo, como al darle la vuelta a una carta (y el del parche grande, si es el que toca)
+  const ficha = boton.closest(".cap");
+  const retratos = [ficha.querySelector(".cap-retrato"), ficha.classList.contains("siguiente") && proximo.querySelector(".caps-proximo-retrato")];
+  for (const cada of retratos) if (cada) cada.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 220, easing: "ease-out" });
 }
 
 // El título de cada tramo: el suyo si lo tiene (Kanto) o el de su sección; si no, por el tipo de combate
@@ -634,7 +660,10 @@ export function iniciar() {
   // barra, al lado de los juegos
   filaLockes = crearFilaLockes(hueco, () => juego && elegirJuego(juego));
   alCambiarLockes(() => {
-    if (!juego || editando || vista.hidden || firmaLockes(juego.id, "capsPropios") === firmaPintada) return;
+    if (!juego || editando || vista.hidden || firmaLockes(juego.id, "capsPropios") === firmaPintada) {
+      if (!vista.hidden) ponerAlDia(); // la versión de una partida recién vinculada llega con el locke
+      return;
+    }
     elegirJuego(juego);
   });
 
@@ -647,6 +676,10 @@ export function iniciar() {
     }
     const casilla = e.target.closest("input[data-clave]");
     if (casilla) marcar(casilla.dataset.clave, casilla.checked);
+  });
+
+  lista.addEventListener("click", (e) => {
+    if (e.target.closest("[data-otra-version]")) cambiarDeVersion();
   });
 
   // «Superado» del próximo combate: lo mismo que marcar su ficha
@@ -717,7 +750,7 @@ let selectorJuego = null;
 // Los personalizados sin título ni nombre (recién añadidos) no salen fuera del editor
 function visibles() {
   if (!juego) return [];
-  if (!juego.propio) return combatesDelJuego(juego.id, superados, { conKanto: kantoEnCaps(), dificultad });
+  if (!juego.propio) return combatesDelJuego(juego.id, superados, { conKanto: kantoEnCaps(), dificultad, otraVersion });
   return (juego.combates || []).filter((c) => c.etiqueta || c.nombre);
 }
 
@@ -753,6 +786,7 @@ function elegirJuego(nuevo) {
   if (filaLockes) pintarFilaLockes(filaLockes, juego.id, "capsPropios");
   superados = new Set(guardados[claveGuardado()] || []);
   dificultad = dificultadGuardada();
+  leerVersion();
   pintarDificultad();
   combates = visibles();
   multiplicador = multiplicadores[juego.id] || 1;
@@ -762,6 +796,18 @@ function elegirJuego(nuevo) {
 
 function dificultadGuardada() {
   return juego && !juego.propio && tieneDificultad(juego.id) ? dificultadDeCaps(claveGuardado()) : "normal";
+}
+
+// La versión del locke que se ve, si se sabe, y si toca la segunda. Devuelve si ha cambiado algo
+function leerVersion() {
+  const cambia = Boolean(juego && !juego.propio && cambiaConLaVersion(juego.id));
+  const locke = cambia ? lockePorId(lockeDeProgreso(juego.id, "capsPropios")) : null;
+  const nueva = locke ? versionJugada(locke) : "";
+  const otra = cambia && otraVersionDeCaps(juego.id, claveGuardado(), nueva);
+  const distinta = nueva !== version || otra !== otraVersion;
+  version = nueva;
+  otraVersion = otra;
+  return distinta;
 }
 
 // Una partida vinculada puede haber marcado gimnasios (sus medallas) y cambiado la dificultad desde fuera
@@ -776,7 +822,8 @@ function ponerAlDia() {
   const ahora = guardados[claveGuardado()] || [];
   const otros = ahora.length !== superados.size || ahora.some((clave) => !superados.has(clave));
   const otra = dificultadGuardada() !== dificultad;
-  if (!otros && !otra) return;
+  const otroRival = leerVersion();
+  if (!otros && !otra && !otroRival) return;
   superados = new Set(ahora);
   dificultad = dificultadGuardada();
   pintarDificultad();

@@ -76,6 +76,7 @@ const oyentes = new Set();
 
 // Mis amistades, también en vivo: así en cuanto alguien te acepta te sale sin recargar
 let listaAmistades = [];
+let amistadesLeidas = false; // ya ha llegado la primera lista (o el fallo)
 let dejarDeEscucharAmistades = null;
 let errorAmistades = "";
 const oyentesAmistades = new Set();
@@ -130,6 +131,10 @@ function avisar() {
 
 export function amistades() {
   return listaAmistades;
+}
+
+export function seSabenLasAmistades() {
+  return amistadesLeidas;
 }
 
 export function amigosAceptados() {
@@ -338,6 +343,7 @@ export function iniciarPerfiles() {
     dejarDeEscucharPerfilesAmigos();
 
     listaAmistades = [];
+    amistadesLeidas = false;
     amistadesDelServidor = false;
     errorAmistades = "";
     falloPerfil = "";
@@ -611,6 +617,7 @@ function escucharAmistades(usuario) {
     fn.query(fn.collection(bd, "amistades"), fn.where("miembros", "array-contains", usuario.uid)),
     (instantanea) => {
       errorAmistades = "";
+      amistadesLeidas = true;
       listaAmistades = instantanea.docs.map((documento) => {
         const datos = documento.data();
         return {
@@ -629,6 +636,7 @@ function escucharAmistades(usuario) {
     },
     (error) => {
       console.error("No se han podido leer las amistades", error);
+      amistadesLeidas = true;
       // Lo normal es que falten las reglas por publicar, así que se dice tal cual
       errorAmistades = explicar(error, "las amistades");
       avisarAmistades();

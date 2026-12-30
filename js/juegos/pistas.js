@@ -166,10 +166,6 @@ async function probar(especie) {
     estado.acierto = especie.id === objetivo.id;
     if (estado.acierto || estado.intentos.length >= INTENTOS) {
       estado.perfecto = estado.acierto && estado.intentos.length <= 3; // para el logro: en 3 o menos
-      const cuadro = { si: "🟩", casi: "🟨", no: "🟥" };
-      const filas = estado.intentos.map((numero) =>
-        casillas(especies.find((cada) => cada.id === numero)).map((casilla) => cuadro[casilla.estado]).join(""));
-      estado.resumen = `${t("Adivínalo")} ${estado.acierto ? estado.intentos.length : "X"}/${INTENTOS}\n${filas.join("\n")}`;
       const apuntando = terminar(JUEGO, estado, estado.acierto ? PUNTOS[estado.intentos.length - 1] : 0);
       pintar(); // ya terminado, mientras se apuntan los Pokédólares (y se destapa la fila)
       recien = null;

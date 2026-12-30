@@ -88,13 +88,6 @@ export async function ponerAlDiaEnlace(idLocke) {
   }
 }
 
-// Los papeles de entrada que se hayan quedado (cada uno borra el suyo al entrar)
-export async function borrarEntradas(idLocke) {
-  const { bd, fn } = baseDeDatos();
-  const papeles = await fn.getDocs(fn.collection(bd, "lockes", idLocke, "entradas"));
-  await Promise.all(papeles.docs.map((cada) => fn.deleteDoc(cada.ref)));
-}
-
 // ---------- De quien abre el enlace ----------
 
 // { codigo, locke, quien, nombre, juego, tipo, apuesta } o null si ese enlace no existe (o lo han apagado)

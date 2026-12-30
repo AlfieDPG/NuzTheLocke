@@ -197,7 +197,7 @@ export const TEMAS = {
     pieza: { fondo: "#e9dcb8", acabado: "papel", radio: 4, color: "#3b3520", contorno: "", filo: 0 },
     celda: { relleno: "degradado", fondo: "#c7d68f", fondo2: "#7e8f4e", borde: "#f4ecd2", grosorBorde: 9, radio: 4, encuadre: "cubrir", placa: "banda", placaColor: "#f4ecd2", color: "#3b3520", contorno: "", filo: 0 },
     rotulo: { fondo: "#a5522a", acabado: "relieve", silueta: "flecha", contorno: "", filo: 0 },
-    marco: { colorMarco: "#8a6236", acabado: "relieve", textura: "cepillado", texturaColor: "#4e3216", texturaOpacidad: 0.7, radio: 10, grosor: 20, adorno: "cintas", adornoColor: "#e9dcb8", adornoPantalla: "" },
+    marco: { colorMarco: "#8a6236", acabado: "relieve", textura: "cepillado", texturaColor: "#4e3216", texturaOpacidad: 0.7, radio: 10, grosor: 20, adorno: "acampada", adornoColor: "#c9a455", adornoColor2: "#5a3d1e" },
     texto: { fuente: "anton", color: "#fff8e2", contorno: "#2b3019", filo: 0.12 },
     acento: "#a5522a", vidas: { icono: "corazon", lleno: "#c4472f", vacio: "#b9a878" }
   },
@@ -212,6 +212,40 @@ export const TEMAS = {
     texto: { fuente: "titan", color: "#efffd6", contorno: "#1b0b2b", filo: 0.18 },
     acento: "#b6ff4a", vidas: { icono: "gota", lleno: "#b6ff4a", vacio: "#3c1a57" }
   },
+  concurso: {
+    nombre: "Gran concurso", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#8f1330", fondo2: "#2c0414", textura: "focos", texturaColor: "#ffc766", texturaOpacidad: 0.8 },
+    panel: { relleno: "degradado", fondo: "#5a0b22", fondo2: "#360515", acabado: "doble", borde: "#f4c64e", grosorBorde: 3, radio: 18 },
+    pieza: { fondo: "#2c0414", acabado: "doble", borde: "#f4c64e", grosorBorde: 2, radio: 14 },
+    celda: { relleno: "radial", fondo: "#ffe9b0", fondo2: "#c03352", textura: "sol", texturaColor: "#ffffff", texturaOpacidad: 0.24, acabado: "doble", borde: "#f4c64e", grosorBorde: 3, silueta: "arco", encuadre: "asoma", placa: "etiqueta", placaColor: "#7a0f2a", contorno: "", filo: 0 },
+    rotulo: { relleno: "degradado", fondo: "#ffe08a", fondo2: "#e0a32e", silueta: "cinta", color: "#5a0b22", contorno: "", filo: 0 },
+    marco: { colorMarco: "#7a0f2a", borde: "#f4c64e", acabado: "doble", radio: 10, grosor: 18, adorno: "telon", adornoColor: "#b3182f", adornoColor2: "#f4c64e" },
+    texto: { fuente: "lilita", color: "#fff3d2", contorno: "#2c0414", filo: 0.16 },
+    titulo: { fuente: "pacifico", color: "#ffd97a" },
+    acento: "#ffd25e", vidas: { icono: "estrella", lleno: "#ffd25e", vacio: "#4a0a1c" }
+  },
+  gruta: {
+    nombre: "Gruta minera", grupo: "lugares",
+    tela: { relleno: "radial", fondo: "#7a5a44", fondo2: "#231711", textura: "gruta", texturaColor: "#48c8ff", texturaOpacidad: 0.85 },
+    panel: { fondo: "#6b4526", acabado: "relieve", textura: "cepillado", texturaColor: "#2c190b", texturaOpacidad: 0.55, radio: 6 },
+    pieza: { fondo: "#33221a", acabado: "metal", borde: "#8d959e", radio: 6 },
+    celda: { relleno: "radial", fondo: "#ffc766", fondo2: "#4a2f20", textura: "facetas", texturaColor: "#2a180e", texturaOpacidad: 0.4, texturaEscala: 0.5, acabado: "relieve", silueta: "octogono", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { fondo: "#a06a38", acabado: "relieve", textura: "cepillado", texturaColor: "#3d2410", texturaOpacidad: 0.5, silueta: "flecha" },
+    marco: { colorMarco: "#4a3325", acabado: "relieve", radio: 6, grosor: 16, adorno: "mina", adornoColor: "#8a5a30", adornoColor2: "#48c8ff" },
+    texto: { fuente: "bungee", color: "#fff1d6", contorno: "#231711", filo: 0.16, escala: 0.88 },
+    acento: "#ffb84d", vidas: { icono: "rombo", lleno: "#48c8ff", vacio: "#1b120d" }
+  },
+  metro: {
+    nombre: "Metro Batalla", grupo: "lugares",
+    tela: { relleno: "degradado", fondo: "#eef0f2", fondo2: "#cfd5db", textura: "plano", texturaColor: "#e5383b", texturaOpacidad: 0.5 },
+    panel: { fondo: "#1c1f27", radio: 12 },
+    pieza: { fondo: "#ffffff", borde: "#1c1f27", grosorBorde: 5, radio: 12, color: "#1c1f27", contorno: "", filo: 0, acento: "#c22b2e" },
+    celda: { relleno: "tipo", fondo: "#2f9be8", borde: "#ffffff", grosorBorde: 6, radio: 60, encuadre: "asoma", placa: "banda", placaColor: "#1c1f27", contorno: "", filo: 0 },
+    rotulo: { fondo: "#e5383b", borde: "#ffffff", grosorBorde: 4, silueta: "flecha", contorno: "", filo: 0 },
+    marco: { colorMarco: "#ffffff", borde: "#1c1f27", grosorBorde: 4, radio: 14, grosor: 18, adorno: "metro", adornoColor: "#e5383b", adornoColor2: "#2f9be8" },
+    texto: { fuente: "gruesa", color: "#ffffff", contorno: "#1c1f27", filo: 0.12 },
+    acento: "#ff5a5d", vidas: { icono: "pokeball", lleno: "#e5383b", vacio: "#aab2bc" }
+  },
 
   // ---------- Estilos ----------
   comic: {
@@ -221,7 +255,7 @@ export const TEMAS = {
     pieza: { fondo: "#2f9be8", acabado: "comic", radio: 4 },
     celda: { relleno: "tipo", fondo: "#ff4b3e", textura: "semitono", texturaColor: "#ffffff", texturaOpacidad: 0.4, acabado: "comic", radio: 4, encuadre: "cubrir", placa: "banda", placaColor: "#ffffff", color: NEGRO, contorno: "", filo: 0 },
     rotulo: { fondo: "#ff4b3e", acabado: "comic", silueta: "inclinada" },
-    marco: { colorMarco: "#ffffff", borde: NEGRO, acabado: "comic", radio: 4, grosor: 14, adorno: "estallidos", adornoPantalla: "" },
+    marco: { colorMarco: "#ffffff", borde: NEGRO, acabado: "comic", radio: 4, grosor: 14, adorno: "estallidos" },
     texto: { fuente: "bangers", color: "#ffffff", contorno: NEGRO, filo: 0.2 },
     acento: "#ffd22e", vidas: { icono: "corazon", lleno: "#ff4b3e", vacio: "#ffffff" }
   },
@@ -243,7 +277,7 @@ export const TEMAS = {
     pieza: { fondo: "#dbe88a", acabado: "pixel", borde: "#0f380f", silueta: "pixelada", radio: 5, color: "#0f380f", contorno: "", filo: 0 },
     celda: { fondo: "#e4efa0", textura: "escaneo", texturaColor: "#8bac0f", texturaOpacidad: 0.4, acabado: "pixel", borde: "#0f380f", silueta: "pixelada", radio: 5, encuadre: "entero", imagen: "sprite", placa: "", color: "#0f380f", contorno: "", filo: 0 },
     rotulo: { fondo: "#0f380f", silueta: "pixelada", radio: 5, color: "#dbe88a", contorno: "", filo: 0 },
-    marco: { colorMarco: "#306230", borde: "#0f380f", acabado: "pixel", silueta: "pixelada", radio: 6, grosor: 18, adorno: "" },
+    marco: { colorMarco: "#306230", borde: "#0f380f", acabado: "pixel", silueta: "pixelada", radio: 6, grosor: 18, adorno: "mandos", adornoColor: "#8bac0f", adornoColor2: "#9c2f5c" },
     texto: { fuente: "arcade", color: "#0f380f", contorno: "#dbe88a", filo: 0.16, escala: 0.72 },
     acento: "#306230", vidas: { icono: "corazonPixel", lleno: "#0f380f", vacio: "#a8c03a" }
   },
@@ -254,7 +288,7 @@ export const TEMAS = {
     pieza: { fondo: "#ffffff", acabado: "papel", silueta: "papel", color: "#2b3a5c", contorno: "", filo: 0 },
     celda: { fondo: "#dff0ff", textura: "cuadros", texturaColor: "#a9cbe4", texturaEscala: 0.5, texturaOpacidad: 0.8, acabado: "papel", radio: 3, encuadre: "entero", placa: "", imgTrazo: 5, imgTrazoColor: "#ffffff", color: "#2b3a5c", contorno: "", filo: 0 },
     rotulo: { fondo: "#ff9eb1", silueta: "celo", fondoOpacidad: 0.92, color: "#2b3a5c", contorno: "", filo: 0 },
-    marco: { colorMarco: "#ffffff", acabado: "papel", radio: 3, grosor: 18, adorno: "cintas", adornoColor: "#ffd75e" },
+    marco: { colorMarco: "#ffffff", acabado: "papel", radio: 3, grosor: 18, adorno: "espiral", adornoColor: "#ffe27a", adornoColor2: "#4aa3df" },
     texto: { fuente: "rotulador", color: "#2b3a5c", contorno: "#fbf7ea", filo: 0.16, escala: 1.15 },
     acento: "#d8545a", vidas: { icono: "corazon", lleno: "#e0525e", vacio: "#e5dfcc" }
   },
@@ -299,9 +333,65 @@ export const TEMAS = {
     pieza: { fondo: "#c8142a", silueta: "inclinada", contorno: "", filo: 0, acento: "#ffc9d0" },
     celda: { relleno: "degradado", fondo: "#e01f38", fondo2: "#4a0711", borde: "#f2eef0", grosorBorde: 4, silueta: "inclinada", encuadre: "cubrir", placa: "banda", placaColor: "#0e0d10", contorno: "", filo: 0 },
     rotulo: { fondo: "#f2eef0", silueta: "inclinada", color: "#0e0d10", contorno: "", filo: 0 },
-    marco: { colorMarco: "#17151a", borde: "#c8142a", grosorBorde: 4, radio: 0, grosor: 16, adorno: "" },
+    marco: { colorMarco: "#17151a", borde: "#c8142a", grosorBorde: 4, radio: 0, grosor: 16, adorno: "villano", adornoColor: "#c8142a", adornoColor2: "#f2eef0" },
     texto: { fuente: "anton", color: "#ffffff", contorno: "#0e0d10", filo: 0.12 },
     acento: "#ff4a5e", vidas: { icono: "corazon", lleno: "#ffffff", vacio: "#5c0914" }
+  },
+  pizarra: {
+    nombre: "overlay|Pizarra", grupo: "estilos",
+    tela: { relleno: "radial", fondo: "#2f6650", fondo2: "#1c4235", textura: "pizarron", texturaColor: "#f1f7ee", texturaOpacidad: 0.42 },
+    panel: { fondo: "#245241", acabado: "relieve", borde: "#a86f3c", grosorBorde: 9, radio: 4 },
+    pieza: { fondo: "#1a3c30", borde: "#eef5ea", grosorBorde: 3, radio: 10 },
+    celda: { fondo: "#2a5c49", textura: "pizarron", texturaColor: "#f1f7ee", texturaOpacidad: 0.3, texturaEscala: 0.5, borde: "#eef5ea", grosorBorde: 4, radio: 12, encuadre: "entero", placa: "", imgTrazo: 5, imgTrazoColor: "#f7fbf4", contorno: "", filo: 0 },
+    rotulo: { fondo: "#ffe27a", acabado: "papel", silueta: "papel", color: "#3b3320", contorno: "", filo: 0 },
+    marco: { colorMarco: "#a86f3c", acabado: "relieve", radio: 3, grosor: 18, adorno: "pizarra", adornoColor: "#a86f3c" },
+    texto: { fuente: "rotulador", color: "#f7fbf4", contorno: "#1a3c30", filo: 0.12, escala: 1.15 },
+    acento: "#ffe27a", vidas: { icono: "corazon", lleno: "#ff9fb8", vacio: "#17342a" }
+  },
+  tesoro: {
+    nombre: "Mapa del tesoro", grupo: "estilos",
+    tela: { relleno: "radial", fondo: "#f1d9a3", fondo2: "#c0904c", textura: "mapa", texturaColor: "#6b3f1a", texturaOpacidad: 0.5 },
+    panel: { relleno: "radial", fondo: "#f8e7bd", fondo2: "#dfbd7c", acabado: "papel", silueta: "papel", color: "#4a2a12", contorno: "", filo: 0 },
+    pieza: { fondo: "#5a3418", acabado: "doble", borde: "#dcb46a", grosorBorde: 2, radio: 8, contorno: "#2a1608", filo: 0.12, acento: "#f2c96d" },
+    celda: { relleno: "radial", fondo: "#fff3d0", fondo2: "#d2a45c", acabado: "doble", borde: "#5a3418", grosorBorde: 3, radio: 6, encuadre: "cubrir", placa: "banda", placaColor: "#5a3418", contorno: "", filo: 0 },
+    rotulo: { fondo: "#b3262b", silueta: "cinta", color: "#fff0cf", contorno: "", filo: 0 },
+    marco: { colorMarco: "#7a4a22", acabado: "relieve", textura: "cepillado", texturaColor: "#3d210c", texturaOpacidad: 0.6, radio: 4, grosor: 16, adorno: "pergamino", adornoColor: "#d8b06a", adornoColor2: "#b3262b" },
+    texto: { fuente: "cinzel", color: "#fff3d6", contorno: "#4a2a12", filo: 0.14 },
+    acento: "#b3262b", vidas: { icono: "rombo", lleno: "#e0483f", vacio: "#8c5c2c" }
+  },
+  ochenta: {
+    nombre: "Ruta 80", grupo: "estilos",
+    tela: { relleno: "degradado", fondo: "#1b0a4a", fondo2: "#a02c8e", textura: "horizonte", texturaColor: "#ff4fa8", texturaOpacidad: 1 },
+    panel: { relleno: "degradado", fondo: "#2a0f63", fondo2: "#4d1478", fondoOpacidad: 0.88, borde: "#ff4fd0", grosorBorde: 3, radio: 12 },
+    pieza: { fondo: "#170838", fondoOpacidad: 0.92, borde: "#38e1ff", grosorBorde: 3, radio: 10 },
+    celda: { relleno: "degradado", fondo: "#ffb03d", fondo2: "#d62f9a", textura: "escaneo", texturaColor: "#3a0a5c", texturaOpacidad: 0.3, borde: "#38e1ff", grosorBorde: 4, radio: 14, encuadre: "asoma", placa: "sombra" },
+    rotulo: { relleno: "degradado", angulo: 0, fondo: "#ff4fa8", fondo2: "#ff9d3d", silueta: "inclinada", contorno: "", filo: 0 },
+    marco: { colorMarco: "#2a0f63", borde: "#ff4fd0", grosorBorde: 3, radio: 14, grosor: 14, adorno: "palmeras", adornoColor: "#ff4fd0", adornoColor2: "#38e1ff" },
+    texto: { fuente: "russo", color: "#ffffff", contorno: "#170838", filo: 0.14 },
+    titulo: { fuente: "pacifico", color: "#ff9de6" },
+    acento: "#38e1ff", vidas: { icono: "sol", lleno: "#ffc24d", vacio: "#4d1478" }
+  },
+  papel: {
+    nombre: "Papel recortado", grupo: "estilos",
+    tela: { relleno: "degradado", fondo: "#7ec8e8", fondo2: "#d5eef3", textura: "recortes", texturaColor: "#5fae72", texturaOpacidad: 1 },
+    panel: { fondo: "#fffaf0", acabado: "pegatina", radio: 22, color: "#2f5a4a" },
+    pieza: { fondo: "#2f7a68", acabado: "pegatina", radio: 20, contorno: "", filo: 0, acento: "#ffd98a" },
+    celda: { relleno: "tipo", fondo: "#ffcf70", acabado: "pegatina", silueta: "nube", encuadre: "asoma", placa: "pildora", placaColor: "#2f7a68", contorno: "", filo: 0 },
+    rotulo: { fondo: "#ff8a5c", acabado: "pegatina", silueta: "cintaPlegada", contorno: "", filo: 0 },
+    marco: { colorMarco: "#fffaf0", acabado: "papel", radio: 18, grosor: 20, adorno: "colinas", adornoColor: "#5fae72", adornoColor2: "#ff9f45" },
+    texto: { fuente: "titan", color: "#ffffff", contorno: "#2f5a4a", filo: 0.16 },
+    acento: "#ff8a5c", vidas: { icono: "sol", lleno: "#ff9f45", vacio: "#bcd7cd" }
+  },
+  vidriera: {
+    nombre: "Vidriera", grupo: "estilos",
+    tela: { fondo: "#1c1a26", textura: "vidriera", texturaColor: "#1c1a26", texturaOpacidad: 0.92 },
+    panel: { relleno: "degradado", fondo: "#23305e", fondo2: "#141a38", fondoOpacidad: 0.93, acabado: "doble", borde: "#d9ab4a", grosorBorde: 3, silueta: "chaflan" },
+    pieza: { fondo: "#12162e", acabado: "doble", borde: "#d9ab4a", grosorBorde: 2, radio: 8 },
+    celda: { relleno: "tipo", fondo: "#2f8fdc", textura: "sol", texturaColor: "#ffffff", texturaOpacidad: 0.34, acabado: "cristal", borde: "#1c1a26", silueta: "arco", encuadre: "cubrir", placa: "sombra" },
+    rotulo: { relleno: "degradado", fondo: "#c8283f", fondo2: "#7d1328", acabado: "doble", borde: "#f2c65c", grosorBorde: 2, silueta: "cinta" },
+    marco: { colorMarco: "#1c1a26", borde: "#d9ab4a", acabado: "doble", radio: 6, grosor: 16, adorno: "vitral", adornoColor: "#1c1a26" },
+    texto: { fuente: "cinzel", color: "#fff6dc", contorno: "#12162e", filo: 0.14 },
+    acento: "#f6cf4a", vidas: { icono: "rombo", lleno: "#ff5a6e", vacio: "#2b2f52" }
   },
 
   // ---------- Del mundo Pokémon ----------
@@ -312,7 +402,7 @@ export const TEMAS = {
     pieza: { fondo: "#20262b", acabado: "relieve", radio: 10, color: "#9dffb0", contorno: "", filo: 0 },
     celda: { relleno: "degradado", fondo: "#c8f4d0", fondo2: "#6fcf97", textura: "escaneo", texturaColor: "#2b7a4b", texturaOpacidad: 0.22, borde: "#20262b", grosorBorde: 7, radio: 10, encuadre: "cubrir", placa: "banda", placaColor: "#20262b", color: "#9dffb0", contorno: "", filo: 0 },
     rotulo: { fondo: "#20262b", radio: 8, borde: "#f4f1ec", grosorBorde: 3, color: "#ffffff", contorno: "", filo: 0 },
-    marco: { colorMarco: "#e9e6e0", acabado: "relieve", silueta: "chaflan", radio: 12, grosor: 22, adorno: "remaches", adornoColor: "#d1303a" },
+    marco: { colorMarco: "#e9e6e0", acabado: "relieve", silueta: "chaflan", radio: 12, grosor: 22, adorno: "lente", adornoColor: "#e8343c" },
     texto: { fuente: "pixel", color: "#ffffff", contorno: "#5c0a10", filo: 0.12, escala: 1.1 },
     acento: "#5cc8ff", vidas: { icono: "corazonPixel", lleno: "#ff5a5f", vacio: "#3c464d" }
   },
@@ -334,7 +424,7 @@ export const TEMAS = {
     pieza: { fondo: "#231866", fondoOpacidad: 0.9, acabado: "cristal", silueta: "chaflan" },
     celda: { relleno: "tipo", fondo: "#8f7bff", textura: "facetas", texturaColor: "#ffffff", texturaOpacidad: 0.5, texturaEscala: 0.5, acabado: "cristal", silueta: "hexagono", encuadre: "asoma", placa: "sombra" },
     rotulo: { relleno: "degradado", angulo: 0, fondo: "#ff6fd0", fondo2: "#7b5cff", acabado: "cristal", silueta: "chaflan" },
-    marco: { colorMarco: "#a9f1ff", acabado: "cristal", silueta: "chaflan", radio: 0, grosor: 16, textura: "facetas", texturaColor: "#ff9be8", texturaOpacidad: 0.8, texturaEscala: 0.6, adorno: "cristales", adornoPantalla: "destellos" },
+    marco: { colorMarco: "#a9f1ff", acabado: "cristal", silueta: "chaflan", radio: 0, grosor: 16, textura: "facetas", texturaColor: "#ff9be8", texturaOpacidad: 0.8, texturaEscala: 0.6, adorno: "cristales" },
     texto: { fuente: "russo", color: "#ffffff", contorno: "#231866", filo: 0.14 },
     acento: "#8ff6ff", vidas: { icono: "rombo", lleno: "#8ff6ff", vacio: "#3b2c96" }
   },
@@ -356,7 +446,7 @@ export const TEMAS = {
     pieza: { fondo: "#0c0628", borde: "#8fe9ff", grosorBorde: 2, silueta: "tecnica" },
     celda: { relleno: "radial", fondo: "#c06bff", fondo2: "#1a0b4a", textura: "estrellas", texturaColor: "#ffffff", texturaOpacidad: 0.6, texturaEscala: 0.6, acabado: "neon", borde: "#8fe9ff", silueta: "hexagono", encuadre: "asoma", placa: "sombra" },
     rotulo: { relleno: "degradado", angulo: 0, fondo: "#8a4dff", fondo2: "#2bc4ff", silueta: "tecnica" },
-    marco: { colorMarco: "#9a6bff", acabado: "neon", silueta: "tecnica", radio: 0, grosor: 14, adorno: "hud", adornoColor: "#8fe9ff", adornoColor2: "#ff7ae0" },
+    marco: { colorMarco: "#9a6bff", acabado: "neon", silueta: "tecnica", radio: 0, grosor: 14, adorno: "umbral", adornoColor: "#8fe9ff", adornoColor2: "#ff7ae0" },
     texto: { fuente: "orbitron", color: "#f2eaff", contorno: "#060318", filo: 0.14 },
     acento: "#8fe9ff", vidas: { icono: "destello", lleno: "#ffd0ff", vacio: "#2d1a6e" }
   },
@@ -370,6 +460,17 @@ export const TEMAS = {
     marco: { colorMarco: "#9aa5b4", acabado: "metal", radio: 8, grosor: 20, adorno: "remaches", adornoColor: "#d7dee8" },
     texto: { fuente: "russo", color: "#ffffff", contorno: "#20262e", filo: 0.14 },
     acento: "#ffa24d", vidas: { icono: "corazon", lleno: "#ff8a3d", vacio: "#4a5562" }
+  },
+  pc: {
+    nombre: "PC de las cajas", grupo: "mundo",
+    tela: { fondo: "#1f8a8c", textura: "escritorio", texturaColor: "#f2c14e", texturaOpacidad: 0.7 },
+    panel: { fondo: "#c9ccd6", acabado: "relieve", radio: 0, color: "#1b2036", contorno: "", filo: 0, acento: "#22409c" },
+    pieza: { fondo: "#e6e8ee", acabado: "relieve", radio: 0, color: "#1b2036", contorno: "", filo: 0, acento: "#22409c" },
+    celda: { fondo: "#ffffff", textura: "cuadros", texturaColor: "#9fb4e6", texturaEscala: 0.5, texturaOpacidad: 0.6, borde: "#262a38", grosorBorde: 4, radio: 0, encuadre: "entero", imagen: "sprite", placa: "banda", placaColor: "#2f5fd0", contorno: "", filo: 0 },
+    rotulo: { relleno: "degradado", angulo: 0, fondo: "#22409c", fondo2: "#6f9df0", acabado: "relieve", radio: 0, contorno: "", filo: 0 },
+    marco: { colorMarco: "#c9ccd6", acabado: "relieve", radio: 0, grosor: 16, adorno: "ventana", adornoColor: "#2f5fd0" },
+    texto: { fuente: "pixel", color: "#ffffff", contorno: "#0f4a4c", filo: 0.14, escala: 1.1 },
+    acento: "#ffe27a", vidas: { icono: "corazonPixel", lleno: "#e5383b", vacio: "#8a90a0" }
   },
 
   // ---------- Sobrios ----------
@@ -506,6 +607,17 @@ export function vestir(capa, id, { formas = true } = {}) {
     return nueva;
   }
 
+  // Los trozos de un letrero (./letreros.js): cada uno con su color del tema y su forma, que es la que lo monta
+  if (String(capa.rol || "").startsWith("letrero")) {
+    const deTexto = tipo === "texto";
+    const papel = capa.rol.slice(7).replace("Texto", "");
+    const rotulo = !esNada(tema.rotulo.fondo) && tema.rotulo.fondo ? tema.rotulo.fondo : tema.panel.fondo || "#3f3836";
+    const plano = { Oscuro: oscuro(rotulo, 0.5), Acento: tema.acento, Claro: "#fff6e0" }[papel];
+    if (!deTexto) return Object.assign(nueva, plano ? { ...CAJA_LIMPIA, bordado: false, degradado: false, fondo: plano } : { ...ropa({ ...tema.rotulo, fondo: rotulo }, false), fondoOpacidad: 1 });
+    const claro = plano && esClaro(plano);
+    return Object.assign(nueva, letra(capa, tema, plano ? { color: claro ? "#201c1b" : "#ffffff", contorno: claro ? "" : oscuro(plano, 0.55), filo: claro ? 0 : 0.14 } : tema.rotulo, capa.tamano >= 40));
+  }
+
   if (tipo === "texto") {
     const conCaja = (capa.rol === "rotulo" && !esNada(capa.fondo)) || (capa.fondo && conCajaPuesta(capa));
     const caja = capa.rol === "rotulo" ? tema.rotulo : pieza;
@@ -521,7 +633,7 @@ export function vestir(capa, id, { formas = true } = {}) {
 
   if (tipo === "forma") {
     if (capa.rol === "dibujo") return Object.assign(nueva, { fondo: tema.acento, relleno: "color", textura: "", acabado: "liso", bordado: false });
-    return Object.assign(nueva, ropa(capa.rol === "rotulo" ? tema.rotulo : tema.panel, formas));
+    return Object.assign(nueva, ropa(capa.rol === "rotulo" ? tema.rotulo : tema.panel, formas && !capa.suForma)); // (suForma: la ha elegido él)
   }
 
   if (["equipo", "pokemon", "caidos", "lideres"].includes(tipo)) {

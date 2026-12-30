@@ -1,0 +1,186 @@
+es|objeto|734|Curiosa manzana, de sabor ácido, que hace evolucionar a cierta especie de Pokémon.
+es|objeto|735|Curiosa manzana, de sabor dulce, que hace evolucionar a cierta especie de Pokémon.
+es|objeto|736|Curiosa manzana, de sabor meloso, que hace evolucionar a cierta especie de Pokémon.
+es|objeto|774|Se dice que un héroe blandió esta espada hace mucho tiempo. Ahora está oxidada.
+es|objeto|775|Se dice que un héroe llevó este escudo hace mucho tiempo. Ahora está oxidado.
+es|objeto|803|Alarga la duración de los campos que crea en el combate el Pokémon que lo lleva.
+es|objeto|824|Si el rival aumenta sus características, el Pokémon que la lleva lo imita, pero solo una vez.
+es|objeto|1001|Piedra que permite megaevolucionar en combate a un Pokémon que lleve su Megapiedra.
+es|ataque|706|Ataca con poderes psíquicos que rompen barreras como Reflejo o Pantalla de Luz.
+es|ataque|604|Durante cinco turnos, potencia los ataques Eléctricos y evita que se duerman los que tocan el suelo.
+es|ataque|807|Ataca con la fuerza de la envidia. Quema al objetivo si sus características han subido en ese turno.
+es|ataque|678|Durante cinco turnos, potencia los ataques Psíquicos y evita los de prioridad a los que tocan el suelo.
+es|ataque|593|Golpea a través de un agujero dimensional. Ignora movimientos como Protección y Detección.
+es|ataque|620|Se lanza en picado desde el cielo a toda velocidad. Baja la Defensa y la Defensa Especial del usuario.
+es|ataque|720|Hace explotar su cabeza y ataca a todos los que tiene alrededor. También se hiere a sí mismo.
+es|ataque|745|Siempre alcanza al objetivo elegido, aunque otro Pokémon intente atraer los ataques.
+es|ataque|786|Rasguea su guitarra o su bajo y ataca al objetivo con unas vibraciones enormes.
+es|ataque|787|Ataca con el jugo corrosivo de una manzana ácida. También baja la Defensa Especial del objetivo.
+es|ataque|791|Vierte un agua misteriosa que cura al usuario y a los aliados que están en el combate.
+es|ataque|794|Agita con fuerza su puerro para atacar. El mareo le impide moverse en el turno siguiente.
+es|ataque|816|Se une con la selva y restaura PS y cura los problemas de estado, suyos y de sus aliados.
+es|ataque|858|Suelta un extracto muy picante que sube mucho el Ataque del objetivo, pero baja mucho su Defensa.
+es|ataque|903|Cubre al objetivo de caramelo pegajoso y su Velocidad baja en cada turno, durante tres turnos.
+es|pokedex|922|Usa un arte marcial en el que golpea con las patas delanteras y suelta descargas a la vez.
+es|pokedex|939|Lo que parecen ojos son los órganos con los que suelta la electricidad de su ombligo.
+es|pokedex|650|Al acumular energía, las púas de su cabeza se afilan tanto que pueden atravesar rocas.
+es|pokedex|951|En Paldea se usan los dientes que se le caen para dar un toque muy picante a los platos.
+es|pokedex|973|Los miembros de una colonia actúan a la vez y atacan todos como si fueran uno solo.
+es|pokedex|883|La piel de su cara resistía cualquier ataque, pero le costaba respirar y acabó extinguiéndose.
+es|pokedex|882|Está orgulloso de correr a más de 60 km/h, pero solo puede respirar bajo el agua.
+es|pokedex|1015|Desde un lugar seguro, marea a sus enemigos con sus poderes psíquicos para divertirse.
+es|pokedex|908|Distrae a su rival y, sin que se dé cuenta, le deja bombas florales que luego hace estallar.
+es|pokedex|909|Su saca de fuego es pequeña, y la energía que rebosa sale como una llama por su cabeza.
+es|pokedex|914|Embelesa con una danza llena de exotismo y corta a sus rivales con sus plumas de agua.
+es|pokedex|979|Machaca a sus rivales concentrando en los puños toda la ira que guarda en su corazón.
+es|pokedex|1001|Absorbe la energía de las plantas: los bosques se marchitan a su paso y los campos se secan.
+es|pokedex|997|Da saltos mortales hacia delante y ataca con las cuchillas de su placa dorsal.
+es|pokedex|982|Para echar a los intrusos, llena de aire sus largos pulmones y lo suelta de golpe.
+es|pokedex|1012|Parece una forma regional de Sinistea, pero se ha descubierto que no tienen nada que ver.
+es|pokedex|1020|Se parece a un Pokémon del que una revista decía que era un Entei salido de un fósil.
+es|pokedex|995|Algunos de sus rasgos coinciden con los de Ferropúas, un objeto que nombra cierto diario.
+es|pokedex|1010|Unos pocos testigos dicen que corta árboles y rocas enormes con sus espadas luminosas.
+es|pokedex|1023|Se dice que puede cortarlo todo con sus hojas luminosas. No se sabe nada más de él.
+es|pokedex|1025|Su caparazón guarda un veneno con el que hace un mochi tóxico para humanos y Pokémon.
+en|ataque|675|The user attacks the target’s throat, so it can’t use sound-based moves for two turns.
+en|ataque|745|The move always hits the chosen target, even if another Pokémon tries to draw in moves.
+en|ataque|816|The user becomes one with the jungle, healing HP and status conditions for itself and its ally.
+en|ataque|858|The user emits a very spicy extract that sharply boosts the target’s Attack but harshly lowers its Defense.
+en|ataque|903|The user covers the target in sticky candy syrup, lowering its Speed stat each turn for three turns.
+en|pokedex|922|It strikes foes with its forepaws and zaps them with electricity from its paw pads at the same time.
+en|pokedex|939|What look like eyeballs are organs that discharge the electricity made in its belly button.
+en|pokedex|683|Its scent is so strong that Trainers who don’t enjoy it have a hard time walking alongside it.
+en|pokedex|944|To keep enemies away, it paints markings around its nest with a smelly, poisonous liquid.
+en|pokedex|903|Thanks to its virulent poison and physical skill, it has no rivals on the highlands. It lives alone.
+en|pokedex|942|Its jaw and fangs are strong enough to crunch boulders, and its thick fat protects it well.
+en|pokedex|826|It emits psychic energy to study what’s around it, even things over six miles away.
+en|pokedex|951|Paldean dishes can be extremely spicy because they include its shed front teeth.
+en|pokedex|981|The hard head on its tail protects its main head when it whips its neck around to attack.
+en|pokedex|973|An entire flock of these Pokémon can attack at the same time in perfect harmony.
+en|pokedex|913|It observes people and Pokémon from many regions and adds their movements to its dances.
+en|pokedex|1012|It looks like a regional form of Sinistea, but the two Pokémon turned out to be unrelated.
+en|pokedex|1010|The few witnesses say it used its shining blades to slice up large trees and boulders.
+fr|objeto|732|Un sachet au parfum trop marqué pour beaucoup, mais apprécié d’un certain Pokémon.
+fr|objeto|779|Un masque turquoise à l’effigie du Monstre, tombé dans un escalier pendant une fête.
+fr|ataque|678|Pendant cinq tours, renforce les capacités Psy et bloque les attaques prioritaires au sol.
+fr|ataque|669|Le lanceur absorbe la lumière au premier tour, puis frappe au second avec une lame géante.
+fr|ataque|601|Absorbe de l’énergie, puis augmente fortement l’Attaque Spéciale, la Défense Spéciale et la Vitesse au tour suivant.
+fr|ataque|745|Atteint toujours la cible choisie, même si un autre Pokémon cherche à attirer les attaques.
+fr|ataque|816|Le lanceur ne fait qu’un avec la jungle : il soigne les PV et les altérations de statut de son équipe.
+fr|ataque|859|Le lanceur tourne violemment sur ses pattes et blesse la cible, mais sa propre Vitesse baisse beaucoup.
+fr|ataque|865|Le lanceur enchaîne des plongeons bien cadencés et éclabousse la cible trois fois d’affilée.
+fr|ataque|903|Couvre la cible de sirop gluant et fait baisser sa Vitesse à chaque tour, pendant trois tours.
+fr|ataque|905|Monte son Attaque Spéciale au premier tour et frappe au second. S’il pleut, frappe tout de suite.
+fr|ataque|911|Le lanceur crée une lame de particules qui frappe la cible deux fois d’affilée. N’échoue jamais.
+fr|ataque|919|Ligote la cible avec une chaîne de poison. Peut aussi l’empoisonner gravement.
+fr|pokedex|966|Il intimide ses adversaires avec le bruit de ses pots d’échappement et répand du poison.
+fr|pokedex|934|De nombreux Pokémon se rassemblent autour de lui pour lécher son sel riche en minéraux.
+fr|pokedex|959|Il s’empare de ce qu’il veut avec son marteau de plus de 100 kg, puis rentre chez lui.
+fr|pokedex|944|Pour éloigner ses ennemis, il dessine des symboles autour de son nid avec un poison irritant.
+fr|pokedex|903|Son poison mortel et ses aptitudes ne lui laissent guère d’ennemis. Il préfère la solitude.
+fr|pokedex|981|Quand il frappe avec son long cou, sa tête noire, plus dure, protège sa tête principale.
+fr|pokedex|964|Quand ses congénères sont en danger, il change de forme et devient bien plus fort.
+fr|pokedex|882|Il peut courir à plus de 60 km/h, mais en revanche, il ne peut respirer que sous l’eau.
+fr|pokedex|717|À la fin de sa vie, il aspire la force vitale des êtres vivants et redevient un cocon.
+fr|pokedex|811|Il est si concentré sur son rythme effréné qu’il n’écoute parfois plus les ordres.
+fr|pokedex|908|Il détourne l’attention de ses ennemis et sème des bombes florales qu’il fait ensuite exploser.
+fr|pokedex|910|Ses cordes vocales sont liées à sa poche à flammes : il crache du feu en criant.
+fr|pokedex|913|Très diligent, il observe les gens et les Pokémon de partout pour enrichir ses danses.
+fr|pokedex|1001|Il absorbe l’énergie des plantes : les forêts se dessèchent et les champs deviennent stériles.
+fr|pokedex|1003|Sa tête est si lourde qu’en la posant au sol, il ouvre une faille de 50 mètres de profondeur.
+fr|pokedex|1016|En agitant ses ailes splendides, il libère des phéromones qui envoûtent humains et Pokémon.
+fr|pokedex|892|Il vit dans des montagnes lointaines, où il muscle ses jambes en courant le long des falaises.
+fr|pokedex|803|Cette Ultra-Chimère venue d’un autre monde ricane en aspergeant ses proies de venin.
+fr|pokedex|1012|Il ressemble à une forme de Théffroi, mais il n’y a en fait aucun lien entre les deux.
+fr|pokedex|1009|Il ressemble au Suicune d’un passé lointain que l’on voit dans une revue étrange.
+fr|pokedex|1020|Il ressemble à un Pokémon qu’une revue présentait comme un Entei né d’un fossile.
+fr|pokedex|867|Quiconque touche son corps d’ombre voit les souvenirs effroyables gravés dans ses motifs.
+fr|pokedex|992|Il ressemble beaucoup à « Paume-de-Fer », une chose décrite dans un récit d’exploration.
+fr|pokedex|995|Il ressemble à « Épine-de-Fer », une chose décrite dans un certain récit d’exploration.
+fr|pokedex|1023|Ses lames lumineuses pourraient tout trancher autour de lui. On ne sait rien de plus de lui.
+it|objeto|803|Prolunga la durata dei campi creati in lotta dal Pokémon che ha questo strumento.
+it|ataque|581|Per cinque turni, i Pokémon a terra evitano i problemi di stato e le mosse Drago si dimezzano.
+it|ataque|800|Il Pokémon accumula energia e aumenta l’Attacco Speciale, poi attacca il bersaglio al turno successivo.
+it|ataque|580|Per cinque turni, i Pokémon a terra recuperano PS a ogni turno e le mosse Erba si potenziano.
+it|ataque|807|Attacca con la forza dell’invidia. Scotta i Pokémon le cui statistiche sono aumentate in quel turno.
+it|ataque|678|Per cinque turni potenzia le mosse Psico e blocca quelle ad alta priorità contro chi è a terra.
+it|ataque|575|Riduce l’Attacco e l’Attacco Speciale del bersaglio, poi il Pokémon torna dal proprio Allenatore.
+it|ataque|593|Attacca attraverso un passaggio dimensionale, ignorando mosse come Protezione e Individua.
+it|ataque|688|Il Pokémon sferra un calcio originario dei paesi tropicali. Riduce anche l’Attacco del bersaglio.
+it|ataque|715|Il Pokémon guarda il bersaglio con occhi pieni di lacrime e ne riduce l’Attacco e l’Attacco Speciale.
+it|ataque|819|Imprigiona il bersaglio in una gabbia elettrica che lo ferisce per quattro o cinque turni.
+it|ataque|860|Il Pokémon riunisce i suoi simili in un gruppo che colpisce da una a dieci volte di fila.
+it|ataque|865|Il Pokémon si lancia in un triplo tuffo e colpisce il bersaglio con l’acqua tre volte di fila.
+it|ataque|885|Il Pokémon attacca come se saltasse fuori dall’erba alta. La sua Velocità aumenta.
+it|ataque|887|Il Pokémon ruota la sua punta e perfora il bersaglio, ignorando mosse come Protezione e Individua.
+it|ataque|891|Il Pokémon attacca con lame piene di rimorsi e recupera parte dei PS tolti al bersaglio.
+it|ataque|903|Ricopre il bersaglio di sciroppo viscoso e ne riduce la Velocità a ogni turno, per tre turni.
+it|ataque|905|Aumenta l’Attacco Speciale al primo turno e attacca al secondo. Se piove, attacca subito.
+it|ataque|919|Avvolge il bersaglio con catene di veleno. Può anche iperavvelenarlo.
+it|pokedex|919|È molto abile nel saltare per schivare gli attacchi e colpire allo stesso tempo.
+it|pokedex|920|Lo stile assalto, in cui usa anche le zampe ripiegate, lo stanca molto: non può mantenerlo a lungo.
+it|pokedex|922|Colpisce il nemico con le zampe anteriori e rilascia elettricità dai cuscinetti.
+it|pokedex|958|Nidifica in montagne di ferraglia e batte il martello contro quello dei suoi simili.
+it|pokedex|945|Ogni esemplare disegna un motivo diverso, che resta lo stesso per tutta la vita.
+it|pokedex|882|Può correre a più di 60 km/h grazie alle sue gambe potenti, ma respira solo sott’acqua.
+it|pokedex|909|La sua sacca ignea è piccola e l’energia trabocca come fiammelle da una fessura sulla testa.
+it|pokedex|913|Osserva le movenze di esseri umani e Pokémon di altre regioni per usarle nelle sue danze.
+it|pokedex|982|Scaccia chi entra nella sua tana con le raffiche di vento dei suoi lunghi polmoni.
+it|pokedex|1012|Sembra una forma regionale di Sinistea, ma si è scoperto che non c’è alcuna relazione.
+it|pokedex|988|Somiglia un po’ a un’antichissima forma di Volcarona vista in una strana rivista.
+it|pokedex|995|Somiglia a un oggetto chiamato «Spineferree» in un certo diario di viaggio.
+de|objeto|813|Die Weste erhöht die Spezial-Verteidigung, aber ihr Träger kann keine Status-Attacken einsetzen.
+de|objeto|815|Trifft den Träger eine sehr effektive Attacke, steigen Angriff und Spezial-Angriff stark.
+de|objeto|816|Die Brille schützt ihren Träger vor Sandsturm und Hagel sowie vor Puder, Pulver und Sporen.
+de|objeto|819|Ein Samen, der bei aktivem Elektrofeld einmal die Verteidigung des Trägers erhöht.
+de|objeto|820|Ein Samen, der bei aktivem Psychofeld einmal die Spezial-Verteidigung des Trägers erhöht.
+de|objeto|821|Ein Samen, der bei aktivem Nebelfeld einmal die Spezial-Verteidigung des Trägers erhöht.
+de|objeto|822|Ein Samen, der bei aktivem Grasfeld einmal die Verteidigung des Trägers erhöht.
+de|objeto|886|Z-Kraft-Kristall, der dem mit Solgaleo oder Lunala vereinten Necrozma eine neue Form gibt.
+de|ataque|675|Das Ziel wird am Hals getroffen und kann zwei Runden lang keine Lärm-Attacken einsetzen.
+de|ataque|807|Greift mit der Kraft des Neids an. Verbrennt Ziele, deren Werte in dieser Runde gestiegen sind.
+de|ataque|568|Der Anwender stößt ein Gebrüll aus, das Angriff und Spezial-Angriff des Ziels senkt.
+de|ataque|615|Eine Welle dicht über dem Boden trifft die Gegner und hindert sie am Auswechseln.
+de|ataque|742|Der Anwender dreht sich und schlägt zweimal zu. Das Ziel schreckt eventuell zurück.
+de|ataque|745|Trifft immer das gewählte Ziel, auch wenn andere Pokémon Angriffe auf sich ziehen.
+de|ataque|786|Der Anwender schlägt in die Saiten und greift das Ziel mit dröhnenden Vibrationen an.
+de|ataque|816|Eins mit dem Dschungel heilt der Anwender KP und Statusprobleme bei sich und Mitstreitern.
+de|ataque|818|Der Anwender führt mit fließenden Bewegungen drei Angriffe in Folge aus. Immer ein Volltreffer.
+de|ataque|858|Eine unglaublich scharfe Essenz, die den Angriff des Ziels stark erhöht, aber seine Verteidigung stark senkt.
+de|ataque|860|Der Anwender ruft eine Schar von Artgenossen, die ein- bis zehnmal hintereinander angreift.
+de|ataque|887|Sticht mit einer rasant rotierenden Spitze zu, auch durch Attacken wie Schutzschild und Scanner.
+de|ataque|888|Der Anwender feuert übernatürliche Strahlen aus seinen Augen und trifft zweimal hintereinander.
+de|ataque|903|Hüllt das Ziel in klebrigen Sirup und senkt drei Runden lang jede Runde seine Initiative.
+de|pokedex|922|Es schlägt mit den Vorderpfoten zu und verteilt dabei Elektroschocks aus den Ballen.
+de|pokedex|939|Was wie Augen aussieht, sind Organe, die den Strom aus dem Dynamo in seinem Bauch entladen.
+de|pokedex|839|Verärgert stürzt sich dieses sanfte Pokémon mit seinem 1500 °C heißen Körper auf Gegner.
+de|pokedex|849|Kratzt es wild an seinem Brustfortsatz, erzeugt es Stromstöße von über 15000 Volt.
+de|pokedex|944|Es malt giftige, stechend riechende Zeichen um sein Nest, um Feinde fernzuhalten.
+de|pokedex|970|Seine Blütenblätter aus kristallisierter Giftenergie ähneln Terakristallen.
+de|pokedex|903|Mit seinem starken Gift und seinem Geschick hat dieser Einzelgänger im Hochland keine Rivalen.
+de|pokedex|829|Viele finden es niedlich, wie diese Pokémon in sanften Brisen herumwirbeln und singen.
+de|pokedex|951|Die Küche Paldeas ist sehr scharf, weil sie mit seinen ausgefallenen Zähnen würzt.
+de|pokedex|981|Schwingt es den langen Hals, schützt der harte Schweifkopf seinen Hauptkopf.
+de|pokedex|973|Alle Mitglieder eines Schwarms können perfekt aufeinander abgestimmt angreifen.
+de|pokedex|882|Es läuft zwar über 60 km/h schnell, doch atmen kann es nur unter Wasser.
+de|pokedex|1015|Aus sicherer Entfernung macht es seine Feinde mit telekinetischer Energie schwindlig.
+de|pokedex|908|Es lenkt Gegner ab, schiebt ihnen Blumenbomben unter und lässt sie dann explodieren.
+de|pokedex|909|Sein Flammensack ist klein. Überschüssige Energie flackert als Flamme auf seinem Kopf.
+de|pokedex|913|Es beobachtet Menschen und Pokémon aus vielen Regionen und nutzt ihre Bewegungen beim Tanz.
+de|pokedex|1001|Es entzieht Pflanzen Energie. Wälder verdorren und Felder werden unfruchtbar.
+de|pokedex|1003|Senkt es seinen schweren Kopf zu Boden, reißt es Erdspalten von 50 m Tiefe auf.
+de|pokedex|997|Es macht einen Salto vorwärts und greift mit den Klingen seiner eisigen Rückenflosse an.
+de|pokedex|1016|Mit den Pheromonen seiner anmutigen Flügel zieht es Menschen und Pokémon in seinen Bann.
+de|pokedex|893|Reißen seine Ranken ab, werden sie zu Nährstoffen, die dem Wald beim Wachsen helfen.
+de|pokedex|1012|Es sieht aus wie eine Regionalform von Fatalitee, ist aber gar nicht mit ihm verwandt.
+de|pokedex|986|Es ähnelt einem Pokémon, das eine fragwürdige Zeitschrift halb Pilz, halb Saurier nannte.
+de|pokedex|988|Es ähnelt einer uralten Form von Ramoth aus einer fragwürdigen Zeitschrift.
+de|pokedex|1005|Eine Zeitschrift bringt es mit einem Phänomen in Verbindung, das es in einer Region gibt.
+de|pokedex|1020|Es ähnelt einem Pokémon, das eine Zeitschrift für ein Entei aus einem Fossil hielt.
+de|pokedex|867|Wer seinen Schattenkörper berührt, sieht die schaurigen Erinnerungen in seinem Bild.
+de|pokedex|992|Es ähnelt einem Objekt namens Eisenhand aus einem gewissen Expeditionsbericht.
+de|pokedex|993|Womöglich ist es das Objekt namens Eisenhals, das eine alte Schrift beschreibt.
+de|pokedex|995|Es ähnelt einem Objekt namens Eisendorn aus einem gewissen Expeditionsbericht.
+de|pokedex|1006|Womöglich ist es das Objekt namens Eisenkrieger aus einem Expeditionsbericht.
+de|pokedex|1010|Augenzeugen zufolge zerkleinert es mit leuchtenden Schwertern Bäume und Felsen.
+de|pokedex|1023|Seine leuchtenden Klingen sollen die ganze Umgebung verwüstet haben. Mehr weiß man nicht.

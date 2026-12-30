@@ -4,7 +4,8 @@
 //   · Tema: atardecer (el de por defecto), oscuro o claro. Se pone en <html data-tema="oscuro">
 //     o "claro"; el atardecer va sin nada. Lo pone ya el <script> del <head> de index.html
 //     antes de pintar nada (para que no parpadee), y aquí se cambia al elegirlo. Sin nada
-//     elegido, atardecer, salvo que el sistema esté en claro.
+//     elegido, atardecer, tenga lo que tenga el sistema (2026-12-30: antes, con el sistema en
+//     claro salía el claro, que es como viene Windows).
 //   · Modo daltónico: no (el de por defecto) o sí (<html data-colores="daltonicos">: lo verde
 //     y lo rojo de bien y mal, en azul y naranja; ver css/base.css). También lo pone ya el
 //     <script> del <head>.
@@ -14,8 +15,6 @@ import { leer, escribir } from "./almacen.js";
 import { cuandoEsteSincronizado } from "./nube.js";
 import { CLAVE_AJUSTES } from "./claves-ajustes.js";
 import { idioma } from "./idioma.js";
-
-const sistemaClaro = matchMedia("(prefers-color-scheme: light)");
 
 function ajustes() {
   return leer(CLAVE_AJUSTES, {}) || {};
@@ -29,8 +28,7 @@ function guardar(cambios) {
 
 export function temaActual() {
   const { tema } = ajustes();
-  if (tema === "atardecer" || tema === "oscuro" || tema === "claro") return tema;
-  return sistemaClaro.matches ? "claro" : "atardecer";
+  return tema === "oscuro" || tema === "claro" ? tema : "atardecer";
 }
 
 function aplicarTema() {
@@ -124,8 +122,7 @@ export function iniciarAjustes() {
   aplicarTema();
   aplicarColores();
   marcar("idioma", idioma);
-  // Si sigue al del sistema y este cambia; si llega otro de la cuenta; o si se cambia en otra pestaña
-  sistemaClaro.addEventListener("change", aplicarTema);
+  // Si llega otro de la cuenta, o si se cambia en otra pestaña
   cuandoEsteSincronizado().then(() => {
     aplicarTema();
     aplicarColores();

@@ -8,11 +8,12 @@
 //   · Los estáticos y los regalos: sus scripts no son los de Negro 2, así que se buscan por la orden que los da
 //     (estaticosBoundless).
 //   · Los dibujos de las especies nuevas (para la pantalla de elegir inicial) van detrás de todos los de Negro 2.
-//   · Sus objetos (del 639 al 1178: megapiedras, mentas, objetos de 6.ª a 9.ª, MT96-119...), sus MT96-119 y MO07 (otra
-//     tabla y otro archivo de compatibilidad) y sus tiendas (de la 80 a la 102, con precios): se randomizan como los
-//     de Negro 2.
+//   · Sus objetos (del 639 al 1178: megapiedras, mentas, objetos de 6.ª a 9.ª, MT96 en adelante...), sus MT de la 96 en
+//     adelante y su MO07 (otra tabla y otro archivo de compatibilidad) y sus tiendas (de la 80 a la 102, con precios):
+//     se randomizan como los de Negro 2.
 //   · No deja usar la Bolsa contra entrenadores si la dificultad no es Fácil: se puede quitar (abrirBolsa).
-// Sacado comparando con Negro 2, con lo que cambia el randomizer del propio hack (CoachDex) y con su código.
+// Sacado comparando con Negro 2, con lo que cambia el randomizer del propio hack (CoachDex) y con su código. Mirado con la
+// v1.0.9 (hasta la MT119) y con la de finales de 2026 (hasta la MT194): lo que va en otro sitio, se busca.
 
 import { formaDestino } from "./formas.js";
 
@@ -73,12 +74,13 @@ const TRAMOS_OBJETOS = [
   [799, 943, "", 1, 2], [801, 40801, "gameplay", 1, 2], [803, 879, "", 0, 1], [804, 1590, "gameplay", 1, 1], [805, 40805, "gameplay", 1, 1],
   [806, 853, "", 1, 4], [810, 40810, "evolution", 0, 1], [811, 795, "", 0, 2], [813, 640, "", 0, 1], [814, 1120, "held-items", 0, 1],
   [815, 639, "", 0, 1], [816, 650, "", 0, 1], [817, 1582, "evolution", 0, 1], [818, 1592, "evolution", 0, 1], [819, 881, "", 0, 4],
-  [823, 40823, "vitamins", 0, 1], [850, 40850, "mega-stones", 0, 31], [881, 40881, "gameplay", 1, 5], [886, 923, "", 0, 1],
+  [823, 40823, "vitamins", 0, 1], [824, 40824, "held-items", 0, 1], [850, 40850, "mega-stones", 0, 31], [881, 40881, "gameplay", 1, 5], [886, 923, "", 0, 1],
   // (el Caramelo Raro infinito del hack no sale ni se mueve)
   [887, 40887, "gameplay", 0, 1], [1000, 41000, "status-cures", 0, 1], [1001, 773, "", 1, 1], [1002, 41002, "gameplay", 1, 3],
-  [1024, 690, "all-machines", 0, 5], [1029, 41029, "all-machines", 0, 19], [1178, 737, "all-machines", 0, 1]
+  [1024, 690, "all-machines", 0, 5], [1029, 41029, "all-machines", 0, 94], [1178, 737, "all-machines", 0, 1]
 ];
 export const ULTIMO_OBJETO = 1178;
+export const PRIMERO_NUEVO = 639; // del 639 en adelante, los que no hay en la 5.ª generación
 const CLAVE = 8; // el bolsillo de los objetos clave en las tablas de ./datos.js
 
 // Número de la web de un objeto del hack (para la bolsa y el analizador: tablaMT)
@@ -103,9 +105,12 @@ export function tablaObjetosBoundless(datosObjetos, precios) {
   return tabla;
 }
 
-// Las MT: las 95 de Negro 2 (328-419 y 618-620) y las 24 suyas (MT96-119, del 1024 al 1047)
+// Las MT: las 95 de Negro 2 (328-419 y 618-620) y las suyas (MT96-119, del 1024 al 1047; en las versiones nuevas, hasta
+// la MT194, el 1122)
+const PRIMERA_MT = 1024;
+const MO07 = 1178;
 const rango = (desde, cuantos) => Array.from({ length: cuantos }, (_, k) => desde + k);
-export const MT_BOUNDLESS = [...rango(328, 92), ...rango(618, 3), ...rango(1024, 24)];
+export const mtDelHack = (suyas) => [...rango(328, 92), ...rango(618, 3), ...rango(PRIMERA_MT, suyas)];
 
 // Quién megaevoluciona y con qué megapiedra (números del hack): las de X / Y y Rubí Omega / Zafiro Alfa, las suyas (de
 // Leyendas Z-A) y las «G» (las de los Gigamax)
@@ -124,25 +129,32 @@ export const MEGAS_BOUNDLESS = [
   [884, [873]], [892, [878]], [952, [727]], [970, [730]], [978, [729]], [998, [728]], [1024, [880]]
 ];
 
-// ---------- Las MT96-119 y la MO07 ----------
+// ---------- Las MT96 en adelante y la MO07 ----------
 //
-// Qué enseña cada una: una tabla suya en el programa principal (en lo que se copia a 0x02213012 al arrancar), de 25
-// filas de 6 bytes: [objeto u16] [ataque u16] [nº de máquina] [nº de MT; +0x80 si es MO]. Se busca por los objetos.
-// Quién puede aprenderlas: el archivo 1535 de a/0/2/5 («TML1» [n.º de datos de especie u16] [bytes por fila u16] y una
-// fila de bits por máquina, del 101 al 254, con un bit por dato de especie: n.º del hack, formas incluidas). Las
-// MT96-119 son las máquinas 101-124; la MO07, la 254. Sacado de su código (lo que se usa con las máquinas de más de 100).
-export const ARCHIVO_COMPAT = 1535;
-export const FILAS_MT_EXTRA = 24;
+// Qué enseña cada una: una tabla suya en el programa principal (en lo que se copia a la memoria al arrancar), una fila
+// por máquina: [objeto u16] [ataque u16] y el nº de máquina y el de MT. Las MT, seguidas desde la 96, y al final la MO07.
+// En la v1.0.9 son 24 MT en filas de 6 bytes; en las nuevas, 99 en filas de 8. Se busca por los objetos.
+// Quién puede aprenderlas: el archivo «TML1» de a/0/2/5 (el 1535 en la v1.0.9; detrás de sus dibujos): «TML1» [n.º de
+// datos de especie u16] [bytes por fila u16] y una fila de bits por máquina, del 101 al 254, con un bit por dato de
+// especie (n.º del hack, formas incluidas). Las MT96 en adelante son las máquinas de la 101 en adelante; la MO07, la 254.
+// Sacado de su código (lo que se usa con las máquinas de más de 100).
+const MINIMO_MT = 24;
 export const FILA_MO07 = 153;
 
-export function sitioMTExtra(arm9) {
-  for (let i = 0; i + 30 <= arm9.length; i += 2) {
-    let bien = true;
-    for (let k = 0; k < 25 && bien; k++) bien = u16(arm9, i + k * 6) === (k < 24 ? 1024 + k : 1178);
-    if (bien) return i;
+// Dónde está la tabla, lo que mide cada fila y cuántas MT lleva; null si no se encuentra
+export function tablaMTExtra(arm9) {
+  for (const paso of [8, 6]) {
+    for (let i = 0; i + MINIMO_MT * paso + 2 <= arm9.length; i += 2) {
+      let k = 0;
+      while (u16(arm9, i + k * paso) === PRIMERA_MT + k) k++;
+      if (k >= MINIMO_MT && u16(arm9, i + k * paso) === MO07) return { sitio: i, paso, cuantas: k };
+    }
   }
-  return -1;
+  return null;
 }
+
+// Su archivo de compatibilidad en a/0/2/5 (-1 si no está)
+export const archivoCompat = (archivos) => archivos.findIndex((a) => a.length >= 8 && u16(a, 0) === 0x4d54 && u16(a, 2) === 0x314c);
 
 // La fila de bits de una máquina en el archivo «TML1»: get/set del bit de un dato de especie
 export function compatExtra(archivo) {
@@ -163,14 +175,14 @@ export function compatExtra(archivo) {
 
 // ---------- De quién viene cada uno ----------
 //
-// El archivo 1536 de a/0/2/5: por dato de especie (formas incluidas), un u16 con su preevolución [especie | forma << 11]; las
+// El archivo de a/0/2/5 que va detrás del de las MT: por dato de especie (formas incluidas), un u16 con su preevolución [especie | forma << 11]; las
 // formas sin una propia (las megas), la de su especie. Al recordar movimientos, el hack ofrece los de ese Pokémon y los del
 // anterior: con las evoluciones al azar hay que rehacerlo o recordarían los de quien ya no viene
-const ARCHIVO_PREVIAS = 1536;
 
 export function escribirPrevias(archivos, datos) {
   const { especies, formas } = datos;
-  const tabla = archivos[ARCHIVO_PREVIAS];
+  const deMT = archivoCompat(archivos);
+  const tabla = deMT >= 0 && archivos[deMT + 1];
   if (!tabla) return;
   // Las especies que solo vienen de una forma (Obstagoon, de Linoone de Galar)
   const existe = new Set(formas.map((f) => `${f.id}/${f.forma}`));
@@ -189,6 +201,38 @@ export function escribirPrevias(archivos, datos) {
   for (const f of formas) poner(f.entrada, valorDe(f.previaDe || deEspecie(f.id)));
 }
 
+// ---------- La octava evolución de Eevee ----------
+//
+// En la tabla de evoluciones caben 7 y Eevee tiene 8: la última la pone el programa, en la función que lee las de cada
+// Pokémon (la de Vaporeon, con la Piedra Agua). Para poder cambiarla como las demás, se reescribe el final de esa función
+// (octava): lo que añade queda en una fila que se puede leer y escribir.
+//   movs r1,#0x6f; mov r6,r0; ...; cmp r6,#0x85 (Eevee); bne → 7; ...; fila 8 = [método 8, objeto 0x54, especie 0x86]
+const EEVEE = 133;
+const OCTAVA = "6f21060028 00fff7????002801d0072070bd852efbd154230820a38532336085e385f5e7".replace(/ /g, "");
+//   cmp r0,#0x85; beq SI; movs r0,#7; pop {r4-r6,pc}; SI: ldr r3,=[dato | especie << 16]; strh r3,[r4,#0x2c]; lsrs r3,#16;
+//   strh r3,[r4,#0x2e]; movs r0,#método; strh r0,[r4,#0x2a]; movs r0,#8; pop {r4-r6,pc}; nop; la fila (u32)
+const OCTAVA_NUESTRA = "852801d0072070bd044ba3851b0ce385??206085082070bdc046????????";
+const MISMO_SITIO = 36; // lo que ocupa (las dos)
+
+// { en: qué especie la tiene, metodo, dato, valor (la especie, con la forma en los bits de arriba) } o null
+export function leerOctavaEvolucion(arm9) {
+  const suya = buscarConHuecos(arm9, OCTAVA);
+  if (suya >= 0) return { en: EEVEE, metodo: arm9[suya + 24], dato: arm9[suya + 22], valor: arm9[suya + 22] + arm9[suya + 28] };
+  const i = buscarConHuecos(arm9, OCTAVA_NUESTRA);
+  const u16 = (sitio) => arm9[sitio] | (arm9[sitio + 1] << 8);
+  return i < 0 ? null : { en: EEVEE, metodo: arm9[i + 16], dato: u16(i + 26), valor: u16(i + 28) };
+}
+
+export function ponerOctavaEvolucion(arm9, { metodo, dato, valor }) {
+  const suya = buscarConHuecos(arm9, OCTAVA);
+  const i = suya >= 0 ? suya : buscarConHuecos(arm9, OCTAVA_NUESTRA);
+  if (i < 0 || i % 4 !== 2) throw new Error("No se han encontrado las evoluciones de Eevee en esta versión de Boundless.");
+  if (suya >= 0) for (let k = 0; k < MISMO_SITIO; k += 2) arm9.set([0xc0, 0x46], i + k); // (lo que sobra, sin nada)
+  arm9.set(OCTAVA_NUESTRA.match(/../g).map((x) => (x === "??" ? 0 : parseInt(x, 16))), i);
+  arm9[i + 16] = metodo;
+  arm9.set([dato & 0xff, dato >> 8, valor & 0xff, valor >> 8], i + 26);
+}
+
 // ---------- La Bolsa en los combates contra entrenadores ----------
 //
 // El hack la bloquea si la dificultad (la del Sistema Clave: 0 Fácil, 1 Normal, 2 Reto) no es Fácil: envuelve la
@@ -201,11 +245,12 @@ export function escribirPrevias(archivos, datos) {
 const BOLSA = "70b5??4b05009847041e??d02800??4b98470128??d12800??4b98470028??d1??f7??ff4342584140420440200070bd";
 const BOLSA_ABIERTA = BOLSA.slice(0, 24) + "0ee0" + BOLSA.slice(28);
 
-function buscarConHuecos(bytes, patron) {
+// Dónde empieza el patrón («??», cualquier byte): -1 si no está y -2 si está más de una vez. paso: cada cuántos bytes se mira
+export function buscarConHuecos(bytes, patron, paso = 2) {
   const p = patron.match(/../g).map((x) => (x === "??" ? -1 : parseInt(x, 16)));
   let sitio = -1;
-  for (let i = 0; i + p.length <= bytes.length; i += 2) {
-    if (bytes[i] !== p[0] || !p.every((b, k) => b < 0 || bytes[i + k] === b)) continue;
+  for (let i = 0; i + p.length <= bytes.length; i += paso) {
+    if ((p[0] >= 0 && bytes[i] !== p[0]) || !p.every((b, k) => b < 0 || bytes[i + k] === b)) continue;
     if (sitio >= 0) return -2;
     sitio = i;
   }
@@ -221,6 +266,20 @@ export function abrirBolsa(arm9) {
   arm9[i + 12] = 0x0e; // b +0x1c → FIN
   arm9[i + 13] = 0xe0;
   return true;
+}
+
+// ---------- La dificultad, como si no estuviera ----------
+//
+// Para la mezcla con Negro 2 / Blanco 2 (./mezcla-gen5.js): la función del hack que dice si la dificultad no es Fácil (la que
+// miran sus dos reglas: la Bolsa contra entrenadores y el estilo de combate «Fijo»), siempre que no. Con eso, las dos van
+// como en Negro 2; lo demás de la dificultad es lo del juego.
+//   ldr r3; push {r4,lr}; ldr r0,[r3]; cmp r0,#0; beq FIN; ... subs r3,r0,#1; sbcs r0,r3; FIN: pop {r4,pc}
+const DIFICULTAD = "08 4b 10 b5 18 68 00 28 0b d0 07 4b 98 47 00 28 07 d0 06 4b 98 47 06 4b 98 47 06 4b 98 47 43 1e 98 41 10 bd".replace(/ /g, "");
+
+export function apagarDificultad(arm9) {
+  const i = buscarConHuecos(arm9, DIFICULTAD);
+  if (i < 0) throw new Error("Esta versión de Boundless Black 2 es distinta de las que conoce la web.");
+  arm9.set([0x00, 0x20, 0x70, 0x47], i); // mov r0,#0; bx lr
 }
 
 // ---------- Los estáticos y los regalos ----------

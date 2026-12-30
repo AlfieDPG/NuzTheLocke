@@ -2352,6 +2352,12 @@
   height: 1.6rem;
 }
 
+/* Los cristales de Alola, de pie (2:3): los once o doce en la misma fila, tan altos como las medallas de los demás */
+.jj-datos .jj-medallas .jugar-medallas.pruebas .jugar-medalla {
+  width: 1.4rem;
+  height: 2.1rem;
+}
+
 .jj-medallas:has(.dos-filas) .jj-avance {
   min-width: 5rem;
 }

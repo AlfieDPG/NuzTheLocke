@@ -49,7 +49,7 @@ import { miPerfil } from "../comun/perfiles.js";
 import { montarPanel, mostrarPanel, ocultarPanel, filtrarPanel } from "./panel.js";
 import { abrirCapa, cerrarCapa } from "../comun/atras.js";
 import { kantoEnCaps, cambiarKantoEnCaps } from "../levelcaps/datos.js";
-import { medallasDelLocke, marcarGimnasios } from "../comun/medallas.js";
+import { medallasDelLocke, marcarGimnasios, tienePruebas, rotuloDeMedallas, tituloDeMedalla } from "../comun/medallas.js";
 import { partidaDe, sePuedeLeer } from "../partida/partidas.js";
 import {
   iniciarCombates, plantillaCombates, plantillaRom, plantillaSalon, abrirCombate, abrirTerminar, abrirSalon,
@@ -144,7 +144,8 @@ function plantillaCifras(locke, uid, editable) {
 }
 
 // Las medallas del juego del locke, apagadas hasta que se consiguen. Se encienden solas con la
-// partida vinculada; en tu tarjeta, además, se pueden pulsar (si no la tienes vinculada)
+// partida vinculada; en tu tarjeta, además, se pueden pulsar (si no la tienes vinculada). En Alola son las pruebas, y las
+// tuyas se pueden pulsar también con el locke terminado
 function versionDeMedallas(locke, uid) {
   const { version } = medallasDe(locke, uid);
   if (version || uid !== usuarioActual().uid) return version;
@@ -155,18 +156,20 @@ function plantillaMedallas(locke, uid, editable) {
   const lista = medallasDelLocke(locke, versionDeMedallas(locke, uid));
   if (!lista.length) return "";
   const tiene = new Set(medallasDe(locke, uid).tiene);
+  // Hasta 8, en una fila; las pruebas de Alola (11 o 12), en dos de seis; 16 (con Kanto), en dos de ocho
+  const columnas = lista.length > 8 && lista.length <= 12 ? 6 : 8;
   const etiqueta = editable ? "button" : "span";
-  const medallas = lista.map((m, i) => {
-    const conseguida = tiene.has(i);
-    const titulo = escaparHTML(conseguida ? m.nombre : t("{medalla} (sin conseguir)", { medalla: m.nombre }));
+  const medallas = lista.map((m) => {
+    const conseguida = tiene.has(m.indice);
+    const titulo = escaparHTML(tituloDeMedalla(m, conseguida));
     return `
-      <${etiqueta} class="locke-medalla ${conseguida ? "conseguida" : ""}" ${editable ? `type="button" data-medalla="${i}"` : ""}
+      <${etiqueta} class="locke-medalla ${conseguida ? "conseguida" : ""}" ${editable ? `type="button" data-medalla="${m.indice}"` : ""}
         title="${titulo}" aria-label="${titulo}"><img src="${escaparHTML(m.imagen)}" alt="" loading="lazy"></${etiqueta}>`;
   });
   return `
     <div class="locke-medallas ${lista.length > 8 ? "dos-filas" : ""}">
-      <span class="locke-etiqueta">${icono("escudo")} ${t("Medallas")} · ${[...tiene].filter((i) => i < lista.length).length}/${lista.length}</span>
-      <div class="locke-medallas-lista">${medallas.join("")}</div>
+      <span class="locke-etiqueta">${icono("escudo")} ${rotuloDeMedallas(locke.juego)} · ${[...tiene].filter((i) => i < lista.length).length}/${lista.length}</span>
+      <div class="locke-medallas-lista" style="--columnas: ${columnas}">${medallas.join("")}</div>
     </div>`;
 }
 
@@ -177,8 +180,9 @@ function alternarMedalla(locke, indice) {
   const conseguida = !tiene.has(indice);
   if (conseguida) tiene.add(indice);
   else tiene.delete(indice);
-  marcarGimnasios(locke.juego, [indice], conseguida, locke.id);
-  return cambiarMedallas(locke.id, [...tiene], versionDeMedallas(locke, usuario.uid));
+  const terminado = locke.estado === "cerrado";
+  if (!terminado) marcarGimnasios(locke.juego, [indice], conseguida, locke.id);
+  return cambiarMedallas(locke.id, [...tiene], versionDeMedallas(locke, usuario.uid), { terminado });
 }
 
 // En la ficha de los demás, donde en la tuya va la partida: el mismo recuadro del equipo pero
@@ -285,7 +289,7 @@ function plantillaJugador(locke, uid) {
       </div>
 
       ${plantillaCifras(locke, uid, esMio && !cerrado)}
-      ${pendiente ? "" : plantillaMedallas(locke, uid, esMio && !cerrado)}
+      ${pendiente ? "" : plantillaMedallas(locke, uid, esMio && (!cerrado || tienePruebas(locke.juego)))}
       <div class="locke-jugador-parte">
         ${esMio && !pendiente ? plantillaPartida(locke) : ""}
         ${!esMio && !pendiente && !cerrado && sePuedeLeer(locke) ? plantillaCaidos(locke, uid) : ""}
@@ -656,12 +660,13 @@ function plantillaTarjeta(locke, cadena = null) {
   const vidas = fuera ? icono("calavera") : locke.vidasIlimitadas ? "∞" : (locke.vidas || {})[uid] || 0;
   const delJuego = medallasDelLocke(locke, versionDeMedallas(locke, uid));
   const tiene = delJuego.length ? medallasDe(locke, uid).tiene.filter((i) => i < delJuego.length) : [];
-  const proxima = delJuego.find((_, i) => !tiene.includes(i));
-  // Todas las del juego en fila, como dentro del locke: apagadas hasta conseguirlas
+  const proxima = delJuego.find((m) => !tiene.includes(m.indice));
+  // Todas las del juego en fila, como dentro del locke: apagadas hasta conseguirlas. Las pruebas de Alola, que son once o
+  // doce, con los cristales de pie: llenan el alto de una fila de ocho medallas en vez de quedarse pequeñas
   const medallas = delJuego.length
-    ? `<div class="locke-tarjeta-medallas" style="--medallas: ${delJuego.length}">${delJuego.map((m, i) => {
-        const titulo = escaparHTML(tiene.includes(i) ? m.nombre : t("{medalla} (sin conseguir)", { medalla: m.nombre }));
-        return `<span class="locke-medalla ${tiene.includes(i) ? "conseguida" : ""}" title="${titulo}"><img src="${escaparHTML(m.imagen)}" alt="" loading="lazy"></span>`;
+    ? `<div class="locke-tarjeta-medallas ${tienePruebas(locke.juego) ? "pruebas" : ""}" style="--medallas: ${delJuego.length}">${delJuego.map((m) => {
+        const titulo = escaparHTML(tituloDeMedalla(m, tiene.includes(m.indice)));
+        return `<span class="locke-medalla ${tiene.includes(m.indice) ? "conseguida" : ""}" title="${titulo}"><img src="${escaparHTML(m.imagen)}" alt="" loading="lazy"></span>`;
       }).join("")}</div>`
     : "";
 
@@ -679,7 +684,7 @@ function plantillaTarjeta(locke, cadena = null) {
   } else if (proxima) {
     pie = `<img class="locke-tarjeta-medalla" src="${escaparHTML(proxima.imagen)}" alt="" loading="lazy" data-quitar-si-falla> ${t("Próxima: {medalla}", { medalla: escaparHTML(proxima.nombre) })}`;
   } else if (delJuego.length) {
-    pie = `${icono("visto")} ${t("Todas las medallas")}`;
+    pie = `${icono("visto")} ${tienePruebas(locke.juego) ? t("Todas las pruebas") : t("Todas las medallas")}`;
   }
 
   return `

@@ -16,6 +16,7 @@
 import { abrirBundle, leerPorNombre, leerOriginal, cambiarPorNombre, guardarBundle } from "./unity.js";
 import { bolsilloBDSP } from "../partida/bdsp.js";
 import { montarFormas } from "./formas.js";
+import { HABILIDADES_NUNCA_EN, ATAQUES_NUNCA_EN } from "./vetados.js";
 
 export const ULTIMA_ESPECIE = 493;
 export const ULTIMO_ATAQUE = 826;
@@ -109,9 +110,8 @@ export function perfilDe(sesion) {
     ultimaEspecie: ULTIMA_ESPECIE, ultimoAtaque: ULTIMO_ATAQUE, ultimaHabilidad: ULTIMA_HABILIDAD,
     ultimoObjeto: 959, objetosGen: 7,
     tipos: TIPOS,
-    habilidadesNunca: [176, 197, 208, 209, 210, 211, 225, 241, 248, 258, 266, 267],
-    // Brecha Negra: solo la puede usar Darkrai
-    ataquesNunca: [464],
+    habilidadesNunca: HABILIDADES_NUNCA_EN.bdsp,
+    ataquesNunca: ATAQUES_NUNCA_EN.bdsp,
     legendarios: [],
     maxEvoluciones: 8, evoForma: "directa",
     sinMT: false, bitsMT: { tm: 100, hm: 0, extra: 0 }, bloquesMT: 13,

@@ -5,7 +5,9 @@
 //
 //   overlays/{id}  { dueno, nombre, ancho, alto, capas: [capa], idLocke, idioma, creado, actualizado,
 //                    datos: { equipo, caja, caidos, caidosTotal, medallas, vidas, vidasMax, victorias, puesto,
-//                             proximo, lideres, proximoLider, tope, jugadores, locke, juego, entrenador, cuando } }
+//                             proximo, lideres, proximoLider, tope, jugadores, locke, juego, entrenador, cuando,
+//                             novedades: [{ que: captura o evolucion, cosa: el Pokémon, cuando }],
+//                             prueba: { sucesos, cuando }, los avisos animados que se prueban en OBS } }
 //
 // Los datos los apunta TU web (la que tiene la partida vinculada o la que juega en «Jugar»): cada
 // vez que se lee la partida o cambia el locke, se rehacen y, si han cambiado, se escriben (como
@@ -22,7 +24,7 @@ import {
 } from "../comun/lockes.js";
 import { CLAVE_AJUSTES } from "../comun/claves-ajustes.js";
 import { CLAVE_MULTIPLICADOR_CAPS } from "../comun/selector-juego.js";
-import { combatesDelJuego, claveCombate, textoDeCombate, etiquetaDe, nivelDeCombate, dificultadDeCaps } from "../levelcaps/datos.js";
+import { combatesDelJuego, claveCombate, textoDeCombate, etiquetaDe, nivelDeCombate, dificultadDeCaps, otraVersionDeCaps } from "../levelcaps/datos.js";
 import { retratoDeLaWeb } from "../levelcaps/retratos.js";
 import { medallasDelLocke } from "../comun/medallas.js";
 import { nombreJuegoJugado } from "../comun/campo-juego.js";
@@ -30,6 +32,7 @@ import { partidaDe, cajasMuertosDe, alGuardarPartida } from "../partida/partidas
 import { cargarPokedex } from "../pokedex/datos.js";
 import { enIngles, idioma, t, delJuego } from "../comun/idioma.js";
 import { apuntarHecho } from "../comun/contadores.js";
+import { sucesosDeMuestra } from "./avisos.js";
 
 const COLECCION = "overlays";
 const CADA = 6000;           // ms mínimos entre dos escrituras de los datos de un overlay
@@ -192,7 +195,7 @@ const ESPECIALIDADES = {
   rock: "brock roxanne roark grant gordie olivia", water: "misty wallace crasherwake marlon nessa siebold juan", electric: "ltsurge wattson volkner elesa clemont",
   grass: "erika gardenia cilan ramos milo", poison: "koga janine roxie", psychic: "sabrina tateandliza will lucian caitlin olympia", fire: "blaine flannery flint kabu malva",
   ground: "giovanni clay bertha hapu", flying: "falkner winona skyla kahili", bug: "bugsy burgh aaron viola", normal: "whitney norman lenora cheren", ghost: "morty phoebe agatha fantina shauntal acerola",
-  fighting: "chuck brawly maylene korrina bruno marshal hala bea", steel: "jasmine byron steven wikstrom", ice: "pryce candice brycen wulfric glacia lorelei",
+  fighting: "chuck brawly maylene korrina bruno marshal hala bea", steel: "jasmine byron steven wikstrom molayne", ice: "pryce candice brycen wulfric glacia lorelei",
   dragon: "clair lance drayden iris drake drasna raihan", dark: "karen sidney grimsley nanu piers marnie", fairy: "valerie opal bede"
 };
 const tipoDeLider = (imagen) => {
@@ -200,14 +203,16 @@ const tipoDeLider = (imagen) => {
   return (archivo && Object.keys(ESPECIALIDADES).find((tipo) => ESPECIALIDADES[tipo].split(" ").includes(archivo))) || "";
 };
 
-function lideresDe(locke) {
+function lideresDe(locke, version) {
   const propios = locke.capsPropios;
   const juego = propios ? propios.id : locke.juego;
   if (!juego) return { lideres: [], proximo: null };
   const clave = claveDeProgreso(juego, locke.id, propios ? "capsPropios" : "");
   const superados = new Set((leer(CLAVE_SUPERADOS, {}) || {})[clave] || []);
   const multiplicador = (leer(CLAVE_MULTIPLICADOR_CAPS, {}) || {})[juego] || 1;
-  const combates = propios ? propios.combates || [] : combatesDelJuego(juego, superados, { conKanto: conKanto(locke), dificultad: dificultadDeCaps(clave) });
+  const combates = propios ? propios.combates || [] : combatesDelJuego(juego, superados, {
+    conKanto: conKanto(locke), dificultad: dificultadDeCaps(clave), otraVersion: otraVersionDeCaps(juego, clave, version)
+  });
   const todos = combates.map((c) => {
     const imagen = c.imagen || (propios ? "" : retratoDeLaWeb(juego, c.nombre));
     return {
@@ -227,6 +232,36 @@ function lideresDe(locke) {
   return { lideres: (principales.length ? principales : todos).slice(0, MAX_LIDERES).map(quitar), proximo: proximo ? quitar(proximo) : null };
 }
 
+// ---------- Las novedades: lo que se ha capturado y lo que ha evolucionado (./avisos.js) ----------
+//
+// En los datos solo van los del equipo: que hay uno nuevo en una caja se sabe comparando la partida con la de antes,
+// aquí, mientras la web está abierta. La primera que se lee no cuenta: no hay con qué comparar.
+
+const MAX_NOVEDADES = 3; // (de golpe, más es que la partida es otra)
+const conocidos = new Map(); // idLocke -> { llaves: Map(llave -> especie), huellas: Set }
+const novedades = new Map(); // idLocke -> [{ que, cosa, cuando }]
+
+function losDeLaPartida(partida) {
+  const muertas = new Set(cajasMuertosDe(partida));
+  return [...(partida.equipo || []), ...(partida.cajas || []).flatMap((caja, i) => (muertas.has(i) ? [] : caja.pokemon || []))].filter((p) => p && !p.huevo && p.llave);
+}
+
+function apuntarNovedades(idLocke) {
+  const partida = partidaDe(idLocke);
+  if (!partida) return;
+  const ahora = losDeLaPartida(partida);
+  const antes = conocidos.get(idLocke);
+  const { llaves, huellas } = antes || { llaves: new Map(), huellas: new Set() };
+  conocidos.set(idLocke, { llaves: new Map([...llaves, ...ahora.map((p) => [p.llave, p.id])]), huellas: new Set([...huellas, ...ahora.map((p) => p.huella).filter(Boolean)]) });
+  if (!antes) return;
+  // (con una menta la llave es otra y la huella no: es el mismo de antes)
+  const nuevos = ahora.filter((p) => !llaves.has(p.llave) && !(p.huella && huellas.has(p.huella))).map((p) => ({ que: "captura", cosa: pokemonDelOverlay(p) }));
+  const evolucionados = ahora.filter((p) => llaves.has(p.llave) && llaves.get(p.llave) !== p.id).map((p) => ({ que: "evolucion", cosa: pokemonDelOverlay(p) }));
+  const cuando = Date.now();
+  const lista = [nuevos, evolucionados].flatMap((cuales) => (cuales.length <= MAX_NOVEDADES ? cuales : [])).map((una, i) => ({ ...una, cuando: cuando + i }));
+  if (lista.length) novedades.set(idLocke, [...(novedades.get(idLocke) || []), ...lista].slice(-MAX_NOVEDADES * 2));
+}
+
 export function datosDelLocke(idLocke) {
   const usuario = usuarioActual();
   const locke = lockePorId(idLocke);
@@ -238,7 +273,7 @@ export function datosDelLocke(idLocke) {
   const muertas = partida ? new Set(cajasMuertosDe(partida)) : new Set();
   let deCaps = { lideres: [], proximo: null };
   try {
-    deCaps = lideresDe(locke);
+    deCaps = lideresDe(locke, (partida && partida.version) || medallasDe(locke, uid).version);
   } catch (error) {
     console.error("No se han podido leer los líderes del locke", error);
   }
@@ -257,10 +292,11 @@ export function datosDelLocke(idLocke) {
 
   const deLocke = medallasDe(locke, uid);
   const tiene = new Set(deLocke.tiene);
-  const medallas = medallasDelLocke(locke, (partida && partida.version) || deLocke.version).map((medalla, i) => ({
+  const medallas = medallasDelLocke(locke, (partida && partida.version) || deLocke.version).map((medalla) => ({
     imagen: medalla.imagen,
     nombre: medalla.nombre,
-    tiene: tiene.has(i) || Boolean(partida && (partida.medallas || [])[i])
+    ...(medalla.cristal ? { prueba: true } : {}),
+    tiene: tiene.has(medalla.indice) || Boolean(partida && (partida.medallas || [])[medalla.indice])
   }));
 
   const proximo = combatesDe(locke).find((combate) => !((locke.resultados || {})[combate.id] || {}).ganador);
@@ -293,7 +329,8 @@ export function datosDelLocke(idLocke) {
     victorias: victoriasDe(locke, uid),
     puesto: (puestos && puestos.puestos[uid]) || 0,
     proximo: proximo ? nombreCombate(locke, proximo.id) : "",
-    jugadores
+    jugadores,
+    ...(novedades.has(idLocke) ? { novedades: novedades.get(idLocke) } : {})
   };
 }
 
@@ -339,8 +376,11 @@ async function enviar(id, idLocke) {
 export function iniciarDirectoOverlays() {
   if (iniciado) return;
   iniciado = true;
+  for (const { idLocke } of recordados()) if (idLocke) apuntarNovedades(idLocke);
   alGuardarPartida((idLocke) => {
-    if (recordados().some((cada) => cada.idLocke === idLocke)) pedirEnvio(idLocke);
+    if (!recordados().some((cada) => cada.idLocke === idLocke)) return;
+    apuntarNovedades(idLocke);
+    pedirEnvio(idLocke);
   });
   // Al marcar un combate en «Level caps» (o al marcarse solo), los líderes y el tope
   alCambiar((clave) => {
@@ -352,6 +392,15 @@ export function iniciarDirectoOverlays() {
       if (lockePorId(idLocke)) pedirEnvio(idLocke);
     }
   });
+}
+
+// «Probar en OBS»: los avisos salen en la página de OBS como si acabara de pasar algo (js/overlay.js)
+export async function probarEnOBS(id, capas, datos, que = "") {
+  const sucesos = new Map();
+  for (const capa of capas) for (const suceso of sucesosDeMuestra(capa, datos)) if (!que || suceso.que === que) sucesos.set(suceso.que, suceso);
+  if (!sucesos.size) return;
+  const { bd, fn } = acceso();
+  await fn.updateDoc(fn.doc(bd, COLECCION, id), { "datos.prueba": limpio({ sucesos: [...sucesos.values()], cuando: Date.now() }) });
 }
 
 export function hayOverlaysRecordados() {

@@ -5,13 +5,13 @@
 
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
-import { lockePorId, escucharActividad, reaccionarASuceso, retirarSuceso, REACCIONES } from "../comun/lockes.js";
+import { lockePorId, escucharActividad, reaccionarASuceso, retirarSuceso, medallasDe, REACCIONES } from "../comun/lockes.js";
 import { usuarioActual } from "../comun/nube.js";
 import { textoInfraccion } from "../partida/infracciones.js";
 import { retratoMuerto, nombreMuerto } from "./cementerio.js";
 import { t, LOCALE, nombre } from "../comun/idioma.js";
 import { nombreDeLugar } from "../rutas/datos.js";
-import { textoDeCombate } from "../levelcaps/datos.js";
+import { textoDeCombate, nombreDeAhora } from "../levelcaps/datos.js";
 
 let dialogo = null;
 let idLocke = null;
@@ -80,7 +80,7 @@ export function textoSuceso(suceso, locke) {
       return t("{quien} ha capturado en {detalle}", { ...datos, detalle: lugar });
     }
     case "cap":
-      return t("{quien} ha vencido a {detalle}", { ...datos, detalle: `<strong>${escaparHTML(textoDeCombate(suceso.detalle || ""))}</strong>` });
+      return t("{quien} ha vencido a {detalle}", { ...datos, detalle: `<strong>${escaparHTML(textoDeCombate(nombreDeAhora(suceso.detalle || "", locke.juego, medallasDe(locke, suceso.uid).version)))}</strong>` });
     case "edicion":
       return t("{quien} ha editado su partida: {detalle}", datos);
     case "ruleta": {

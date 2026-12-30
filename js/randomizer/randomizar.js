@@ -13,6 +13,7 @@ import { cargarDatosRandomizer, montarDatosRandomizer, clasificarObjetos, deGene
 import { multiplesDe } from "./multiples.js";
 import { TIPOS_ES } from "../comun/tipos.js"; // en español: van dentro del juego
 import { formaDeJuego } from "../comun/formas-juego.js";
+import { HABILIDADES_NUNCA, HABILIDADES_MALAS, ATAQUES_MALOS, ATAQUES_INUTILES } from "./vetados.js";
 import { ULTIMA_ESPECIE, ULTIMO_ATAQUE, ULTIMA_HABILIDAD, EVO, TIPOS } from "./juego-gen5.js";
 import { esGen4 } from "./juego-gen4-ident.js";
 import { prepararFormas, previasDeFormas, formasEnOrden, formaDestino } from "./formas.js";
@@ -31,28 +32,11 @@ const LEGENDARIOS = new Set([
   480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 638, 639, 640, 641, 642, 643,
   644, 645, 646, 647, 648, 649
 ]);
-// Habilidades que nunca salen: Superguarda y las que solo funcionan en un Pokémon (Predicción,
-// Multitipo, Modo Daruma). Don Floral sí: sin cambiar de forma, sube igual Ataque y Def. Esp. con sol
-const HABILIDADES_NUNCA = new Set([25, 59, 121, 161]);
-// Las inútiles: Ausente, Inicio Lento, Flaqueza, Zoquete, Rezagado, Recogemiel, Fuga, Iluminación,
-// Más, Menos, Compiescolta, Telepatía
-const HABILIDADES_MALAS = new Set([54, 112, 129, 103, 100, 118, 50, 35, 57, 58, 132, 140]);
 const rango = (desde, hasta) => Array.from({ length: hasta - desde + 1 }, (_, k) => desde + k);
-// Forcejeo, Cerco Dimensión (solo lo puede usar Hoopa desatado) y los que solo existen en combate: los movimientos Z (7.ª) y
-// los Maxiataques (8.ª, al dinamaxizarse)
-const ATAQUES_MALOS = new Set([165, 621, ...rango(622, 658), ...rango(695, 703), 719, ...rango(723, 728), 743, ...rango(757, 774)]);
 // Los que acaban el combate o debilitan al que los usa (Remolino, Rugido, Teletransporte, Autodestrucción, Explosión,
-// Mismodestino, Canto Mortal, Legado, Deseo Cura y Danza Lunar) y Huida: en el primer combate (la inicial, a nivel 5) y
+// Mismodestino, Canto Mortal, Legado, Deseo Cura, Danza Lunar, Sacrificio y Bruma Explosiva) y Huida: en el primer combate (la inicial, a nivel 5) y
 // en los que el juego hace a su manera (perfil.primerosCombates), el juego se queda a medias si acaba antes de tiempo
-const ATAQUES_FIN = new Set([18, 46, 100, 120, 153, 194, 195, 262, 361, 461]);
-// «Banear ataques malos»: los que no sirven en un locke. Los que no hacen nada (Salpicadura, Celebración, Teletransporte...),
-// los que solo valen en dobles (Refuerzo, Señuelo, Cede Paso...), los que piden algo que casi nunca se da (Ronquido, Come
-// Sueños, Escupir, Última Baza, Eructo...) y los que debilitan al que los usa (Autodestrucción, Explosión, Legado, Deseo
-// Cura, Danza Lunar, Sacrificio, Bruma Explosiva): en un locke, eso es perderlo
-const ATAQUES_INUTILES = new Set([
-  100, 117, 120, 138, 150, 153, 171, 173, 193, 255, 256, 262, 266, 270, 316, 357, 361, 363, 387, 445, 461, 476, 485, 495,
-  502, 511, 515, 516, 562, 597, 603, 606, 607, 671, 689, 752, 777, 802, 811
-]);
+const ATAQUES_FIN = new Set([18, 46, 100, 120, 153, 194, 195, 262, 361, 461, 515, 802]);
 // Datos de los ataques al azar: los de varios golpes (su potencia, repartida entre los golpes que dan de media), los de
 // fulminar (Guillotina, Perforador, Fisura, Frío Polar: su precisión no se toca) y Forcejeo (no se toca nada)
 const GOLPES = new Map([
@@ -79,12 +63,6 @@ const NINCADA = 290;
 const SHEDINJA = 292;
 const MAX_EQUIPO = 6;
 const MAX_EN_PAREJA = 3;
-// En los claros ocultos solo caben los de antes de gen 5 y estos de Teselia (el juego no admite otros)
-const DE_TESELIA_EN_CLAROS = new Set([
-  505, 507, 510, 511, 513, 515, 519, 523, 525, 527, 529, 531, 533, 535, 538, 539, 542, 545, 546, 548, 550, 553, 556, 558,
-  559, 561, 564, 569, 572, 575, 578, 580, 583, 587, 588, 594, 596, 601, 605, 607, 610, 613, 616, 618, 619, 621, 622, 624,
-  626, 628, 630, 631, 632
-]);
 const BLOQUES_MT_DS = 13; // bytes de compatibilidad con las MT y MO (en Negro 2 y Blanco 2, 95 MT y 6 MO; en la 4.ª generación, 92 y 8)
 // Cuántas MT, cuántas MO y cuántas MT más van detrás de las MO (solo Negro y Blanco y su segunda parte)
 const bitsMT = (datos) => datos.perfil.bitsMT || { tm: 92, hm: 6, extra: 3 };
@@ -345,14 +323,16 @@ function metodosDe(datos) {
 // · Bajar niveles, como mucho: 24 la primera de tres fases, 30 las de dos (36 si el destino suma
 //   500 o más) y 36 la segunda de tres (45 si suma 600 o más).
 // lista: las especies o, aparte, las formas (./formas.js)
+const cabenEvoluciones = (datos, e) => e.maxEvoluciones || datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
+
 function randomizarEvoluciones(datos, reglas, lista = todas(datos)) {
   const { dificiles, objetos, niveles } = reglas.evoluciones;
   const { nivel: METODOS_NIVEL, amistad: METODOS_AMISTAD, objeto: METODOS_OBJETO, complejos: METODOS_COMPLEJOS } = metodosDe(datos);
-  const cabe = datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
   const destino = (evo) => `${evo.especie}/${evo.forma || 0}`;
   // El suyo si ya lo llevaba (Pancham, Sliggo...); si no, el que tiene sentido por la fuerza del destino
   const nivelDe = (evo) => (METODOS_NIVEL.has(evo.metodo) && evo.dato > 0 && evo.dato <= 100 ? evo.dato : nivelParaEvolucion(datos.especies[evo.especie]));
   for (const e of lista) {
+    const cabe = cabenEvoluciones(datos, e);
     const originales = e.evoluciones.filter((evo) => datos.especies[evo.especie]);
     const yaLlega = (evo, metodo) => e.evoluciones.some((x) => destino(x) === destino(evo) && (x.metodo === EVO.nivel || x.metodo === metodo));
     const anadir = (evo, metodo, dato) => e.evoluciones.length < cabe && e.evoluciones.push({ ...evo, metodo, dato, nueva: true });
@@ -497,12 +477,11 @@ const evolucionesDeAhora = (datos) => new Map(conFormas(datos).map((e) => [clave
 
 // antes: las que había al leer la ROM (evolucionesDeAhora). Devuelve el texto (vacío: no cambia ninguna)
 function cambiosDeEvoluciones(datos, antes) {
-  const cabe = datos.perfil.maxEvoluciones || (datos.perfil.gen >= 6 ? 8 : 7);
-  const valen = (lista) => lista.filter((evo) => evo.especie && datos.especies[evo.especie]).slice(0, cabe);
+  const valen = (e, lista) => lista.filter((evo) => evo.especie && datos.especies[evo.especie]).slice(0, cabenEvoluciones(datos, e));
   const conNombre = (id, forma) => (forma && (formaDeJuego(datos.perfil.id, id, forma) || [])[0]) || id;
   const porDestino = (e, lista) => {
     const grupos = new Map();
-    for (const evo of valen(lista)) {
+    for (const evo of valen(e, lista)) {
       const destino = conNombre(evo.especie, formaDestino(datos, e, evo));
       if (!grupos.has(destino)) grupos.set(destino, []);
       grupos.get(destino).push(evo);
@@ -818,9 +797,10 @@ function unSoloPorZona(datos, azar) {
   }
 }
 
-// Los claros ocultos: cada hueco, otro de los que caben ahí
+// Los claros ocultos: cada hueco, otro cualquiera (los que no tienen dibujo para andar por el mapa salen como una bola en
+// el suelo: ./juego-gen5.js, dibujosDeClaros)
 function randomizarClaros(datos, reglas, azar) {
-  const lista = candidatas(datos, reglas.salvajes).filter((e) => e.id <= 493 || DE_TESELIA_EN_CLAROS.has(e.id));
+  const lista = candidatas(datos, reglas.salvajes);
   for (const h of datos.claros.huecos) {
     if (h.especie && datos.especies[h.especie]) h.especie = sustituta(azar, datos.especies[h.especie], lista, reglas.salvajes.modo).id;
   }
@@ -1123,18 +1103,20 @@ function venderMentas(datos) {
 }
 
 // Las tiendas especiales de la historia y las de MT (las normales no se tocan). Donde se vendía una
-// MT, otra MT (sin repetir en la misma tienda); lo demás, cualquier objeto que no sea MT
+// MT, otra MT (sin repetir en la misma tienda); lo demás, cualquier objeto que no sea MT. Lo que el juego dice que se vende
+// siempre (perfil.tiendas.fijo), se queda
 function randomizarTiendas(datos, reglas, azar, objetos) {
   const mts = objetosMT(datos);
   const esMT = new Set(mts);
   // Sin lo que ya venden las tiendas normales, si se pide (en la 4.ª generación esas tiendas no están en la lista: perfil.tiendas.objetosNormales)
   const normales = new Set(reglas.objetos.sinNormales ? [...(datos.perfil.tiendas.objetosNormales || []), ...datos.tiendas.filter((t) => datos.perfil.tiendas.normales.includes(t.indice)).flatMap((t) => t.objetos)] : []);
   const lista = objetos.usables.filter((id) => !(reglas.objetos.sinMalos && objetos.malos.has(id)) && !normales.has(id));
+  const { fijo = () => false } = datos.perfil.tiendas;
   for (const t of datos.tiendas) {
     if (datos.perfil.tiendas.normales.includes(t.indice)) continue;
     const otraMT = sacoDeMT(azar, mts);
     // (los huecos libres, 0, se quedan libres)
-    t.objetos = t.objetos.map((id) => (!id ? 0 : esMT.has(id) ? otraMT() : azar.elegir(lista)));
+    t.objetos = t.objetos.map((id) => (!id || fijo(id) ? id : esMT.has(id) ? otraMT() : azar.elegir(lista)));
   }
 }
 
@@ -1337,7 +1319,11 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   // (en 3DS carga antes lo que le falta: puede tardar)
   const conHierba = reglas.salvajes.pueblos && M.ponerHierbaEnPueblos ? (await M.ponerHierbaEnPueblos(rom)).length > 0 : false;
   const datos = M.leerBW2(rom);
-  datos.multiples = multiplesDe(datos.perfil, rom.codigo);
+  datos.multiples = multiplesDe(datos.perfil, M.versionDe ? M.versionDe(rom) : rom.codigo);
+  // Boundless Black 2 ya lleva los datos de hoy. Negro 2 / Blanco 2 con «Más generaciones», los de su juego, y la Bolsa ya se
+  // puede usar contra entrenadores
+  if (datos.perfil.id === "boundless" && !datos.perfil.mezcla) reglas.stats.generacion = reglas.movimientos.generacion = 0;
+  if (datos.perfil.mezcla) reglas.varios.bolsa = false;
   prepararFormas(datos);
   for (const id of datos.perfil.legendarios || []) LEGENDARIOS.add(id);
   // Las evoluciones del juego, tal cual (para la lista de las que cambian)
@@ -1492,6 +1478,12 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   hacer("Pokédex Nacional", r.varios.pokedex, () => M.ponerPokedexNacional(datos));
   // (sin tocar ni las MT ni los tutores, no se han leído otra vez: los de antes)
   const fotoAhora = fotoAntes && paraElRegistro(() => fotoDe(datos, movimientos || { mt: fotoAntes.mt || [], tutor: fotoAntes.tutor || [] }));
+  if (datos.perfil.mezcla) {
+    const puestas = M.ponerOpcionesDeMezcla(rom, datos, reglas.nuevos);
+    hacer("el Pokémon te sigue", puestas.seguidor, () => {});
+    hacer("level caps por medallas", puestas.tope, () => {});
+    hacer("recordar ataques", puestas.recordar, () => {});
+  }
   M.escribirBW2(rom, datos);
   if (mentas) M.ponerMentas(rom);
   // Las evoluciones que han quedado distintas (para el .txt y el locke)
@@ -1533,8 +1525,9 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
     entrenadores: nombresEntrenadores
   });
   // Cómo han quedado los tipos y las estadísticas (para los combates del locke: js/comun/randomizados.js)
-  // (también con solo las habilidades al azar: la de cada mega)
-  const cambianLuchas = r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion) || r.habilidades.modo !== "no";
+  // (también con solo las habilidades al azar: la de cada mega. Y siempre con «Más generaciones»: hay de todas, y los de
+  // siempre llevan los números de la 5.ª)
+  const cambianLuchas = Boolean(datos.perfil.mezcla) || r.tipos.modo !== "no" || r.stats.modo !== "no" || Boolean(r.stats.generacion) || r.habilidades.modo !== "no";
   const especies = cambianLuchas ? especiesParaLuchas(datos) : {};
   return {
     juego: rom.titulo, hecho, cambiados: rom.cambiados.size, especies, mt: tablaMT(datos, M, rom, movimientos), niveles: tablaNiveles(datos.aprende),

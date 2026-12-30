@@ -24,6 +24,7 @@ import { claseMarcoDe, plantillaTituloDeUid, fondoVisual, fondoVisualDe, rgbDePe
 import { amigosAceptados, perfilesDeAmigos, alCambiarPerfilesAmigos, miPerfil } from "../comun/perfiles.js";
 import { lockes, combatesDe, nombreCombate, estadoDe, lockePorId, sumarVictoriaCombate, alCambiarLockes } from "../comun/lockes.js";
 import { generacionDeJuego } from "../comun/juegos.js";
+import { juegoDeDatos } from "../randomizer/reglas.js";
 import { misTorneos, torneoPorId, miPartido, alCambiarTorneos, torneosQueEsperan, apuntarCombate } from "../comun/torneos.js";
 import { iniciarVentanaTorneos, abrirTorneos } from "./torneos.js";
 import { elegirEquipo, carasDeEquipo, caraDePokemon } from "../comun/elegir-equipo.js";
@@ -52,6 +53,8 @@ import {
 // Pokédólares, con la moneda de la web
 const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${Number(n).toLocaleString()}</span>`;
 const miSaldo = () => saldo(miPerfil() || {});
+// La de las reglas de un locke: con «Más generaciones» en su randomizer, ninguna fija (se elige, como en Boundless Black 2)
+const generacionDeLocke = (locke) => generacionDeJuego(juegoDeDatos(locke));
 
 let seccion = null;
 let vistaLista = null;
@@ -611,7 +614,7 @@ function formatoActual(motor) {
   const torneo = retando.torneo && torneoPorId(retando.torneo.id);
   if (torneo) return motor.formatoDe(torneo.reglas.gen, "", torneo.reglas.vistaPrevia !== false, torneo.reglas.tera !== false);
   const locke = retando.locke && lockePorId(retando.locke.id);
-  const gen = locke && generacionDeJuego(locke.juego);
+  const gen = locke && generacionDeLocke(locke);
   return gen
     ? motor.formatoDeJuego(locke.juego, gen, retando.vistaPrevia, retando.dobles)
     : motor.formatoDe(retando.gen, "", retando.vistaPrevia, retando.tera, retando.dobles);
@@ -689,7 +692,7 @@ async function pintarRetar() {
 
   // Reglas: las del juego del locke o una generación
   const locke = retando.locke && lockePorId(retando.locke.id);
-  const genFija = aceptando || deTorneo || (locke && generacionDeJuego(locke.juego));
+  const genFija = aceptando || deTorneo || (locke && generacionDeLocke(locke));
   const campoReglas = deTorneo
     ? `<p class="lucha-retar-dato">${icono("trofeo")} ${escaparHTML(deTorneo.nombre || t("Torneo"))}</p>
        <p class="lucha-retar-dato">${icono("libro")} ${t("Reglas de la {formato}", { formato: escaparHTML(textoFormato(formato)) })} · ${escaparHTML(textoNivel(nivel))}${deTorneo.reglas.tiempo ? ` · ${t("{n} s por turno", { n: SEGUNDOS_TURNO })}` : ""}</p>`
@@ -712,7 +715,7 @@ async function pintarRetar() {
       <div class="lucha-retar-nivel">
         ${motor.DIFICULTADES.map((una) => `<button type="button" data-dificultad="${una}" class="${retando.dificultad === una ? "elegido" : ""}">${TEXTOS_DIFICULTAD()[una]}</button>`).join("")}
       </div>`) : "",
-    (genFija ? generacionDeJuego(locke.juego) : retando.gen) >= motor.GEN_DOBLES ? campo(t("Combate"), `
+    (genFija ? generacionDeLocke(locke) : retando.gen) >= motor.GEN_DOBLES ? campo(t("Combate"), `
       <div class="lucha-retar-nivel">
         <button type="button" data-dobles="no" class="${retando.dobles ? "" : "elegido"}">${t("Individual")}</button>
         <button type="button" data-dobles="si" class="${retando.dobles ? "elegido" : ""}">${t("Dobles")}</button>

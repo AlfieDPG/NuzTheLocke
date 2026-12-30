@@ -17,6 +17,8 @@ const VERSION = 3;
 
 export const REGLAS_VACIAS = {
   version: VERSION,
+  // todo: en Negro 2 / Blanco 2, los Pokémon, ataques y habilidades de la 6.ª a la 9.ª generación (./nuevos.js)
+  nuevos: { todo: false, seguidor: false, tope: false, recordar: false },
   stats: { modo: "no", generacion: 0 },
   tipos: { modo: "no", familia: false },
   habilidades: { modo: "no", dos: false, familia: false, sinMalas: false },
@@ -133,6 +135,13 @@ export function hierbaEnPueblos(locke) {
   return Boolean(locke && locke.randomizer && completarReglas(locke.randomizer.reglas).salvajes.pueblos);
 }
 
+// ¿Las normas de este locke (de Negro 2 / Blanco 2) añaden los Pokémon de las demás generaciones? Entonces los datos (qué
+// Pokémon, ataques y objetos hay, y cómo es la partida) son los de Boundless Black 2, y la aventura, la de su juego
+export function conMasGeneraciones(locke) {
+  return Boolean(locke && locke.juego === "b2w2" && locke.randomizer && completarReglas(locke.randomizer.reglas).nuevos.todo);
+}
+export const juegoDeDatos = (locke) => (conMasGeneraciones(locke) ? "boundless" : (locke && locke.juego) || "");
+
 // ¿Hay algo distinto de «como en el juego»?
 export function hayAlgo(reglas) {
   return JSON.stringify(completarReglas(reglas)) !== JSON.stringify(REGLAS_VACIAS);
@@ -140,6 +149,7 @@ export function hayAlgo(reglas) {
 
 // Qué apartados cambian, en palabras: «estadísticas, tipos, entrenadores»
 const NOMBRES_APARTADOS = {
+  nuevos: "más generaciones",
   stats: "estadísticas", tipos: "tipos", habilidades: "habilidades", evoluciones: "evoluciones", iniciales: "iniciales",
   estaticos: "estáticos", intercambios: "intercambios", movimientos: "datos de los ataques", ataques: "ataques que aprenden", captura: "captura",
   entrenadores: "entrenadores", salvajes: "salvajes", mt: "MT", tutores: "tutores", objetos: "objetos", varios: "varios"

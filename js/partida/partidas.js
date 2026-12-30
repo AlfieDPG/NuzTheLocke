@@ -27,7 +27,7 @@ import { revisar, nivelTope } from "./arbitro.js";
 import { marcarMedallasNuevas } from "../comun/medallas.js";
 import { claveDeProgreso } from "../comun/lockes.js";
 import { cambiarDificultadDeCaps } from "../levelcaps/datos.js";
-import { hierbaEnPueblos, completarReglas } from "../randomizer/reglas.js";
+import { hierbaEnPueblos, completarReglas, conMasGeneraciones } from "../randomizer/reglas.js";
 import { CLAVE_HIERBA_RUTAS } from "../comun/selector-juego.js";
 import { nombreDeJuego, generacionDeJuego } from "../comun/juegos.js";
 import { tiposEnGeneracion } from "../comun/tipos.js";
@@ -215,7 +215,11 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
     }
   }
   if (enVivo) leida = { ...(leida || enVivo.base), equipo: enVivo.equipo };
-  if (locke.juego && leida.juego !== locke.juego) {
+  // Negro 2 / Blanco 2 con «Más generaciones» (randomizer): la partida es como las de Boundless Black 2, pero la aventura
+  // (rutas, medallas, level caps) es la del juego
+  const mezcla = leida.juego === "boundless" && conMasGeneraciones(locke);
+  const juego = mezcla ? locke.juego : leida.juego;
+  if (locke.juego && juego !== locke.juego) {
     return { error: t("Esa partida es de {partida} y el locke, de {locke}.", { partida: nombreDeJuego(leida.juego), locke: nombreDeJuego(locke.juego) }) };
   }
 
@@ -238,15 +242,15 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
   const conHierba = hierbaEnPueblos(locke);
   if (conHierba) {
     const juegos = leer(CLAVE_HIERBA_RUTAS, {}) || {};
-    if (!juegos[leida.juego]) escribir(CLAVE_HIERBA_RUTAS, { ...juegos, [leida.juego]: true });
+    if (!juegos[juego]) escribir(CLAVE_HIERBA_RUTAS, { ...juegos, [juego]: true });
   }
   const hallazgos = {};
-  const marcadas = marcarCapturas(nueva, leida.juego, mirados, conHierba, hallazgos, locke.id);
+  const marcadas = marcarCapturas(nueva, juego, mirados, conHierba, hallazgos, locke.id);
   // Las medallas nuevas: su gimnasio, superado en «Level caps»
   const medallasVistas = new Set(anterior.medallasVistas || []);
-  marcarMedallasNuevas(leida.juego, nueva.medallas, medallasVistas, locke.id);
+  marcarMedallasNuevas(juego, nueva.medallas, medallasVistas, locke.id);
   // Y la dificultad del juego (Boundless), que cambia los niveles de los combates
-  if (leida.dificultad) cambiarDificultadDeCaps(claveDeProgreso(leida.juego, locke.id, "capsPropios"), leida.dificultad);
+  if (leida.dificultad && !mezcla) cambiarDificultadDeCaps(claveDeProgreso(leida.juego, locke.id, "capsPropios"), leida.dificultad);
 
   // El árbitro de normas (./arbitro.js). La primera lectura solo toma nota: lo que ya había
   // antes de vincular no se acusa

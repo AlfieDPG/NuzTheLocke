@@ -62,9 +62,10 @@ const dibujoForma = (id, color = tinta) => (ctx, w, h) => {
   const m = Math.min(w, h) * 0.12;
   const forma = FORMAS[id];
   const lado = Math.min(w, h) - m * 2;
-  const an = forma.grupo === "dibujos" || forma.cuadrada ? lado : Math.min(w - m * 2, lado * 1.35);
+  const an = forma.grupo === "dibujos" || forma.cuadrada || forma.regular ? lado : Math.min(w - m * 2, lado * 1.35);
+  const al = lado * (forma.muestra || 1);
   ctx.beginPath();
-  trazar(ctx, id, (w - an) / 2, (h - lado) / 2, an, lado, lado * 0.16);
+  trazar(ctx, id, (w - an) / 2, (h - al) / 2, an, al, lado * 0.16);
   ctx.fillStyle = color();
   ctx.fill();
 };
@@ -182,7 +183,7 @@ const MANDOS = {
   botones: (campo, valor, capa) => `<span class="ov-pulsables">${Object.entries(campo[2]).map(([prop, [dibujo, nombre]]) => `<button type="button" data-alterna="${prop}" class="${capa[prop] ? "elegido" : ""}" title="${escaparHTML(t(nombre))}" aria-label="${escaparHTML(t(nombre))}">${icono(dibujo)}</button>`).join("")}</span>`,
   alinear: (campo, valor) => `<span class="ov-pulsables">${Object.entries(ALINEAR).map(([id, [dibujo, nombre]]) => `<button type="button" data-valor="${id}" class="${(valor || "center") === id ? "elegido" : ""}" title="${escaparHTML(t(nombre))}" aria-label="${escaparHTML(t(nombre))}">${icono(dibujo)}</button>`).join("")}</span>`,
   encuadrar: () => `<button type="button" class="boton-gris" data-hacer="encuadrar">${icono("recortar")} ${t("Encuadrar a mano")}</button>`,
-  probar: () => `<button type="button" class="boton-gris" data-hacer="probar">${icono("reanudar")} ${t("Probar")}</button>`,
+  probar: () => `<span class="ov-pulsables"><button type="button" class="boton-gris" data-hacer="probar">${icono("reanudar")} ${t("Reproducir")}</button><button type="button" class="boton-gris" data-hacer="animaciones" title="${t("Cuándo salta y cómo entra")}">${icono("ajustes")}</button></span>`,
   forma: (campo, valor) => `
     <span class="ov-formas">
       ${formasDe(valor || "tarjeta").map((id) => `<button type="button" data-valor="${id}" class="${(valor || "tarjeta") === id ? "elegido" : ""}" title="${escaparHTML(t(FORMAS[id].nombre))}" aria-label="${escaparHTML(t(FORMAS[id].nombre))}"><canvas width="60" height="48"></canvas></button>`).join("")}
@@ -371,6 +372,7 @@ export function activarCampos(raiz, { campoDe, capa, poner, hacer }) {
     else if (boton.dataset.hacer === "biblioteca") hacer.biblioteca(campo);
     else if (boton.dataset.hacer === "encuadrar") hacer.encuadrar();
     else if (boton.dataset.hacer === "probar") hacer.probar();
+    else if (boton.dataset.hacer === "animaciones") hacer.animaciones();
     else if (boton.dataset.hacer === "galeria") {
       const alElegir = (id) => poner(campo, id, true);
       if (tipo === "forma") abrirGaleria(boton, { grupos: gruposDeFormas(), elegido: valor || "tarjeta", alElegir, ancho: 84, alto: 60 });

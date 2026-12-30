@@ -90,7 +90,7 @@ const TUTORIALES = {
   juegos: [
     p(".retos-cartilla", "Los retos del día: cada uno da Pokédólares para la Tienda.", "Today's challenges: each one gives Pokédollars for the Shop."),
     p(".cartilla-amigos", "Y los juegos con amigos: reta a un amigo y, si queréis, apostad Pokédólares.", "And the games with friends: challenge a friend and, if you like, bet Pokédollars."),
-    p(".retos-lado", "Cómo vais tú y tus amigos hoy.", "How you and your friends are doing today.")
+    p(".retos-lado", "Cómo vais tú y tus amigos: hoy, esta semana o desde siempre.", "How you and your friends are doing: today, this week or all time.")
   ],
   tienda: [
     p(".tienda-pestanas", "Marcos, fondos y títulos para tu perfil.", "Frames, backgrounds and titles for your profile."),

@@ -1098,8 +1098,8 @@ service cloud.firestore {
         // Qué enseña cada MT y quién la aprende (para la bolsa y el analizador)
         && (!('mt' in request.resource.data) || (request.resource.data.mt is map
           && request.resource.data.mt.keys().hasOnly(['objetos', 'ataques', 'compat'])
-          && request.resource.data.mt.objetos is list && request.resource.data.mt.objetos.size() <= 128
-          && request.resource.data.mt.ataques is list && request.resource.data.mt.ataques.size() <= 128
+          && request.resource.data.mt.objetos is list && request.resource.data.mt.objetos.size() <= 256
+          && request.resource.data.mt.ataques is list && request.resource.data.mt.ataques.size() <= 256
           && request.resource.data.mt.compat is string && request.resource.data.mt.compat.size() <= 40000))
         // Los ataques que aprende cada uno por nivel (para el analizador)
         && (!('niveles' in request.resource.data) || (request.resource.data.niveles is string

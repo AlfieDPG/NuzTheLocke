@@ -221,5 +221,37 @@ export default {
   "enjambre": "comparsa in massa",
   "incursiones": "raid",
   "subsuelo": "sotterranei",
-  "otros": "altri"
+  "otros": "altri",
+
+  // Más generaciones (Negro 2 / Blanco 2)
+  "Más generaciones": "Più generazioni",
+  "más generaciones": "più generazioni",
+  "Pokémon, ataques, habilidades y objetos de la 6.ª a la 9.ª, con el tipo Hada":
+    "Pokémon, mosse, abilità e strumenti dalla sesta alla nona, con il tipo Folletto",
+  "Durante la aventura": "Durante l'avventura",
+  "Hace falta «Más generaciones».": "Serve «Più generazioni».",
+  "Encender": "Attiva",
+  "Pokémon, ataques y habilidades de la 6.ª a la 9.ª": "Pokémon, mosse e abilità dalla sesta alla nona",
+  "El Pokémon te sigue por el mapa": "Il Pokémon ti segue sulla mappa",
+  "El primero de tu equipo va detrás de ti por el mapa, también en las casas y las cuevas. En las escenas de la historia en las que estorbaría se esconde, y vuelve al acabar.":
+    "Il primo della tua squadra cammina dietro di te sulla mappa, anche nelle case e nelle grotte. Nelle scene della storia in cui darebbe fastidio si nasconde, e torna alla fine.",
+  "Level caps por medallas": "Level cap per medaglie",
+  "Ningún Pokémon puede pasar del nivel del líder del siguiente gimnasio: 13 sin medallas, 18 con una y después 24, 30, 33, 39, 48 y 51. Con las ocho, 59, el de la campeona. En el tope, no gana experiencia y el Caramelo Raro no le hace nada.\n\nSi subes el nivel de los entrenadores, los topes suben igual. Al ganar la Liga se quitan.":
+    "Nessun Pokémon può superare il livello del prossimo Capopalestra: 13 senza medaglie, 18 con una, poi 24, 30, 33, 39, 48 e 51. Con tutte e otto, 59, quello della Campionessa. Al limite non guadagna esperienza e la Caramella Rara non ha effetto.\n\nSe alzi il livello degli allenatori, i limiti salgono allo stesso modo. Quando vinci la Lega spariscono.",
+  "Esta versión de Boundless Black 2 es distinta de las que conoce la web.": "Questa versione di Boundless Black 2 è diversa da quelle che il sito conosce.",
+  "Esta ROM de Negro 2 o Blanco 2 está modificada: hace falta la original.": "Questa ROM di Nero 2 o Bianco 2 è modificata: serve l'originale.",
+  "Solo hace falta la ROM de tu juego\n\nAñade a Negro 2 y Blanco 2 los Pokémon de la 6.ª a la 9.ª generación, con sus formas y megaevoluciones, y sus ataques, habilidades y objetos, además del tipo Hada. Salen en lo que randomices, a partes iguales con los de siempre. La historia, los mapas, los entrenadores y los niveles son los de tu juego.\n\n· Megaevoluciones: no hace falta megaaro. Con la megapiedra puesta, el botón sale al elegir ataque.\n· Lo nuevo se compra siempre al segundo dependiente de los Centros Pokémon. Los objetos para evolucionar, en Ciudad Engobe; las megapiedras, en Pueblo Ocre (1.ª generación), Ciudad Hormigón (2.ª y 3.ª), Ciudad Porcelana (4.ª a 6.ª) y Ciudad Fayenza (7.ª a 9.ª).\n· Empieza una partida nueva: una que ya tengas sin esto no sirve.\n· La primera vez se descargan 73 MB.\n\nLo nuevo sale de Pokémon Boundless Black 2, un hack de magickappy hecho con el trabajo de muchos artistas. La web lo descarga de su página y lo prepara aquí, en tu navegador.":
+    "Serve solo la ROM del tuo gioco\n\nAggiunge a Nero 2 e Bianco 2 i Pokémon dalla sesta alla nona generazione, con le loro forme e megaevoluzioni, e le loro mosse, abilità e strumenti, oltre al tipo Folletto. Compaiono in ciò che randomizzi, alla pari con quelli di sempre. La storia, le mappe, gli allenatori e i livelli sono quelli del tuo gioco.\n\n· Megaevoluzioni: non serve il Megacerchio. Se il Pokémon tiene la sua megapietra, il pulsante compare quando scegli la mossa.\n· Le novità si comprano sempre dal secondo commesso dei Centri Pokémon. Gli strumenti per l'evoluzione, ad Alisopoli; le megapietre, a Venturia (prima generazione), Zondopoli (seconda e terza), Austropoli (dalla quarta alla sesta) e Libecciopoli (dalla settima alla nona).\n· Inizia una nuova partita: una già iniziata senza questa opzione non funziona.\n· La prima volta si scaricano 73 MB.\n\nLe novità vengono da Pokémon Boundless Black 2, un hack di magickappy fatto con il lavoro di tanti artisti. Il sito lo scarica dalla sua pagina e lo prepara qui, nel tuo browser.",
+  "Recordar ataques desde el menú": "Ricordare le mosse dal menu",
+  "En el menú de cada Pokémon de tu equipo sale «Recordar»: vuelve a aprender, gratis y donde estés, cualquier ataque de los que ha podido aprender subiendo de nivel.\n\nSin esta opción se recuerdan como siempre: con quien lo hace en el juego, a cambio de una Escama Corazón.":
+    "Nel menu di ogni Pokémon della tua squadra compare «Ricorda»: reimpara, gratis e ovunque tu sia, una qualsiasi delle mosse che ha potuto imparare salendo di livello.\n\nSenza questa opzione le mosse si ricordano come sempre: da chi lo fa nel gioco, in cambio di una Squama Cuore.",
+  "Descargando las demás generaciones (solo la primera vez): {cuanto}": "Scaricamento delle altre generazioni (solo la prima volta): {cuanto}",
+  "Añadiendo las demás generaciones: {cuanto}": "Aggiunta delle altre generazioni: {cuanto}",
+  "Esta ROM no vale para «Más generaciones»: tiene que ser una Negro 2 o Blanco 2 europea o americana, sin modificar.":
+    "Questa ROM non va bene per «Più generazioni»: deve essere Nero 2 o Bianco 2 europea o americana, non modificata.",
+  "No se ha podido descargar lo de las demás generaciones. Mira tu conexión e inténtalo otra vez.":
+    "Non è stato possibile scaricare le altre generazioni. Controlla la connessione e riprova.",
+  "No se han podido cargar los datos de las demás generaciones.": "Non è stato possibile caricare i dati delle altre generazioni.",
+  "La ROM tiene que ser de Negro 2 o Blanco 2.": "La ROM deve essere di Nero 2 o Bianco 2.",
+  "Esta ROM ya tiene cambios en sus textos: hace falta la original, sin modificar.": "Questa ROM ha già modifiche nei testi: serve l'originale, non modificata."
 };

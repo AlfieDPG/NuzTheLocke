@@ -1,7 +1,7 @@
 // Tablas de Pokémon Boundless Black 2 (ROM hack de Negro 2) para la web: datos/partida-boundless.json y
 // datos/partida-boundless-aprende.json. Uso: node herramientas/generar-boundless.mjs "<ruta a la ROM .nds>"
 //
-// Todo sale de la ROM (la española, v1.0.9): a/0/0/2 (textos: 90 especies, 64 objetos, 109 lugares, 374 y 375
+// Todo sale de la ROM (la española; la última vez, el 30-12-2026, con la de 194 MT): a/0/0/2 (textos: 90 especies, 64 objetos, 109 lugares, 374 y 375
 // habilidades, 403 ataques), a/0/1/6 (datos de cada especie), a/0/1/8 (ataques por nivel), a/0/2/1 (ataques) y
 // a/0/2/4 (objetos). Cómo guarda el hack las cosas (sus números de especie, habilidades de más de 8 bits): de
 // github.com/Volcano08/Boundless-Black-2-PKHeX (GPL), solo como documentación del formato.

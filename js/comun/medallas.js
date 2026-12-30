@@ -8,11 +8,14 @@
 // Al leer una medalla nueva de la partida, su gimnasio se marca como superado en «Level caps»
 // (y se apunta en la actividad de tus lockes, como al marcarlo a mano). Cada medalla se mira una
 // sola vez: si desmarcas el gimnasio, no vuelve a marcarse solo.
+//
+// En Alola no hay medallas ni gimnasios: en su sitio van las pruebas, cada una con el cristal Z que da (de la partida
+// se lee cuáles tienes, js/partida/tresds.js) y su combate de «Level caps».
 
-import { COMBATES, claveCombate } from "../levelcaps/datos.js";
+import { COMBATES, claveCombate, textoDeCombate } from "../levelcaps/datos.js";
 import { leer, escribir } from "./almacen.js";
 import { apuntarEnLockesDelJuego, conKanto, claveDeProgreso, lockeDeProgreso } from "./lockes.js";
-import { enIngles } from "./idioma.js";
+import { enIngles, t } from "./idioma.js";
 
 const URL_MEDALLAS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/";
 
@@ -51,6 +54,18 @@ const GALAR = [
   [56, "Hada", "Fairy"], [[57, "Roca", "Rock"], [58, "Hielo", "Ice"]], [59, "Siniestra", "Dark"], [60, "Dragón", "Dragon"]
 ];
 
+// Las pruebas de Alola: [tipo, español, inglés] de su cristal Z (un prisma de pie, 2:3, el mismo en toda la web: los
+// dibujos, de herramientas/generar-pruebas.mjs). La
+// de Rika solo está en Ultrasol / Ultraluna. Van en el orden en que se leen de la partida (js/partida/tresds.js) y se
+// guardan en los lockes: NO cambiarlo. El de cada juego, en «gimnasios».
+const URL_PRUEBAS = "img/pruebas/altas/";
+const ALOLA = [
+  ["normal", "Normastal Z", "Normalium Z"], ["fighting", "Lizastal Z", "Fightinium Z"], ["water", "Hidrostal Z", "Waterium Z"],
+  ["fire", "Pirostal Z", "Firium Z"], ["grass", "Fitostal Z", "Grassium Z"], ["rock", "Litostal Z", "Rockium Z"],
+  ["electric", "Electrostal Z", "Electrium Z"], ["ghost", "Espectrostal Z", "Ghostium Z"], ["dark", "Nictostal Z", "Darkinium Z"],
+  ["dragon", "Dracostal Z", "Dragonium Z"], ["ground", "Geostal Z", "Groundium Z"], ["fairy", "Feeristal Z", "Fairium Z"]
+];
+
 // Por juego: las medallas en el orden de la partida y, si no es el mismo, el gimnasio de cada una
 // (su posición entre los gimnasios de «Level caps»; -1 si no tiene)
 const JUEGOS = {
@@ -71,6 +86,9 @@ const JUEGOS = {
   // Las de Johto no se sabe dónde las guarda: solo las 8 de Teselia
   boundless: { medallas: ["basica", "toxi", "elitro", "voltio", "temblor", "jet", "leyenda", "ola"].map((m) => TESELIA[m]) },
   xy: { medallas: KALOS },
+  // En Poni: en Sol / Luna, Hela (Tierra) antes que Kommo-o (Dragón); en Ultrasol / Ultraluna, Kommo-o, Rika (Hada) y Hela
+  sm: { pruebas: ALOLA.slice(0, 11), gimnasios: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 9] },
+  usum: { pruebas: ALOLA, gimnasios: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 10] },
   swsh: { medallas: GALAR }
 };
 
@@ -84,17 +102,49 @@ export function tieneMedallas(idJuego) {
   return Boolean(JUEGOS[idJuego]);
 }
 
-// [{ imagen, nombre, gimnasio }] en el orden de la partida, o [] si el juego no tiene.
-// version: la de la partida («Escudo»...), para las que cambian.
+// Si lo que hay son pruebas (Alola)
+export function tienePruebas(idJuego) {
+  return Boolean(JUEGOS[idJuego] && JUEGOS[idJuego].pruebas);
+}
+
+// Cómo se llaman las de ese juego, para los rótulos: «Medallas» o «Pruebas»
+export const rotuloDeMedallas = (idJuego) => (tienePruebas(idJuego) ? t("Pruebas") : t("Medallas"));
+
+// Lo que se lee al ponerse encima de una: «Medalla Roca», «Medalla Roca (sin conseguir)», «Prueba de Liam · Normastal Z»
+export function tituloDeMedalla(medalla, conseguida) {
+  if (medalla.cristal) return conseguida ? `${medalla.nombre} · ${medalla.cristal}` : t("{prueba} (sin superar)", { prueba: medalla.nombre });
+  return conseguida ? medalla.nombre : t("{medalla} (sin conseguir)", { medalla: medalla.nombre });
+}
+
+// Los combates de «Level caps» que dan medalla: los gimnasios o, en Alola, las pruebas
+export function combatesDeMedallas(idJuego) {
+  const tipo = tienePruebas(idJuego) ? "prueba" : "gimnasio";
+  return (COMBATES[idJuego] || []).filter((c) => c.tipo === tipo && !c.seccion);
+}
+
+// [{ imagen, nombre, indice, gimnasio, cristal? }], o [] si el juego no tiene. En el orden de la partida, salvo las
+// pruebas, que van en el del juego: para saber si se tiene una, su indice (el de la partida), no su sitio en la lista. gimnasio: su posición en
+// combatesDeMedallas; cristal: el de una prueba (su imagen es más alta que ancha, 2:3). version: la de la partida («Escudo»...), para las que cambian.
 export function medallasDelJuego(idJuego, version = "") {
   const juego = JUEGOS[idJuego];
   if (!juego) return [];
+  if (juego.pruebas) {
+    const combates = combatesDeMedallas(idJuego);
+    return juego.pruebas.map(([tipo, es, en], indice) => ({
+      imagen: `${URL_PRUEBAS}${tipo}.svg`,
+      nombre: textoDeCombate(combates[juego.gimnasios[indice]].etiqueta),
+      cristal: enIngles ? en : es,
+      indice,
+      gimnasio: juego.gimnasios[indice]
+    })).sort((una, otra) => una.gimnasio - otra.gimnasio);
+  }
   const escudo = /escudo|shield/i.test(version);
   return juego.medallas.map((m, i) => {
     const [numero, es, en] = Array.isArray(m[0]) ? m[escudo ? 1 : 0] : m;
     return {
       imagen: `${URL_MEDALLAS}${numero}.png`,
       nombre: enIngles ? `${en} Badge` : `Medalla ${es}`,
+      indice: i,
       gimnasio: juego.gimnasios ? juego.gimnasios[i] : i
     };
   });
@@ -105,8 +155,7 @@ function combateDe(idJuego, indice) {
   const juego = JUEGOS[idJuego];
   const posicion = juego ? (juego.gimnasios ? juego.gimnasios[indice] : indice) : -1;
   if (posicion < 0) return null;
-  const gimnasios = (COMBATES[idJuego] || []).filter((c) => c.tipo === "gimnasio" && !c.seccion);
-  return gimnasios[posicion] || null;
+  return combatesDeMedallas(idJuego)[posicion] || null;
 }
 
 // Marca (o desmarca) en «Level caps» los gimnasios de esas medallas, como al hacerlo a mano.

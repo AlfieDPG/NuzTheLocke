@@ -267,5 +267,37 @@ export default {
   "enjambre": "swarm",
   "incursiones": "raids",
   "subsuelo": "underground",
-  "otros": "others"
+  "otros": "others",
+
+  // Más generaciones (Negro 2 / Blanco 2)
+  "Más generaciones": "More generations",
+  "más generaciones": "more generations",
+  "Pokémon, ataques, habilidades y objetos de la 6.ª a la 9.ª, con el tipo Hada":
+    "Generations 6 to 9: Pokémon, moves, abilities and items, with the Fairy type",
+  "Durante la aventura": "During the adventure",
+  "Hace falta «Más generaciones».": "It needs “More generations”.",
+  "Encender": "Turn on",
+  "Pokémon, ataques y habilidades de la 6.ª a la 9.ª": "Pokémon, moves and abilities from generations 6 to 9",
+  "El Pokémon te sigue por el mapa": "Your Pokémon follows you on the map",
+  "El primero de tu equipo va detrás de ti por el mapa, también en las casas y las cuevas. En las escenas de la historia en las que estorbaría se esconde, y vuelve al acabar.":
+    "The first Pokémon in your party walks behind you on the map, in houses and caves too. In the story scenes where it would get in the way it hides, and comes back when they end.",
+  "Level caps por medallas": "Level caps by badges",
+  "Ningún Pokémon puede pasar del nivel del líder del siguiente gimnasio: 13 sin medallas, 18 con una y después 24, 30, 33, 39, 48 y 51. Con las ocho, 59, el de la campeona. En el tope, no gana experiencia y el Caramelo Raro no le hace nada.\n\nSi subes el nivel de los entrenadores, los topes suben igual. Al ganar la Liga se quitan.":
+    "No Pokémon can go above the level of the next Gym Leader: 13 with no badges, 18 with one, then 24, 30, 33, 39, 48 and 51. With all eight, 59, the Champion's. At the cap, it gains no experience and Rare Candies do nothing.\n\nIf you raise the Trainers' levels, the caps go up too. They are lifted when you beat the League.",
+  "Esta versión de Boundless Black 2 es distinta de las que conoce la web.": "This version of Boundless Black 2 is different from the ones the site knows.",
+  "Esta ROM de Negro 2 o Blanco 2 está modificada: hace falta la original.": "This Black 2 or White 2 ROM is modified: the original is needed.",
+  "Solo hace falta la ROM de tu juego\n\nAñade a Negro 2 y Blanco 2 los Pokémon de la 6.ª a la 9.ª generación, con sus formas y megaevoluciones, y sus ataques, habilidades y objetos, además del tipo Hada. Salen en lo que randomices, a partes iguales con los de siempre. La historia, los mapas, los entrenadores y los niveles son los de tu juego.\n\n· Megaevoluciones: no hace falta megaaro. Con la megapiedra puesta, el botón sale al elegir ataque.\n· Lo nuevo se compra siempre al segundo dependiente de los Centros Pokémon. Los objetos para evolucionar, en Ciudad Engobe; las megapiedras, en Pueblo Ocre (1.ª generación), Ciudad Hormigón (2.ª y 3.ª), Ciudad Porcelana (4.ª a 6.ª) y Ciudad Fayenza (7.ª a 9.ª).\n· Empieza una partida nueva: una que ya tengas sin esto no sirve.\n· La primera vez se descargan 73 MB.\n\nLo nuevo sale de Pokémon Boundless Black 2, un hack de magickappy hecho con el trabajo de muchos artistas. La web lo descarga de su página y lo prepara aquí, en tu navegador.":
+    "You only need the ROM of your game\n\nAdds the Pokémon from generations 6 to 9 to Black 2 and White 2, with their forms and Mega Evolutions, and their moves, abilities and items, plus the Fairy type. They show up in whatever you randomize, on equal terms with the older ones. The story, maps, Trainers and levels are those of your game.\n\n· Mega Evolution: no Mega Ring needed. With the Mega Stone held, the button appears when you choose a move.\n· The new things are always sold by the second clerk in Pokémon Centers. Evolution items, in Aspertia City; Mega Stones, in Floccesy Town (generation 1), Virbank City (2 and 3), Castelia City (4 to 6) and Driftveil City (7 to 9).\n· Start a new game: a save you already have without this won't work.\n· The first time, 73 MB are downloaded.\n\nThe new things come from Pokémon Boundless Black 2, a hack by magickappy made with the work of many artists. The site downloads it from its page and prepares it here, in your browser.",
+  "Recordar ataques desde el menú": "Remember moves from the menu",
+  "En el menú de cada Pokémon de tu equipo sale «Recordar»: vuelve a aprender, gratis y donde estés, cualquier ataque de los que ha podido aprender subiendo de nivel.\n\nSin esta opción se recuerdan como siempre: con quien lo hace en el juego, a cambio de una Escama Corazón.":
+    "“Relearn” appears in the menu of each Pokémon in your party: it relearns, for free and wherever you are, any of the moves it could have learned by leveling up.\n\nWithout this option, moves are remembered as usual: with the person who does it in the game, in exchange for a Heart Scale.",
+  "Descargando las demás generaciones (solo la primera vez): {cuanto}": "Downloading the other generations (first time only): {cuanto}",
+  "Añadiendo las demás generaciones: {cuanto}": "Adding the other generations: {cuanto}",
+  "Esta ROM no vale para «Más generaciones»: tiene que ser una Negro 2 o Blanco 2 europea o americana, sin modificar.":
+    "This ROM doesn't work for “More generations”: it has to be an unmodified European or American Black 2 or White 2.",
+  "No se ha podido descargar lo de las demás generaciones. Mira tu conexión e inténtalo otra vez.":
+    "The other generations couldn't be downloaded. Check your connection and try again.",
+  "No se han podido cargar los datos de las demás generaciones.": "The data for the other generations couldn't be loaded.",
+  "La ROM tiene que ser de Negro 2 o Blanco 2.": "The ROM has to be Black 2 or White 2.",
+  "Esta ROM ya tiene cambios en sus textos: hace falta la original, sin modificar.": "This ROM already has changes in its texts: the original, unmodified one is needed."
 };

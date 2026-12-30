@@ -20,8 +20,8 @@ export const objetoJuego3DS = (id) => (id >= 1231 && id <= 1251 ? 505 + id - 123
 export const JUEGOS = {
   0x65600: { id: "xy", gen: 6, bloques: { entrenador: 0x11, equipo: 0x12, cajasInfo: 0x0c, cajas: 0x35, varios: 0x0b }, cajas: 31 },
   0x76000: { id: "oras", gen: 6, bloques: { entrenador: 0x11, equipo: 0x12, cajasInfo: 0x0c, cajas: 0x38, varios: 0x0b }, cajas: 31 },
-  0x6be00: { id: "sm", gen: 7, bloques: { entrenador: 0x03, equipo: 0x04, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6bb00 },
-  0x6cc00: { id: "usum", gen: 7, bloques: { entrenador: 0x03, equipo: 0x04, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6c100 }
+  0x6be00: { id: "sm", gen: 7, bloques: { bolsa: 0x00, entrenador: 0x03, equipo: 0x04, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6bb00, cristales: { inicio: 0xd68, huecos: 30, pruebas: 11 } },
+  0x6cc00: { id: "usum", gen: 7, bloques: { bolsa: 0x00, entrenador: 0x03, equipo: 0x04, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6c100, cristales: { inicio: 0xd70, huecos: 35, pruebas: 12 } }
 };
 
 // Edición (byte 0xDF de cada Pokémon y 0x04 del entrenador)
@@ -208,6 +208,24 @@ export function entrenadorDe(bytes) {
   };
 }
 
+// En Alola, en vez de medallas, las pruebas superadas: se sabe por el cristal Z que da cada una, en su bolsillo de la
+// bolsa (cada objeto, 4 bytes: su número, en los 10 bits de abajo). En el orden de js/comun/medallas.js: Normal, Lucha,
+// Agua, Fuego, Planta, Roca, Eléctrico, Fantasma, Siniestro, Dragón, Tierra y Hada. null si en el bolsillo hay algo que
+// no sea un cristal: mejor no decir nada que decir algo falso.
+const CRISTALES = [807, 813, 809, 808, 811, 819, 810, 820, 822, 821, 815, 824];
+const esCristal = (id) => (id >= 807 && id <= 835) || (id >= 927 && id <= 932);
+
+export function pruebasDe(bolsa, { inicio, huecos, pruebas }) {
+  if (bolsa.byteLength < inicio + huecos * 4) return null;
+  const tiene = new Set();
+  for (let i = 0; i < huecos; i++) {
+    const id = bolsa.getUint32(inicio + i * 4, true) & 0x3ff;
+    if (id && !esCristal(id)) return null;
+    tiene.add(id);
+  }
+  return CRISTALES.slice(0, pruebas).map((id) => tiene.has(id));
+}
+
 // Cajas desbloqueadas: en gen 7 se abren según se llenan (byte 0x5E1 del bloque de las cajas)
 export function cajasAbiertas(bytes) {
   const juego = JUEGOS[bytes.length];
@@ -250,9 +268,11 @@ export function leerPartida3DS(bytes) {
     cajas.push({ nombre: texto(info, c * 0x22, 16) || `Caja ${c + 1}`, pokemon });
   }
 
-  // Las medallas (un bit cada una), en el bloque de varios (dinero, medallas...). En Alola no hay.
+  // Las medallas (un bit cada una), en el bloque de varios (dinero, medallas...). En Alola, las pruebas.
   const varios = juego.bloques.varios !== undefined ? bloque("varios") : null;
-  const medallas = varios ? Array.from({ length: 8 }, (_, i) => Boolean((varios.getUint8(0xc) >> i) & 1)) : null;
+  const medallas = varios
+    ? Array.from({ length: 8 }, (_, i) => Boolean((varios.getUint8(0xc) >> i) & 1))
+    : pruebasDe(bloque("bolsa"), juego.cristales);
 
   return {
     juego: juego.id,

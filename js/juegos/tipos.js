@@ -160,8 +160,6 @@ async function responder() {
     const bien = aciertos();
     estado.intentos = estado.respuestas.slice();
     estado.acierto = bien === rondas.length;
-    const cuadros = rondas.map((ronda, k) => (esBuena(ronda, estado.respuestas[k]) ? "🟩" : "🟥")).join("");
-    estado.resumen = `${t("¿De qué tipo es?")} ${cuadros} ${bien}/${rondas.length}`;
     apuntando = terminar(JUEGO, estado, bien * POR_ACIERTO);
   } else {
     guardarEstado(JUEGO, estado);

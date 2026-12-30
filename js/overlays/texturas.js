@@ -6,11 +6,13 @@
 //   pintarTextura(ctx, id, x, y, w, h, { color, alfa, escala })
 //     quien llama ya ha recortado la silueta (ctx.clip). «escala»: 1 es el tamaño normal.
 //
-// Dos clases: las que siguen una trama (puntos, rayas, hexágonos...) y las de dibujitos sueltos, cada uno
-// a su aire (hojas, estrellas, pétalos...: esparcir).
+// Tres clases: las que siguen una trama (puntos, rayas, hexágonos...), las de dibujitos sueltos, cada uno
+// a su aire (hojas, estrellas, pétalos...: esparcir), y las que son una escena (./texturas-escenas.js).
 
 import { azarDe, conAlfa } from "./colores.js";
 import { trazar } from "./formas.js";
+import { usarFuente } from "./fuentes.js";
+import { focos, pizarron, mapa, horizonte, vidriera, gruta, escritorio, plano, recortes } from "./texturas-escenas.js";
 
 const DOS_PI = Math.PI * 2;
 
@@ -618,7 +620,16 @@ export const TEXTURAS = {
   calaveras: { nombre: "Calaveras", pintar: esparcir(DIBUJITOS.calaveras, { lado: 130, tam: [0.14, 0.22], giro: 0.4 }) },
   glifos: { nombre: "Grabados", pintar: esparcir(DIBUJITOS.glifos, { lado: 104, tam: [0.2, 0.27], quedan: 0.86, giro: 0.1 }) },
   manchas: { nombre: "Salpicaduras", pintar: esparcir(DIBUJITOS.manchas, { lado: 230, tam: [0.16, 0.36], quedan: 0.75, giro: 3 }) },
-  confeti: { nombre: "Confeti", pintar: esparcir(DIBUJITOS.confeti, { lado: 62, tam: [0.12, 0.24], giro: 3 }) }
+  confeti: { nombre: "Confeti", pintar: esparcir(DIBUJITOS.confeti, { lado: 62, tam: [0.12, 0.24], giro: 3 }) },
+  focos: { nombre: "overlay|Escenario", pintar: focos },
+  pizarron: { nombre: "Apuntes de tiza", pintar: pizarron, fuente: "rotulador" },
+  mapa: { nombre: "Mapa antiguo", pintar: mapa },
+  horizonte: { nombre: "Horizonte", pintar: horizonte },
+  vidriera: { nombre: "Cristales emplomados", pintar: vidriera },
+  gruta: { nombre: "Roca y gemas", pintar: gruta },
+  escritorio: { nombre: "Iconos de PC", pintar: escritorio },
+  plano: { nombre: "Plano de metro", pintar: plano },
+  recortes: { nombre: "Paisaje de papel", pintar: recortes }
 };
 
 // Los estampados de los overlays de antes
@@ -628,6 +639,7 @@ export const texturaDe = (id) => (TEXTURAS[id] ? id : DE_ANTES[id] || "");
 export function pintarTextura(ctx, id, x, y, w, h, { color = "#ffffff", alfa = 1, escala = 1 } = {}) {
   const textura = TEXTURAS[texturaDe(id)];
   if (!textura || alfa <= 0 || w <= 1 || h <= 1) return;
+  if (textura.fuente) usarFuente(textura.fuente);
   ctx.save();
   ctx.globalAlpha *= Math.max(0, Math.min(1, alfa));
   ctx.fillStyle = color;

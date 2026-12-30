@@ -7,7 +7,7 @@
 
 import { evolucionesDelLocke, guardarEvoluciones } from "../comun/randomizados.js";
 import { cambiosEnPalabras, textoEvoluciones, descargarTexto } from "../comun/evoluciones-rom.js";
-import { completarReglas } from "../randomizer/reglas.js";
+import { completarReglas, conMasGeneraciones } from "../randomizer/reglas.js";
 import { lockePorId } from "../comun/lockes.js";
 import { icono } from "../comun/iconos.js";
 import { imagenConRespaldo, urlsRetrato, urlSpritePixel } from "../comun/imagenes.js";
@@ -28,8 +28,11 @@ function reglasEvoluciones(locke) {
 // locke (sección Randomizer suelta), se elige la ROM ORIGINAL y las opciones que marcó (ver sacarDeRom)
 const DE_ROM = { frlg: ".gba", dp: ".nds", platino: ".nds", hgss: ".nds", bw: ".nds", b2w2: ".nds", boundless: ".nds" };
 
+// (con «Más generaciones», la ROM original no tiene las evoluciones de la suya: solo desde el locke)
+const seSacaDeRom = (locke) => Boolean(locke && DE_ROM[locke.juego] && !conMasGeneraciones(locke));
+
 export function lockeCambiaEvoluciones(locke) {
-  return Boolean(reglasEvoluciones(locke)) || Boolean(locke && DE_ROM[locke.juego]);
+  return Boolean(reglasEvoluciones(locke)) || seSacaDeRom(locke);
 }
 
 // Las opciones de facilitar (las de las normas del locke si las tiene; si no, las dos de facilitar marcadas)
@@ -128,7 +131,7 @@ export async function abrirEvoluciones(idLocke, opcionesHechas = null) {
   if (!abierto || abierto.idLocke !== idLocke) return;
   if (!guardadas) {
     // Al azar, cada ROM es distinta: solo sirve randomizar desde el locke
-    if (alAzar || !DE_ROM[locke.juego]) {
+    if (alAzar || !seSacaDeRom(locke)) {
       pintar(`<p class="evoluciones-aviso">${t("Aún no hay lista: randomiza tu ROM desde este locke («Randomizar mi ROM») y aparecerá aquí. Si ya la randomizaste antes de que existiera esta lista, vuelve a hacerlo: con la misma semilla sale la misma ROM.")}</p>`);
       return;
     }

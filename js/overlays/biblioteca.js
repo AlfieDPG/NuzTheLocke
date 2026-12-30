@@ -55,10 +55,10 @@ function cosas() {
     const vistas = new Set();
     const lista = [];
     for (const juego of JUEGOS) {
-      for (const { nombre, imagen } of medallasDelJuego(juego.id)) {
+      for (const { nombre, cristal, imagen } of medallasDelJuego(juego.id)) {
         if (vistas.has(imagen)) continue;
         vistas.add(imagen);
-        lista.push({ nombre, url: imagen });
+        lista.push({ nombre: cristal || nombre, mas: cristal ? nombre : "", url: imagen });
       }
     }
     return filtra(lista);

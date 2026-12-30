@@ -30,6 +30,7 @@ export default {
   "Nivel original: {nivel}": "Livello originale: {nivel}",
   "Dificultad": "Difficoltà",
   "Reto": "Sfida",
+  "Cambiar por {nombre}": "Sostituisci con {nombre}",
   "Nivel aproximado, sin verificar del todo": "Livello approssimativo, non del tutto verificato",
   "¡Has superado todos los combates de este juego!": "Hai vinto tutte le lotte di questo gioco!",
   "Próximo combate": "Prossima lotta",

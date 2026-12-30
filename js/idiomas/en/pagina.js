@@ -152,6 +152,7 @@ export default {
   "Bolsa": "Bag",
   "En la pestaña «Bolsa», cada bolsillo (objetos, medicinas, MT, bayas y objetos clave): cambia cuántos tienes, quítalos o mete otros.":
     "In the “Bag” tab, each pocket (items, medicine, TMs, berries and key items): change how many you have, remove them or add others.",
+  "En la pestaña «Intercambio» das un Pokémon y en su sitio aparece otro al azar, del mismo nivel y con el objeto que llevaba. Tú eliges qué puede salir: cualquiera, uno en la etapa que toca a su nivel, de primera etapa o de fuerza similar. Los IVs y la naturaleza salen al azar, y también la habilidad y los ataques si lo enciendes. Se guarda en el momento, sin esperar a cerrar la ventana.": "In the “Trade” tab you give away a Pokémon and a random one takes its place, at the same level and with the item it was holding. You choose what can appear: anyone, one at the right stage for its level, a first stage or one of similar strength. IVs and nature are random, and so are its ability and moves if you turn them on. It's saved right away, without waiting for you to close the window.",
   "Los cambios se guardan todos juntos al cerrar la ventana de las cajas. Hazlo con el juego cerrado en el emulador: el juego solo lee la partida al arrancar. Con «Copias» vuelves a como estaba antes de guardar.":
     "Changes are all saved together when you close the boxes window. Do it with the game closed in the emulator: the game only reads the save when it starts. With “Backups” you go back to how it was before saving.",
   "Qué ven los demás": "What the others see",
@@ -168,6 +169,8 @@ export default {
   "Nintendo DS": "Nintendo DS",
   "Nintendo 3DS": "Nintendo 3DS",
   "Nintendo Switch": "Nintendo Switch",
+  "Para tener Pokémon, ataques y habilidades de la 6.ª a la 9.ª en <b>Negro 2 y Blanco 2</b>, enciende «Más generaciones». Solo hace falta la ROM de tu juego: lo nuevo se descarga solo (73 MB, la primera vez) de Pokémon Boundless Black 2, un hack de magickappy y muchos artistas. Empieza una partida nueva con la ROM que sale.":
+    "To have Pokémon, moves and abilities from generations 6 to 9 in <b>Black 2 and White 2</b>, turn on “More generations”. You only need the ROM of your game: the new things are downloaded automatically (73 MB, the first time) from Pokémon Boundless Black 2, a hack by magickappy and many artists. Start a new game with the ROM you get.",
   "Pulsa «Elegir ROM» y elige el archivo <b>.nds</b>. Te descarga otro .nds, con «(random)» en el nombre: ábrelo en tu emulador (DeSmuME, melonDS...) en lugar del de siempre.":
     "Click “Choose ROM” and pick the <b>.nds</b> file. It downloads another .nds, with “(random)” in its name: open it in your emulator (DeSmuME, melonDS...) instead of the usual one.",
   "Pulsa «Elegir ROM» y elige el archivo <b>.3ds</b>. Tiene que estar <b>descifrado</b>: si la web dice que está cifrado, descífralo antes (en la consola, con GodMode9). Te descarga otro .3ds, con «(random)» en el nombre: ábrelo en tu emulador (Citra, Lime3DS, Azahar...).":

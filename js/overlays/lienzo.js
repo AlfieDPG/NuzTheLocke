@@ -145,10 +145,10 @@ export function repintar() {
   });
 }
 
-// «Probar» un aviso: sale como saldrá en el directo, con uno de cada cosa de las que avisa
-export function probarAvisos(capas) {
+// Reproducir un aviso: sale como saldrá en el directo, con uno de cada cosa de las que avisa (o solo de «que»)
+export function probarAvisos(capas, que = "") {
   avisador.parar();
-  for (const capa of capas) if (capa.tipo === "aviso") avisador.lanzar([capa], sucesosDeMuestra(capa, datosActuales()));
+  for (const capa of capas) if (capa.tipo === "aviso") avisador.lanzar([capa], sucesosDeMuestra(capa, datosActuales()).filter((suceso) => !que || suceso.que === que));
   repintar();
 }
 

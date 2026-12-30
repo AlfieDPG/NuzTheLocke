@@ -203,7 +203,7 @@ export function pintarEntero(ctx, w, h, overlay, datos) {
   const lienzo = document.createElement("canvas");
   lienzo.width = Math.max(1, Math.round(overlay.ancho * e));
   lienzo.height = Math.max(1, Math.round(overlay.alto * e));
-  pintarOverlay(lienzo.getContext("2d"), { ...overlay, idioma }, datos, { muestras: true });
+  pintarOverlay(lienzo.getContext("2d"), { ...overlay, idioma }, datos, { muestras: true, sinAvisos: true });
   ctx.drawImage(lienzo, (w - lienzo.width) / 2, (h - lienzo.height) / 2);
 }
 

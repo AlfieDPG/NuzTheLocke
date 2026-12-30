@@ -20,7 +20,7 @@ import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { claseMarcoDe } from "../comun/fichas.js";
 import { usuarioActual } from "../comun/nube.js";
-import { leerGuardados } from "../equipos/estado.js";
+import { leerGuardados, leerGrupos } from "../equipos/estado.js";
 import { elegirEquipo, caraDePokemon, carasDeEquipo, copiaDeEquipo } from "../comun/elegir-equipo.js";
 import {
   lockePorId, estadoDe, combatesDe, nombreCombate, victoriasDe, seHaPasadoLaRom, ganadorPropuesto,
@@ -309,19 +309,37 @@ function cuantosPasan(id) {
   return (locke && locke.cadena && locke.cadena.pasan) || 0;
 }
 
-function pintarSalon() {
+// Tus equipos, por carpetas como en «Mis equipos» (js/comun/elegir-equipo.js). Se pinta al abrir la ventana; al elegir
+// uno solo se marca (pintarSalon), así las carpetas abiertas se quedan como estaban.
+function pintarEquiposDelSalon() {
   const guardados = leerGuardados().filter((equipo) => (equipo.pokemon || []).length);
+  const grupos = leerGrupos();
+  const ids = new Set(grupos.map((grupo) => grupo.id));
+  const fila = (equipo) => `
+    <button type="button" class="salon-equipo" data-id="${escaparHTML(equipo.id)}">
+      <strong>${escaparHTML(equipo.nombre || t("Equipo"))}</strong>
+      <span class="salon-equipo-caras">${equipo.pokemon.map((p) => cara(p)).join("")}</span>
+    </button>`;
+  const carpetas = grupos.map((grupo) => {
+    const suyos = guardados.filter((equipo) => equipo.grupo === grupo.id);
+    if (!suyos.length) return "";
+    return `
+      <details class="salon-carpeta">
+        <summary>${icono("carpeta")} <span>${escaparHTML(grupo.nombre)}</span> <small>${suyos.length}</small></summary>
+        <div>${suyos.map(fila).join("")}</div>
+      </details>`;
+  }).join("");
   dialogoSalon.querySelector(".salon-equipos").innerHTML = guardados.length
-    ? guardados
-        .map(
-          (equipo) => `
-            <button type="button" class="escaparate-equipo ${enSalon.idEquipo === equipo.id ? "destacado" : ""}" data-id="${escaparHTML(equipo.id)}">
-              <strong>${escaparHTML(equipo.nombre || t("Equipo"))}</strong>
-              <span class="perfil-equipo-caras">${equipo.pokemon.map((p) => cara(p)).join("")}</span>
-            </button>`
-        )
-        .join("")
-    : `<p class="perfil-vacio">${t("No tienes equipos guardados.")}</p>`;
+    ? carpetas + guardados.filter((equipo) => !ids.has(equipo.grupo)).map(fila).join("")
+    : `<p class="salon-vacio">${t("No tienes equipos guardados.")}</p>`;
+}
+
+function pintarSalon() {
+  for (const boton of dialogoSalon.querySelectorAll(".salon-equipo")) {
+    const elegido = boton.dataset.id === String(enSalon.idEquipo);
+    boton.classList.toggle("elegido", elegido);
+    boton.setAttribute("aria-pressed", elegido);
+  }
 
   const mvp = dialogoSalon.querySelector(".salon-mvp-elegir");
   mvp.hidden = !enSalon.equipo;
@@ -349,6 +367,7 @@ export function abrirSalon(id) {
   if (!locke) return;
   const actual = (locke.salon || {})[usuarioActual().uid];
   enSalon = { id, idEquipo: null, equipo: actual ? { nombre: actual.nombre, pokemon: actual.pokemon } : null, mvp: actual ? actual.mvp : -1, pasan: actual ? [...(actual.pasan || [])] : [] };
+  pintarEquiposDelSalon();
   pintarSalon();
   dialogoSalon.showModal();
 }
@@ -457,15 +476,17 @@ export function iniciarCombates(fallo) {
 
   // Salón de la fama
   dialogoSalon.querySelector(".salon-equipos").addEventListener("click", (e) => {
-    const boton = e.target.closest(".escaparate-equipo");
+    const boton = e.target.closest(".salon-equipo");
     if (!boton) return;
-    const equipo = leerGuardados().find((cada) => cada.id === boton.dataset.id);
+    const equipo = leerGuardados().find((cada) => String(cada.id) === boton.dataset.id);
     if (!equipo) return;
     enSalon.idEquipo = equipo.id;
     enSalon.equipo = copiaDeEquipo(equipo);
     enSalon.mvp = -1;
     enSalon.pasan = [];
     pintarSalon();
+    // Con muchos equipos, el MVP queda más abajo de lo que se ve
+    dialogoSalon.querySelector(".salon-mvp-elegir").scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   dialogoSalon.querySelector(".salon-mvp-caras").addEventListener("click", (e) => {
     const boton = e.target.closest("[data-mvp]");

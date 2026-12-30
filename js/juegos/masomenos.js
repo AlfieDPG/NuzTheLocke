@@ -165,8 +165,6 @@ async function responder(respuesta) {
     let apuntando = null;
     if (estado.intentos.length >= RONDAS) {
       estado.acierto = estado.aciertos >= RONDAS;
-      const cuadros = estado.intentos.map((_, k) => (acertada(k) ? "🟩" : "🟥")).join("");
-      estado.resumen = `${t("¿Más o menos?")} ${cuadros} ${estado.aciertos}/${RONDAS}`;
       apuntando = terminar(JUEGO, estado, estado.aciertos * POR_ACIERTO);
     } else {
       guardarEstado(JUEGO, estado);

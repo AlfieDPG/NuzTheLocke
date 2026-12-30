@@ -69,6 +69,14 @@ export class RomNDS {
     return this.bytes.slice(inicio, fin);
   }
 
+  // ¿Es ese archivo igual que estos bytes?
+  esIgual(ruta, bytes) {
+    const [inicio, fin] = this.sitio(this.id(ruta));
+    if (fin - inicio !== bytes.length) return false;
+    for (let i = 0; i < bytes.length; i++) if (this.bytes[inicio + i] !== bytes[i]) return false;
+    return true;
+  }
+
   // Overlay N del ARM9 (su id de archivo va en la tabla de overlays)
   idOverlay(n) {
     return u32(this.bytes, u32(this.bytes, 0x50) + n * 32 + 0x18);
@@ -122,6 +130,27 @@ export class RomNDS {
     const crc = crcCabecera(this.bytes);
     this.bytes[0x15e] = crc & 0xff;
     this.bytes[0x15f] = crc >> 8;
+  }
+
+  // El título de la cabecera (12 letras como mucho)
+  ponerTitulo(titulo) {
+    const letras = new Uint8Array(12);
+    letras.set(new TextEncoder().encode(titulo).subarray(0, 12));
+    this.bytes.set(letras, 0);
+    this.titulo = titulo;
+    this.ampliarUsado(0); // (y su CRC)
+  }
+
+  // El rótulo de fuera de la partida (el icono y los nombres del juego en cada idioma; con la animación, en las de DSi)
+  ponerRotulo(rotulo) {
+    this.bytes.set(rotulo, u32(this.bytes, 0x68));
+  }
+
+  // La deja como una ROM de DS normal, sin la parte que solo usa una DSi: una consola que la arranque en ese modo lo haría en
+  // el de DS, como las demás
+  quitarParteDSi() {
+    this.bytes[0x12] = 0;
+    this.ampliarUsado(0); // (y su CRC)
   }
 
   // El programa principal (ARM9), descomprimido (si ya se escribió descomprimido, tal cual)
@@ -219,6 +248,52 @@ export class RomNDS {
     // Lo usado por la parte de DS (0x80) tiene que llegar hasta el último archivo
     if (donde + nuevo.length > u32(this.bytes, 0x80)) this.ampliarUsado(donde + nuevo.length);
     this.cambiados.add(id);
+  }
+}
+
+// Una ROM de la que solo se leen algunos archivos: por trozos, sin cargarla entera (las de Negro 2 y Blanco 2 son de 512 MB).
+// archivo: el File elegido. Solo leer: { codigo, titulo, archivo(ruta), leerOverlay(n), leerArm7(), leerRotulo() }
+export class RomPorTrozos {
+  static async abrir(archivo) {
+    const rom = new RomPorTrozos();
+    const trozo = async (inicio, fin) => new Uint8Array(await archivo.slice(inicio, fin).arrayBuffer());
+    const cabecera = await trozo(0, 0x200);
+    if (cabecera.length < 0x200 || crcCabecera(cabecera) !== u16(cabecera, 0x15e)) throw new Error("Eso no parece una ROM de DS.");
+    rom.trozo = trozo;
+    rom.rotulo = u32(cabecera, 0x68);
+    rom.arm7 = [u32(cabecera, 0x30), u32(cabecera, 0x30) + u32(cabecera, 0x3c)];
+    rom.codigo = new TextDecoder("latin1").decode(cabecera.subarray(0x0c, 0x10));
+    rom.titulo = new TextDecoder("latin1").decode(cabecera.subarray(0, 12)).replace(/\0+$/, "");
+    rom.rutas = leerNombres(await trozo(u32(cabecera, 0x40), u32(cabecera, 0x40) + u32(cabecera, 0x44)), 0);
+    rom.fat = await trozo(u32(cabecera, 0x48), u32(cabecera, 0x48) + u32(cabecera, 0x4c));
+    rom.overlays = await trozo(u32(cabecera, 0x50), u32(cabecera, 0x50) + u32(cabecera, 0x54));
+    return rom;
+  }
+
+  async archivo(ruta) {
+    const id = this.rutas.get(ruta);
+    if (id === undefined) throw new Error(`La ROM no tiene ${ruta}.`);
+    return this.archivoDe(id);
+  }
+
+  // Un overlay del ARM9, descomprimido (como en RomNDS)
+  async leerOverlay(n) {
+    const datos = await this.archivoDe(u32(this.overlays, n * 32 + 0x18));
+    return u32(this.overlays, n * 32 + 0x1c) & 0x1000000 ? descomprimirBLZ(datos) : datos;
+  }
+
+  leerArm7() {
+    return this.trozo(...this.arm7);
+  }
+
+  // El rótulo: su largo va según la versión (las de DSi, 0x103, llevan una animación)
+  async leerRotulo() {
+    const version = u16(await this.trozo(this.rotulo, this.rotulo + 2), 0);
+    return this.trozo(this.rotulo, this.rotulo + (version >= 0x100 ? 0x23c0 : 0xa00));
+  }
+
+  archivoDe(id) {
+    return this.trozo(u32(this.fat, id * 8), u32(this.fat, id * 8 + 4));
   }
 }
 

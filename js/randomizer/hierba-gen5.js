@@ -78,7 +78,7 @@ function hayPokemon(t) {
 
 // Pone la hierba en la ROM. perfil: el de ./perfiles-gen5.js; narc: { leer, crear } de rom-nds.js
 export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
-  const segundos = perfil.id === "bw2";
+  const segundos = perfil.id !== "bw1";
   const pueblos = segundos ? PUEBLOS_BW2 : PUEBLOS_BW1;
   const narcCabeceras = leerNarc(rom.archivo("a/0/1/2"));
   const cab = narcCabeceras.archivos[0];

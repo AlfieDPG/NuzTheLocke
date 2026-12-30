@@ -43,7 +43,7 @@
 
 import { usuarioActual, baseDeDatos, alCambiarSesion, cuandoEsteSincronizado } from "./nube.js";
 import { apuntarLockesGanados, hayLockesSinApuntar, miPerfil, alCambiarMiPerfil, guardarMiPerfil } from "./perfiles.js";
-import { borrarChatDeLocke, borrarMisMensajesDeLocke } from "./chat.js";
+import { borrarMisMensajesDeLocke } from "./chat.js";
 import { quitarConjuntosAjenos, normasDeLocke } from "./normas.js";
 import { hoyComoTexto } from "./utilidades.js";
 import { leer, escribir, alCambiar } from "./almacen.js";
@@ -57,6 +57,7 @@ function regionDe(idJuego) {
 }
 
 let todos = [];
+let leidos = false; // ya ha llegado la primera lista (o el fallo): sin ella, «no hay ninguno» aún no se sabe
 let delServidor = false; // la última lista llegó del servidor (no solo de la caché del navegador)
 let dejarDeEscuchar = null;
 let fallo = "";
@@ -104,6 +105,15 @@ export function estadoDe(locke, uid) {
   return (locke.estados || {})[uid] || "aceptado";
 }
 
+export function seSabenLosLockes() {
+  return leidos;
+}
+
+// Que un locke no esté en la lista quiere decir que se ha borrado: lo ha dicho el servidor, no la copia del navegador
+export function yaNoExiste(id) {
+  return Boolean(id) && delServidor && !fallo && !lockePorId(id);
+}
+
 export function fallaLosLockes() {
   return fallo;
 }
@@ -128,6 +138,7 @@ export function iniciarLockes() {
     }
 
     todos = [];
+    leidos = false;
     fallo = "";
 
     if (!usuario) {
@@ -372,6 +383,7 @@ function escuchar(usuario) {
     { includeMetadataChanges: true },
     (instantanea) => {
       fallo = "";
+      leidos = true;
       delServidor = !instantanea.metadata.fromCache;
       todos = instantanea.docs.map((documento) => ({ id: documento.id, ...documento.data() }));
       avisar();
@@ -391,6 +403,7 @@ function escuchar(usuario) {
     },
     (error) => {
       console.error("No se han podido leer los lockes", error);
+      leidos = true;
       fallo =
         error.code === "permission-denied"
           ? t("Firebase no deja leer los lockes. Falta publicar las reglas de Firestore.")
@@ -746,6 +759,14 @@ export function medallasDe(locke, uid) {
   return { tiene: (m && m.tiene) || [], version: (m && m.version) || "" };
 }
 
+// La versión que juegas tú en este locke («Ultraluna»): la de tu partida vinculada, que se apunta con las medallas; si aún
+// no se ha apuntado, la guardada aquí (js/partida/partidas.js). "" si no se sabe
+export function versionJugada(locke) {
+  const usuario = usuarioActual();
+  if (!locke || !usuario) return "";
+  return medallasDe(locke, usuario.uid).version || ((leer("poketeams-partidas-v1", {}) || {})[locke.id] || {}).version || "";
+}
+
 // HeartGold / SoulSilver: si en este locke se juega también Kanto (16 medallas y sus gimnasios en el
 // tope de nivel). Lo elige quien lo crea («kanto»); en los de antes de poder elegirlo, sí si alguien
 // tiene ya alguna medalla de Kanto
@@ -822,11 +843,12 @@ export async function guardarEquipoCombate(id, idCombate, equipo) {
   });
 }
 
-// Las tuyas, enteras (las de la partida o las marcadas a mano en la tarjeta)
-export async function cambiarMedallas(id, tiene, version = "") {
+// Las tuyas, enteras (las de la partida o las marcadas a mano en la tarjeta). terminado: también con el locke terminado
+// (las pruebas de Alola: los de antes de que salieran no las tienen)
+export async function cambiarMedallas(id, tiene, version = "", { terminado = false } = {}) {
   const locke = lockePorId(id);
   const usuario = usuarioActual();
-  if (!locke || !usuario || locke.estado === "cerrado") return;
+  if (!locke || !usuario || (locke.estado === "cerrado" && !terminado)) return;
 
   const { fn, ref } = referencia(id);
   await fn.updateDoc(ref, {
@@ -1339,33 +1361,40 @@ export async function invitarALocke(id, perfiles, vidasDePartida) {
   await fn.updateDoc(ref, cambios);
 }
 
-// Firestore no borra solo lo que cuelga de un documento: la actividad se borra antes, a mano
-// (mientras el locke existe, que es lo que miran las reglas para dejar)
+// Firestore no borra solo lo que cuelga de un documento: hay que borrarlo a mano, y mientras el locke existe (es lo que
+// miran las reglas para dejar). Se lee todo a la vez y se va en un solo lote con el propio locke: desaparece de golpe y,
+// si falla, no se ha perdido nada. (Antes, cosa por cosa y en fila: con mucho chat o actividad tardaba muchísimo.) Si no
+// cabe en un lote, los demás van antes, a la vez.
+const DENTRO_DEL_LOCKE = ["actividad", "mensajes", "ritmoChat", "randomizados"];
+const POR_LOTE = 400;
+
 export async function borrarLocke(id) {
   const locke = lockePorId(id);
   if (locke && !sePuedeBorrarLocke(locke)) throw new Error("Este locke tiene una apuesta por cobrar: no se puede borrar.");
   const { fn, ref } = referencia(id);
   const { bd } = baseDeDatos();
-  try {
-    const sucesos = await fn.getDocs(fn.collection(bd, "lockes", id, "actividad"));
-    await Promise.all(sucesos.docs.map((suceso) => fn.deleteDoc(suceso.ref)));
-  } catch (error) {
-    console.error("No se ha podido borrar la actividad del locke", error);
-  }
-  // Su chat (mensajes y marcas de ritmo), por lo mismo
-  await borrarChatDeLocke(id).catch((error) => console.error("No se ha podido borrar el chat del locke", error));
-  // Los tipos y estadísticas del randomizer de cada uno (js/comun/randomizados.js)
-  await import("./randomizados.js")
-    .then(({ borrarRandomizados }) => borrarRandomizados(id))
-    .catch((error) => console.error("No se han podido borrar los datos del randomizer del locke", error));
-  // El enlace para entrar y los papeles de quien entró con él
-  if (soyCreador(locke)) {
-    await quitarSuEnlace(id);
-    await import("./invitaciones.js")
-      .then(({ borrarEntradas }) => borrarEntradas(id))
-      .catch((error) => console.error("No se han podido borrar las entradas por enlace del locke", error));
-  }
-  await fn.deleteDoc(ref);
+  const mio = soyCreador(locke);
+  // Los papeles de quien entró con el enlace, solo los puede leer quien lo creó
+  const listas = await Promise.all((mio ? [...DENTRO_DEL_LOCKE, "entradas"] : DENTRO_DEL_LOCKE).map((que) =>
+    fn.getDocs(fn.collection(bd, "lockes", id, que)).then(
+      (lista) => lista.docs.map((cada) => cada.ref),
+      (error) => {
+        console.error(`No se ha podido leer lo de dentro del locke (${que})`, error);
+        return [];
+      }
+    )
+  ));
+  const refs = listas.flat();
+  const borrar = (trozo) => {
+    const lote = fn.writeBatch(bd);
+    for (const cada of trozo) lote.delete(cada);
+    return lote.commit();
+  };
+  const antes = [];
+  while (refs.length > POR_LOTE) antes.push(borrar(refs.splice(0, POR_LOTE)));
+  await Promise.all(antes);
+  await borrar([...refs, ref]);
+  if (mio) quitarSuEnlace(id); // (no depende del locke: sin esperar)
 }
 
 // Al entrar, tus vidas son las que tenga el locke AHORA: el creador puede haberlas cambiado

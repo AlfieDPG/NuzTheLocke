@@ -363,20 +363,6 @@ export async function borrarMisMensajesDeLocke(id) {
   await lote.commit();
 }
 
-// Al borrar un locke (lockes.js): Firestore no borra lo de dentro, y las reglas solo dejan
-// mientras el locke existe
-export async function borrarChatDeLocke(id) {
-  const { bd, fn } = acceso();
-  for (const subcoleccion of ["mensajes", "ritmoChat"]) {
-    const instantanea = await fn.getDocs(fn.collection(bd, "lockes", id, subcoleccion));
-    for (let i = 0; i < instantanea.docs.length; i += 400) {
-      const lote = fn.writeBatch(bd);
-      for (const documento of instantanea.docs.slice(i, i + 400)) lote.delete(documento.ref);
-      await lote.commit();
-    }
-  }
-}
-
 // Apunta que he leído lo último (solo si había algo sin leer: así no se escribe de más)
 export async function marcarLeido(otro) {
   const { bd, fn, usuario } = acceso();

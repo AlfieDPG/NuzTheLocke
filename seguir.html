@@ -18,8 +18,6 @@
       if (colores === "daltonicos") document.documentElement.dataset.colores = "daltonicos";
       if (tema === "oscuro" || tema === "claro") {
         document.documentElement.dataset.tema = tema;
-      } else if (!tema && matchMedia("(prefers-color-scheme: light)").matches) {
-        document.documentElement.dataset.tema = "claro";
       }
     } catch (error) {}
   </script>

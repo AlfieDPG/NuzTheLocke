@@ -26,11 +26,13 @@ import {
 import { montarPanel, irAPestana, escribirTexto, loArrastrado, ponerAnadido, actualizar } from "./panel.js";
 import { montarCapas } from "./lista-capas.js";
 import { gruposDeFormas, dibujoForma } from "./campos.js";
+import { reproducir, avisoPuesto } from "./animaciones.js";
 import { abrirMenu, abrirGaleria, cerrarFlotante, miniatura } from "./flotante.js";
 import { cajaSuya } from "./piezas.js";
 import { abrirColor } from "./selector-color.js";
 import { abrirBiblioteca } from "./biblioteca.js";
 import { meterArchivo, meterImagen } from "./subir.js";
+import { yaNoExiste } from "../comun/lockes.js";
 import { avisar } from "../comun/ventanas.js";
 import { icono } from "../comun/iconos.js";
 import { escaparHTML } from "../comun/utilidades.js";
@@ -56,7 +58,7 @@ const botonIcono = (que, dibujo, titulo, extra = "") => `<button type="button" c
 
 // ---------- Abrir y cerrar ----------
 
-// acciones: { volver(), obs(id), alGuardado(id, cambios), alElegirLocke(id), lockes() -> [{ id, nombre }] }
+// acciones: { volver(), obs(id), alGuardado(id, cambios), alElegirLocke(id), lockes(el de este overlay) -> [{ id, nombre }] }
 export function abrirEditor(donde, overlay, acciones) {
   raiz = donde;
   hacer = acciones;
@@ -90,6 +92,7 @@ export function abrirEditor(donde, overlay, acciones) {
         <div class="ov-escenario" tabindex="0"></div>
         <div class="ov-pie">
           <span class="ov-pista-herramienta"></span>
+          <button type="button" class="ov-reproducir" data-hacer="reproducir" title="${t("Ver cómo saltan los avisos en el directo")}">${icono("reanudar")} <span>${t("Animaciones")}</span></button>
           ${botonIcono("alejar", "menos", `${t("Alejar")} (Ctrl+−)`)}
           <button type="button" class="ov-zoom" data-hacer="zoom" title="${t("Zoom")}"></button>
           ${botonIcono("acercar", "mas", `${t("Acercar")} (Ctrl++)`)}
@@ -123,6 +126,8 @@ export const editando = () => (raiz && abierto ? abierto.id : "");
 export function datosNuevos() {
   olvidarDatos();
   if (!raiz || !abierto) return;
+  // (si su locke se ha borrado mientras tanto, se queda sin él: guardarlo, lo guarda ./index.js)
+  if (yaNoExiste(abierto.idLocke)) abierto.idLocke = "";
   pintarLockes();
   repintar();
   actualizar();
@@ -137,9 +142,9 @@ export function volverAVerse() {
 // ---------- La barra de arriba ----------
 
 function pintarLockes() {
-  const lista = hacer.lockes();
-  const suyo = abierto.idLocke;
-  el(".ov-locke").innerHTML = `<option value="">${t("Sin locke")}</option>${suyo && !lista.some(({ id }) => id === suyo) ? `<option value="${escaparHTML(suyo)}">${t("Locke que ya no está")}</option>` : ""}${lista.map(({ id, nombre }) => `<option value="${escaparHTML(id)}">${escaparHTML(nombre || t("Locke"))}</option>`).join("")}`;
+  const lista = hacer.lockes(abierto.idLocke);
+  const suyo = lista.some(({ id }) => id === abierto.idLocke) ? abierto.idLocke : "";
+  el(".ov-locke").innerHTML = `<option value="">${t("Sin locke")}</option>${lista.map(({ id, nombre }) => `<option value="${escaparHTML(id)}">${escaparHTML(nombre || t("Locke"))}</option>`).join("")}`;
   el(".ov-locke").value = suyo;
 }
 
@@ -208,6 +213,7 @@ function htmlContexto() {
   return `
     <strong>${una ? escaparHTML(nombreDeCapa(capa)) : t("{n} capas", { n: capas.length })}${suya ? ` <small>› ${escaparHTML(suya.nombre || String(suya.indice + 1))}</small>` : ""}</strong>
     ${una && sePuedeEncuadrar(capa) ? `<button type="button" class="boton-gris" data-hacer="encuadrar">${icono("recortar")} ${t("Encuadrar")}</button>` : ""}
+    ${una && capa.tipo === "aviso" ? `<button type="button" class="boton-gris" data-hacer="reproducir">${icono("reanudar")} ${t("Reproducir")}</button><button type="button" class="boton-gris" data-hacer="animaciones">${icono("ajustes")} ${t("Cuándo salta y cómo entra")}</button>` : ""}
     ${una && sePuedeSeparar(capa) ? `<button type="button" class="boton-gris" data-hacer="separar" title="${t("Cada cosa, en su propia capa")}">${icono("piezas")} ${t("Separar")}</button>` : ""}
     <i class="ov-separa"></i>
     <span class="ov-junto">
@@ -264,6 +270,12 @@ const HACER = {
     { texto: t("El overlay entero"), icono: "imagen", hacer: () => descargarPNG() },
     { texto: t("Solo lo elegido"), icono: "capas", no: !elegidas.length, hacer: () => descargarPNG(true) }
   ]),
+  // Con avisos, se reproducen; sin ellos, la pestaña donde se ponen
+  reproducir: () => {
+    if (!avisoPuesto()) irAPestana("animaciones");
+    reproducir();
+  },
+  animaciones: () => irAPestana("animaciones"),
   alejar: () => escalonZoom(false),
   acercar: () => escalonZoom(true),
   encajar,

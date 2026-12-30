@@ -18,7 +18,7 @@ import { caraDePokemon } from "../comun/elegir-equipo.js";
 import { nombreJuego } from "../comun/campo-juego.js";
 import { colorDeTipo } from "../comun/perfiles.js";
 import { claseMarcoDe, fondoVisualDe } from "../comun/fichas.js";
-import { tieneMedallas } from "../comun/medallas.js";
+import { rotuloDeMedallas, tieneMedallas } from "../comun/medallas.js";
 import { lockePorId, leerActividad, puestoFinal } from "../comun/lockes.js";
 import { calcularCronica, textoDestacado } from "../comun/cronica.js";
 import { nombreMuerto } from "./cementerio.js";
@@ -70,7 +70,7 @@ function cifrasDe(jugador, locke) {
     [t("Vidas"), jugador.vidas === null ? "∞" : `${jugador.vidas}/${jugador.vidasIniciales}`]
   ];
   if (jugador.supervivencia !== null) cifras.push([t("Supervivencia"), `${jugador.supervivencia}%`]);
-  if (tieneMedallas(locke.juego)) cifras.push([t("Medallas"), jugador.medallas]);
+  if (tieneMedallas(locke.juego)) cifras.push([rotuloDeMedallas(locke.juego), jugador.medallas]);
   cifras.push([t("ROM"), jugador.rom ? t("Pasada") : t("Sin pasar")]);
   if (jugador.infracciones) cifras.push([t("Avisos del árbitro"), jugador.infracciones]);
   return cifras;

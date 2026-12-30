@@ -16,7 +16,7 @@ import { activarRespaldoImagenes } from "./comun/imagenes.js";
 import { icono } from "./comun/iconos.js";
 import { escaparHTML, fechaLarga } from "./comun/utilidades.js";
 import { estadoDe, muertosDe, victoriasDe, seHaPasadoLaRom, medallasDe, estaEliminado } from "./comun/lockes.js";
-import { medallasDelLocke } from "./comun/medallas.js";
+import { medallasDelLocke, rotuloDeMedallas, tituloDeMedalla } from "./comun/medallas.js";
 import { nombreJuego } from "./comun/campo-juego.js";
 import { colorDeTipo } from "./comun/perfiles.js";
 import { caraDePokemon } from "./comun/elegir-equipo.js";
@@ -71,8 +71,8 @@ function plantillaJugador(uid) {
         ${cifras.map(([etiqueta, valor]) => `<div><dt>${escaparHTML(etiqueta)}</dt><dd>${escaparHTML(String(valor))}</dd></div>`).join("")}
       </dl>
       ${medallas.length
-        ? `<div class="seguir-medallas" title="${t("Medallas")}: ${[...tiene].filter((i) => i < medallas.length).length}/${medallas.length}">
-            ${medallas.map((m, i) => `<img class="${tiene.has(i) ? "conseguida" : ""}" src="${escaparHTML(m.imagen)}" alt="" title="${escaparHTML(m.nombre)}" loading="lazy">`).join("")}
+        ? `<div class="seguir-medallas ${medallas[0].cristal ? "pruebas" : ""}" title="${rotuloDeMedallas(locke.juego)}: ${[...tiene].filter((i) => i < medallas.length).length}/${medallas.length}">
+            ${medallas.map((m) => `<img class="${tiene.has(m.indice) ? "conseguida" : ""}" src="${escaparHTML(m.imagen)}" alt="" title="${escaparHTML(tituloDeMedalla(m, tiene.has(m.indice)))}" loading="lazy">`).join("")}
           </div>`
         : ""}
       ${salon && (salon.pokemon || []).length

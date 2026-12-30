@@ -1134,7 +1134,7 @@ button.locke-anadir .icono {
 
 .locke-medallas-lista {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columnas, 8), minmax(0, 1fr));
   gap: 0.2rem;
   width: 100%;
 }
@@ -1571,8 +1571,115 @@ button.salon-cara:hover {
   height: 0.85rem;
 }
 
-#dialogo-salon {
-  width: min(30rem, 92vw);
+/* La ventana de elegirlo: cada equipo, una tarjeta con su nombre y sus seis; las carpetas, una fila que se abre */
+.salon-equipos,
+.salon-carpeta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.salon-equipo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.salon-equipo:hover {
+  background: var(--inicio-tarjeta-encima);
+}
+
+.salon-equipo.elegido {
+  box-shadow: inset 0 0 0 2px #d4a72c, 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+/* Hasta dos líneas: los nombres largos suelen cambiar solo al final («... Team 1», «... Team 2») */
+.salon-equipo strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.salon-equipo-caras {
+  display: grid;
+  grid-template-columns: repeat(6, 2.2rem);
+  gap: 0.25rem;
+}
+
+.salon-equipo-caras img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.45rem;
+  background: var(--t-fondo-2);
+  image-rendering: pixelated;
+}
+
+.salon-carpeta > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.7rem;
+  background: rgba(var(--t-oscurecer), 0.22);
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.salon-carpeta > summary::-webkit-details-marker {
+  display: none;
+}
+
+.salon-carpeta > summary:hover {
+  background: var(--t-control);
+}
+
+.salon-carpeta > summary .icono {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
+}
+
+.salon-carpeta > summary small {
+  margin-left: auto;
+  color: var(--t-gris-2);
+}
+
+.salon-carpeta > div {
+  padding: 0.5rem 0 0.35rem 0.8rem;
+}
+
+.salon-vacio {
+  margin: 0;
+  opacity: 0.7;
+}
+
+@media (max-width: 560px) {
+  .salon-equipo {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.55rem 0.7rem 0.6rem;
+  }
+
+  .salon-equipo-caras {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 /* Nombres de los combates en la ventana de crear o editar */
@@ -5016,15 +5123,20 @@ button.locke-caidos:hover .locke-caidos-caras img {
   }
 
   /* En las cajas manda el alto del hueco del editor (.partida-lado), que lleva 0.9rem de relleno
-     arriba encima de su alto: la bolsa y los eventos, igual de altos */
+     arriba encima de su alto: las demás pestañas, igual de altas (descontando los 0.4rem que lleva
+     abajo el propio cuerpo) */
   #dialogo-partida.en-bolsa .partida-cuerpo {
-    height: calc(min(76vh, 54rem) + 0.9rem);
+    height: calc(min(76vh, 54rem) + 0.5rem);
   }
 }
 
-/* Cada pestaña, su color: cajas azul, bolsa verde, eventos ámbar */
+/* Cada pestaña, su color: cajas azul, bolsa verde, eventos ámbar, intercambio malva */
 #dialogo-partida.en-eventos {
   --color-pestana: 232, 163, 61;
+}
+
+#dialogo-partida.en-intercambio {
+  --color-pestana: 166, 98, 206;
 }
 
 .bolsa-barra {
@@ -5230,8 +5342,9 @@ button.locke-caidos:hover .locke-caidos-caras img {
   width: min(34rem, 94vw);
 }
 
-/* Algo más ancho: cada equipo va en una sola línea con sus dos botones */
-#dialogo-combate {
+/* Algo más ancho: cada equipo va en una sola línea con sus dos botones (y al elegir el final, su nombre con los seis) */
+#dialogo-combate,
+#dialogo-salon {
   width: min(38rem, 94vw);
 }
 
@@ -5526,7 +5639,9 @@ button.locke-caidos:hover .locke-caidos-caras img {
 .locke-tarjeta-cara, .locke-tarjeta-mas { width: 2.45rem; height: 2.45rem; margin-left: -0.5rem; }
 .locke-tarjeta-mas { font-size: 0.9rem; }
 .locke-tarjeta-cifras > span { padding: 0 0.8rem; }
-.locke-tarjeta-cifras b { font-size: 1.65rem; }
+/* (el alto, fijo: con la calavera en vez del número, «Vidas» sigue a la altura de «Victorias») */
+.locke-tarjeta-cifras b { height: 1.1em; font-size: 1.65rem; }
+.locke-tarjeta-cifras b .icono { position: relative; top: -0.09em; width: 0.82em; height: 0.82em; }
 .locke-tarjeta-cifras small { font-size: 0.62rem; }
 .locke-tarjeta-equipo { gap: 0.5rem; }
 .locke-tarjeta-poke { border-radius: 0.75rem; }
@@ -6062,6 +6177,12 @@ button.locke-caidos:hover .locke-tarjeta-poke.caido img { filter: none; }
   aspect-ratio: 1;
   min-width: 0;
   overflow: hidden;
+}
+
+/* Las pruebas de Alola (once o doce): cristales de pie, tan altos como una medalla cuando son ocho, para que la tarjeta
+   mida lo mismo que las de los demás juegos */
+#vista-lockes .locke-tarjeta-medallas.pruebas .locke-medalla {
+  aspect-ratio: 8 / var(--medallas);
 }
 
 #vista-lockes .locke-tarjeta-medallas .locke-medalla img {
@@ -7374,6 +7495,30 @@ dialog.ventana-parche .cronica-cuerpo {
   }
 }
 
+/* En el móvil no caben las cuatro en fila: repartidas a todo el ancho, con el icono encima */
+@media (max-width: 640px) {
+  #dialogo-partida .partida-titulo {
+    min-width: 0;
+    width: 100%;
+  }
+
+  #dialogo-partida .partida-pestanas {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  #dialogo-partida .partida-pestana {
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    min-width: 0;
+    padding: 0.4rem 0.3rem;
+    font-size: 0.82rem;
+  }
+}
+
 /* Sin pestañas (solo ver): el icono de las cajas, en su color */
 #dialogo-partida .partida-titulo > .icono {
   color: rgb(var(--color-pestana));
@@ -7664,6 +7809,898 @@ dialog.ventana-parche .cronica-cuerpo {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
   color: var(--t-texto);
   text-shadow: none;
+}
+
+/* ---------- Intercambio prodigioso (js/versus/intercambio.js) ----------
+   A la izquierda, a quién das (las mismas fichas que en las cajas); a la derecha, un parche con la escena, debajo
+   lo que se elige (o el que ha llegado) y, abajo del todo, siempre a la vista, el botón. En estrecho, todo en una
+   columna con la escena arriba. La escena, de tela y cosida: sus dibujos, en js/versus/dibujos-intercambio.js.
+   REGLA FIJA: del borde a la costura, el mismo hueco que de la costura al contenido. */
+.trueque {
+  --hueco-parche: 0.45rem;
+  --costura-parche: 2px;
+  --relleno-parche: calc(2 * var(--hueco-parche) + var(--costura-parche));
+  --costura-color: rgba(var(--t-tinte), 0.1);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.9rem;
+}
+
+.trueque-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.trueque-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 4px; /* el canto, entero */
+  padding: var(--relleno-parche);
+  border-radius: 1.1rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--inicio-tarjeta) 70%, black), 0 4px 0 rgba(var(--t-oscurecer), 0.3);
+  outline: var(--costura-parche) dashed var(--costura-color);
+  outline-offset: calc(-1 * (var(--hueco-parche) + var(--costura-parche)));
+}
+
+@media (min-width: 1100px) {
+  #dialogo-partida.en-intercambio .partida-cuerpo {
+    overflow: hidden;
+    padding-right: 0;
+  }
+
+  .trueque {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40rem;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 0.6rem;
+    min-height: 0;
+  }
+
+  .trueque-lista {
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 0.6rem;
+    padding-bottom: 0.4rem;
+  }
+
+  .trueque-panel {
+    min-height: 0;
+  }
+
+  /* La barra, en el hueco que queda hasta la costura */
+  .trueque-controles {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    margin-right: calc(-0.35rem - var(--hueco-parche) / 2);
+    padding-right: calc(var(--hueco-parche) / 2 - 0.35rem);
+  }
+
+  /* El que ha llegado: el alto que sobre, para los ataques y, un poco, para su nombre */
+  .trueque-ficha {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .trueque-ficha > * {
+    flex: none;
+  }
+
+  .trueque-ficha > header {
+    flex: 1 0 auto;
+    max-height: 4.2rem;
+    box-sizing: border-box;
+  }
+
+  .trueque-ficha > .trueque-ataques {
+    flex: 5 0 auto;
+    max-height: 8.5rem;
+  }
+
+  .trueque-ficha > .trueque-ataques li {
+    min-height: 0;
+    max-height: 4.1rem; /* (con uno o dos ataques, una sola fila: que no salga el doble de alta) */
+  }
+}
+
+.trueque.cambiando .trueque-lista,
+.trueque.cambiando :is(.trueque-controles, .trueque-pie) {
+  opacity: 0.45;
+  transition: opacity 0.25s;
+}
+
+.trueque-nota {
+  margin: 0;
+  padding-left: 0.2rem;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+/* ---- La escena: un retal de noche (igual en todos los temas), con su reborde y su costura ---- */
+.trueque-escena {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  height: 17.5rem;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.16) 0 2px, transparent 2px 5px),
+    #251a49;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.trueque-escena::before,
+.trueque-escena::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.trueque-escena::before {
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px #150e2c;
+}
+
+.trueque-escena::after {
+  inset: 0.45rem;
+  border: 2px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 0.5rem;
+}
+
+.trueque.cambiando .trueque-escena {
+  cursor: pointer;
+}
+
+.trueque-hilos {
+  position: absolute;
+}
+
+.trueque-mundo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+/* Mientras se busca a alguien, los botones van dando saltitos y se cose el hilo que los une */
+.trueque-boton {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.trueque-red {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.trueque-escena.en-viaje .trueque-red {
+  opacity: 0.85;
+  animation: trueque-red 0.9s linear infinite;
+}
+
+.trueque-escena.en-viaje .trueque-boton {
+  animation: trueque-gente 1.2s ease-in-out infinite;
+}
+
+.trueque-gente > :nth-child(2) .trueque-boton { animation-delay: 0.45s !important; }
+.trueque-gente > :nth-child(3) .trueque-boton { animation-delay: 0.9s !important; }
+.trueque-gente > :nth-child(4) .trueque-boton { animation-delay: 0.2s !important; }
+.trueque-gente > :nth-child(5) .trueque-boton { animation-delay: 0.7s !important; }
+
+@keyframes trueque-gente {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: scale(1.7) rotate(40deg); }
+}
+
+@keyframes trueque-red {
+  to { stroke-dashoffset: -13; }
+}
+
+/* Los dos sitios: el tuyo a la izquierda y el que vendrá a la derecha */
+.trueque-sitio {
+  position: absolute;
+  top: 1.4rem;
+  display: grid;
+  place-items: center;
+  width: 11rem;
+  height: 11rem;
+}
+
+.trueque-sitio.tuyo { left: 8%; }
+.trueque-sitio.otro { right: 8%; }
+
+.trueque-centro {
+  position: absolute;
+  top: 0.9rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 12.5rem;
+  height: 12.5rem;
+  margin-left: -6.25rem;
+}
+
+.trueque-centro > * {
+  grid-area: 1 / 1;
+}
+
+/* El Pokémon, una pegatina: tal cual, con el borde claro que le pone el filtro (HILOS) y su sombra */
+.trueque-pegatina {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  filter: url(#trueque-pegatina) drop-shadow(0 1px 0 #a5936f) drop-shadow(0 4px 0 rgba(15, 8, 36, 0.5));
+}
+
+.trueque-pegatina.cargando,
+.trueque-centro:has(.cargando) .trueque-brillos,
+.trueque-centro:not(:has(.cargando)) .trueque-bola {
+  visibility: hidden;
+}
+
+.trueque-centro .trueque-bola {
+  width: 5.8rem;
+  height: 5.8rem;
+}
+
+.trueque-arte {
+  max-width: 94%;
+  max-height: 94%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+/* Sin nadie elegido: un hueco hundido, a medio coser */
+.trueque-hueco {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  box-sizing: border-box;
+  border: 3px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(14, 8, 34, 0.45);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.trueque-hueco .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.trueque-sitio.otro > * {
+  grid-area: 1 / 1;
+}
+
+.trueque-sitio.otro .trueque-bola {
+  width: 7.4rem;
+  height: 7.4rem;
+}
+
+/* La interrogación, un parche cosido en la esquina de la bola */
+.trueque-interrogante {
+  align-self: end;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  margin: 0 1.2rem 1.3rem 0;
+  border-radius: 50%;
+  background: #ffd267;
+  box-shadow: inset 0 0 0 3px #9c6d16, 0 3px 0 rgba(15, 8, 36, 0.45);
+  outline: 1.5px dashed rgba(124, 82, 12, 0.65);
+  outline-offset: -7px;
+  color: #4a2f06;
+  font-family: var(--letra-titulos);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.trueque-vuela {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4.8rem;
+  height: 4.8rem;
+}
+
+.trueque-bola {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 85%;
+}
+
+/* Una puntada del hilván que deja la bola */
+.trueque-puntada {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.05rem;
+  height: 0.24rem;
+  border-radius: 1rem;
+  background: #fff0bf;
+  box-shadow: 0 2px 0 rgba(15, 8, 36, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trueque-luz {
+  width: 10rem;
+  height: 10rem;
+}
+
+/* El shiny: destellos alrededor */
+.trueque-brillos {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.trueque-brillos i {
+  position: absolute;
+  width: 1.7rem;
+  height: 1.7rem;
+  background: #ffe58a;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: trueque-brillo 1.6s ease-in-out infinite;
+}
+
+.trueque-brillos i:nth-child(1) { top: 2%; left: 14%; }
+.trueque-brillos i:nth-child(2) { top: 10%; right: 6%; animation-delay: 0.3s; }
+.trueque-brillos i:nth-child(3) { top: 44%; left: -4%; animation-delay: 0.7s; }
+.trueque-brillos i:nth-child(4) { top: 52%; right: -5%; animation-delay: 1s; }
+.trueque-brillos i:nth-child(5) { bottom: 6%; left: 8%; animation-delay: 0.5s; }
+.trueque-brillos i:nth-child(6) { bottom: 2%; right: 14%; animation-delay: 0.15s; }
+.trueque-brillos i:nth-child(7) { top: -4%; left: 52%; animation-delay: 0.85s; }
+.trueque-brillos i:nth-child(8) { top: 26%; right: 18%; animation-delay: 1.25s; }
+
+@keyframes trueque-brillo {
+  0%, 100% { transform: scale(0.15); opacity: 0; }
+  45% { transform: scale(1); opacity: 1; }
+}
+
+/* Lo que va contando: una etiqueta de tela cosida abajo */
+#dialogo-partida .trueque-texto {
+  position: absolute;
+  right: 1.4rem;
+  bottom: 1.15rem;
+  left: 1.4rem;
+  width: fit-content;
+  max-width: calc(100% - 2.8rem);
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.75rem;
+  background: #f3ead8;
+  box-shadow: inset 0 0 0 2.5px #a5936f, 0 3px 0 rgba(15, 8, 36, 0.5);
+  outline: 1.5px dashed rgba(122, 100, 58, 0.6);
+  outline-offset: -6.5px;
+  color: #2b1f47;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 1;
+}
+
+/* ---- Lo que se elige: los apartados, separados por un pespunte ---- */
+.trueque-apartado + .trueque-apartado {
+  margin-top: 0.8rem;
+  padding-top: 0.75rem;
+  border-top: var(--costura-parche) dashed var(--costura-color);
+}
+
+:is(.trueque-apartado h3, .trueque-ficha h4) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  font-family: var(--letra-titulos);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.trueque-apartado h3 {
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+}
+
+.trueque-apartado h3 small {
+  color: var(--t-gris-2);
+  font-family: var(--letra);
+  font-size: 0.85rem;
+  font-weight: normal;
+}
+
+.trueque-modos {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0.45rem;
+}
+
+/* Los botones: piezas en relieve; el modo elegido y el de intercambiar, de su color y con la costura blanca */
+#dialogo-partida .trueque :is(.trueque-modo, .trueque-dar, .trueque-editar, .trueque-otro) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.55rem 0.85rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: bold;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+#dialogo-partida .trueque .trueque-modo {
+  padding-inline: 0.6rem;
+}
+
+#dialogo-partida .trueque :is(.trueque-modo, .trueque-editar):not(.activo):hover {
+  background: var(--t-control-2);
+}
+
+#dialogo-partida .trueque :is(.trueque-modo, .trueque-dar, .trueque-editar, .trueque-otro) .icono {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+#dialogo-partida .trueque :is(.trueque-modo.activo, .trueque-dar:not(:disabled), .trueque-otro) {
+  background: rgb(var(--color-pestana));
+  box-shadow: inset 0 0 0 2.5px color-mix(in srgb, rgb(var(--color-pestana)) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+#dialogo-partida .trueque :is(.trueque-modo.activo, .trueque-dar:not(:disabled), .trueque-otro)::after {
+  content: "";
+  position: absolute;
+  inset: 4.5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 0.42rem;
+  pointer-events: none;
+}
+
+#dialogo-partida .trueque :is(.trueque-dar:not(:disabled), .trueque-otro):hover {
+  filter: brightness(1.1);
+}
+
+.trueque-explica {
+  margin: 0.55rem 0 0.65rem;
+  color: var(--t-gris-2);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+/* Lo que se enciende: una pieza con su insignia bordada (gris; del color de la pestaña si está puesto) */
+.trueque-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.5rem;
+}
+
+.trueque-opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.7rem 0.5rem 0.6rem;
+  border-radius: 0.75rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  cursor: pointer;
+}
+
+.trueque-opcion:not(.no-hay):hover {
+  background: var(--t-panel);
+}
+
+.trueque-opcion strong {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.trueque-opcion small {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--t-gris-2);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.trueque-opcion.no-hay {
+  cursor: default;
+}
+
+.trueque-opcion.no-hay :is(.trueque-insignia, strong) {
+  opacity: 0.55;
+}
+
+#dialogo-partida .trueque-opcion input.interruptor {
+  --color-vista: var(--color-pestana);
+}
+
+.trueque-insignia {
+  --color-insignia: var(--t-control-2);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-insignia) 55%, black), 0 2px 0 2px rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+.trueque-opcion.puesta .trueque-insignia {
+  --color-insignia: rgb(var(--color-pestana));
+}
+
+.trueque-insignia::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.trueque-insignia .icono {
+  width: 14px;
+  height: 14px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+.trueque-norma {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.trueque-norma .icono {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+  color: rgb(var(--color-pestana));
+}
+
+/* ---- Abajo: el botón y qué pasa al pulsarlo ---- */
+.trueque-pie {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  padding-top: 0.75rem;
+  border-top: var(--costura-parche) dashed var(--costura-color);
+}
+
+#dialogo-partida .trueque .trueque-dar {
+  padding: 0.8rem 1.4rem;
+  font-size: 1.05rem;
+}
+
+#dialogo-partida .trueque .trueque-dar:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.trueque-aviso {
+  flex: 1 1 13rem;
+  margin: 0;
+  color: var(--t-gris-2);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.trueque-aviso strong {
+  display: block;
+  color: var(--t-texto);
+  font-size: 0.88rem;
+}
+
+.trueque-error {
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.7rem;
+  background: var(--t-rojo-oscuro);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.45);
+  outline-offset: -5.5px;
+  color: #fff;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+/* ---- El que ha llegado: su cabecera, del color de su tipo; lo demás, piezas en relieve ---- */
+.trueque-ficha header {
+  --banda: color-mix(in srgb, var(--color-tipo) 80%, black);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  margin: 0 0 0.65rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--banda) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.trueque-ficha header::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: calc(0.8rem - 5px);
+  pointer-events: none;
+}
+
+.trueque-ficha h3 {
+  margin: 0;
+  font-family: var(--letra-titulos);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.trueque-ficha header small {
+  font-size: 1.05rem;
+  font-weight: bold;
+}
+
+.trueque .trueque-ficha h4 {
+  margin: 0.75rem 0 0.4rem;
+}
+
+/* Tan alto como las letras del nombre (en rem, como ellas: en px, en pantallas bajas salía enorme) */
+.trueque-genero {
+  --color-insignia: #4a8fd9;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-insignia) 55%, black);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.trueque-genero.genero-F {
+  --color-insignia: #dd5799;
+}
+
+.trueque-genero.shiny {
+  --color-insignia: #d4a72c;
+}
+
+.trueque-genero .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.trueque-tipos {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.trueque-tipos .marca-tipo {
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.35);
+}
+
+/* El dado: lo que ha salido al azar */
+.trueque-dado {
+  display: inline-grid;
+  margin-left: 0.3rem;
+  color: rgb(var(--color-pestana));
+  vertical-align: -0.12em;
+}
+
+.trueque-dado .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.trueque-ficha dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.trueque-datos {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.trueque-ivs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.trueque-ficha dl div {
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--t-fondo-2);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.trueque-ficha dt {
+  color: var(--t-gris-2);
+  font-size: 0.78rem;
+}
+
+.trueque-ficha dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.95rem;
+  font-weight: bold;
+}
+
+.trueque-ficha .trueque-ivs div {
+  padding-inline: 0.2rem;
+  text-align: center;
+}
+
+/* Un 31, el máximo: con su costura dorada */
+.trueque-ficha .trueque-ivs .perfecto {
+  outline: 1.5px dashed #d4a72c;
+  outline-offset: -5px;
+}
+
+.trueque-ataques {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada ataque, una etiqueta de tela del color de su tipo */
+.trueque-ataques li {
+  --banda: color-mix(in srgb, var(--color-tipo) 80%, black);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  box-sizing: border-box;
+  padding: 0.6rem 1rem;
+  border-radius: 0.7rem;
+  background: var(--banda);
+  box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--banda) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.4);
+  outline-offset: -6px;
+  color: #fff;
+  font-size: 1.02rem;
+  font-weight: bold;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.trueque-ataques i {
+  display: grid;
+  flex: none;
+}
+
+.trueque-ataques .icono-tipo {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* Con poco alto o poco ancho, la escena más baja */
+@media (max-width: 640px), (max-height: 800px) {
+  .trueque-escena {
+    height: 14.6rem;
+  }
+
+  .trueque-sitio {
+    top: 1.5rem;
+    width: 8.4rem;
+    height: 8.4rem;
+  }
+
+  .trueque-sitio.otro .trueque-bola {
+    width: 5.9rem;
+    height: 5.9rem;
+  }
+
+  .trueque-hueco {
+    width: 5.6rem;
+    height: 5.6rem;
+  }
+
+  .trueque-interrogante {
+    margin: 0 0.6rem 0.7rem 0;
+  }
+
+  .trueque-centro {
+    top: 0.8rem;
+    width: 10rem;
+    height: 10rem;
+    margin-left: -5rem;
+  }
+
+  #dialogo-partida .trueque-texto {
+    bottom: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .trueque-modos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trueque-sitio.tuyo { left: 5%; }
+  .trueque-sitio.otro { right: 5%; }
+
+  #dialogo-partida .trueque-texto {
+    font-size: 0.86rem;
+  }
+
+  #dialogo-partida .trueque :is(.trueque-dar, .trueque-otro, .trueque-editar) {
+    width: 100%;
+  }
+
+  .trueque-tipos {
+    margin-left: 0;
+  }
+
+  .trueque-ivs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .trueque-ataques li {
+    padding-inline: 0.75rem;
+    font-size: 0.84rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trueque-escena.en-viaje :is(.trueque-boton, .trueque-red),
+  .trueque-brillos i {
+    animation: none;
+  }
 }
 
 /* El editor de un Pokémon en su propia ventana (pantallas estrechas): ventana Parches; se desplaza solo

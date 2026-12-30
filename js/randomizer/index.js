@@ -9,6 +9,7 @@
 //
 // La ROM no sale nunca del navegador: se lee, se randomiza aquí y se descarga. Las de GBA y DS, además, con
 // «Randomizar y jugar»: sin descargar nada, pasa a ser una partida nueva de «Jugar» (js/jugar/partidas.js).
+// Con «Más generaciones» (Negro 2 / Blanco 2), antes se le añade lo de las demás (./nuevos.js).
 //
 //   localStorage «poketeams-randomizer-v1»: { reglas } (las tuyas)
 //   localStorage «poketeams-randomizer-semillas-v1»: { idLocke: semilla } (la tuya de cada
@@ -69,6 +70,8 @@ const SIN_MENTAS = [...SWITCH, "boundless"];
 const SIN_MEGAS = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "sm", "usum", ...SWITCH];
 // Solo Sol, Luna, Ultrasol y Ultraluna tienen tótems
 const SIN_TOTEMS = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "boundless", "xy", "oras", ...SWITCH];
+// Los Pokémon de la 6.ª a la 9.ª generación, solo en Negro 2 y Blanco 2
+const SIN_NUEVOS = Object.keys(ULTIMA_ESPECIE).filter((j) => j !== "b2w2");
 // Las generaciones a las que se puede actualizar (las de después del juego)
 const GENERACIONES = (juego) => [
   [0, t("Sin cambios")], ...[5, 6, 7, 8, 9].filter((g) => g > (GENERACION_DE[juego] || 5)).map((g) => [g, t("{n}.ª generación", { n: g })])
@@ -86,10 +89,19 @@ const PESTANAS = [
     id: "pokemon", titulo: "Pokémon",
     apartados: [
       {
+        id: "nuevos", titulo: "Más generaciones", icono: "mas",
+        campos: [
+          {
+            k: "todo", tipo: "casilla", texto: "Pokémon, ataques, habilidades y objetos de la 6.ª a la 9.ª, con el tipo Hada", resumen: "Pokémon, ataques y habilidades de la 6.ª a la 9.ª", no: SIN_NUEVOS,
+            ayuda: "Solo hace falta la ROM de tu juego\n\nAñade a Negro 2 y Blanco 2 los Pokémon de la 6.ª a la 9.ª generación, con sus formas y megaevoluciones, y sus ataques, habilidades y objetos, además del tipo Hada. Salen en lo que randomices, a partes iguales con los de siempre. La historia, los mapas, los entrenadores y los niveles son los de tu juego.\n\n· Megaevoluciones: no hace falta megaaro. Con la megapiedra puesta, el botón sale al elegir ataque.\n· Lo nuevo se compra siempre al segundo dependiente de los Centros Pokémon. Los objetos para evolucionar, en Ciudad Engobe; las megapiedras, en Pueblo Ocre (1.ª generación), Ciudad Hormigón (2.ª y 3.ª), Ciudad Porcelana (4.ª a 6.ª) y Ciudad Fayenza (7.ª a 9.ª).\n· Empieza una partida nueva: una que ya tengas sin esto no sirve.\n· La primera vez se descargan 73 MB.\n\nLo nuevo sale de Pokémon Boundless Black 2, un hack de magickappy hecho con el trabajo de muchos artistas. La web lo descarga de su página y lo prepara aquí, en tu navegador."
+          }
+        ]
+      },
+      {
         id: "stats", titulo: "Estadísticas", icono: "actividad",
         campos: [
           { k: "modo", tipo: "opciones", opciones: ALEATORIO, ayuda: "Cada Pokémon conserva la suma total de sus estadísticas base, pero repartida de otra forma entre PS, Ataque, Defensa, etc." },
-          { k: "generacion", tipo: "lista", texto: "Actualizar a la generación", opciones: GENERACIONES, ayuda: "Algunos Pokémon cambiaron sus estadísticas base en juegos posteriores. Con esta opción tienen las de la generación que elijas." }
+          { k: "generacion", tipo: "lista", texto: "Actualizar a la generación", opciones: GENERACIONES, no: ["boundless"], ayuda: "Algunos Pokémon cambiaron sus estadísticas base en juegos posteriores. Con esta opción tienen las de la generación que elijas." }
         ]
       },
       {
@@ -149,7 +161,7 @@ const PESTANAS = [
               { k: "tipo", tipo: "casilla", texto: "Tipo" }
             ]
           },
-          { k: "generacion", tipo: "lista", texto: "Actualizar a la generación", opciones: GENERACIONES, ayuda: "Algunos ataques cambiaron de potencia, precisión, PP o tipo en juegos posteriores. Con esta opción tienen los de la generación que elijas." }
+          { k: "generacion", tipo: "lista", texto: "Actualizar a la generación", opciones: GENERACIONES, no: ["boundless"], ayuda: "Algunos ataques cambiaron de potencia, precisión, PP o tipo en juegos posteriores. Con esta opción tienen los de la generación que elijas." }
         ]
       },
       {
@@ -356,6 +368,16 @@ const PESTANAS = [
             ayuda: "Boundless Black 2 no deja usar la Bolsa en los combates contra entrenadores (ni contra los líderes) si la dificultad no es Fácil. Con esta opción se puede usar siempre, como en los demás juegos."
           }
         ]
+      },
+      // De Negro 2 / Blanco 2, y solo con «Más generaciones»: son del programa que llega con ellas (./mezcla-gen5.js), el
+      // del juego no las tiene. Se guardan con ellas (./reglas.js, «nuevos»)
+      {
+        id: "nuevos", titulo: "Durante la aventura", icono: "mapa", falta: (r) => !puedenIrNuevos(r),
+        campos: [
+          { k: "seguidor", tipo: "casilla", texto: "El Pokémon te sigue por el mapa", no: SIN_NUEVOS, si: (r) => puedenIrNuevos(r), ayuda: "El primero de tu equipo va detrás de ti por el mapa, también en las casas y las cuevas. En las escenas de la historia en las que estorbaría se esconde, y vuelve al acabar." },
+          { k: "tope", tipo: "casilla", texto: "Level caps por medallas", no: SIN_NUEVOS, si: (r) => puedenIrNuevos(r), ayuda: "Ningún Pokémon puede pasar del nivel del líder del siguiente gimnasio: 13 sin medallas, 18 con una y después 24, 30, 33, 39, 48 y 51. Con las ocho, 59, el de la campeona. En el tope, no gana experiencia y el Caramelo Raro no le hace nada.\n\nSi subes el nivel de los entrenadores, los topes suben igual. Al ganar la Liga se quitan." },
+          { k: "recordar", tipo: "casilla", texto: "Recordar ataques desde el menú", no: SIN_NUEVOS, si: (r) => puedenIrNuevos(r), ayuda: "En el menú de cada Pokémon de tu equipo sale «Recordar»: vuelve a aprender, gratis y donde estés, cualquier ataque de los que ha podido aprender subiendo de nivel.\n\nSin esta opción se recuerdan como siempre: con quien lo hace en el juego, a cambio de una Escama Corazón." }
+        ]
       }
     ]
   }
@@ -369,7 +391,7 @@ function traducirConfig(cosa) {
     return;
   }
   if (!cosa || typeof cosa !== "object") return;
-  for (const campo of ["titulo", "texto", "ayuda"]) if (typeof cosa[campo] === "string") cosa[campo] = t(cosa[campo]);
+  for (const campo of ["titulo", "texto", "resumen", "ayuda"]) if (typeof cosa[campo] === "string") cosa[campo] = t(cosa[campo]);
   if (Array.isArray(cosa.opciones) && !opcionesTraducidas.has(cosa.opciones)) {
     opcionesTraducidas.add(cosa.opciones);
     for (const opcion of cosa.opciones) if (typeof opcion[1] === "string") opcion[1] = t(opcion[1]);
@@ -382,7 +404,7 @@ let vista = null;
 let mias = null; // reglas que se están editando (tuyas)
 let guardada = null; // id de las normas guardadas que se están editando (null: las sueltas)
 let idLocke = null; // con normas de un locke
-let rom = null; // { archivo (File), juego, nombre }
+let rom = null; // { archivo (File), juego, nombre, junta: ya lleva lo de las demás generaciones }
 let trabajando = false;
 let pestana = PESTANAS[0].id;
 
@@ -532,12 +554,14 @@ function recorrerCampos(campos, hacer) {
 // Las normas de ese ajuste rápido, sin lo que el juego de ahora no tiene
 function reglasDeAjuste(ajuste) {
   const reglas = completarReglas();
+  // (las generaciones que se añaden no son cosa del ajuste: se quedan como estén, menos al empezar de cero)
+  if (ajuste.id !== "nada") reglas.nuevos = { ...reglasActuales().nuevos };
   for (const [apartado, valores] of Object.entries(ajuste.reglas)) Object.assign(reglas[apartado], JSON.parse(JSON.stringify(valores)));
   for (const p of PESTANAS) {
     for (const a of p.apartados) {
       const fuera = (SIN_APARTADOS[juegoActual()] || []).includes(a.id);
       recorrerCampos(a.campos, (c) => {
-        if (fuera || noLoTiene(c)) reglas[a.id][c.k] = JSON.parse(JSON.stringify(REGLAS_VACIAS[a.id][c.k]));
+        if ((fuera || noLoTiene(c)) && c.k in reglas[a.id]) reglas[a.id][c.k] = JSON.parse(JSON.stringify(REGLAS_VACIAS[a.id][c.k]));
       });
     }
   }
@@ -548,7 +572,7 @@ function reglasDeAjuste(ajuste) {
 
 // La frase de una opción que no está «sin cambios»
 function frase(a, c, valor) {
-  const nombre = c.texto || a.titulo;
+  const nombre = c.resumen || c.texto || a.titulo;
   const opciones = typeof c.opciones === "function" ? c.opciones(juegoActual()) : c.opciones;
   const etiqueta = (v) => ((opciones || []).find(([x]) => x === v) || [])[1];
   if (c.tipo === "casilla") return valor ? nombre : `${nombre}: ${t("no")}`;
@@ -628,7 +652,7 @@ function plantillaIniciales(a, c, valor, dis) {
   const lista = (datos && datos.pokemon) || [];
   const locke = idLocke ? lockePorId(idLocke) : null;
   const juego = (rom && !rom.error && rom.juego) || (locke && locke.juego);
-  const ultima = ULTIMA_ESPECIE[juego] || ULTIMA_DE_TODAS;
+  const ultima = conNuevos() ? ULTIMA_ESPECIE.boundless : ULTIMA_ESPECIE[juego] || ULTIMA_DE_TODAS;
   const especies = lista.filter((p) => p.id <= ultima).sort((x, y) => x.id - y.id);
   return `<div class="random-iniciales">${[0, 1, 2]
     .map((i) => `
@@ -655,8 +679,13 @@ function juegoActual() {
   return (locke && locke.juego) || "";
 }
 
-// «no»: los juegos que no tienen esa opción. Un apartado sin ninguna que se vea no sale; una pestaña
-// sin apartados, tampoco
+// ¿Con lo de la 6.ª a la 9.ª generación? Porque lo digan las normas o porque la ROM ya lo lleve
+const conNuevos = () => juegoActual() === "b2w2" && (Boolean(rom && rom.junta) || reglasActuales().nuevos.todo);
+// Las opciones que van con ellas (en «Varios»): también sin haber elegido aún el juego
+const puedenIrNuevos = (r) => conNuevos() || (!juegoActual() && r.nuevos.todo);
+
+// «no»: los juegos que no tienen esa opción. Un apartado sin ninguna que se
+// vea no sale; una pestaña sin apartados, tampoco
 const noLoTiene = (c) => Boolean(c.no && c.no.includes(juegoActual()));
 const apartadoVisible = (a) => !(SIN_APARTADOS[juegoActual()] || []).includes(a.id) && a.campos.some((c) => !noLoTiene(c));
 const pestanaVisible = (p) => !(SIN_PESTANAS[juegoActual()] || []).includes(p.id) && p.apartados.some(apartadoVisible);
@@ -724,6 +753,14 @@ function tarjetaCambiada(a, reglas) {
   return claves.some((k) => JSON.stringify(reglas[a.id][k]) !== JSON.stringify(REGLAS_VACIAS[a.id][k]));
 }
 
+// Lo de «Varios» que no se puede usar sin «Más generaciones»: se dice, y se encienden desde ahí
+function plantillaFalta(bloqueado) {
+  return `
+    <p class="random-falta">${t("Hace falta «Más generaciones».")}
+      ${bloqueado ? "" : `<button class="random-boton-normas" data-apartado="nuevos" data-campo="todo" data-valor="true">${t("Encender")}</button>`}
+    </p>`;
+}
+
 // Una tarjeta por apartado. Si el primer campo son opciones sin nombre, es la principal: va en la
 // cabecera, al lado del título, y lo que cuelga de ella, justo debajo. Los demás, una fila cada uno.
 function plantillaApartado(a, reglas, bloqueado, clave) {
@@ -740,6 +777,7 @@ function plantillaApartado(a, reglas, bloqueado, clave) {
         ${principal ? plantillaControl(a, principal, reglas, bloqueado) : ""}
       </header>
       ${principal ? plantillaHijos(a, principal, reglas, bloqueado) : ""}
+      ${a.falta && a.falta(reglas) ? plantillaFalta(bloqueado) : ""}
       ${filas}
     </section>`;
 }
@@ -756,7 +794,7 @@ function pintar() {
   const cuentas = new Map(cambiosDe(reglas).map(({ pestana: p, lineas }) => [p.id, lineas.length]));
   const rapido = (a) => {
     const reglasA = reglasDeAjuste(a);
-    const cuantos = a.id === "nada" ? "" : cambiosDe(reglasA).reduce((suma, c) => suma + c.lineas.length, 0);
+    const cuantos = a.id === "nada" ? "" : cambiosDe({ ...reglasA, nuevos: REGLAS_VACIAS.nuevos }).reduce((suma, c) => suma + c.lineas.length, 0);
     const elegido = JSON.stringify(completarReglas(reglas)) === JSON.stringify(reglasA);
     return `<button class="random-rapido ${elegido ? "elegido" : ""}" data-rapido="${a.id}" ${bloqueado ? "disabled" : ""}>${icono(a.icono)}${escaparHTML(t(a.titulo))}${cuantos ? `<small>${cuantos}</small>` : ""}</button>`;
   };
@@ -875,6 +913,11 @@ async function elegirRom(archivo) {
     } else {
       const codigo = new TextDecoder("latin1").decode(cabecera.subarray(0x0c, 0x10));
       juego = JUEGO_DE_CODIGO[codigo.slice(0, 3)];
+      // La que sale con «Más generaciones» lleva el código de Boundless, pero es Negro 2 / Blanco 2
+      if (juego === "boundless" && (await import("./nuevos.js")).yaJunta(cabecera)) {
+        juego = "b2w2";
+        rom.junta = true;
+      }
     }
     if (!juego) {
       rom.error = t("Este juego todavía no se puede randomizar (de momento, Rojo Fuego y Verde Hoja y los de DS, 3DS y Switch).");
@@ -1054,7 +1097,9 @@ async function randomizar(jugar = false) {
       bytes = sesion.zip();
       nombre = `${rom.nombre.replace(/\s*\/\s*/g, " y ")} (random).zip`;
     } else {
-      bytes = new Uint8Array(await rom.archivo.arrayBuffer());
+      bytes = conNuevos() && !rom.junta
+        ? await (await import("./nuevos.js")).juntarRoms(rom.archivo, (frase) => (estado().textContent = frase))
+        : new Uint8Array(await rom.archivo.arrayBuffer());
       resultado = await modulos.randomizar.randomizarROM(bytes, reglasActuales(), semilla, extras);
       apuntarParaLuchas(resultado);
       if (jugar) {
@@ -1136,6 +1181,8 @@ async function aplicarRapido(id) {
 
 function cambiar(apartado, campo, valor) {
   mias[apartado][campo] = valor;
+  // Sin las demás generaciones, tampoco lo que va con ellas (salvo que la ROM ya las lleve)
+  if (apartado === "nuevos" && campo === "todo" && !valor && !(rom && rom.junta)) mias.nuevos = { ...REGLAS_VACIAS.nuevos };
   guardarMias();
   pintar();
 }

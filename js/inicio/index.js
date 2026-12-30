@@ -7,8 +7,7 @@
 //   · Tus lockes en marcha (uno a la vista y «Ver todos»): pulsando uno se va a él en «Lockes».
 //   · Novedades y avisos juntos: los avisos fijados («Ya lo he leído» los quita hasta que cambien)
 //     y las novedades, tantas como quepan.
-//   · A la derecha: los amigos conectados (cinco y «+N»), tus últimos equipos y un cuadro para
-//     mandar sugerencias.
+//   · A la derecha: los amigos conectados (cinco y «+N») y un cuadro para mandar sugerencias.
 //
 // Sin sesión, en vez de todo eso, la portada: qué es la web en una frase, «Crear un locke» e «Iniciar sesión»
 // (igual de grandes) y, debajo, las secciones que se pueden probar sin cuenta.
@@ -20,19 +19,20 @@ import { marcoDe, claseMarco, claseMarcoDe } from "../comun/fichas.js";
 import { t, segunIdioma, LOCALE } from "../comun/idioma.js";
 import { hayNube, usuarioActual, alCambiarSesion, seSabeLaSesion } from "../comun/nube.js";
 import { nombreJuegoJugado } from "../comun/campo-juego.js";
-import { carasDeEquipo, caraDePokemon } from "../comun/elegir-equipo.js";
-import { leerGuardados } from "../equipos/estado.js";
+import { caraDePokemon } from "../comun/elegir-equipo.js";
 import {
   miPerfil, alCambiarMiPerfil, amigosAceptados, solicitudesRecibidas, alCambiarAmistades,
-  perfilesDeAmigos, alCambiarPerfilesAmigos, colorDeTipo, totalDeUsuarios, alCambiarTotalDeUsuarios, perfilesDe
+  perfilesDeAmigos, alCambiarPerfilesAmigos, colorDeTipo, totalDeUsuarios, alCambiarTotalDeUsuarios, perfilesDe,
+  seSabenLasAmistades
 } from "../comun/perfiles.js";
 import { estaConectado, alCambiarPresencia, conectadosAhora, escucharTodosLosConectados } from "../comun/presencia.js";
 import { miRol } from "../comun/foro.js";
 import {
-  alCambiarLockes, misLockes, invitacionesALockes, estadoDe, estaEliminado, victoriasDe
+  alCambiarLockes, misLockes, invitacionesALockes, estadoDe, estaEliminado, victoriasDe,
+  seSabenLosLockes
 } from "../comun/lockes.js";
 import { irA } from "../navegacion.js";
-import { medallasDelLocke } from "../comun/medallas.js";
+import { medallasDelLocke, rotuloDeMedallas } from "../comun/medallas.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { agrupar } from "../comun/agrupar.js";
 import { saldo, rachaDe, bonoRacha, hoy, lunesDe } from "../comun/fichas.js";
@@ -44,8 +44,8 @@ let seccion = null;
 const MAX_LOCKES = 12; // los que se pintan; a la vista, los que caben (ajustarListas; el resto, en «Ver todos»)
 const MAX_CARAS = 3; // las caras de jugadores en cada locke en marcha (si son más, «+n» en la última)
 const NOVEDADES_MIN_FILAS = 2; // las filas de novedades que se respetan al dar sitio a más lockes
-const MAX_EQUIPOS = 10;
 const AMIGOS_A_LA_VISTA = 5; // los conectados que salen; si hay más, un «+N»
+const HUECOS_DE_AMIGOS = 5; // sin nadie conectado: las caras (apagadas) o los huecos que salen
 const CLAVE_AVISOS_LEIDOS = "poketeams-avisos-leidos-v1";
 const CLAVE_JUGAR = "poketeams-jugar-v1"; // lo que se le pide a «Jugar» al llegar (js/jugar/index.js)
 
@@ -106,6 +106,36 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 // formato de textos que los avisos.
 
 const NOVEDADES = [
+  {
+    fecha: "2026-12-30", vista: "randomizer", icono: "mega", color: "160, 205, 80",
+    es: `<b>Más generaciones en Negro 2 y Blanco 2</b>: al randomizar, añade los Pokémon, ataques y habilidades de la 6.ª a
+      la 9.ª, con megaevoluciones y tipo Hada. Solo hace falta la ROM de tu juego. También puede seguirte tu Pokémon
+      por el mapa.`,
+    en: `<b>More generations in Black 2 and White 2</b>: when randomizing, add the Pokémon, moves and abilities from
+      generations 6 to 9, with Mega Evolutions and the Fairy type. You only need your game's ROM. Your Pokémon can also
+      follow you on the map.`
+  },
+  {
+    fecha: "2026-12-30", vista: "lockes", icono: "intercambiar", color: "214, 88, 76",
+    es: `<b>Intercambio prodigioso</b> en tu partida: da un Pokémon y recibe otro al azar. Puede ser cualquiera, de fuerza
+      similar o de primera etapa, y venir con la habilidad y los ataques también al azar.`,
+    en: `<b>Wonder Trade</b> in your save: give a Pokémon and get a random one. It can be any of them, one of similar
+      strength or a first stage, and its ability and moves can be random too.`
+  },
+  {
+    fecha: "2026-12-30", vista: "overlays", icono: "capas", color: "230, 90, 175",
+    es: `<b>Overlays con más vida</b>: una pestaña de animaciones para probarlas antes de emitir, estilos nuevos y más
+      trabajados, y formas y letreros que se montan por capas.`,
+    en: `<b>Livelier overlays</b>: an animations tab to try them before going live, new and more detailed styles, and
+      shapes and signs built in layers.`
+  },
+  {
+    fecha: "2026-12-30", vista: "lockes", icono: "bandera", color: "214, 88, 76",
+    es: `<b>Las pruebas de Alola</b> en tus lockes de Sol / Luna y Ultrasol / Ultraluna, en el sitio de las medallas: con la
+      partida vinculada se encienden solas y, si no, se marcan pulsándolas.`,
+    en: `<b>Alola's trials</b> in your Sun / Moon and Ultra Sun / Ultra Moon lockes, where the badges go: with your save linked
+      they light up on their own and, if not, click them to mark them.`
+  },
   {
     fecha: "2026-12-27", vista: "lockes", icono: "enlace", color: "214, 88, 76",
     es: `<b>Invita con un enlace</b> a tus lockes: quien lo abra entra, aunque no seáis amigos y aunque todavía no tenga
@@ -947,9 +977,24 @@ function plantillaLocke(locke) {
       <span class="inicio-locke-cifras">
         <span class="inicio-cifra victorias"><b>${victoriasDe(locke, uid)}</b><small>${t("Victorias")}</small></span>
         <span class="inicio-cifra vidas ${fuera ? "fuera" : ""}"><b>${fuera ? icono("calavera") : vidas}</b><small>${t("Vidas")}</small></span>
-        ${delJuego ? `<span class="inicio-cifra medallas"><b>${conseguidas}/${delJuego}</b><small>${t("Medallas")}</small></span>` : ""}
+        ${delJuego ? `<span class="inicio-cifra medallas"><b>${conseguidas}/${delJuego}</b><small>${rotuloDeMedallas(locke.juego)}</small></span>` : ""}
       </span>
     </button>`;
+}
+
+// Sin lockes en marcha: una tarjeta como las suyas, hundida, que invita a crear uno. Hasta que llega la lista
+// no se sabe si hay: ocupa su sitio sin verse, para que no parpadee
+function plantillaSinLockes() {
+  const primero = !misLockes().length;
+  return `
+    <div class="inicio-nada inicio-nada-locke ${seSabenLosLockes() ? "" : "cargando"}">
+      <span class="inicio-insignia" aria-hidden="true">${icono("libro")}</span>
+      <div class="inicio-nada-texto">
+        <strong>${primero ? t("Empieza tu primer locke") : t("¿Listo para el siguiente locke?")}</strong>
+        <p>${t("Elige el juego y las normas, juégalo por tu cuenta o con amigos y apunta aquí cómo va.")}</p>
+      </div>
+      <div class="inicio-pie"><button class="inicio-nuevo inicio-principal">${icono("mas")} ${t("Nuevo locke")}</button></div>
+    </div>`;
 }
 
 function plantillaLockes() {
@@ -963,8 +1008,37 @@ function plantillaLockes() {
       </h2>
       ${enMarcha.length
         ? `<div class="inicio-lista" data-total="${enMarcha.length}" data-modo="mas">${enMarcha.slice(0, MAX_LOCKES).map(plantillaLocke).join("")}</div>`
-        : `<div class="inicio-pie"><button class="inicio-nuevo inicio-principal">${icono("mas")} ${t("Nuevo locke")}</button></div>`}
+        : plantillaSinLockes()}
     </section>`;
+}
+
+// Nadie conectado. Con amigos, sus caras apagadas (cada una abre su perfil); sin amigos, los huecos donde irían
+// y el botón para agregarlos
+function plantillaSinConectados() {
+  const conAmigos = amigosAceptados().length > 0;
+  const perfiles = amigosAceptados().map((amistad) => perfilesDeAmigos().get(amistad.otro)).filter(Boolean);
+  const caras = conAmigos
+    ? perfiles
+        .slice(0, HUECOS_DE_AMIGOS)
+        .map((perfil) => `
+          <button class="inicio-nada-cara" data-perfil="${escaparHTML(perfil.uid)}" title="${escaparHTML(perfil.nombre || t("Amigo"))}" aria-label="${escaparHTML(perfil.nombre || t("Amigo"))}">
+            ${cara(perfil.nombre, perfil.foto, `inicio-cara grande ${claseMarco(marcoDe(perfil))}`)}
+          </button>`)
+        .join("")
+    : `<span class="inicio-nada-hueco" aria-hidden="true">${icono("persona")}</span>`.repeat(HUECOS_DE_AMIGOS);
+  return `
+    <div class="inicio-nada inicio-nada-amigos ${seSabenLasAmistades() ? "" : "cargando"}">
+      <div class="inicio-nada-texto">
+        <strong>${conAmigos ? t("Ahora no hay nadie conectado") : t("Juega con tus amigos")}</strong>
+        ${conAmigos ? "" : `<p>${t("Agrégalos para hacer lockes juntos y ver aquí quién está conectado.")}</p>`}
+      </div>
+      <div class="inicio-nada-fila">
+        <div class="inicio-nada-caras">${caras}</div>
+        <div class="inicio-pie">${conAmigos
+          ? `<button class="inicio-principal" data-vista="amigos">${icono("amigos")} ${t("Ver amigos")}</button>`
+          : `<button class="inicio-agregar inicio-principal">${icono("agregarAmigos")} ${t("Agregar amigos")}</button>`}</div>
+      </div>
+    </div>`;
 }
 
 function plantillaAmigos() {
@@ -987,31 +1061,7 @@ function plantillaAmigos() {
             .join("")}${resto > 0
             ? `<button class="inicio-amigo inicio-amigos-mas" data-vista="amigos" title="${t("Ver todos")}"><span class="inicio-mas-gente">+${resto}</span></button>`
             : ""}</div>`
-        : `<p class="inicio-vacio">${amigosAceptados().length ? t("Nadie ahora mismo.") : t("Aún no tienes amigos.")}</p>`}
-    </section>`;
-}
-
-// Los últimos que has guardado o cambiado; pulsando uno se va a «Mis equipos»
-function plantillaEquipos() {
-  const equipos = (leerGuardados() || [])
-    .filter((equipo) => equipo && (equipo.pokemon || []).length)
-    .sort((uno, otro) => (otro.actualizado || 0) - (uno.actualizado || 0));
-
-  return `
-    <section class="inicio-bloque inicio-equipos inicio-enlace" data-ir="equipos">
-      <h2>${icono("pokeball")} ${t("Últimos equipos")}</h2>
-      ${equipos.length
-        ? `<div class="inicio-lista" data-total="${equipos.length}" data-modo="total">${equipos
-            .slice(0, MAX_EQUIPOS)
-            .map(
-              (equipo) => `
-                <button class="inicio-equipo" data-vista="equipos">
-                  <strong>${escaparHTML(equipo.nombre || t("Equipo"))}</strong>
-                  ${carasDeEquipo(equipo)}
-                </button>`
-            )
-            .join("")}</div>`
-        : `<p class="inicio-vacio">${t("Ninguno guardado.")}</p>`}
+        : plantillaSinConectados()}
     </section>`;
 }
 
@@ -1148,7 +1198,6 @@ function pintar() {
         lockes: plantillaLockes(),
         novedades: plantillaNovedades(),
         amigos: plantillaAmigos(),
-        equipos: plantillaEquipos(),
         sugerencias: plantillaSugerencias()
       }
     : { cabecera: plantillaCabecera() };
@@ -1181,7 +1230,7 @@ function pintar() {
       ? `${trozos.hoy}
          <div class="inicio-columnas">
            <div class="inicio-lado inicio-izq">${trozos.lockes}${trozos.novedades}</div>
-           <div class="inicio-lado">${trozos.amigos}${trozos.equipos}${trozos.sugerencias}</div>
+           <div class="inicio-lado">${trozos.amigos}${trozos.sugerencias}</div>
          </div>`
       : ""}`;
 
@@ -1366,8 +1415,16 @@ async function irAlLocke(id) {
 
 async function nuevoLocke() {
   await irA("lockes");
-  const boton = document.querySelector("#nuevo-locke");
-  if (boton && !boton.hidden) boton.click();
+  // No vale pulsar solo si se ve: sin lockes, el de la barra está escondido
+  const { nuevoLocke: abrirNuevo } = await import("../versus/index.js");
+  abrirNuevo();
+}
+
+// A «Amigos», con la ventana de agregar abierta
+async function agregarAmigos() {
+  await irA("amigos");
+  const boton = document.querySelector("#vista-amigos .amigos-agregar");
+  if (boton) boton.click();
 }
 
 // ---------- Arranque ----------
@@ -1391,6 +1448,7 @@ export function iniciar() {
     const destino = e.target.closest("[data-vista]");
     if (destino) return irA(destino.dataset.vista);
     if (e.target.closest(".inicio-nuevo")) return nuevoLocke();
+    if (e.target.closest(".inicio-agregar")) return agregarAmigos();
     if (e.target.closest(".inicio-conectados")) return abrirConectados();
     if (e.target.closest(".inicio-avisos")) return document.querySelector(".avisos-boton:not(.chat-boton)").click();
     // «Crear un locke» de la portada: pide cuenta y, al tenerla, abre la ventana de «Nuevo locke»
@@ -1398,7 +1456,7 @@ export function iniciar() {
       return import("../invitacion.js").then((modulo) => modulo.crearLockeSinCuenta()).catch((error) => console.error(error));
     }
     if (e.target.closest(".inicio-entrar")) return document.querySelector(".sesion-boton").click();
-    // El resto de un bloque (Lockes, Conectados, Últimos equipos) lleva a su sección
+    // El resto de un bloque (Lockes, Conectados) lleva a su sección
     const bloque = e.target.closest("[data-ir]");
     if (bloque && !e.target.closest("button, a")) return irA(bloque.dataset.ir);
   });

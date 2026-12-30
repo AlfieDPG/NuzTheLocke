@@ -50,6 +50,6 @@ const LISTAS = {
 // Las de este juego (Negro 2 y Blanco 2 no son iguales: su código de ROM empieza por IRE o IRD)
 export function multiplesDe(perfil, codigo = "") {
   // (Boundless Black 2, como Negro 2: sus entrenadores van con los mismos números)
-  const clave = perfil.id === "bw2" ? (codigo.startsWith("IRE") ? "b2" : "w2") : perfil.id === "boundless" ? "b2" : perfil.id === "bw1" ? "bw" : perfil.id;
+  const clave = perfil.id === "bw2" || perfil.mezcla ? (codigo.startsWith("IRE") ? "b2" : "w2") : perfil.id === "boundless" ? "b2" : perfil.id === "bw1" ? "bw" : perfil.id;
   return LISTAS[clave] || { siempre: [], posibles: [] };
 }
