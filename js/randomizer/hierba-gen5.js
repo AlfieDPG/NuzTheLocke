@@ -2,8 +2,8 @@
 //
 // Un trozo de hierba alta en cada pueblo y ciudad donde no se puede capturar nada (ni en el agua
 // ni pescando): las casillas cambian de comportamiento (no se ve, solo al pisarla) y el pueblo
-// recibe los Pokémon de hierba de la ruta por la que se llega. Si luego se randomizan los
-// salvajes, estos también.
+// recibe los Pokémon de hierba de la ruta por la que se llega: cuántos, con qué niveles y cada cuánto. Cuáles son, luego los
+// suyos propios (./randomizar.js, pokemonDeLosPueblos).
 //
 // Dónde está cada cosa (comprobado con las ROM españolas de los cuatro):
 //   a/0/1/2    cabeceras de zona (archivo 0, 48 bytes cada una): matriz u16 en 4, tabla de
@@ -78,7 +78,7 @@ function hayPokemon(t) {
   return false;
 }
 
-// Pone la hierba en la ROM. perfil: el de ./perfiles-gen5.js; narc: { leer, crear } de rom-nds.js
+// Pone la hierba en la ROM. Devuelve [{ archivo, ruta }]: la tabla de cada pueblo y la de su ruta. perfil: el de ./perfiles-gen5.js; narc: { leer, crear } de rom-nds.js
 export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
   const segundos = perfil.id !== "bw1";
   const pueblos = segundos ? PUEBLOS_BW2 : PUEBLOS_BW1;
@@ -158,7 +158,7 @@ export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
         destino.set(fuente.subarray(de + desde, de + desde + 12 * HUECO), a + desde);
       }
     }
-    hechos.push(p.zona);
+    hechos.push({ archivo: tablaDe(p.zona), ruta: origen });
   }
   if (!hechos.length) return hechos;
   rom.cambiar("a/0/0/8", mapas);

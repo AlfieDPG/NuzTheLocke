@@ -28,7 +28,7 @@ import { JUEGOS } from "../comun/juegos.js";
 import { datos, cargarDatos } from "../comun/datos.js";
 import { preguntar, confirmar, avisar } from "../comun/ventanas.js";
 import {
-  completarReglas, hayAlgo, misReglas, apuntarHierbaDeMiRom, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo
+  completarReglas, hayAlgo, misReglas, apuntarHierbaDeMiRom, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo, DE_LA_MEZCLA
 } from "./reglas.js";
 import { t, LOCALE, nombre as nombreDe } from "../comun/idioma.js";
 
@@ -139,7 +139,7 @@ const PESTANAS = [
         id: "evoluciones", titulo: "Evoluciones", icono: "mega",
         campos: [
           { k: "modo", tipo: "opciones", opciones: ALEATORIO, ayuda: "Cada Pokémon evoluciona en otro distinto de fuerza parecida. Ninguna línea evolutiva pasa de tres fases." },
-          { k: "dificiles", tipo: "casilla", texto: "Facilitar evoluciones complejas", ayuda: "Los Pokémon que evolucionan de forma difícil en un locke (por intercambio, amistad, sabiendo un ataque, en un lugar concreto…) también evolucionan al llegar a cierto nivel.\n\nLos que evolucionan por intercambio llevando un objeto también lo hacen subiendo de nivel con ese objeto equipado.\n\nLa forma original de evolucionar sigue funcionando." },
+          { k: "dificiles", tipo: "casilla", texto: "Facilitar evoluciones complejas", ayuda: "Los Pokémon que evolucionan de forma difícil en un locke (por intercambio, amistad, sabiendo un ataque, en un lugar concreto…) también evolucionan al llegar a cierto nivel.\n\nLos que evolucionan por intercambio llevando un objeto también lo hacen subiendo de nivel con ese objeto equipado.\n\nLa forma original de evolucionar sigue funcionando, menos la de Leafeon y Glaceon: en vez de junto a su roca, con una piedra." },
           { k: "objetos", tipo: "casilla", texto: "Facilitar evoluciones por objeto", ayuda: "Los Pokémon que evolucionan con una piedra u otro objeto también evolucionan al llegar a cierto nivel, sin necesitar el objeto. El objeto sigue funcionando." },
           { k: "niveles", tipo: "casilla", texto: "Bajar niveles de evolución", ayuda: "Adelanta las evoluciones por nivel que llegan muy tarde. Como máximo:\n\n· Líneas de tres fases: nivel 24 para la primera evolución y 36 para la segunda (45 en los pseudolegendarios).\n· Líneas de dos fases: nivel 30 (36 si el Pokémon es fuerte)." }
         ]
@@ -315,7 +315,7 @@ const PESTANAS = [
           { k: "objetos", tipo: "casilla", texto: "Objetos de los Pokémon salvajes aleatorios" },
           {
             k: "pueblos", tipo: "casilla", texto: "Hierba en los pueblos", no: ["frlg", "boundless", "sm", "usum", ...SWITCH],
-            ayuda: "Añade una zona de hierba alta en los pueblos y ciudades que no tienen Pokémon salvajes; los que ya los tienen en el agua se quedan como están. No se ve a simple vista: solo asoman las hojas al pisarla. Salen los mismos Pokémon que en la ruta por la que se llega a ese pueblo."
+            ayuda: "Añade una zona de hierba alta en los pueblos y ciudades que no tienen Pokémon salvajes; los que ya los tienen en el agua se quedan como están. No se ve a simple vista: solo asoman las hojas al pisarla. Cada pueblo tiene sus propios Pokémon, distintos de los de la ruta por la que se llega y con sus mismos niveles."
           }
         ]
       }
@@ -1022,6 +1022,10 @@ function semillaPara() {
 // Desde un locke: los tipos y estadísticas que han quedado, para sus combates (js/comun/randomizados.js).
 // Si falla (sin sesión, sin reglas publicadas), los combates usan los del juego y ya está.
 function apuntarParaLuchas(resultado) {
+  if (!idLocke && resultado && rom && rom.juego) {
+    const juego = conNuevos() ? DE_LA_MEZCLA : rom.juego;
+    import("../comun/randomizados.js").then(({ recordarEvolucionesDeMiRom }) => recordarEvolucionesDeMiRom(juego, resultado.evoluciones)).catch(() => {});
+  }
   if (!idLocke || !resultado || (!resultado.especies && !resultado.mt)) return;
   import("../comun/randomizados.js")
     .then(({ guardarRandomizados }) => guardarRandomizados(idLocke, rom && rom.juego, resultado.especies, resultado.mt, resultado.niveles, resultado.evoluciones ?? null))

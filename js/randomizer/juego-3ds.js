@@ -203,7 +203,7 @@ const STORY7 = Array.from({ length: 10 }, (_, i) => `a/0/4/${i}`);
 
 // Sol y Luna (en Luna, los salvajes están en a/0/8/3)
 const SM = {
-  id: "sm", gen: 7, miniAtaques: true,
+  id: "sm", gen: 7, miniAtaques: true, piedraHielo: 849,
   rutas: {
     entrenadores: "a/1/0/5", equipos: "a/1/0/6", textoEs: "a/0/3/6",
     ataques: "a/0/1/1", aprende: "a/0/1/3", evoluciones: "a/0/1/4", datos: "a/0/1/7"

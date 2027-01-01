@@ -27,7 +27,7 @@ import {
 import { iniciarCementerio, abrirCementerio, abrirMuerte, totalMuertos, retratoMuerto, nombreMuerto } from "./cementerio.js";
 import { iniciarActividad, abrirActividad } from "./actividad.js";
 import { iniciarCronica, abrirCronica } from "./cronica.js";
-import { iniciarEvoluciones, abrirEvoluciones, lockeCambiaEvoluciones } from "./evoluciones.js";
+import { iniciarEvoluciones, abrirEvoluciones } from "./evoluciones.js";
 import { iniciarSoulLink, abrirSoulLink, plantillaAvisosSoulLink, hayAvisosSoulLink, accionSoulLink } from "./soullink.js";
 import {
   ID_GENERALES, NOMBRE_GENERALES, conjuntos, copiaParaLocke, normasDeLocke, normasCompletas
@@ -315,7 +315,7 @@ function plantillaAtajos(locke, arriba = false) {
     <${etiqueta} class="locke-juego ${arriba ? "locke-atajos-arriba" : ""}">
       ${atajos}
       ${normas ? `<button class="locke-ir" data-ir="normas">${icono("libro")} ${t("Normas")} (${normas})</button>` : ""}
-      ${lockeCambiaEvoluciones(locke) ? `<button class="locke-ir" data-ir="evoluciones" title="${t("Las evoluciones que cambia el randomizer en tu ROM")}">${icono("mega")} ${t("Evoluciones")}</button>` : ""}
+      <button class="locke-ir" data-ir="evoluciones" title="${t("Las evoluciones que cambia el randomizer en tu ROM")}">${icono("mega")} ${t("Evoluciones")}</button>
       ${locke.randomizer && locke.estado !== "cerrado" ? `<button class="locke-ir" data-ir="randomizer">${icono("mezclar")} ${t("Randomizar mi ROM")}</button>` : ""}
       <button class="locke-ir" data-ir="cementerio">${icono("calavera")} ${t("Cementerio")} (${totalMuertos(locke)})</button>
       ${locke.soulLink ? `<button class="locke-ir" data-ir="soullink" title="${t("Las capturas unidas de cada zona")}">${icono("enlace")} Soul Link</button>` : ""}

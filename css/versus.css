@@ -2240,7 +2240,7 @@ button.salon-cara:hover {
   text-decoration: line-through;
 }
 
-.evo-tambien,
+.evo-como .evo-tambien,
 .evo-ahora {
   color: rgb(var(--color-vista));
 }

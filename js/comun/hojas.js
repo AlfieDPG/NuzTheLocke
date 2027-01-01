@@ -13,7 +13,7 @@
 
 const ORDEN = [
   "base", "layout", "equipos", "nuzlocke", "amigos", "foro", "chat", "versus", "jugar", "lucha",
-  "pokedex", "logros", "juegos", "tienda", "fondos-pixel", "marcos-dibujo", "titulos-adornos",
+  "pokedex", "logros", "juegos", "mensajes", "tienda", "fondos-pixel", "marcos-dibujo", "titulos-adornos",
   "ruleta", "calculadora", "randomizer", "overlays", "overlays-editor", "inicio", "perfil", "movil"
 ];
 

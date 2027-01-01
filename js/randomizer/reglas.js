@@ -159,6 +159,8 @@ export function conMasGeneraciones(locke) {
   if (!locke || locke.juego !== "b2w2") return false;
   return Boolean(locke.randomizer && completarReglas(locke.randomizer.reglas).nuevos.todo) || partidaVinculada(locke).juego === "boundless";
 }
+// Con qué nombre se recuerdan las evoluciones de una ROM así, randomizada fuera de un locke (../comun/randomizados.js)
+export const DE_LA_MEZCLA = "b2w2+9";
 export const juegoDeDatos = (locke) => (conMasGeneraciones(locke) ? "boundless" : (locke && locke.juego) || "");
 
 // ¿Hay algo distinto de «como en el juego»?

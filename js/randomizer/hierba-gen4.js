@@ -76,7 +76,7 @@ const HIERBA = 0x02;
 // La probabilidad de la hierba normal: la de la primera ruta
 const RUTA_NORMAL = { dp: R[201], pt: R[201], hgss: K[29] };
 
-// Pone la hierba. perfil: el de ./juego-gen4.js
+// Pone la hierba. Devuelve [{ archivo, ruta }]: la tabla de cada pueblo y la de su ruta. perfil: el de ./juego-gen4.js
 export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
   const tipo = perfil.id;
   const hgss = tipo === "hgss";
@@ -162,7 +162,7 @@ export function ponerHierbaEnPueblos(rom, perfil, { leerNarc, crearNarc }) {
       destino.set(fuente.subarray(0, 204), 0);
       poner32(destino, 0, probabilidad);
     }
-    hechos.push(zona);
+    hechos.push({ archivo: tablaDe(zona), ruta: fuenteId });
   }
   if (!hechos.length) return hechos;
   rom.cambiar(rutaMapas, mapas);

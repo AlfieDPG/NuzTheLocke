@@ -13,7 +13,7 @@ import { cargarDatosRandomizer, montarDatosRandomizer, clasificarObjetos, deGene
 import { multiplesDe } from "./multiples.js";
 import { TIPOS_ES } from "../comun/tipos.js"; // en español: van dentro del juego
 import { formaDeJuego } from "../comun/formas-juego.js";
-import { HABILIDADES_NUNCA, HABILIDADES_MALAS, ATAQUES_MALOS, ATAQUES_INUTILES } from "./vetados.js";
+import { HABILIDADES_NUNCA, HABILIDADES_MALAS, ATAQUES_MALOS, ATAQUES_INUTILES, ATAQUES_EXCLUSIVOS } from "./vetados.js";
 import { ULTIMA_ESPECIE, ULTIMO_ATAQUE, ULTIMA_HABILIDAD, EVO, TIPOS } from "./juego-gen5.js";
 import { esGen4 } from "./juego-gen4-ident.js";
 import { prepararFormas, previasDeFormas, formasEnOrden, formaDestino } from "./formas.js";
@@ -296,6 +296,7 @@ const METODOS_AMISTAD = new Set([EVO.amistad, EVO.amistadDia, EVO.amistadNoche])
 const METODOS_COMPLEJOS = new Set([
   EVO.intercambio, EVO.intercambioEspecial, EVO.belleza, EVO.ataque, EVO.otroEnEquipo, 25, 26, 27, 28, 29, 30, 31, 32, 33, 39, 43, 44, 45
 ]);
+const METODOS_LUGAR = new Set([25, 26, 27]); // magnético, Roca Musgo y Roca Hielo
 // Con un objeto: piedras (también las de solo machos o solo hembras), llevarlo de día o de noche
 // e intercambio llevándolo
 const METODOS_OBJETO = new Set([EVO.piedra, EVO.piedraMacho, EVO.piedraHembra, EVO.objetoDia, EVO.objetoNoche, EVO.intercambioObjeto]);
@@ -319,7 +320,8 @@ function metodosDe(datos) {
 //   nivel 18). Las de intercambio con objeto (Slowpoke → Slowking), subiendo de nivel con él puesto; las
 //   demás complejas, con una piedra; las que ya son con un objeto (Dartrix → Decidueye de Hisui), como
 //   están. Si es cosa de un género (Kirlia → Gallade, Snorunt → Froslass), no se puede. Tampoco si no queda sitio en la
-//   tabla (7 evoluciones, 8 en 3DS: Eevee las llena).
+//   tabla (7 evoluciones, 8 en 3DS: Eevee las llena), menos las de un lugar (Leafeon y Glaceon, junto a su roca, a la que en
+//   Negro 2 / Blanco 2 no se llega hasta pasar la Liga): esas sí se cambian por una piedra, la única que pierde lo de siempre.
 // · Bajar niveles, como mucho: 24 la primera de tres fases, 30 las de dos (36 si el destino suma
 //   500 o más) y 36 la segunda de tres (45 si suma 600 o más).
 // lista: las especies o, aparte, las formas (./formas.js)
@@ -355,12 +357,14 @@ function randomizarEvoluciones(datos, reglas, lista = todas(datos)) {
       anadir(evo, EVO.objetoNoche, evo.dato);
     };
     // Con una piedra que exista en el juego y que no le sirva ya para otra evolución: la del tipo del destino, si puede ser
-    const conPiedra = (evo) => {
-      if (yaLlega(evo, EVO.piedra)) return;
+    const piedraPara = (evo) => {
       const noExiste = datos.perfil.objetosInexistentes || (() => false);
       const usadas = new Set(e.evoluciones.filter((x) => METODOS_OBJETO.has(x.metodo)).map((x) => x.dato));
-      const suyas = datos.especies[evo.especie].tipos.map((tipo) => PIEDRA_DE_TIPO[tipo]).filter(Boolean);
-      const piedra = [...suyas, ...PIEDRAS_EVOLUTIVAS].find((id) => !noExiste(id) && !usadas.has(id));
+      const suyas = datos.especies[evo.especie].tipos.map((tipo) => (tipo === "ice" && datos.perfil.piedraHielo) || PIEDRA_DE_TIPO[tipo]).filter(Boolean);
+      return [...suyas, ...PIEDRAS_EVOLUTIVAS].find((id) => !noExiste(id) && !usadas.has(id));
+    };
+    const conPiedra = (evo) => {
+      const piedra = !yaLlega(evo, EVO.piedra) && piedraPara(evo);
       if (piedra) anadir(evo, EVO.piedra, piedra);
     };
     if (objetos) {
@@ -377,7 +381,10 @@ function randomizarEvoluciones(datos, reglas, lista = todas(datos)) {
       for (const evo of originales) {
         if (evo.metodo === EVO.intercambioObjeto && datos.perfil.evoSinObjetoHora) porNivel(evo, null);
         else if (evo.metodo === EVO.intercambioObjeto) llevandolo(evo);
-        else if (METODOS_COMPLEJOS.has(evo.metodo) || METODOS_AMISTAD.has(evo.metodo)) porNivel(evo, null);
+        else if (METODOS_LUGAR.has(evo.metodo) && e.evoluciones.length >= cabe) {
+          const piedra = !yaLlega(evo, EVO.piedra) && piedraPara(evo);
+          if (piedra) Object.assign(evo, { metodo: EVO.piedra, dato: piedra });
+        } else if (METODOS_COMPLEJOS.has(evo.metodo) || METODOS_AMISTAD.has(evo.metodo)) porNivel(evo, null);
       }
     }
   }
@@ -423,7 +430,7 @@ function randomizarEvoluciones(datos, reglas, lista = todas(datos)) {
 //   am / amd / amn amistad (de día, de noche) · i intercambio · io:229 intercambio llevando el objeto
 //   ie intercambio por otro concreto · p:82 usar el objeto (pm / ph: solo machos / hembras)
 //   o:229 / od:229 / on:229 subir de nivel llevándolo (a cualquier hora, de día, de noche) · b belleza
-//   a:246 sabiendo el ataque · e:223 con la especie en el equipo · magn / musgo / hielo / afecto · x:43 otra
+//   pasos:1000 con él en el equipo · hada, amistad sabiendo un ataque de tipo Hada · natura:30 nivel, según su naturaleza · a:246 sabiendo el ataque · e:223 con la especie en el equipo · magn / musgo / hielo / afecto · x:43 otra
 // Objetos con su número de 5.ª generación (el de la web), ataques y especies con el nacional.
 //
 // Texto: "origen>destino|claves de antes|claves de ahora", separadas por «,» y las entradas por «;». Las formas con nombre
@@ -435,14 +442,18 @@ const CLAVE_NIVEL = {
   40: "anochecer", 41: "n", 46: "n", 47: "n"
 };
 const CLAVE_SOLA = { 1: "am", 2: "amd", 3: "amn", 5: "i", 7: "ie", 16: "b", 25: "magn", 26: "musgo", 27: "hielo", 29: "afecto" };
+const CLAVE_BOUNDLESS = { 32: "dia:", 33: "noche:", 34: "siniestro:", 35: "lluvia:", 36: "amd", 37: "amn", 38: "pasos:", 42: "hada", 43: "anochecer:", 45: "natura:" };
 const CLAVE_OBJETO = { 6: "io", 8: "p", 17: "pm", 18: "ph", 19: "od", 20: "on" };
 
 function claveEvolucion(evo, perfil) {
   const { metodo: m, dato: d } = evo;
   const objeto = (id) => (perfil.objetoWeb ? perfil.objetoWeb(id) : id) || 0;
-  // Boundless numera a su manera del 25 en adelante: solo se sabe si es por nivel, amistad u objeto
+  // Boundless numera a su manera del 28 en adelante (sacado de su programa); los que no salen aquí, si son por nivel,
+  // amistad u objeto
   const propios = perfil.evoMetodos;
-  if (propios && m >= 25) {
+  if (propios && m >= 28) {
+    const suya = CLAVE_BOUNDLESS[m];
+    if (suya) return suya.endsWith(":") ? `${suya}${m === 38 ? d : d & 0xff}` : suya;
     if (propios.nivel.includes(m) && d > 0 && d <= 100) return `n:${d}`;
     if (propios.amistad.includes(m)) return "am";
     if (propios.objeto.includes(m) && d) return `p:${objeto(d)}`;
@@ -475,6 +486,10 @@ const claveEvos = (e) => (e.entrada ? `${e.id}/${e.forma}` : e.id);
 const conFormas = (datos) => [...todas(datos), ...(datos.formas || [])];
 const evolucionesDeAhora = (datos) => new Map(conFormas(datos).map((e) => [claveEvos(e), e.evoluciones.map((evo) => ({ ...evo }))]));
 
+// Las que en Boundless (y en «Más generaciones») no son como en ningún juego, sin que las cambie el randomizer: con su objeto,
+// la forma regional (Goomy, con Metal Compuesto), a pasos... y las de un lugar, si se han quedado así. También se apuntan (con lo mismo antes que ahora), o no se sabrían
+const esDelHack = (evo) => evo.metodo >= 36 || METODOS_LUGAR.has(evo.metodo);
+
 // antes: las que había al leer la ROM (evolucionesDeAhora). Devuelve el texto (vacío: no cambia ninguna)
 function cambiosDeEvoluciones(datos, antes) {
   const valen = (e, lista) => lista.filter((evo) => evo.especie && datos.especies[evo.especie]).slice(0, cabenEvoluciones(datos, e));
@@ -499,7 +514,7 @@ function cambiosDeEvoluciones(datos, antes) {
       if (e.entrada && origen === e.id && destino <= (datos.perfil.ultimaEspecie || 1025)) continue;
       const de = clavesDe(viejas.get(destino) || [], datos.perfil);
       const a = clavesDe(nuevas.get(destino) || [], datos.perfil);
-      if (de.join(",") === a.join(",")) continue;
+      if (de.join(",") === a.join(",") && !(datos.perfil.evoMetodos && (nuevas.get(destino) || []).some(esDelHack))) continue;
       entradas.push(`${origen}>${destino}|${de.join(",")}|${a.join(",")}`);
     }
   }
@@ -623,7 +638,7 @@ function randomizarDatosAtaques(datos, reglas, azar) {
   const { potencia, precision, tipo } = reglas.movimientos;
   const tipos = [...new Set(todas(datos).flatMap((e) => e.tipos))];
   for (const a of datos.ataques) {
-    if (!a || a.id === FORCEJEO || ATAQUES_MALOS.has(a.id)) continue;
+    if (!a || a.id === FORCEJEO || ATAQUES_MALOS.has(a.id) || datos.ataquesCerrados.includes(a.id)) continue;
     if (potencia && a.potencia > 1) {
       let nueva = 40 + azar.entero(17) * 5;
       if (azar.numero() < 0.15) nueva += 10 + azar.entero(5) * 5;
@@ -653,7 +668,7 @@ function ataquesPosibles(datos) {
   const porTipo = new Map();
   const sueltos = [];
   for (const a of datos.ataques) {
-    if (!a || ATAQUES_MALOS.has(a.id) || (datos.perfil.ataquesNunca || []).includes(a.id)) continue;
+    if (!a || ATAQUES_MALOS.has(a.id) || (datos.perfil.ataquesNunca || []).includes(a.id) || datos.ataquesCerrados.includes(a.id)) continue;
     if (datos.sinAtaquesInutiles && ATAQUES_INUTILES.has(a.id)) continue;
     sueltos.push(a);
     if (!porTipo.has(a.tipo)) porTipo.set(a.tipo, []);
@@ -781,6 +796,32 @@ function randomizarSalvajes(datos, reglas, azar) {
     }
   }
 }
+
+// La hierba de los pueblos: sus Pokémon son suyos, ninguno de los de la ruta por la que se llega (aunque los demás salvajes se
+// queden como en el juego: entonces, de fuerza parecida). Después de los salvajes: así las rutas no cambian con la misma semilla.
+// pueblos: [{ archivo, ruta, especies: las que copió de la ruta, antes de randomizar }]
+function pokemonDeLosPueblos(datos, pueblos, reglas, azar) {
+  const { modo, variedad, sinLegendarios } = reglas.salvajes;
+  const nunca = new Set(datos.perfil.sinSalvajes || []);
+  const lista = candidatas(datos, { sinLegendarios: modo === "no" || sinLegendarios }).filter((e) => !nunca.has(e.id));
+  for (const { archivo, ruta, especies } of pueblos) {
+    const huecos = huecosDe(datos, archivo);
+    const usadas = new Set(huecosDe(datos, ruta).map((h) => h.especie));
+    const mapa = new Map();
+    huecos.forEach((h, k) => {
+      const antes = especies[k];
+      if (!antes) return;
+      if (variedad || !mapa.has(antes)) {
+        const elegida = sustituta(azar, datos.especies[antes], lista, modo === "no" ? "parecida" : modo, usadas);
+        mapa.set(antes, elegida.id);
+        usadas.add(elegida.id);
+      }
+      h.especie = mapa.get(antes);
+      h.forma = 0;
+    });
+  }
+}
+const huecosDe = (datos, archivo) => datos.salvajes.filter((a) => a.archivo === archivo && !a.extra && !a.enjambre).flatMap((a) => a.estaciones.flat().flatMap((z) => z.huecos));
 
 // Los que se ven por el campo (Espada y Escudo): en cada zona, todos la misma especie (una de las que había), con todos
 // los climas igual. Así no se puede elegir cuál capturar
@@ -1160,6 +1201,32 @@ function venderSiempre(datos, azar, pedidos, primera) {
   }
 }
 
+// Con «Más generaciones»: los objetos que son la única forma de llegar a algún Pokémon (una Manzana Melosa, la piedra de una
+// forma regional) y que, al repartirse al azar, no han quedado ni en las tiendas ni por el suelo, a una tienda de la historia.
+// El Cordón Unión, usándolo, hace evolucionar a los de intercambio. fijos: los que tampoco se pueden quitar de donde están
+const CORDON_UNION = 731;
+function venderEvolutivos(datos, azar, fijos) {
+  const { objeto: conObjeto } = metodosDe(datos);
+  const intercambio = new Set([EVO.intercambio, EVO.intercambioObjeto, EVO.intercambioEspecial]);
+  const pide = (evo) => (intercambio.has(evo.metodo) ? CORDON_UNION : conObjeto.has(evo.metodo) ? evo.dato : 0);
+  const necesarios = new Set();
+  for (const e of conFormas(datos)) {
+    for (const evo of e.evoluciones) {
+      if (!evo.especie || !pide(evo)) continue;
+      const otra = e.evoluciones.some((x) => x.especie === evo.especie && (x.forma || 0) === (evo.forma || 0) && !pide(x));
+      if (otra) continue;
+      necesarios.add(pide(evo));
+      if (evo.metodo === EVO.intercambioObjeto) necesarios.add(evo.dato);
+    }
+  }
+  const { historia } = datos.perfil.tiendas;
+  const tiendas = datos.tiendas.filter((t) => historia.includes(t.indice));
+  if (!datos.fijosTiendas) datos.fijosTiendas = new Set();
+  for (const t of tiendas) t.objetos.forEach((id, k) => (necesarios.has(id) || fijos.includes(id)) && datos.fijosTiendas.add(`${t.indice}:${k}`));
+  const hay = new Set([...tiendas.flatMap((t) => t.objetos), ...(datos.objetosSuelo || []).map((x) => x.objeto)]);
+  venderSiempre(datos, azar, [...necesarios].filter((id) => !hay.has(id)));
+}
+
 // Todas las MO, para todos (las que van detrás de las 92 primeras MT)
 function moParaTodos(datos) {
   const { tm, hm, moSueltas = [] } = bitsMT(datos);
@@ -1328,10 +1395,12 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   // Una ROM de DS o de GBA (los bytes) o un juego de 3DS ya preparado (ver ./rom-3ds.js)
   const rom = bytes.es3DS || bytes.esSwitch ? bytes : esRomGBA(bytes) ? new RomGBA(bytes) : new RomNDS(bytes);
   const M = await cargarMotor(rom);
-  // La hierba de los pueblos, antes de leer nada (sus Pokémon son salvajes como los demás)
+  // La hierba de los pueblos, antes de leer nada (sus Pokémon, luego: pokemonDeLosPueblos)
   // (en 3DS carga antes lo que le falta: puede tardar)
-  const conHierba = reglas.salvajes.pueblos && M.ponerHierbaEnPueblos ? (await M.ponerHierbaEnPueblos(rom)).length > 0 : false;
+  const conHierba = reglas.salvajes.pueblos && M.ponerHierbaEnPueblos ? await M.ponerHierbaEnPueblos(rom) : [];
+  const abiertos = M.abrirAtaquesExclusivos ? M.abrirAtaquesExclusivos(rom) : [];
   const datos = M.leerBW2(rom);
+  datos.ataquesCerrados = ATAQUES_EXCLUSIVOS.filter((id) => !abiertos.includes(id));
   datos.multiples = multiplesDe(datos.perfil, M.versionDe ? M.versionDe(rom) : rom.codigo);
   // Boundless Black 2 ya lleva los datos de hoy. Negro 2 / Blanco 2 con «Más generaciones», los de su juego, y la Bolsa ya se
   // puede usar contra entrenadores
@@ -1386,7 +1455,8 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   const r = reglas;
   // Sin los ataques que no sirven: en lo que aprenden, las MT y los tutores al azar
   datos.sinAtaquesInutiles = r.ataques.sinMalos;
-  await hacer("hierba en los pueblos", conHierba, () => {});
+  const pueblos = conHierba.map((p) => ({ ...p, especies: huecosDe(datos, p.archivo).map((h) => h.especie) }));
+  await hacer("hierba en los pueblos", pueblos.length, () => {});
   // Primero lo que cambia a los Pokémon (las evoluciones, antes que los tipos y las habilidades,
   // que siguen a las familias)
   await hacer("datos de los ataques", r.movimientos.generacion, () => ataquesDeGeneracion(datos, deGeneracion(datosObjetos, r.movimientos.generacion).ataques));
@@ -1410,6 +1480,7 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   await hacer("intercambios", r.intercambios.modo !== "no" || r.intercambios.objetos || r.intercambios.ivs, () =>
     randomizarIntercambios(datos, reglas, azar("intercambios"), objetos));
   await hacer("salvajes", r.salvajes.modo !== "no" || r.salvajes.nivel, () => randomizarSalvajes(datos, reglas, azar("salvajes")));
+  if (pueblos.length) pokemonDeLosPueblos(datos, pueblos, reglas, azar("pueblos"));
   await hacer("un solo Pokémon por zona", r.salvajes.unico && datos.salvajes.some((a) => a.campo), () => unSoloPorZona(datos, azar("unico")));
   await hacer("claros ocultos", r.salvajes.modo !== "no" && datos.perfil.claros, () => randomizarClaros(datos, reglas, azar("claros")));
   await hacer("objetos de los salvajes", r.salvajes.objetos, () => {
@@ -1480,6 +1551,9 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   }
   await hacer("piedras en las tiendas", r.objetos.piedras && !datos.perfil.sinObjetos, () => venderSiempre(datos, azar("piedras"), PIEDRAS_EVOLUTIVAS));
   await hacer("mentas", mentas, () => (datos.perfil.mentasEnSuelo ? esparcirMentas(datos, azar("mentas"), objetos) : venderMentas(datos)));
+  if (datos.perfil.mezcla && !datos.perfil.sinObjetos && (r.objetos.tiendas || r.objetos.suelo)) {
+    venderEvolutivos(datos, azar("evolutivos"), [...(r.objetos.piedras ? PIEDRAS_EVOLUTIVAS : []), ...(caramelos ? [CARAMELO_RARO] : [])]);
+  }
   await hacer("precios", r.objetos.precios && !datos.perfil.sinObjetos, () => equilibrarPrecios(datos, objetos));
   await hacer("esenciales baratos", caramelos, () => {
     // En los juegos con los precios en decenas (5.ª generación y 3DS), 1 = 10 ₽
@@ -1600,6 +1674,24 @@ export async function evolucionesFacilitadas(entrada, evoluciones) {
   const reglas = completarReglas({ evoluciones: { modo: "no", dificiles: Boolean(evoluciones.dificiles), objetos: Boolean(evoluciones.objetos), niveles: Boolean(evoluciones.niveles) } });
   randomizarEvoluciones(datos, reglas);
   evolucionesDeFormas(datos, reglas);
+  return { juego: rom.titulo, evoluciones: cambiosDeEvoluciones(datos, antes) };
+}
+
+// Lo mismo de una ROM de «Más generaciones» YA randomizada, la que se juega: se compara con las de antes de randomizar, que
+// están en datos/evoluciones-mezcla.json ({ clave de claveEvos: [[método, dato, especie, forma]] }: las mismas en todas)
+//   -> { juego, evoluciones } o null si la ROM no es de esas
+export async function evolucionesDeLaMezcla(entrada) {
+  const rom = new RomNDS(entrada);
+  const M = await cargarMotor(rom);
+  const datos = M.leerBW2(rom);
+  if (!datos.perfil.mezcla) return null;
+  prepararFormas(datos);
+  const respuesta = await fetch("datos/evoluciones-mezcla.json?v=1");
+  if (!respuesta.ok) throw new Error("No se han podido cargar las evoluciones de la mezcla.");
+  const antes = new Map(Object.entries(await respuesta.json()).map(([clave, filas]) => [
+    clave.includes("/") ? clave : Number(clave),
+    filas.map(([metodo, dato, especie, forma = 0]) => ({ metodo, dato, especie, especieOriginal: especie, forma }))
+  ]));
   return { juego: rom.titulo, evoluciones: cambiosDeEvoluciones(datos, antes) };
 }
 

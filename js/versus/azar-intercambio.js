@@ -7,7 +7,8 @@ import { datos } from "../comun/datos.js";
 import { cargarDatosEditor } from "../partida/datos-editor.js";
 import { existeEnAnil } from "../partida/escribiranil.js";
 import {
-  HABILIDADES_NUNCA, HABILIDADES_MALAS, HABILIDADES_NUNCA_EN, ULTIMA_HABILIDAD_BOUNDLESS, ATAQUES_MALOS, ATAQUES_INUTILES, ATAQUES_NUNCA_EN
+  HABILIDADES_NUNCA, HABILIDADES_MALAS, HABILIDADES_NUNCA_EN, ULTIMA_HABILIDAD_BOUNDLESS, ATAQUES_MALOS, ATAQUES_INUTILES,
+  ATAQUES_EXCLUSIVOS, ATAQUES_NUNCA_EN
 } from "../randomizer/vetados.js";
 import { LIMITES, hastaLimite } from "./editor-comun.js";
 
@@ -34,7 +35,8 @@ export async function habilidadesPosibles(juego, sinMalas = false) {
 
 // sinMalos: sin los que no sirven en un locke (la norma «Banear ataques malos»)
 export async function ataquesPosibles(juego, sinMalos = false) {
-  const nunca = new Set([...ATAQUES_MALOS, ...(ATAQUES_NUNCA_EN[juego] || []), ...(sinMalos ? ATAQUES_INUTILES : [])]);
+  // (los exclusivos, tampoco: una ROM de antes de poder abrirlos los tiene sin efecto)
+  const nunca = new Set([...ATAQUES_MALOS, ...ATAQUES_EXCLUSIVOS, ...(ATAQUES_NUNCA_EN[juego] || []), ...(sinMalos ? ATAQUES_INUTILES : [])]);
   let esta = () => true;
   if (juego === "swsh" || juego === "bdsp") {
     // Los de Switch tienen en sus tablas muchos que ya no se pueden usar: solo los que aprende alguien o enseña una MT

@@ -59,6 +59,29 @@ export function recordarEvolucionesEnEsteNavegador(idLocke, evoluciones) {
   }
 }
 
+// Randomizada fuera de un locke: las de la última ROM de cada juego en este navegador ({ juego: texto }). Las enseña un locke
+// de ese juego sin normas de randomizer, si no hay otra lista
+const CLAVE_DE_MI_ROM = "nuzthelocke-evoluciones-de-mi-rom";
+
+export function evolucionesDeMiRom(juego) {
+  try {
+    const texto = (JSON.parse(localStorage.getItem(CLAVE_DE_MI_ROM)) || {})[juego];
+    return typeof texto === "string" ? texto : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+export function recordarEvolucionesDeMiRom(juego, evoluciones) {
+  if (!juego) return;
+  try {
+    const todas = JSON.parse(localStorage.getItem(CLAVE_DE_MI_ROM)) || {};
+    localStorage.setItem(CLAVE_DE_MI_ROM, JSON.stringify({ ...todas, [juego]: evoluciones || "" }));
+  } catch (error) {
+    // sin sitio o sin permiso: no pasa nada
+  }
+}
+
 // Solo la lista de evoluciones (botón «Evoluciones» del locke, sacada de la ROM original): se AÑADE a lo que ya
 // hubiera (las MT del mod, los tipos...), sin tocarlo; si no hay nada, se crea con lo justo para las reglas.
 export async function guardarEvoluciones(idLocke, juego, evoluciones) {

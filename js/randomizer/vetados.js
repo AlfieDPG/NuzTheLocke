@@ -14,9 +14,11 @@ export const HABILIDADES_NUNCA = new Set([25, 59, 121, 161]);
 export const HABILIDADES_MALAS = new Set([
   54, 112, 129, 103, 100, 118, 50, 35, 57, 58, 131, 132, 140, 180, 217, 222, 223, 237, 249, 261, 294, 299
 ]);
-// Forcejeo, Cerco Dimensión (solo lo puede usar Hoopa desatado) y los que solo existen en combate: los movimientos Z (7.ª) y
-// los Maxiataques (8.ª, al dinamaxizarse)
-export const ATAQUES_MALOS = new Set([165, 621, ...rango(622, 658), ...rango(695, 703), 719, ...rango(723, 728), 743, ...rango(757, 774)]);
+// Forcejeo y los que solo existen en combate: los movimientos Z (7.ª) y los Maxiataques (8.ª, al dinamaxizarse)
+export const ATAQUES_MALOS = new Set([165, ...rango(622, 658), ...rango(695, 703), 719, ...rango(723, 728), 743, ...rango(757, 774)]);
+// Los que fallan si no los usa su dueño: Cerco Dimensión (Hoopa desatado) y Rueda Aural (Morpeko). Donde se puede quitar eso
+// del programa, salen y los usa cualquiera (abrirExclusivos, en ./boundless.js); donde no, fuera
+export const ATAQUES_EXCLUSIVOS = [621, 783];
 // «Banear ataques malos»: los que no sirven en un locke. Los que no hacen nada (Salpicadura, Celebración, Teletransporte...),
 // los que solo valen en dobles (Refuerzo, Señuelo, Cede Paso...), los que piden algo que casi nunca se da (Ronquido, Come
 // Sueños, Escupir, Última Baza, Eructo...) y los que debilitan al que los usa (Autodestrucción, Explosión, Legado, Deseo

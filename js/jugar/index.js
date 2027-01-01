@@ -46,7 +46,7 @@ import { convertirPartida } from "../partida/convertir.js";
 import { esPartidaDS, leerPartidaDS, equipoEnEstadoDS, buscarEquiposDS } from "../partida/nds.js";
 import { prepararBoundless } from "../partida/boundless.js";
 import { yaJunta, juntarRoms, tramosDeJuntar } from "../randomizer/nuevos.js";
-import { completarReglas, apuntarHierbaDeMiRom } from "../randomizer/reglas.js";
+import { completarReglas, apuntarHierbaDeMiRom, DE_LA_MEZCLA } from "../randomizer/reglas.js";
 import { nombreDeJuego } from "../comun/juegos.js";
 import { medallasDelJuego } from "../comun/medallas.js";
 import { entregarPartida, registrarFuente, quitarFuente } from "../partida/vinculo.js";
@@ -362,10 +362,14 @@ async function nuevaPartida(idLocke = "") {
           // Con las normas del locke, sus tipos, estadísticas y MT (combates, bolsa y analizador)
           if (como === "locke" && idElegido && resultado) {
             import("../comun/randomizados.js")
-              .then(({ guardarRandomizados }) => guardarRandomizados(idElegido, tipo.juego, resultado.especies, resultado.mt, resultado.niveles))
+              .then(({ guardarRandomizados }) => guardarRandomizados(idElegido, tipo.juego, resultado.especies, resultado.mt, resultado.niveles, resultado.evoluciones ?? null))
               .catch((fallo) => console.error("No se han podido apuntar los datos del randomizer", fallo));
           }
-          if (como !== "locke") apuntarHierbaDeMiRom(tipo.juego, reglas); // (para «Rutas»)
+          if (como !== "locke") {
+            apuntarHierbaDeMiRom(tipo.juego, reglas); // (para «Rutas»)
+            const deQueJuego = tipo.juego === "b2w2" && yaJunta(bytes) ? DE_LA_MEZCLA : tipo.juego;
+            import("../comun/randomizados.js").then(({ recordarEvolucionesDeMiRom }) => recordarEvolucionesDeMiRom(deQueJuego, resultado && resultado.evoluciones)).catch(() => {});
+          }
           randomizada = true;
           random = { semilla, reglas };
         } catch (fallo) {

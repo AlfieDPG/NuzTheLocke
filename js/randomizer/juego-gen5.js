@@ -32,7 +32,7 @@ import { ponerSeguidor, quitarSeguidor } from "./mezcla-guiones.js";
 import { ponerTope, ponerRecordador } from "./mezcla-programa.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen5.js";
 import { ponerMentasGen5, mentasPosiblesGen5, mentasYaPuestasGen5, PRIMERA_MENTA_GEN5, MENTAS_GEN5 } from "./mentas-gen5.js";
-import { tablaMTExtra, compatExtra, archivoCompat, FILA_MO07, abrirBolsa, escribirPrevias, leerOctavaEvolucion, ponerOctavaEvolucion } from "./boundless.js";
+import { tablaMTExtra, compatExtra, archivoCompat, FILA_MO07, abrirBolsa, escribirPrevias, leerOctavaEvolucion, ponerOctavaEvolucion, abrirExclusivos } from "./boundless.js";
 import { montarFormas } from "./formas.js";
 
 // Las mentas (./mentas-gen5.js): en la web, 1231-1251; en el juego, en los huecos del 505 al 525
@@ -1029,8 +1029,13 @@ export function ponerOpcionesDeMezcla(rom, datos, { seguidor, tope, recordar }) 
   return { seguidor: Boolean(sigue), tope: Boolean(topado), recordar: Boolean(recuerda) };
 }
 
+// Que los ataques de un solo Pokémon los pueda usar cualquiera (solo Boundless y la mezcla los tienen). Devuelve cuáles
+export function abrirAtaquesExclusivos(rom) {
+  return perfilDe(rom).id === "boundless" ? abrirExclusivos(rom) : [];
+}
+
 // Hierba en los pueblos que no tienen (ver ./hierba-gen5.js). Antes de leerBW2: así los Pokémon
-// nuevos se randomizan con los demás salvajes. Devuelve las zonas que la llevan.
+// nuevos se leen con los demás salvajes. Devuelve la tabla de cada pueblo y la de su ruta.
 export function ponerHierbaEnPueblos(rom) {
   if (perfilDe(rom).sinHierba) return [];
   return hierbaEnPueblos(rom, perfilDe(rom), { leerNarc, crearNarc });

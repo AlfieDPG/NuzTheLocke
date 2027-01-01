@@ -236,8 +236,9 @@ que comentar y subir el contador vayan juntos. Si bajara, un id podría repetirs
 
 **Solo el administrador (los moderadores no).** En la pestaña **Moderación**:
 - **Mensajes de inicio**: los que le salen ahora a quien entra (una vez a cada uno), **Quitar** y **Nuevo mensaje**, con
-  Pokédólares de regalo si se quiere. Se guardan en `anuncios/{id}` (`js/comun/regalos.js`); quien ya canjeó el regalo lo
-  conserva en su perfil (`regalosCobrados`) aunque se quite. Los tres primeros están escritos en el código: al quitarlos
+  Pokédólares de regalo si se quiere y el diseño de la ventana que se elija (`js/comun/estilos-mensaje.js`, donde se explica
+  cómo añadir otro; guardarlo necesita las reglas publicadas). Se guardan en `anuncios/{id}` (`js/comun/regalos.js`); quien ya canjeó el regalo lo
+  conserva en su perfil (`regalosCobrados`) aunque se quite. Algunos están escritos en el código (`REGALOS`): al quitarlos
   queda un `anuncios/{su id}` con `activo: false`.
 
 Además, ve el perfil entero de cualquiera pulsando su foto o su nombre (en **Sugerencias**, en los **conectados** de Inicio,

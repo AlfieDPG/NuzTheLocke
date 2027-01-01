@@ -1,0 +1,1004 @@
+/* ---------- La ventana de los mensajes de inicio (js/comun/regalos.js) ----------
+   Se pide la primera vez que sale una (js/comun/hojas.js). Una ventana «Parches» (css/layout.css) más vistosa, con varios
+   diseños (js/comun/estilos-mensaje.js): arriba, una escena bordada en pixel art que se mueve; el título, en una cinta que se
+   monta sobre ella; el texto, el regalo y la firma; y el marco, los adornos y los colores de cada diseño.
+
+   Los dibujos (img/mensajes/) los hace herramientas/generar-mensajes.mjs. Cada píxel suyo mide --px. */
+
+dialog.regalo-ventana.ventana-parche:not(#_) {
+  --color-vista: 76, 182, 92;
+  --marco: 0.7rem;
+  width: min(46rem, 94vw);
+  /* (arriba, sitio para lo que se sale: la nieve, el sello) */
+  max-height: calc(100dvh - 3.6rem);
+  /* (lo que se desplaza lo corta .ventana-desliza; la ventana, no: los adornos se salen de ella) */
+  overflow: visible;
+  border: var(--marco) solid transparent;
+  border-radius: 1.6rem;
+  background: linear-gradient(var(--t-fondo-2), var(--t-fondo-2)) padding-box, var(--tela-marco) border-box;
+  box-shadow:
+    inset 0 0 0 3px var(--filo-marco),
+    0 0 0 3px var(--filo-marco),
+    0 8px 0 2px rgba(0, 0, 0, 0.35),
+    0 22px 50px rgba(0, 0, 0, 0.55);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.75);
+  outline-offset: calc(-0.5 * var(--marco) - 1px);
+}
+
+dialog.regalo-ventana.ventana-parche:not(#_)::after {
+  border-radius: calc(0.9rem - var(--hueco-ventana) + 0.3rem);
+}
+
+/* Al abrirse, da un salto (en el móvil sube desde abajo, como todas: css/movil.css) */
+@media (min-width: 761px) {
+  dialog.regalo-ventana[open]:not(#_) {
+    animation: mensaje-abre 0.45s cubic-bezier(0.25, 1.3, 0.45, 1);
+  }
+}
+
+@keyframes mensaje-abre {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem) scale(0.92);
+  }
+}
+
+/* ---------- La escena ---------- */
+
+.mensaje-escena {
+  --px: 2px;
+  position: relative;
+  overflow: hidden;
+  height: 16.2rem;
+  border-radius: 0.9rem;
+  image-rendering: pixelated;
+  isolation: isolate;
+}
+
+/* El reborde y la costura del parche, por encima de todo */
+.mensaje-escena::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px var(--filo-escena);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -8px;
+}
+
+/* Una capa: --w × --h (y --n dibujos en fila), con su centro a --x del centro de la escena y su pie a --y de abajo */
+.mensaje-escena i {
+  position: absolute;
+  left: calc(50% + (var(--x, 0) - var(--w) / 2) * var(--px));
+  bottom: calc(var(--y, 0) * var(--px));
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  background-size: calc(var(--w) * var(--n, 1) * var(--px)) 100%;
+}
+
+/* La tela: su tesela, por todo el cielo */
+.mensaje-escena .capa-tela {
+  inset: 0;
+  width: auto;
+  height: auto;
+  background-repeat: repeat;
+  background-size: calc(var(--w) * var(--px)) calc(var(--h) * var(--px));
+}
+
+/* Las que se deslizan dando la vuelta: una vuelta (--w) más anchas que la escena */
+.mensaje-escena .capa-desliza,
+.mensaje-escena :is(.capa-nubes-lejos, .capa-nubes-cerca, .capa-islas, .capa-mar) {
+  left: calc(-1 * var(--w) * var(--px));
+  width: auto;
+  right: 0;
+  background-repeat: repeat-x;
+  animation: mensaje-desliza var(--tarda) linear infinite;
+}
+
+@keyframes mensaje-desliza {
+  to {
+    transform: translateX(calc(var(--w) * var(--px)));
+  }
+}
+
+/* ---------- El título, en su cinta ---------- */
+
+.mensaje-cinta {
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: calc(100% - 4.4rem);
+  margin: -1.9rem auto 1rem;
+  color: #fff;
+  font-family: var(--letra-marca);
+  font-size: calc(var(--marca-1) * 1.55);
+  font-weight: normal;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.4);
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.3));
+}
+
+/* Las dos puntas, por detrás y un poco más abajo... */
+.mensaje-cinta::before {
+  content: "";
+  position: absolute;
+  inset: 0.6rem -1.9rem -0.6rem;
+  background: color-mix(in srgb, var(--cinta) 72%, black);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.9rem) 50%, 100% 100%, 0 100%, 0.9rem 50%);
+}
+
+/* ...y los dos dobleces */
+.mensaje-cinta::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -0.6rem;
+  background: color-mix(in srgb, var(--cinta) 42%, black);
+  clip-path: polygon(0 0, 1rem 0, 1rem 100%, 0 0, 100% 0, calc(100% - 1rem) 100%, calc(100% - 1rem) 0, 0 0);
+}
+
+.mensaje-cinta > span {
+  position: relative;
+  display: block;
+  padding: 0.62rem 1.7rem 0.55rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(color-mix(in srgb, var(--cinta) 90%, white), var(--cinta) 55%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--cinta) 66%, black);
+  overflow-wrap: anywhere;
+}
+
+.mensaje-cinta > span::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.6);
+  border-width: 1.5px 0;
+  pointer-events: none;
+}
+
+/* ---------- El texto ---------- */
+
+dialog.regalo-ventana .ventana-desliza {
+  overflow-x: hidden;
+}
+
+dialog.regalo-ventana .ventana-texto {
+  margin: 0;
+  padding: 0 0.5rem;
+}
+
+dialog.regalo-ventana .ventana-texto p {
+  margin: 0 0 0.7rem;
+  font-size: 1.02rem;
+  font-weight: normal;
+  line-height: 1.5;
+}
+
+dialog.regalo-ventana .regalo-despues p:last-child {
+  margin-bottom: 0;
+}
+
+dialog.regalo-ventana .regalo-despues .regalo-firma {
+  color: color-mix(in srgb, var(--firma) var(--t-vivo), black);
+  font-family: var(--letra-titulos);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: right;
+}
+
+dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones {
+  justify-content: center;
+}
+
+dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-aceptar {
+  min-width: 13rem;
+  padding: 0.68rem 2rem 0.62rem;
+  background: var(--boton);
+  font-family: var(--letra-titulos);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-aceptar:hover {
+  background: var(--boton);
+}
+
+/* «Ahora no», junto a «Ir a la Tienda» (al canjear un regalo): con la misma letra y el mismo alto */
+dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-cancelar {
+  padding: 0.68rem 1.4rem 0.62rem;
+  font-family: var(--letra-titulos);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* ---------- El regalo ---------- */
+
+.regalo-cantidad {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1rem 0.5rem 1.1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  background: var(--caja);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--caja) 62%, black), 0 4px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.4);
+}
+
+.regalo-cantidad::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: calc(0.9rem - 6px);
+  pointer-events: none;
+}
+
+.regalo-cantidad strong {
+  font-family: var(--letra-titulos);
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 0.9;
+}
+
+.regalo-cantidad .ficha-moneda.grande {
+  width: 3.1rem;
+  height: 3.1rem;
+  font-size: 2.9rem;
+  animation: mensaje-moneda 3.2s ease-in-out infinite;
+}
+
+/* La moneda da una vuelta de vez en cuando */
+@keyframes mensaje-moneda {
+  0%,
+  62% {
+    transform: none;
+  }
+
+  74% {
+    transform: translateY(-0.35rem) scaleX(0.08);
+  }
+
+  86%,
+  100% {
+    transform: none;
+  }
+}
+
+.regalo-cantidad.canjeado {
+  animation: mensaje-canje 0.5s ease-out;
+}
+
+@keyframes mensaje-canje {
+  25% {
+    transform: scale(1.06, 0.9);
+  }
+
+  55% {
+    transform: scale(0.97, 1.08);
+  }
+}
+
+.regalo-monedas {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.regalo-monedas .ficha-moneda {
+  position: absolute;
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 1.6rem;
+}
+
+/* ==================== Normal: correo Pelipper ==================== */
+
+.regalo-ventana.mensaje-normal {
+  /* El borde de un sobre de correo aéreo */
+  --tela-marco: repeating-linear-gradient(-45deg, #d4483e 0 0.95rem, #f6ecd8 0 1.9rem, #2f72bd 0 2.85rem, #f6ecd8 0 3.8rem);
+  --filo-marco: #1b3150;
+  --cinta: #d4483e;
+  --caja: #2f8a45;
+  --boton: #35994d;
+  --firma: #6fb4f2;
+}
+
+.mensaje-escena-normal {
+  --filo-escena: #1f5f94;
+  background: linear-gradient(#3f9be6, #7cc4f6 55%, #c9ecfb 74%);
+}
+
+.mensaje-escena-normal .capa-tela {
+  --w: 4;
+  --h: 4;
+  background-image: url("../img/mensajes/normal-tela.png");
+}
+
+.mensaje-escena-normal .capa-nubes-lejos {
+  --w: 420;
+  --h: 84;
+  --y: 26;
+  --tarda: 70s;
+  background-image: url("../img/mensajes/normal-nubes-lejos.png");
+}
+
+.mensaje-escena-normal .capa-islas {
+  --w: 560;
+  --h: 52;
+  --y: 28;
+  --tarda: 56s;
+  background-image: url("../img/mensajes/normal-islas.png");
+}
+
+.mensaje-escena-normal .capa-mar {
+  --w: 420;
+  --h: 30;
+  --tarda: 24s;
+  background-image: url("../img/mensajes/normal-mar.png");
+}
+
+.mensaje-escena-normal .capa-nubes-cerca {
+  --w: 560;
+  --h: 46;
+  --y: 15;
+  --tarda: 17s;
+  background-image: url("../img/mensajes/normal-nubes-cerca.png");
+}
+
+/* Pelipper bate las alas tres veces y planea, subiendo y bajando con el aire */
+.mensaje-escena-normal .capa-pelipper {
+  --w: 104;
+  --h: 72;
+  --n: 4;
+  --x: -4;
+  --y: 30;
+  background-image: url("../img/mensajes/normal-pelipper.png");
+  animation: mensaje-aletea 2.6s step-end infinite, mensaje-planea 2.6s steps(3) infinite;
+}
+
+@keyframes mensaje-aletea {
+  0%, 24%, 48%, 72% { background-position-x: 0; }
+  4%, 20%, 28%, 44%, 52%, 68% { background-position-x: calc(-104 * var(--px)); }
+  8%, 16%, 32%, 40%, 56%, 64% { background-position-x: calc(-208 * var(--px)); }
+  12%, 36%, 60% { background-position-x: calc(-312 * var(--px)); }
+}
+
+@keyframes mensaje-planea {
+  0%, 100% { transform: translateY(calc(2 * var(--px))); }
+  62% { transform: translateY(calc(-5 * var(--px))); }
+}
+
+/* Las cartas que se le vuelan con el viento, por detrás */
+.mensaje-escena-normal .capa-carta {
+  --w: 24;
+  --h: 24;
+  --n: 4;
+  --x: 0;
+  --y: 66;
+  background-image: url("../img/mensajes/normal-carta.png");
+  animation: mensaje-carta 6.6s linear infinite, mensaje-carta-gira 1.3s step-end infinite;
+}
+
+.mensaje-escena-normal .capa-carta-2 {
+  --y: 58;
+  animation-delay: -2.2s, -0.5s;
+}
+
+.mensaje-escena-normal .capa-carta-3 {
+  --y: 71;
+  animation-delay: -4.4s, -0.9s;
+}
+
+@keyframes mensaje-carta {
+  0% { transform: translate(calc(-10 * var(--px)), 0); }
+  18% { transform: translate(calc(26 * var(--px)), calc(-14 * var(--px))); }
+  38% { transform: translate(calc(62 * var(--px)), calc(2 * var(--px))); }
+  58% { transform: translate(calc(104 * var(--px)), calc(-12 * var(--px))); }
+  78% { transform: translate(calc(150 * var(--px)), calc(6 * var(--px))); }
+  100% { transform: translate(calc(220 * var(--px)), calc(-8 * var(--px))); }
+}
+
+@keyframes mensaje-carta-gira {
+  0% { background-position-x: 0; }
+  25% { background-position-x: calc(-24 * var(--px)); }
+  50% { background-position-x: calc(-48 * var(--px)); }
+  75% { background-position-x: calc(-72 * var(--px)); }
+}
+
+/* El sello, pegado en la esquina, y el matasellos, que le cae encima al abrirse la ventana */
+.adorno-sello {
+  --diente: 0.42rem;
+  position: absolute;
+  top: -1rem;
+  right: -1.3rem;
+  z-index: 3;
+  display: block;
+  width: 5.1rem;
+  padding: 0.55rem;
+  background: #fbf3e0;
+  /* (los dientes: un mordisco redondo cada --diente, todo alrededor) */
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent 32%, #000 35%) calc(var(--diente) / -2) calc(var(--diente) / -2) / var(--diente) var(--diente), linear-gradient(#000, #000) center / calc(100% - var(--diente)) calc(100% - var(--diente)) no-repeat;
+  mask: radial-gradient(circle at 50% 50%, transparent 32%, #000 35%) calc(var(--diente) / -2) calc(var(--diente) / -2) / var(--diente) var(--diente), linear-gradient(#000, #000) center / calc(100% - var(--diente)) calc(100% - var(--diente)) no-repeat;
+  transform: rotate(7deg);
+}
+
+.adorno-sello img {
+  display: block;
+  width: 100%;
+  border-radius: 0.15rem;
+}
+
+.adorno-matasellos {
+  position: absolute;
+  top: 0.5rem;
+  right: 1.7rem;
+  z-index: 4;
+  width: 12rem;
+  overflow: visible;
+  fill: none;
+  stroke: #16305a;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  opacity: 0.82;
+  pointer-events: none;
+  transform: rotate(-9deg);
+  animation: mensaje-matasella 0.35s 0.55s cubic-bezier(0.3, 0, 0.4, 1) backwards;
+}
+
+.adorno-matasellos text {
+  fill: #16305a;
+  stroke: none;
+  font: 800 10px/1 var(--letra-titulos);
+}
+
+.adorno-matasellos .matasellos-vuelta {
+  font-size: 7.4px;
+  letter-spacing: 0.4px;
+}
+
+@keyframes mensaje-matasella {
+  from {
+    opacity: 0;
+    transform: rotate(-20deg) scale(2.1);
+  }
+}
+
+/* El regalo, un giro postal: con la muesca de cada lado y el talón de la moneda */
+.mensaje-normal .regalo-cantidad {
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 0.62rem, #000 0.66rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 0.62rem, #000 0.66rem) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 50%, transparent 0.62rem, #000 0.66rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 0.62rem, #000 0.66rem) right / 51% 100% no-repeat;
+}
+
+.mensaje-normal .regalo-cantidad::after {
+  inset: 6px 1rem;
+}
+
+/* ==================== Navidad ==================== */
+
+.regalo-ventana.mensaje-navidad {
+  --tela-marco: linear-gradient(#b92f3c, #a42634);
+  --filo-marco: #5c111d;
+  --cinta: #c9303f;
+  --caja: #1f7a4c;
+  --boton: #c9303f;
+  --firma: #ff9aa2;
+}
+
+.mensaje-escena-navidad {
+  --filo-escena: #16255a;
+  background: linear-gradient(#141c52, #27408e 55%, #5876c8);
+}
+
+.mensaje-escena-navidad .capa-tela {
+  --w: 6;
+  --h: 4;
+  background-image: url("../img/mensajes/navidad-tela.png");
+}
+
+.mensaje-escena-navidad .capa-estrellas {
+  --w: 420;
+  --h: 96;
+  bottom: auto;
+  top: 0;
+  background-image: url("../img/mensajes/navidad-estrellas.png");
+}
+
+.mensaje-escena-navidad .capa-pueblo {
+  --w: 420;
+  --h: 92;
+  --y: -3;
+  background-image: url("../img/mensajes/navidad-pueblo.png");
+}
+
+.mensaje-escena-navidad :is(.capa-arbol, .capa-luces) {
+  --w: 112;
+  --h: 96;
+  --x: 108;
+  --y: 2;
+  background-image: url("../img/mensajes/navidad-arbol.png");
+}
+
+.mensaje-escena-navidad .capa-luces-0 {
+  background-image: url("../img/mensajes/navidad-luces-0.png");
+  animation: mensaje-luces 1.8s step-end infinite;
+}
+
+.mensaje-escena-navidad .capa-luces-1 {
+  background-image: url("../img/mensajes/navidad-luces-1.png");
+  animation: mensaje-luces 1.8s -0.9s step-end infinite;
+}
+
+@keyframes mensaje-luces {
+  0% { opacity: 1; }
+  50% { opacity: 0.12; }
+}
+
+.mensaje-escena-navidad .capa-tejado {
+  --w: 190;
+  --h: 40;
+  --x: 2;
+  --y: -10;
+  background-image: url("../img/mensajes/navidad-tejado.png");
+}
+
+.mensaje-escena-navidad .capa-nieve-pies {
+  --w: 150;
+  --h: 10;
+  --x: 2;
+  --y: 17;
+  background-image: url("../img/mensajes/navidad-nieve-pies.png");
+}
+
+.mensaje-escena-navidad :is(.capa-chimenea, .capa-chimenea-dentro) {
+  --w: 32;
+  --h: 44;
+  --x: -34;
+  --y: 18;
+  background-image: url("../img/mensajes/navidad-chimenea.png");
+}
+
+.mensaje-escena-navidad .capa-chimenea-dentro {
+  background-image: url("../img/mensajes/navidad-chimenea-dentro.png");
+}
+
+/* Delibird: coge impulso, salta y lanza; dos regalos por vuelta (al 20 % y al 66 %) */
+.mensaje-escena-navidad .capa-delibird {
+  --w: 60;
+  --h: 62;
+  --n: 5;
+  --x: 20;
+  --y: 15;
+  background-image: url("../img/mensajes/navidad-delibird.png");
+  animation: mensaje-delibird 7s step-end infinite, mensaje-brinca 7s steps(3) infinite;
+}
+
+@keyframes mensaje-delibird {
+  0%, 8%, 30%, 38%, 46%, 54%, 76%, 84%, 92% { background-position-x: 0; }
+  4%, 12%, 34%, 42%, 50%, 58%, 80%, 88%, 96% { background-position-x: calc(-180 * var(--px)); }
+  16%, 62% { background-position-x: calc(-60 * var(--px)); }
+  20%, 66% { background-position-x: calc(-120 * var(--px)); }
+  25%, 71% { background-position-x: calc(-240 * var(--px)); }
+}
+
+@keyframes mensaje-brinca {
+  0%, 20%, 27%, 66%, 73%, 100% { transform: none; }
+  23%, 69% { transform: translateY(calc(-7 * var(--px))); }
+}
+
+/* Los regalos: salen del saco, hacen su curva y caen dentro (la chimenea va por delante) */
+.mensaje-escena-navidad .capa-regalo {
+  --w: 24;
+  --h: 24;
+  --n: 3;
+  --x: -34;
+  --y: 40;
+  background-image: url("../img/mensajes/navidad-regalos.png");
+  background-position-x: calc(-24 * var(--px));
+  opacity: 0;
+  animation: mensaje-regalo 7s linear infinite;
+}
+
+.mensaje-escena-navidad .capa-regalo-2 {
+  background-position-x: 0;
+  animation-delay: -3.78s;
+}
+
+@keyframes mensaje-regalo {
+  0%, 20% { opacity: 0; transform: translate(calc(34 * var(--px)), calc(4 * var(--px))); }
+  20.1% { opacity: 1; transform: translate(calc(34 * var(--px)), calc(4 * var(--px))); }
+  22% { transform: translate(calc(28 * var(--px)), calc(-18 * var(--px))); }
+  24.5% { transform: translate(calc(19 * var(--px)), calc(-33 * var(--px))); }
+  27% { transform: translate(calc(10 * var(--px)), calc(-36 * var(--px))); }
+  29.5% { transform: translate(calc(3 * var(--px)), calc(-26 * var(--px))); }
+  31.5% { transform: translate(0, calc(-8 * var(--px))); }
+  33.5% { opacity: 1; transform: translate(0, calc(16 * var(--px))); }
+  33.6%, 100% { opacity: 0; transform: translate(0, calc(16 * var(--px))); }
+}
+
+.mensaje-escena-navidad .capa-chispas {
+  --w: 56;
+  --h: 48;
+  --n: 5;
+  --x: -34;
+  --y: 50;
+  background-image: url("../img/mensajes/navidad-chispas.png");
+  opacity: 0;
+  animation: mensaje-chispas 7s step-end infinite;
+}
+
+@keyframes mensaje-chispas {
+  0%, 46%, 92% { opacity: 0; background-position-x: 0; }
+  34%, 88% { opacity: 1; background-position-x: 0; }
+  36%, 89.6% { opacity: 1; background-position-x: calc(-56 * var(--px)); }
+  38.4%, 91.4% { opacity: 1; background-position-x: calc(-112 * var(--px)); }
+  41%, 94% { opacity: 1; background-position-x: calc(-168 * var(--px)); }
+  43.6%, 96.6% { opacity: 1; background-position-x: calc(-224 * var(--px)); }
+  99% { opacity: 0; }
+}
+
+/* Los fuegos artificiales: suben, se abren y se deshacen; cada uno a su hora */
+.mensaje-escena-navidad .capa-fuego {
+  --w: 72;
+  --h: 72;
+  --n: 6;
+  --x: -60;
+  --y: 34;
+  background-image: url("../img/mensajes/navidad-fuego-oro.png");
+  opacity: 0;
+  animation: mensaje-fuego 5.4s step-end infinite, mensaje-sube 5.4s linear infinite;
+}
+
+.mensaje-escena-navidad .capa-fuego-rosa {
+  --x: 66;
+  --y: 36;
+  background-image: url("../img/mensajes/navidad-fuego-rosa.png");
+  animation-delay: -1.9s;
+}
+
+.mensaje-escena-navidad .capa-fuego-menta {
+  --x: -122;
+  --y: 30;
+  background-image: url("../img/mensajes/navidad-fuego-menta.png");
+  animation-delay: -3.7s;
+}
+
+@keyframes mensaje-fuego {
+  0% { opacity: 1; background-position-x: 0; }
+  9% { opacity: 1; background-position-x: calc(-72 * var(--px)); }
+  11.5% { opacity: 1; background-position-x: calc(-144 * var(--px)); }
+  14.5% { opacity: 1; background-position-x: calc(-216 * var(--px)); }
+  23% { opacity: 1; background-position-x: calc(-288 * var(--px)); }
+  29% { opacity: 1; background-position-x: calc(-360 * var(--px)); }
+  35%, 100% { opacity: 0; }
+}
+
+@keyframes mensaje-sube {
+  0% { transform: translateY(calc(44 * var(--px))); }
+  9%, 100% { transform: none; }
+}
+
+/* La nieve: dos capas que caen de lado, sin parar */
+.mensaje-escena-navidad :is(.capa-nieve-lejos, .capa-nieve-cerca) {
+  --h: 110;
+  top: calc(-1 * var(--h) * var(--px));
+  right: 0;
+  bottom: 0;
+  left: calc(-1 * var(--w) * var(--px));
+  width: auto;
+  height: auto;
+  background-repeat: repeat;
+  background-size: calc(var(--w) * var(--px)) calc(var(--h) * var(--px));
+  animation: mensaje-nieva var(--tarda) linear infinite;
+}
+
+.mensaje-escena-navidad .capa-nieve-lejos {
+  --w: 140;
+  --tarda: 17s;
+  background-image: url("../img/mensajes/navidad-nieve-lejos.png");
+}
+
+.mensaje-escena-navidad .capa-nieve-cerca {
+  --w: 210;
+  --tarda: 11s;
+  background-image: url("../img/mensajes/navidad-nieve-cerca.png");
+}
+
+@keyframes mensaje-nieva {
+  to {
+    transform: translate(calc(var(--w) * var(--px)), calc(var(--h) * var(--px)));
+  }
+}
+
+/* Por fuera: la nieve cuajada sobre el borde de arriba (dos puntas y lo que se repite)... */
+.adorno-nieve {
+  --px: 2px;
+  position: absolute;
+  top: calc(-1 * var(--marco) - 9 * var(--px));
+  right: calc(-1 * var(--marco) - 1 * var(--px));
+  left: calc(-1 * var(--marco) - 1 * var(--px));
+  z-index: 4;
+  height: calc(22 * var(--px));
+  background:
+    url("../img/mensajes/navidad-borde-izquierda.png") left / calc(40 * var(--px)) 100% no-repeat,
+    url("../img/mensajes/navidad-borde-derecha.png") right / calc(40 * var(--px)) 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.adorno-nieve::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(40 * var(--px));
+  background: url("../img/mensajes/navidad-borde-medio.png") left / calc(126 * var(--px)) 100% repeat-x;
+}
+
+/* ...y la guirnalda que cuelga de ella, con las luces por turnos */
+.adorno-guirnalda {
+  --px: 2px;
+  position: absolute;
+  top: calc(-3 * var(--px));
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: calc(30 * var(--px));
+  background: url("../img/mensajes/navidad-guirnalda.png") 0 0 / calc(84 * var(--px)) 100% round no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.adorno-guirnalda b {
+  position: absolute;
+  inset: 0;
+  background: url("../img/mensajes/navidad-guirnalda-luces-0.png") 0 0 / calc(84 * var(--px)) 100% round no-repeat;
+  animation: mensaje-luces 2.4s step-end infinite;
+}
+
+.adorno-guirnalda b + b {
+  background-image: url("../img/mensajes/navidad-guirnalda-luces-1.png");
+  animation-delay: -1.2s;
+}
+
+/* El acebo, prendido en la esquina de la cinta del título */
+.mensaje-navidad .mensaje-cinta > span::before {
+  content: "";
+  position: absolute;
+  top: -32px;
+  left: -54px;
+  width: 80px;
+  height: 60px;
+  background: url("../img/mensajes/navidad-acebo.png") 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+/* El regalo, una caja con su tapa, su cinta y su lazo */
+.mensaje-navidad .regalo-cantidad {
+  margin-top: 2.5rem;
+  padding-block: 1.25rem 0.8rem;
+}
+
+.mensaje-navidad .regalo-cantidad::before {
+  content: "";
+  position: absolute;
+  inset: -0.3rem -0.4rem auto;
+  height: 1.1rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--caja) 88%, white);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--caja) 58%, black), 0 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+.mensaje-navidad .regalo-cantidad::after {
+  inset: 1.15rem 6px 6px;
+}
+
+/* (la cinta, a un lado, y el lazo encima de la tapa) */
+.regalo-lazo {
+  position: absolute;
+  top: -0.3rem;
+  bottom: 0;
+  left: 12%;
+  z-index: 1;
+  width: 1.5rem;
+  background: linear-gradient(90deg, #a81f30 3px, #e0384a 3px calc(100% - 3px), #a81f30 calc(100% - 3px));
+}
+
+.regalo-lazo::before {
+  content: "";
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  width: 108px;
+  height: 68px;
+  margin-left: -54px;
+  background: url("../img/mensajes/navidad-lazo.png") 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.canjeado .regalo-lazo::before {
+  animation: mensaje-suelta 0.7s ease-out forwards;
+}
+
+@keyframes mensaje-suelta {
+  to {
+    opacity: 0;
+    transform: translateY(-5rem) rotate(-28deg) scale(1.15);
+  }
+}
+
+/* ---------- En el móvil ---------- */
+
+@media (max-width: 760px) {
+  :root dialog.regalo-ventana.ventana-parche:not(#a):not(#b):not(#c) {
+    border-bottom: none;
+    border-radius: 1.6rem 1.6rem 0 0;
+  }
+
+  .mensaje-escena {
+    height: 13.5rem;
+  }
+
+  .mensaje-cinta {
+    max-width: calc(100% - 4.2rem);
+    font-size: calc(var(--marca-1) * 1.15);
+  }
+
+  .mensaje-cinta > span {
+    padding-inline: 1.1rem;
+  }
+
+  .regalo-cantidad {
+    gap: 0.5rem;
+    margin-inline: 0.2rem;
+    font-size: 1rem;
+  }
+
+  .regalo-cantidad strong {
+    font-size: 2.2rem;
+  }
+
+  .regalo-cantidad .ficha-moneda.grande {
+    width: 2.4rem;
+    height: 2.4rem;
+    font-size: 2.3rem;
+  }
+
+  /* (el lazo, más pequeño y pegado a la izquierda: si no, tapa la moneda) */
+  .mensaje-navidad .regalo-cantidad {
+    padding-left: 3.4rem;
+  }
+
+  .mensaje-navidad .regalo-cantidad::before {
+    inset-inline: -0.2rem;
+  }
+
+  .regalo-lazo {
+    left: 1.3rem;
+    width: 1.1rem;
+  }
+
+  .regalo-lazo::before {
+    top: -18px;
+    width: 81px;
+    height: 51px;
+    margin-left: -40.5px;
+  }
+
+  .adorno-sello {
+    top: -1.2rem;
+    right: 0.1rem;
+    width: 4.2rem;
+  }
+
+  .adorno-matasellos {
+    right: 0.6rem;
+    width: 8.4rem;
+  }
+
+  dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-aceptar {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.8rem;
+  }
+
+  dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-cancelar {
+    flex: none;
+    padding-inline: 0.8rem;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Con menos movimiento: la escena, quieta (con un fuego artificial abierto y un regalo en el aire) ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.regalo-ventana[open]:not(#_),
+  .mensaje-escena i,
+  .adorno-guirnalda b,
+  .adorno-matasellos,
+  .regalo-cantidad .ficha-moneda.grande {
+    animation: none !important;
+  }
+
+  .mensaje-escena-navidad .capa-fuego {
+    opacity: 1;
+    background-position-x: calc(-216 * var(--px));
+  }
+
+  .mensaje-escena-navidad .capa-regalo-1 {
+    opacity: 1;
+    transform: translate(calc(10 * var(--px)), calc(-36 * var(--px)));
+  }
+
+  .mensaje-escena-normal .capa-carta-2 {
+    transform: translate(calc(104 * var(--px)), calc(-12 * var(--px)));
+  }
+}
+
+/* ---------- Elegir el diseño (Foro → Moderación, js/foro/moderacion.js) ----------
+   Una miniatura de cada uno: su escena, a la mitad, con su nombre debajo. El elegido, con el aro del color de la sección */
+
+.mensaje-disenos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 46%), 1fr));
+  gap: 0.7rem;
+}
+
+.mensaje-diseno {
+  position: relative;
+  display: block;
+  padding: 0.4rem 0.4rem 0.35rem;
+  border-radius: 0.8rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-weight: 800;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.mensaje-diseno:hover {
+  background: var(--t-control-2);
+}
+
+.mensaje-diseno input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mensaje-diseno:has(:checked) {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, rgb(var(--color-vista)) 62%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.mensaje-diseno:has(:focus-visible) {
+  outline: 2px solid var(--t-texto);
+  outline-offset: 2px;
+}
+
+.mensaje-diseno .mensaje-escena {
+  --px: 1px;
+  height: 104px;
+  margin-bottom: 0.3rem;
+  border-radius: 0.55rem;
+}
+
+.mensaje-diseno .mensaje-escena::after {
+  outline-offset: -6px;
+}

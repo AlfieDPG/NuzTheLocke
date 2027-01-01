@@ -39,8 +39,8 @@ export default {
   "Cada Pokémon evoluciona en otro distinto de fuerza parecida. Ninguna línea evolutiva pasa de tres fases.":
     "Each Pokémon evolves into a different one of similar strength. No evolution line goes beyond three stages.",
   "Facilitar evoluciones complejas": "Ease complex evolutions",
-  "Los Pokémon que evolucionan de forma difícil en un locke (por intercambio, amistad, sabiendo un ataque, en un lugar concreto…) también evolucionan al llegar a cierto nivel.\n\nLos que evolucionan por intercambio llevando un objeto también lo hacen subiendo de nivel con ese objeto equipado.\n\nLa forma original de evolucionar sigue funcionando.":
-    "Pokémon that are hard to evolve in a locke (by trade, friendship, knowing a move, at a specific location…) also evolve on reaching a certain level.\n\nThose that evolve by trading while holding an item also evolve by levelling up while holding it.\n\nThe original way to evolve still works.",
+  "Los Pokémon que evolucionan de forma difícil en un locke (por intercambio, amistad, sabiendo un ataque, en un lugar concreto…) también evolucionan al llegar a cierto nivel.\n\nLos que evolucionan por intercambio llevando un objeto también lo hacen subiendo de nivel con ese objeto equipado.\n\nLa forma original de evolucionar sigue funcionando, menos la de Leafeon y Glaceon: en vez de junto a su roca, con una piedra.":
+    "Pokémon that are hard to evolve in a locke (by trade, friendship, knowing a move, at a specific location…) also evolve on reaching a certain level.\n\nThose that evolve by trading while holding an item also evolve by levelling up while holding it.\n\nThe original way to evolve still works, except for Leafeon and Glaceon: instead of being near their rock, with a stone.",
   "Facilitar evoluciones por objeto": "Ease item evolutions",
   "Los Pokémon que evolucionan con una piedra u otro objeto también evolucionan al llegar a cierto nivel, sin necesitar el objeto. El objeto sigue funcionando.":
     "Pokémon that evolve with a stone or another item also evolve on reaching a certain level, without needing the item. The item still works.",
@@ -120,8 +120,8 @@ export default {
     "In Sword and Shield wild Pokémon roam the overworld, so you could pick which one to fight. With this option, every one you see in each area is the same species, chosen at random: you get what you get.\n\nThe ones that pop out of tall grass with “!” are still random among the area's Pokémon.",
   "Objetos de los Pokémon salvajes aleatorios": "Random wild Pokémon items",
   "Hierba en los pueblos": "Grass in towns",
-  "Añade una zona de hierba alta en los pueblos y ciudades que no tienen Pokémon salvajes; los que ya los tienen en el agua se quedan como están. No se ve a simple vista: solo asoman las hojas al pisarla. Salen los mismos Pokémon que en la ruta por la que se llega a ese pueblo.":
-    "Adds a patch of tall grass to towns and cities without wild Pokémon; those that already have them in the water stay as they are. You can't see it at a glance: the leaves only show when you step on it. The same Pokémon appear as on the route leading to that town.",
+  "Añade una zona de hierba alta en los pueblos y ciudades que no tienen Pokémon salvajes; los que ya los tienen en el agua se quedan como están. No se ve a simple vista: solo asoman las hojas al pisarla. Cada pueblo tiene sus propios Pokémon, distintos de los de la ruta por la que se llega y con sus mismos niveles.":
+    "Adds a patch of tall grass to towns and cities without wild Pokémon; those that already have them in the water stay as they are. You can't see it at a glance: the leaves only show when you step on it. Each town has its own Pokémon, different from those on the route leading to it and at the same levels.",
 
   // Objetos
   "Objetos del suelo": "Field items",

@@ -1373,7 +1373,7 @@ export function ponerPokedexNacional(datos) {
 }
 
 // Sin hacer en 4.ª generación
-// Hierba en los pueblos que no tienen (ver ./hierba-gen4.js). Antes de leerBW2. Devuelve las zonas
+// Hierba en los pueblos que no tienen (ver ./hierba-gen4.js). Antes de leerBW2. Devuelve las tablas
 export function ponerHierbaEnPueblos(rom) {
   return hierbaEnPueblos(rom, perfilDe(rom), { leerNarc, crearNarc });
 }

@@ -11,6 +11,8 @@ import { escaparHTML } from "../comun/utilidades.js";
 import { campoNumero } from "../comun/numero.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { mensajesActivos, publicarMensaje, editarMensaje, textosParaEditar, quitarMensaje, enseñarMensaje, tituloDeMensaje, MAX_TITULO_MENSAJE, MAX_TEXTO_MENSAJE, MAX_REGALO } from "../comun/regalos.js";
+import { ESTILOS_MENSAJE, ESTILO_NORMAL, escenaDeEstilo, nombreDeEstilo } from "../comun/estilos-mensaje.js";
+import { cargarHoja } from "../comun/hojas.js";
 import { t, LOCALE } from "../comun/idioma.js";
 
 const cabecera = (simbolo, titulo, extra = "") =>
@@ -22,6 +24,7 @@ function plantillaMensaje(mensaje) {
   const datos = [];
   if (mensaje.pokedolares) datos.push(`<span class="ficha-moneda"></span>${mensaje.pokedolares.toLocaleString(LOCALE)}`);
   if (mensaje.creado) datos.push(new Date(mensaje.creado).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }));
+  if (mensaje.estilo && mensaje.estilo !== ESTILO_NORMAL) datos.push(nombreDeEstilo(mensaje.estilo));
   return `
     <article class="moderador" data-mensaje="${escaparHTML(mensaje.id)}">
       <div class="moderador-datos moderacion-mensaje">
@@ -90,9 +93,15 @@ function crearDialogo(editando = null) {
   const campos = (clase) => `
     <label class="foro-campo"><span>${t("Título")}</span><input class="mensaje-titulo${clase}" type="text" maxlength="${MAX_TITULO_MENSAJE}"></label>
     <label class="foro-campo"><span>${t("Mensaje")}</span><textarea class="mensaje-texto${clase}" rows="7" maxlength="${MAX_TEXTO_MENSAJE}"></textarea></label>`;
+  // El diseño: uno de js/comun/estilos-mensaje.js, con su escena en pequeño. (El nombre del grupo, distinto en cada ventana:
+  // la de «Nuevo» se queda en la página mientras se edita otro)
+  const grupo = editando ? "diseno-editar" : "diseno-nuevo";
+  const disenos = ESTILOS_MENSAJE.map(({ id, nombre }) => `
+    <label class="mensaje-diseno"><input type="radio" name="${grupo}" value="${id}"${id === ESTILO_NORMAL ? " checked" : ""}>${escenaDeEstilo(id)}${nombre}</label>`).join("");
   dialogo.innerHTML = `
     <div class="ventana-desliza">
       <h2>${editando ? t("Editar mensaje de inicio") : t("Nuevo mensaje de inicio")}</h2>
+      <div class="foro-campo" role="radiogroup" aria-label="${t("Diseño")}"><span>${t("Diseño")}</span><div class="mensaje-disenos">${disenos}</div></div>
       ${campos("")}
       <label class="foro-campo mensaje-regalo"><span>${t("Pokédólares de regalo")}</span>${campoNumero(`<input class="mensaje-cantidad" type="number" min="0" max="${MAX_REGALO}" step="100" value="0">`)}</label>
       <label class="foro-casilla"><input type="checkbox" class="interruptor mensaje-ingles"> ${t("También en inglés")}</label>
@@ -128,7 +137,8 @@ function leerDialogo(dialogo) {
     texto: valor(".mensaje-texto"),
     tituloEn: enIngles ? valor(".mensaje-titulo-en") : "",
     textoEn: enIngles ? valor(".mensaje-texto-en") : "",
-    pokedolares: Number(dialogo.querySelector(".mensaje-cantidad").value || 0)
+    pokedolares: Number(dialogo.querySelector(".mensaje-cantidad").value || 0),
+    estilo: dialogo.querySelector(".mensaje-diseno input:checked").value
   };
   error.textContent = "";
   if (!datos.titulo || !datos.texto || (enIngles && (!datos.tituloEn || !datos.textoEn))) error.textContent = t("Faltan el título o el mensaje.");
@@ -162,15 +172,16 @@ async function publicar() {
   }
 }
 
-function abrirNuevoMensaje(funcion) {
+async function abrirNuevoMensaje(funcion) {
   alPublicar = funcion;
+  await cargarHoja("mensajes");
   if (!dialogoNuevo) dialogoNuevo = crearDialogo();
   dialogoNuevo.showModal();
 }
 
 // Con lo suyo ya escrito. En su propia ventana: lo que hubiera a medias en la de «Nuevo» sigue allí
 async function abrirEditarMensaje(mensaje, alGuardar) {
-  const textos = await textosParaEditar(mensaje);
+  const [textos] = await Promise.all([textosParaEditar(mensaje), cargarHoja("mensajes")]);
   const dialogo = crearDialogo({ mensaje, alGuardar });
   const poner = (clase, valor) => { dialogo.querySelector(clase).value = valor; };
   poner(".mensaje-titulo", textos.titulo);
@@ -178,6 +189,8 @@ async function abrirEditarMensaje(mensaje, alGuardar) {
   poner(".mensaje-titulo-en", textos.tituloEn);
   poner(".mensaje-texto-en", textos.textoEn);
   poner(".mensaje-cantidad", textos.pokedolares);
+  const suyo = [...dialogo.querySelectorAll(".mensaje-diseno input")].find((opcion) => opcion.value === mensaje.estilo);
+  if (suyo) suyo.checked = true;
   const enIngles = Boolean(textos.tituloEn || textos.textoEn);
   dialogo.querySelector(".mensaje-ingles").checked = enIngles;
   dialogo.querySelector(".mensaje-en").hidden = !enIngles;

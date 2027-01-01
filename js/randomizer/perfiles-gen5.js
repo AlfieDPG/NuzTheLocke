@@ -254,13 +254,15 @@ const BOUNDLESS = {
   ],
   // Sus métodos de evolución (los de 5.ª y los suyos del 32 al 45): por nivel (de día, de noche, con lluvia, al
   // anochecer), con amistad (y de día o de noche), con un objeto (también el que da su forma regional) y los que en un
-  // locke no se pueden o casi (pasos, un tipo en el equipo, un ataque de tipo hada...)
+  // locke no se pueden o casi (un lugar, pasos, un tipo en el equipo, un ataque de tipo hada...). El programa del hack mira
+  // primero los de Negro 2, con su rutina de siempre, y luego los suyos
   evoMetodos: {
     nivel: [4, 9, 10, 11, 12, 13, 14, 15, 23, 24, 32, 33, 35, 43],
     amistad: [1, 2, 3, 36, 37, 39],
     objeto: [6, 8, 17, 18, 19, 20, 41, 44],
-    complejos: [5, 7, 16, 21, 22, 32, 33, 34, 35, 38, 42, 43, 45]
+    complejos: [5, 7, 16, 21, 22, 25, 26, 27, 32, 33, 34, 35, 38, 42, 43, 45]
   },
+  piedraHielo: 740,
   // Sus objetos: los de Negro 2 y los suyos (megapiedras, mentas, objetos de 6.ª a 9.ª...), con sus categorías
   ultimoObjeto: ULTIMO_OBJETO,
   tablaObjetos: tablaObjetosBoundless,

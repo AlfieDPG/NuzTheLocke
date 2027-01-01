@@ -75,7 +75,10 @@ export function prepararGuiones(guiones) {
 export function ponerSeguidor(guiones) {
   quitarSeguidor(guiones);
   const deCasa = enLaCasa(guiones);
-  if (deCasa < 0 || !meter(guiones, INICIAL, `${SEGUIDOR} 0200`)) return false;
+  if (deCasa < 0) return false;
+  const ya = loMetido(guiones);
+  if (ya >= 0) guiones[INICIAL.guion][ya] = 2;
+  else if (!meter(guiones, INICIAL, `${SEGUIDOR} 0200`)) return false;
   guiones[CASA.guion][deCasa] = 0;
   return true;
 }
@@ -86,7 +89,12 @@ export function quitarSeguidor(guiones) {
   if (deCasa >= 0) guiones[CASA.guion][deCasa] = 1;
   const guion = guiones[INICIAL.guion];
   const trozo = buscar(guion, `${SEGUIDOR} 0200 ${EN_LA_INICIAL}`);
-  if (trozo < 0) return;
+  if (trozo < 0) {
+    // (ya randomizada: las iniciales han cambiado lo de detrás y no se puede deshacer; lo que se metió, que lo deje escondido)
+    const ya = loMetido(guiones);
+    if (ya >= 0) guion[ya] = 1;
+    return;
+  }
   // Las órdenes, a su sitio: justo antes de a donde vuelve
   const orden = trozo + SEGUIDOR_LARGO;
   const vuelta = orden + INICIAL.largo[0] + 2;
@@ -98,6 +106,12 @@ export function quitarSeguidor(guiones) {
 // Dónde va el valor que se le da al empezar la partida
 function enLaCasa(guiones) {
   const i = buscar(guiones[CASA.guion], `${SEGUIDOR} ??00 ${CON_MEGAS}`);
+  return i < 0 ? -1 : i + 4;
+}
+
+// El valor que se le da al recibir la inicial, si ya se metió: dónde está
+function loMetido(guiones) {
+  const i = buscar(guiones[INICIAL.guion], `${SEGUIDOR} ??00`);
   return i < 0 ? -1 : i + 4;
 }
 

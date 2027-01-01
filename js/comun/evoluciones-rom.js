@@ -119,6 +119,9 @@ function textoClave(clave) {
     case "o": return t("subir de nivel llevando {objeto}", { objeto: nombreObjeto(n) });
     case "od": return t("subir de nivel de día llevando {objeto}", { objeto: nombreObjeto(n) });
     case "on": return t("subir de nivel de noche llevando {objeto}", { objeto: nombreObjeto(n) });
+    case "hada": return t("amistad, sabiendo un ataque de tipo Hada");
+    case "natura": return t("nivel {nivel}, según su naturaleza", { nivel: dato });
+    case "pasos": return n ? t("subir de nivel tras {n} pasos con él en el equipo", { n }) : t("subir de nivel tras muchos pasos con él en el equipo");
     case "b": return t("belleza");
     case "a": return t("subir de nivel sabiendo {ataque}", { ataque: nombreAtaque(n) });
     case "e": return t("subir de nivel con {pokemon} en el equipo", { pokemon: nombreEspecie(n) });
@@ -133,7 +136,8 @@ function textoClave(clave) {
 const unir = (claves) => claves.map(textoClave).join(` ${t("o")} `);
 
 // Cada cambio, listo para enseñar: { origen, destino, de, a, nombre ("Golbat → Crobat"), tipo, antes, ahora }
-//   tipo: "tambien" (lo de antes sigue y se suma algo), "cambia", "nueva" o "quitada"
+//   tipo: "tambien" (lo de antes sigue y se suma algo), "cambia", "nueva", "quitada" o "igual" (no la cambia el randomizer,
+//   pero es propia de esa ROM: randomizar.js, esDelHack)
 //   antes / ahora: en palabras («amistad», «nivel 37»); en «tambien», ahora es solo lo que se suma
 //   retratos: [el del origen, el del destino], para urlsRetrato
 export async function cambiosEnPalabras(texto) {
@@ -145,7 +149,7 @@ export async function cambiosEnPalabras(texto) {
   return cambios.map((c) => {
     const sumadas = c.ahora.filter((clave) => !c.antes.includes(clave));
     const sigue = c.antes.length && c.antes.every((clave) => c.ahora.includes(clave));
-    const tipo = !c.antes.length ? "nueva" : !c.ahora.length ? "quitada" : sigue ? "tambien" : "cambia";
+    const tipo = c.antes.join() === c.ahora.join() ? "igual" : !c.antes.length ? "nueva" : !c.ahora.length ? "quitada" : sigue ? "tambien" : "cambia";
     const de = nombreEspecie(c.origen);
     const a = nombreEspecie(c.destino);
     return {
@@ -158,6 +162,7 @@ export async function cambiosEnPalabras(texto) {
 
 // Una línea de texto plano: «Golbat → Crobat: amistad; también nivel 37»
 export function lineaCambio(c) {
+  if (c.tipo === "igual") return `${c.nombre}: ${c.textoAhora}`;
   if (c.tipo === "nueva") return `${c.nombre}: ${c.textoAhora} ${t("(evolución nueva)")}`;
   if (c.tipo === "quitada") return `${c.nombre}: ${t("ya no evoluciona (antes: {antes})", { antes: c.textoAntes })}`;
   if (c.tipo === "tambien") return `${c.nombre}: ${c.textoAntes}; ${t("también")} ${c.textoAhora}`;

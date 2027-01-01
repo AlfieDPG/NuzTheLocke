@@ -1409,18 +1409,20 @@ service cloud.firestore {
     // La ventana que le sale a todo el mundo al entrar, con o sin regalo (js/comun/regalos.js). Los pone y los
     // quita el administrador en la pestaña «Moderación» del foro.
     //
-    //   anuncios/{id}  { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado }
+    //   anuncios/{id}  { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado, estilo }
+    //   (estilo: el diseño de la ventana, js/comun/estilos-mensaje.js; no va si es el normal)
     //   (activo: false solo en los que están escritos en el código, para retirarlos; los demás se borran)
     match /anuncios/{id} {
       function anuncioBien() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['titulo', 'texto', 'tituloEn', 'textoEn', 'pokedolares', 'activo', 'creado'])
+        return d.keys().hasOnly(['titulo', 'texto', 'tituloEn', 'textoEn', 'pokedolares', 'activo', 'creado', 'estilo'])
           && d.titulo is string && d.titulo.size() >= 1 && d.titulo.size() <= 100
           && d.texto is string && d.texto.size() <= 3000
           && d.tituloEn is string && d.tituloEn.size() <= 100
           && d.textoEn is string && d.textoEn.size() <= 3000
           && d.pokedolares is int && d.pokedolares >= 0 && d.pokedolares <= 100000
           && d.activo is bool
+          && d.get('estilo', '') is string && d.get('estilo', '').size() <= 30
           && d.creado == request.time;
       }
 

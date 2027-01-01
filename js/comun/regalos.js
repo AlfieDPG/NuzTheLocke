@@ -3,7 +3,8 @@
 // La ventana que le sale a todo el mundo al entrar, una sola vez, con o sin regalo. Los nuevos los
 // escribe el administrador en el foro, pestaña «Moderación» (js/foro/moderacion.js):
 //
-//   anuncios/{id}                   { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado }
+//   anuncios/{id}                   { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado, estilo }
+//                                   (estilo: su diseño, de js/comun/estilos-mensaje.js; sin él, el normal)
 //   perfiles/{uid}.regalosCobrados  { idAnuncio: Pokédólares }  (0 si era solo un mensaje)
 //   perfiles/{uid}.ultimoRegalo     el último que se ha apuntado (lo piden las reglas)
 //
@@ -24,6 +25,8 @@ import { alCambiarMiPerfil, miPerfil, guardarMiPerfil } from "./perfiles.js";
 import { pendiente as algoAMedias } from "./pendiente.js";
 import { t, LOCALE, segunIdioma } from "./idioma.js";
 import { escaparHTML } from "./utilidades.js";
+import { cargarHoja } from "./hojas.js";
+import { ESTILO_NORMAL, claseDeEstilo, escenaDeEstilo, adornosDeEstilo, regaloDeEstilo, dibujosListos, celebrarCanje } from "./estilos-mensaje.js";
 
 export const MAX_TITULO_MENSAJE = 100;
 export const MAX_TEXTO_MENSAJE = 3000;
@@ -71,6 +74,18 @@ export const REGALOS = [
     despues: "Pulsad «¡Canjear!» y se suman a vuestro saldo: gastadlos en la Tienda o en huevos de la Colección, dentro de «Juegos».\n\n¡Gracias por la paciencia y por seguir ahí!",
     boton: "¡Canjear!",
     firma: "Alfie"
+  },
+  {
+    // 2027-01-01: el aguinaldo de Año Nuevo, con el diseño de Navidad
+    id: "feliz-2027",
+    estilo: "navidad",
+    creado: Date.UTC(2027, 0, 1, 12),
+    pokedolares: 5000,
+    titulo: "¡Feliz 2027!",
+    texto: "¡Hola! Ya estamos en 2027 y no quería empezar el año sin felicitaros. Espero que lo hayáis estrenado con los vuestros, comiendo de más y sin atragantaros con las uvas.\n\nGracias por estar aquí: por jugar vuestros lockes en la web, por enseñársela a vuestros amigos y por avisarme cuando algo no va. Se nota un montón, y este año quiero seguir mejorándola con vosotros.\n\nY como no hay Año Nuevo sin aguinaldo, aquí tenéis el vuestro:",
+    despues: "Pulsad «¡Canjear!» y se suman a vuestro saldo: gastadlos en la Tienda o en huevos de la Colección, dentro de «Juegos».\n\n¡Feliz año a todos, y que los críticos caigan siempre de vuestro lado!",
+    boton: "¡Canjear!",
+    firma: "Alfie"
   }
 ];
 
@@ -109,6 +124,7 @@ async function leerAnuncios() {
       tituloEn: datos.tituloEn || "",
       textoEn: datos.textoEn || "",
       pokedolares: Number(datos.pokedolares) || 0,
+      estilo: datos.estilo || ESTILO_NORMAL,
       creado: datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : 0,
       firma: FIRMA
     });
@@ -127,17 +143,21 @@ export async function mensajesActivos() {
   return [...escritosActivos(leidos), ...leidos.mensajes].reverse();
 }
 
+// Lo que se guarda de un mensaje. (El diseño, solo si no es el normal.)
+const paraGuardar = ({ titulo, texto, tituloEn = "", textoEn = "", pokedolares = 0, estilo = ESTILO_NORMAL }, fn) =>
+  ({ titulo, texto, tituloEn, textoEn, pokedolares, activo: true, creado: fn.serverTimestamp(), ...(estilo === ESTILO_NORMAL ? {} : { estilo }) });
+
 // Solo el administrador (las reglas no dejan a nadie más)
-export async function publicarMensaje({ titulo, texto, tituloEn = "", textoEn = "", pokedolares = 0 }) {
+export async function publicarMensaje(datos) {
   const { bd, fn } = baseDeDatos();
-  await fn.addDoc(fn.collection(bd, "anuncios"), { titulo, texto, tituloEn, textoEn, pokedolares, activo: true, creado: fn.serverTimestamp() });
+  await fn.addDoc(fn.collection(bd, "anuncios"), paraGuardar(datos, fn));
 }
 
 // Cambiar uno ya creado, con su mismo id: a quien ya lo vio no le vuelve a salir y conserva lo que cobró. (La fecha
 // pasa a ser la de ahora: lo piden las reglas.)
-export async function editarMensaje(mensaje, { titulo, texto, tituloEn = "", textoEn = "", pokedolares = 0 }) {
+export async function editarMensaje(mensaje, datos) {
   const { bd, fn } = baseDeDatos();
-  await fn.setDoc(fn.doc(bd, "anuncios", mensaje.id), { titulo, texto, tituloEn, textoEn, pokedolares, activo: true, creado: fn.serverTimestamp() });
+  await fn.setDoc(fn.doc(bd, "anuncios", mensaje.id), paraGuardar(datos, fn));
 }
 
 // Sus textos para editarlo. Los escritos en REGALOS van en dos trozos y con el inglés en el diccionario
@@ -188,21 +208,26 @@ function pendiente(perfil) {
     .find((regalo) => !(regalo.id in vistos) && !fallidos.has(regalo.id)) || null;
 }
 
-// La ventana tal como la ve la gente. Con «prueba» (desde «Moderación») no apunta nada al cerrarse.
-export function enseñarMensaje(regalo, { prueba = false } = {}) {
+// La ventana tal como la ve la gente, con el diseño del mensaje (js/comun/estilos-mensaje.js). Con «prueba» (desde
+// «Moderación») no apunta nada al cerrarse.
+export async function enseñarMensaje(regalo, { prueba = false } = {}) {
   if (!prueba) enseñando = true;
+  await cargarHoja("mensajes");
+  await dibujosListos(regalo.estilo);
   const { texto, despues } = textosDe(regalo);
   const dialogo = document.createElement("dialog");
-  // Ventana «Parches» (css/layout.css): el título en la cabecera de color y el resto, que se desplaza
-  dialogo.className = "ventana-web ventana-parche regalo-ventana";
+  // Ventana «Parches» (css/layout.css): la escena, el título y el resto, que se desplaza; el botón, siempre a la vista
+  dialogo.className = `ventana-web ventana-parche regalo-ventana ${claseDeEstilo(regalo.estilo)}`;
   dialogo.innerHTML = `
     <div class="ventana-desliza">
-      <h2>${escaparHTML(tituloDeMensaje(regalo))}</h2>
+      ${escenaDeEstilo(regalo.estilo)}
+      <h2 class="mensaje-cinta"><span>${escaparHTML(tituloDeMensaje(regalo))}</span></h2>
       <div class="ventana-texto regalo-antes">${parrafos(texto)}</div>
       ${regalo.pokedolares
         ? `<div class="regalo-cantidad">
+            ${regaloDeEstilo(regalo.estilo)}
             <span class="ficha-moneda grande"></span>
-            <strong>+${regalo.pokedolares.toLocaleString(LOCALE)}</strong>
+            <strong>+${regalo.pokedolares.toLocaleString(LOCALE, { useGrouping: "always" })}</strong>
             <span>${t("Pokédólares")}</span>
           </div>`
         : ""}
@@ -213,25 +238,68 @@ export function enseñarMensaje(regalo, { prueba = false } = {}) {
     </div>
     <div class="dialogo-botones">
       <button type="button" class="ventana-aceptar">${t(regalo.boton || (!regalo.deLaNube ? "¡Gracias!" : regalo.pokedolares ? "¡Canjear!" : "Vale"))}</button>
-    </div>`;
+    </div>
+    <div class="mensaje-adornos" aria-hidden="true">${adornosDeEstilo(regalo)}</div>`;
   document.body.appendChild(dialogo);
 
-  dialogo.querySelector("button").addEventListener("click", () => dialogo.close());
+  // Se apunta una sola vez: al canjearlo o, si se cierra sin pulsar el botón, al cerrarse. Se cumple con si ha ido bien
+  let apuntado = null;
+  const apuntar = () => {
+    if (!apuntado) {
+      apuntado = prueba ? Promise.resolve(true) : guardarMiPerfil(regalo.deLaNube
+        ? { [`regalosCobrados.${regalo.id}`]: regalo.pokedolares, ultimoRegalo: regalo.id }
+        : { [`regalosVistos.${regalo.id}`]: Date.now() }
+      ).then(() => true, (error) => {
+        console.error(error); // saldrá otra vez la próxima vez que entre
+        fallidos.add(regalo.id);
+        return false;
+      });
+    }
+    return apuntado;
+  };
+
+  const boton = dialogo.querySelector(".ventana-aceptar");
+  boton.addEventListener("click", async () => {
+    boton.disabled = true;
+    const guardado = apuntar();
+    await celebrarCanje(dialogo);
+    // (sin conexión, lo guardado no llega a cumplirse: no se espera más de un momento)
+    const bien = Boolean(regalo.pokedolares) && await Promise.race([guardado, new Promise((cumplir) => setTimeout(cumplir, 1500, false))]);
+    if (!dialogo.open) return; // cerrada con Esc mientras tanto
+    if (bien && (prueba || convieneLaTienda())) ofrecerTienda(dialogo, prueba);
+    else dialogo.close();
+  });
   dialogo.addEventListener("close", async () => {
     dialogo.remove();
     if (prueba) return;
-    try {
-      await guardarMiPerfil(regalo.deLaNube
-        ? { [`regalosCobrados.${regalo.id}`]: regalo.pokedolares, ultimoRegalo: regalo.id }
-        : { [`regalosVistos.${regalo.id}`]: Date.now() });
-    } catch (error) {
-      console.error(error); // saldrá otra vez la próxima vez que entre
-      fallidos.add(regalo.id);
-    }
+    await apuntar();
     enseñando = false;
     revisar(); // por si hay otro regalo detrás
   });
   dialogo.showModal();
+}
+
+// Recién canjeado, la ventana ofrece ir a gastarlo (2027-01-01: casi nadie de los nuevos llegaba a la Tienda). No si
+// detrás hay otro regalo (lo ofrece el último) ni si venía a hacer otra cosa, p. ej. con una invitación a un locke
+function convieneLaTienda() {
+  const siguiente = pendiente(miPerfil());
+  return !algoAMedias() && !(siguiente && siguiente.pokedolares);
+}
+
+function ofrecerTienda(dialogo, prueba) {
+  const botones = dialogo.querySelector(".dialogo-botones");
+  botones.innerHTML = `
+    <button type="button" class="ventana-cancelar">${t("Ahora no")}</button>
+    <button type="button" class="ventana-aceptar">${t("Ir a la Tienda")}</button>`;
+  const ir = botones.querySelector(".ventana-aceptar");
+  botones.querySelector(".ventana-cancelar").addEventListener("click", () => dialogo.close());
+  ir.addEventListener("click", async () => {
+    dialogo.close();
+    if (prueba) return; // desde «Moderación» solo se mira
+    const { irA } = await import("../navegacion.js");
+    irA("tienda");
+  });
+  ir.focus();
 }
 
 // Con sesión, el perfil cargado y ya con mote (si no, está la ventana obligatoria del nombre)

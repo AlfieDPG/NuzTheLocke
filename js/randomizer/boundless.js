@@ -268,6 +268,34 @@ export function abrirBolsa(arm9) {
   return true;
 }
 
+// ---------- Los ataques de un solo Pokémon, para todos ----------
+//
+// Rueda Aural solo le funciona a Morpeko (con otro, «No afecta a...») y Cerco Dimensión, a Hoopa desatado. Lo miran sus rutinas,
+// en la pieza de los ataques nuevos, que va dentro de a/0/6/5. Aquí se les quita. Lo demás de cada ataque queda igual.
+const EXCLUSIVOS = {
+  //   ...ldr r3,=la especie de Morpeko; cmp r0,r3; beq FIN; mov r1,#1; mov r0,#0x40 (no afecta)...
+  783: { patron: "70b50320??4b0c00150098470100a8420bd1??4b20009847??4b9847??4b984203d001214020??4b984770bd", en: 32, pon: 0xe003 }, // b FIN
+  //   ...ldr r3,=Hoopa desatado; cmp r0,r3; beq ...; mov r0,#0x22; blx r5; cmp r0,#0; beq FALLA; pop
+  621: { patron: "70b50220??4d0c001600a8470100b0420cd12000??4b9847??4b04009847??4b984204d02220a847002807d070bd", en: 42, pon: 0x46c0 } // nada
+};
+
+// Devuelve los que ya puede usar cualquiera (los que esta versión del hack no lleva como se espera, no)
+export function abrirExclusivos(rom) {
+  const pieza = rom.archivo("a/0/6/5");
+  const abiertos = Object.entries(EXCLUSIVOS).filter(([, { patron, en, pon }]) => {
+    const hecho = [pon & 0xff, pon >> 8];
+    const i = buscarConHuecos(pieza, patron.slice(0, en * 2) + "????" + patron.slice(en * 2 + 4));
+    if (i < 0) return false;
+    const ahora = pieza.subarray(i + en, i + en + 2);
+    const suyo = patron.slice(en * 2, en * 2 + 4).match(/../g).map((x) => parseInt(x, 16));
+    if (![hecho, suyo].some((x) => x.every((b, k) => ahora[k] === b))) return false;
+    ahora.set(hecho);
+    return true;
+  }).map(([id]) => Number(id));
+  if (!rom.esIgual("a/0/6/5", pieza)) rom.cambiar("a/0/6/5", pieza);
+  return abiertos;
+}
+
 // ---------- La dificultad, como si no estuviera ----------
 //
 // Para la mezcla con Negro 2 / Blanco 2 (./mezcla-gen5.js): la función del hack que dice si la dificultad no es Fácil (la que

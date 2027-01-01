@@ -64,7 +64,7 @@ function seccionEncuentros(d, j) {
   return [u32(d, 0x10), j.detras ? u32(d, 0x14) : d.length];
 }
 
-// sesion: la de ./rom-3ds.js; perfil: el de ./juego-3ds.js; util: { leerGarc, crearGarc, descomprimirLZ11, comprimirLZ11 }
+// Devuelve [{ archivo, ruta }]: el archivo de cada pueblo y el de su ruta. sesion: la de ./rom-3ds.js; perfil: el de ./juego-3ds.js; util: { leerGarc, crearGarc, descomprimirLZ11, comprimirLZ11 }
 export async function ponerHierbaEnPueblos(sesion, perfil, util) {
   const j = JUEGOS[perfil.id];
   if (!j) return [];
@@ -144,7 +144,7 @@ export async function ponerHierbaEnPueblos(sesion, perfil, util) {
     // Los encuentros son la sección 3: su final y lo de detrás se corren
     for (let k = 4; k <= u16(d, 2); k++) poner32(nueva, 4 + k * 4, u32(d, 4 + k * 4) + enc.length);
     nuevasZonas[zona] = comprimirLZ11(nueva);
-    hechos.push(zona);
+    hechos.push({ archivo: zona, ruta: origen });
   }
   if (!hechos.length) return [];
   sesion.cambiar(j.zonas, crearGarc(sesion.archivo(j.zonas), nuevasZonas));
