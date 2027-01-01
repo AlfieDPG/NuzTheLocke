@@ -839,11 +839,13 @@ function unSoloPorZona(datos, azar) {
 }
 
 // Los claros ocultos: cada hueco, otro cualquiera (los que no tienen dibujo para andar por el mapa salen como una bola en
-// el suelo: ./juego-gen5.js, dibujosDeClaros)
+// el suelo: ./juego-gen5.js, dibujosDeClaros). Están quietos en el mapa pero cambian solos, como los salvajes: van con lo que
+// se elija en «Salvajes» y, si ahí no se toca nada, con lo de «Estáticos»
 function randomizarClaros(datos, reglas, azar) {
-  const lista = candidatas(datos, reglas.salvajes);
+  const segun = reglas.salvajes.modo !== "no" ? reglas.salvajes : reglas.estaticos;
+  const lista = candidatas(datos, segun);
   for (const h of datos.claros.huecos) {
-    if (h.especie && datos.especies[h.especie]) h.especie = sustituta(azar, datos.especies[h.especie], lista, reglas.salvajes.modo).id;
+    if (h.especie && datos.especies[h.especie]) h.especie = sustituta(azar, datos.especies[h.especie], lista, segun.modo).id;
   }
 }
 
@@ -1395,6 +1397,7 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   // Una ROM de DS o de GBA (los bytes) o un juego de 3DS ya preparado (ver ./rom-3ds.js)
   const rom = bytes.es3DS || bytes.esSwitch ? bytes : esRomGBA(bytes) ? new RomGBA(bytes) : new RomNDS(bytes);
   const M = await cargarMotor(rom);
+  if (M.repasarMezcla) M.repasarMezcla(rom);
   // La hierba de los pueblos, antes de leer nada (sus Pokémon, luego: pokemonDeLosPueblos)
   // (en 3DS carga antes lo que le falta: puede tardar)
   const conHierba = reglas.salvajes.pueblos && M.ponerHierbaEnPueblos ? await M.ponerHierbaEnPueblos(rom) : [];
@@ -1482,7 +1485,7 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
   await hacer("salvajes", r.salvajes.modo !== "no" || r.salvajes.nivel, () => randomizarSalvajes(datos, reglas, azar("salvajes")));
   if (pueblos.length) pokemonDeLosPueblos(datos, pueblos, reglas, azar("pueblos"));
   await hacer("un solo Pokémon por zona", r.salvajes.unico && datos.salvajes.some((a) => a.campo), () => unSoloPorZona(datos, azar("unico")));
-  await hacer("claros ocultos", r.salvajes.modo !== "no" && datos.perfil.claros, () => randomizarClaros(datos, reglas, azar("claros")));
+  await hacer("claros ocultos", (r.salvajes.modo !== "no" || r.estaticos.modo !== "no") && datos.perfil.claros, () => randomizarClaros(datos, reglas, azar("claros")));
   await hacer("objetos de los salvajes", r.salvajes.objetos, () => {
     randomizarObjetosSalvajes(datos, azar("objetos-salvajes"), objetos);
     parteDeFormas(datos, "objetos", (formas) => randomizarObjetosSalvajes(datos, azar("objetos-salvajes-formas"), objetos, formas));

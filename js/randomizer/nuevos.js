@@ -16,6 +16,13 @@ const texto = (bytes, desde, hasta) => new TextDecoder("latin1").decode(bytes.su
 // ¿Es una ROM ya junta? bytes: la cabecera, por lo menos
 export const yaJunta = (bytes) => texto(bytes, 0x0c, 0x0f) === "IMW" && /^POKEMON [BW]2\+9$/.test(texto(bytes, 0, 12));
 
+// Una ya junta (los bytes, que se cambian ahí mismo): le pone lo que le falte, si se hizo cuando la mezcla aún no lo llevaba
+// (./mezcla-arreglos.js). Devuelve si ha cambiado algo
+export async function repasarJunta(bytes) {
+  const [{ RomNDS }, { repasarMezcla }] = await Promise.all([import("./rom-nds.js"), import("./mezcla-arreglos.js")]);
+  return repasarMezcla(new RomNDS(bytes));
+}
+
 async function traerTextos(idioma) {
   const respuesta = await fetch(TEXTOS(idioma));
   if (!respuesta.ok) throw new Error("No se han podido cargar los datos de las demás generaciones.");

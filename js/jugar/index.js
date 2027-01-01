@@ -45,7 +45,7 @@ import { prepararGBA, esPartidaGBA, buscarEquipo, equipoEnMemoria, CAJAS_GBA } f
 import { convertirPartida } from "../partida/convertir.js";
 import { esPartidaDS, leerPartidaDS, equipoEnEstadoDS, buscarEquiposDS } from "../partida/nds.js";
 import { prepararBoundless } from "../partida/boundless.js";
-import { yaJunta, juntarRoms, tramosDeJuntar } from "../randomizer/nuevos.js";
+import { yaJunta, juntarRoms, tramosDeJuntar, repasarJunta } from "../randomizer/nuevos.js";
 import { completarReglas, apuntarHierbaDeMiRom, DE_LA_MEZCLA } from "../randomizer/reglas.js";
 import { nombreDeJuego } from "../comun/juegos.js";
 import { medallasDelJuego } from "../comun/medallas.js";
@@ -1044,7 +1044,10 @@ async function empezar(id) {
     const idLocke = sigue ? datos.idLocke : "";
     await prepararGBA();
     const junta = yaJunta(rom.bytes);
-    if (junta) await prepararBoundless();
+    if (junta) {
+      await prepararBoundless();
+      await arreglarSiHaceFalta(id, rom);
+    }
     // Lo que pasa la partida a «Lockes» lo pone esa sección al iniciarse
     if (idLocke) await prepararSeccion("versus");
     cambiarPartida(id, { jugada: Date.now() }).catch((error) => console.error(error));
@@ -1678,6 +1681,16 @@ async function mentasSiHacenFalta(id, rom, sav, consola) {
   rom.bytes = bytes;
   await guardarRom(id, rom);
   return true;
+}
+
+// Una ROM con «Más generaciones» hecha cuando la mezcla aún no llevaba todo lo del juego de cada uno (la Ruta 4 estaba mal, y los
+// carteles, corridos): se arregla y se queda así. La partida guardada es la misma. Si no se puede, se juega como estaba
+async function arreglarSiHaceFalta(id, rom) {
+  try {
+    if (await repasarJunta(rom.bytes)) await guardarRom(id, rom);
+  } catch (error) {
+    console.error("No se ha podido repasar la ROM", error);
+  }
 }
 
 // ---------- Editar la partida ----------

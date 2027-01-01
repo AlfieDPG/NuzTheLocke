@@ -17,6 +17,7 @@
 // Sacado desmontando el programa del hack y comparándolo con el de Blanco 2.
 
 import { apagarDificultad, buscarConHuecos } from "./boundless.js";
+import { ponerLoSuyo } from "./mezcla-arreglos.js";
 
 const DISTINTA = "Esta versión de Boundless Black 2 es distinta de las que conoce la web.";
 const sinEspacios = (hex) => hex.replace(/ /g, "");
@@ -103,79 +104,10 @@ const APUNTA_LA_EDICION = [
   "1721 ???????? 10bd 0000 0022", "1720 6876 0220 a876", "1720 0843 e860", "1722 1847", "1700 0000 0200 0000 050a 1114 0004 0913"
 ];
 
-// Y lo de Blanco 2 que en el programa del hack no está en el mismo sitio que en el suyo: en qué byte de cada pieza, el número
-// que lleva (el de Negro 2) y el que va. Qué dibujos carga cada pantalla (el título, el menú de «Partida nueva»...) y la
-// edición que apunta. Sin esto, con los archivos de Blanco 2, cargaba los que no eran
+// Y lo que es de Blanco 2 o del español y en el programa del hack va en otro sitio o no está: ./mezcla-arreglos.js
 const EDICION_BLANCA = 0x16;
-const DE_BLANCO_2 = {
-  12: [[0x327c, 0x17, 0x16], [0x523e, 0x17, 0x16], [0x1874e, 0x17, 0x16], [0x18758, 0x17, 0x16], [0x18780, 0x18, 0x17], [0x19464, 0x17, 0x16]],
-  28: [[0x6f4, 0x17, 0x16]],
-  36: [[0x1268e, 0x17, 0x16], [0x2098e, 1, 0], [0x28764, 0x17, 0x16], [0x29ae6, 1, 0]],
-  85: [[0x1c12, 0x17, 0x16]],
-  116: [[0x620, 0xd, 0xc], [0x644, 9, 8]],
-  118: [[0x7c, 0x4e, 0xa6], [0x84, 0xa6, 0x4e]],
-  143: [[0x59d4, 0x34, 0x12], [0x59d6, 0x12, 0x34]],
-  162: [
-    [0x12c, 2, 1], [0x804, 0x2b, 0x33], [0x1e00, 0x16, 0x17], [0x2334, 0x1a, 0x1b], [0x24a2, 0x34, 0x36], [0x26fe, 0x1a, 0x1b],
-    [0x2708, 0x1a, 0x1b], [0x2726, 0x1a, 0x1b], [0x2732, 0x1a, 0x1b], [0x2766, 0x1a, 0x1b],
-    // El Kyurem del título
-    [0x47a4, 0xbf, 0xc7], [0x47b0, 0xbe, 0xc6], [0x47bc, 0xc1, 0xc9], [0x47c8, 0xc0, 0xc8], [0x47d4, 0xc3, 0xcb],
-    [0x47e0, 0xc4, 0xcc], [0x47ec, 0xc2, 0xca], [0x47fc, 0xd0, 0xd8], [0x4804, 0xd0, 0xd8]
-  ],
-  165: [[0x5290, 0x1f, 0x1e], [0x52a2, 0x2e, 0x2c], [0x52e4, 0x1f, 0x1e], [0x5332, 0x1f, 0x1e], [0x5344, 0x2e, 0x2c]],
-  168: [[0xddd6, 0x16, 0x17], [0xddfc, 0x78, 0x79], [0x123c0, 0xaf, 0xae], [0x12628, 0xb1, 0xb0]], // (el combate)
-  189: [[0x15e, 0x17, 0x16], [0x220, 0x17, 0x16], [0x694, 0x17, 0x16]],
-  195: [[0xb94, 0x17, 0x16]],
-  201: [[0xc2, 0x17, 0x16]],
-  207: [[0x73e, 1, 0], [0x772, 3, 2]],
-  214: [[0x40b6, 0x17, 0x16], [0xce56, 0x19, 0x18], [0xd754, 0x14, 0x15], [0xd758, 0x16, 0x17], [0xe0e6, 0x19, 0x18]],
-  260: [[0x614c, 0x17, 0x16]],
-  265: [[0x21dc, 4, 9]],
-  266: [[0x76e, 7, 0xe], [0x77e, 6, 0xd], [0x78c, 8, 0xf], [0x78e, 9, 0x10]],
-  286: [[0x265a, 2, 1]],
-  287: [[0x5596, 0x14, 0x13]],
-  308: [[0x15d6, 6, 7], [0x1e63, 0xb, 0xc]],
-  309: [[0x3290, 1, 2]],
-  332: [[0x4776, 0x3f, 0x40], [0x56ec, 0x17, 0x16], [0x5b40, 0xb, 0xc], [0x5b44, 0xc, 0xb], [0x5e92, 2, 3], [0x5e98, 3, 2], [0x67de, 0x7a, 0x7b]]
-};
-// Y en el programa principal, lo que cambia entre las dos según la clave de la ciudad: al revés
-const SEGUN_LA_CIUDAD = { hace: "0028 01d1 0f20 10bd 1020 10bd", pon: "0028 01d1 1020 10bd 0f20 10bd" };
-// El fondo del menú del principio: en Blanco 2, claro, se carga y además se pinta de otros colores. Es su misma función, más
-// corta para que quepa en el sitio de la del hack
-const MENU = 162;
-const FONDO_DEL_MENU = {
-  en: 0x17c4,
-  hace: "f0b5 83b0 2d49 2220",
-  pon: "f0b5 83b0 2d49 2220 acf6 f0f9 051c 0b24 0026 0127 c020 0090 0194 281c 0421 b200 0023 acf6 35fd 0023 0093 0197 " +
-  "0294 7000 0321 091a 8219 0232 281c acf6 93fb 0023 0093 0197 0294 7000 0221 091a 8219 0332 281c acf6 5bfc 0136 " +
-  "022e dbd1 281c acf6 33fa 0020 0121 0e22 0023 0094 86f6 26fb 2025 0026 0095 0194 1e23 1b01 1720 0521 321c acf6 " +
-  "f7fc 0436 082e f3d1 0326 1820 0090 0420 0190 301c 0021 0022 2023 a6f6 c3ff 301c a7f6 48fa 0336 092e efd1 03b0 " +
-  "f0bd"
-};
-
-// En las piezas del hack, que son siempre las mismas: si algo no está donde se espera, se avisa y se deja como estaba
-function ponerBlanco2(arm9, hack) {
-  const ciudad = buscar(arm9, SEGUN_LA_CIUDAD.hace);
-  if (ciudad < 0) console.warn("Mezcla: no se ha encontrado lo de la clave de la ciudad.");
-  else arm9.set(bytesDe(SEGUN_LA_CIUDAD.pon), ciudad);
-  for (const [numero, sitios] of Object.entries(DE_BLANCO_2)) {
-    const pieza = hack.leerOverlay(+numero);
-    if (sitios.some(([i, era]) => pieza[i] !== era)) {
-      console.warn(`Mezcla: la pieza ${numero} no es la que se esperaba.`);
-      continue;
-    }
-    for (const [i, , va] of sitios) pieza[i] = va;
-    if (+numero === MENU) {
-      const { en, hace, pon } = FONDO_DEL_MENU;
-      if (buscar(pieza.subarray(en, en + 8), hace) === 0) pieza.set(bytesDe(pon), en);
-      else console.warn("Mezcla: no se ha encontrado el fondo del menú.");
-    }
-    hack.escribirOverlay(+numero, pieza);
-  }
-}
-
 function ponerEdicion(arm9, hack, original, version) {
-  if (version === EDICION_BLANCA) ponerBlanco2(arm9, hack);
+  ponerLoSuyo(arm9, hack, { esBlanca: version === EDICION_BLANCA, esEspanola: original.codigo[3] === "S" });
   for (const patron of APUNTA_LA_EDICION) {
     const i = buscar(arm9, patron);
     if (i < 0) console.warn(`Mezcla: no se ha encontrado la edición (${patron}).`);

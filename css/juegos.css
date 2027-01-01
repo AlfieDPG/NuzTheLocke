@@ -2255,6 +2255,20 @@ button.lockedia-poke:hover {
   min-width: 0;
 }
 
+/* Cuántas especies llevas y, pegado a ellas tras una barrita, cuántas shiny */
+.coleccion-linea {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.coleccion-linea small {
+  flex: none;
+  padding-left: 0.8rem;
+  border-left: 2px solid color-mix(in srgb, var(--t-gris-2) 45%, transparent);
+  line-height: 1.3;
+}
+
 .coleccion-garantia {
   align-self: stretch;
   padding-left: 1.6rem;

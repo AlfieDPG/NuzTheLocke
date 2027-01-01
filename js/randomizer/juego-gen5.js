@@ -30,6 +30,7 @@ import { perfilDe, versionDe } from "./perfiles-gen5.js";
 import { IPS, aplicarIPS } from "./parches-gen5.js";
 import { ponerSeguidor, quitarSeguidor } from "./mezcla-guiones.js";
 import { ponerTope, ponerRecordador } from "./mezcla-programa.js";
+import { repasarMezcla } from "./mezcla-arreglos.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen5.js";
 import { ponerMentasGen5, mentasPosiblesGen5, mentasYaPuestasGen5, PRIMERA_MENTA_GEN5, MENTAS_GEN5 } from "./mentas-gen5.js";
 import { tablaMTExtra, compatExtra, archivoCompat, FILA_MO07, abrirBolsa, escribirPrevias, leerOctavaEvolucion, ponerOctavaEvolucion, abrirExclusivos } from "./boundless.js";
@@ -40,6 +41,8 @@ const PRIMERA_MENTA_WEB = 1231;
 const objetoAlJuego = (id) => (id >= PRIMERA_MENTA_WEB && id < PRIMERA_MENTA_WEB + MENTAS_GEN5 ? PRIMERA_MENTA_GEN5 + id - PRIMERA_MENTA_WEB : id);
 
 export { versionDe };
+// Una ROM con más generaciones, recién hecha o de antes: que lleve todo lo de su edición y su idioma
+export { repasarMezcla };
 export const ULTIMA_ESPECIE = 649;
 export const ULTIMO_ATAQUE = 559;
 export const ULTIMA_HABILIDAD = 164;
@@ -510,6 +513,8 @@ function filasEnjambres(c, perfil) {
     if (![0, 1, 2, 3, 4, 5, 6, 7].every((n) => vale(k + n * 8) && c[k + n * 8 + 7] === c[k + 7])) continue;
     const filas = [];
     for (let i = k; vale(i) && c[i + 7] === c[k + 7]; i += 8) filas.push(i);
+    // (la primera de la tabla no tiene otra delante, así que tampoco ese 55: se reconoce por lo demás)
+    if (especieValida(perfil, u16(c, k - 4)) && c[k - 2] === 0 && c[k - 1] === c[k + 7]) filas.push(k - 8);
     return filas;
   }
   return [];

@@ -83,9 +83,11 @@ function plantillaCabeza(coleccion) {
     <div class="coleccion-cabeza">
       <div class="coleccion-progreso">
         <div class="coleccion-medida">
-          <span class="coleccion-cuenta"><strong>${numero(tengo)}</strong> / ${numero(especies.length)} ${t("especies")}</span>
+          <div class="coleccion-linea">
+            <span class="coleccion-cuenta"><strong>${numero(tengo)}</strong> / ${numero(especies.length)} ${t("especies")}</span>
+            <small>${icono("estrella")} ${t("{n} shiny", { n: shiny })}</small>
+          </div>
           <div class="logro-barra grande"><span style="width:${(tengo / especies.length) * 100}%"></span></div>
-          <small>${icono("estrella")} ${t("{n} shiny", { n: shiny })}</small>
         </div>
         <div class="coleccion-medida coleccion-garantia">
           <span class="coleccion-cuenta">${icono("estrella")} <strong>${numero(faltan)}</strong> ${faltan === 1 ? t("huevo para el shiny seguro") : t("huevos para el shiny seguro")}</span>

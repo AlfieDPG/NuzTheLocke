@@ -35,9 +35,10 @@ import { ICONOS, ponerIconos } from "./mezcla-iconos.js";
 
 // Los que son enteros los del hack: cuántos dibujos hay, los de los que te siguen, los ataques por nivel y de huevo, los
 // objetos, el sonido... (Las listas las usa también herramientas/generar-mezcla.mjs, para saber qué hace falta del hack: si
-// cambian, hay que rehacer datos/mezcla-boundless.bin)
+// cambian, hay que rehacer datos/mezcla-boundless.bin. Las letras, a/0/2/3, ese las trae aún, pero no se usan: son las
+// inglesas, con «Lv.» en vez de «Nv.» y sin el guion)
 export const DEL_HACK = [
-  "a/0/1/0", "a/0/1/3", "a/0/1/8", "a/0/2/3", "a/0/2/4", "a/0/5/9", "a/0/8/9", "a/1/0/2", "a/1/2/4", "a/1/4/9", "a/2/2/8", "a/2/8/3",
+  "a/0/1/0", "a/0/1/3", "a/0/1/8", "a/0/2/4", "a/0/5/9", "a/0/8/9", "a/1/0/2", "a/1/2/4", "a/1/4/9", "a/2/2/8", "a/2/8/3",
   "swan_sound_data.sdat"
 ];
 // Los que llevan los del juego y, detrás, lo que añade el hack: dibujos, iconos, huellas, animaciones, objetos...
@@ -84,7 +85,8 @@ const VERSION = { IRE: 0x17, IRD: 0x16 }; // Negro 2 y Blanco 2, por dentro
 export async function mezclar(original, { parche, adaptacion, textos }, alAvanzar = () => {}) {
   const version = VERSION[original.codigo.slice(0, 3)];
   if (!version) throw new Error("La ROM tiene que ser de Negro 2 o Blanco 2.");
-  const esSuyo = (ruta) => ruta.startsWith("a/") && !DEL_HACK.includes(ruta);
+  // (todos, no solo los de a/: lo que no se pone se queda a ceros, que del parche solo se saca lo que hace falta)
+  const esSuyo = (ruta) => original.rutas.has(ruta) && !DEL_HACK.includes(ruta);
   original.adelantar([...adaptacion.partida.map(([ruta]) => ruta), ...[...original.rutas.keys()].filter(esSuyo)], [...adaptacion.overlays.keys()]);
   await alAvanzar(0.12);
   const hack = await montarHack(original, parche, adaptacion, (parte) => alAvanzar(0.18 + parte * 0.37));
