@@ -61,6 +61,11 @@ export function regionDe({ juego, juegoOtro, juegoPropio } = {}) {
   return pista ? pista[0] : "";
 }
 
+// Los juegos de los que se sabe leer la partida guardada (js/partida/partidas.js) y, de ellos, en los que se ve si se ha
+// entrado en el Salón de la Fama (js/partida/convertir.js, controlDe)
+export const JUEGOS_LEIBLES = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", "sm", "usum", "swsh", "bdsp", "vitro", "anil", "boundless"];
+export const JUEGOS_CON_LIGA = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", "sm", "usum", "boundless"];
+
 // La generación de cada juego, para lo que cambia de una a otra (Brecha Negra en el análisis).
 // Los fangames (Añil, GS Vitro, Boundless Black 2), sin generación.
 const GENERACIONES = {

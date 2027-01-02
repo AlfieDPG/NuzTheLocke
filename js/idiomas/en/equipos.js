@@ -426,5 +426,15 @@ export default {
   "Alternativas a {nombre}": "Alternatives to {nombre}",
   "Cambiar a {sale} por {entra}": "Swap {sale} for {entra}",
   "En lugar de {nombre}": "Instead of {nombre}",
-  "No queda nadie en la caja que pueda ocupar su hueco.": "There's no one left in the box who could take its place."
+  "No queda nadie en la caja que pueda ocupar su hueco.": "There's no one left in the box who could take its place.",
+
+  // (2027-01-01)
+  "Imagen para compartir": "Image to share",
+  "Mi equipo": "My team",
+  "Dibujando…": "Drawing…",
+  "Copiar imagen": "Copy image",
+  "Descargar": "Download",
+  "No se ha podido copiar": "Couldn't copy it",
+  "El equipo «{nombre}»": "The team “{nombre}”",
+  "No se ha podido crear la imagen. Inténtalo otra vez.": "Couldn't create the image. Try again."
 };

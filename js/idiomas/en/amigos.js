@@ -176,5 +176,12 @@ export default {
   "Mover a «{grupo}»": "Move to “{grupo}”",
   "Quitar del grupo «{grupo}»": "Remove from “{grupo}”",
   "Plegar": "Collapse",
-  "Desplegar": "Expand"
+  "Desplegar": "Expand",
+
+  // (2027-01-01)
+  "Último movimiento: hoy": "Last activity: today",
+  "Último movimiento: ayer": "Last activity: yesterday",
+  "Último movimiento: hace {n} días": "Last activity: {n} days ago",
+  "Intento {n}": "Attempt {n}",
+  "En curso": "In progress"
 };

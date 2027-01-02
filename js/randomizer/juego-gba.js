@@ -138,6 +138,118 @@ function escribirErrantes(rom, errantes) {
   rom.cambiados.add("estáticos");
 }
 
+// El fantasma de la Torre Pokémon (Marowak). Su guion lo llama (setwildbattle, y su grito al calmarlo), pero con el Scope
+// Silph lo crea el programa: CreateMonWithGenderNatureLetter(especie, nivel 30, IV 31, hembra, naturaleza 12, sin letra), donde
+// la especie no puede pasar de 255 y, si no puede ser hembra, no acaba nunca. Se cambia por lo mismo de otra forma (la especie
+// en dos sumandos y el género que tenga)
+const ANTES_FANTASMA = "00910C210191"; // tras «movs r1, #género»: str r1, [sp] · movs r1, #12 · str r1, [sp, #4]
+const FANTASMA = { nivel: 30, hembra: 0xfe, sinGenero: 0xff };
+
+function leerFantasma(rom) {
+  const b = rom.bytes;
+  const sitios = buscar(b, ANTES_FANTASMA).map((x) => {
+    const c = b.subarray(x + 6, x + 16);
+    const es = (bytes) => bytes.every((v, k) => v === null || c[k] === v);
+    if (b[x - 1] !== 0x21) return null;
+    if (es([0x00, 0x21, 0x02, 0x91, null, 0x21, FANTASMA.nivel, 0x22, 0x1f, 0x23])) return { codigo: x, interna: c[4] };
+    if (es([0x1f, 0x23, 0x02, 0x93, FANTASMA.nivel, 0x22, null, 0x21, null, 0x31])) return { codigo: x, interna: c[6] + c[8] };
+    return null;
+  }).filter(Boolean);
+  if (sitios.length !== 1) return [];
+  const { codigo, interna } = sitios[0];
+  const [bajo, alto] = [interna & 0xff, interna >> 8];
+  // El guion: setwildbattle especie, nivel, sin objeto · special; y más adelante, waitse · playmoncry especie
+  const guiones = buscar(b, Uint8Array.of(0xb6, bajo, alto, FANTASMA.nivel, 0, 0, 0x25));
+  if (guiones.length !== 1) return [];
+  const gritos = buscar(b.subarray(guiones[0], guiones[0] + 0x80), Uint8Array.of(0x30, 0xa1, bajo, alto)).map((x) => guiones[0] + x + 2);
+  return [{ tabla: "fantasma", codigo, actual: nacionalDe(interna), nivelActual: FANTASMA.nivel, lugares: [guiones[0] + 1, ...gritos] }];
+}
+
+function escribirFantasma(rom, e, especies) {
+  if (e.nueva === undefined || e.nueva === e.actual) return;
+  const b = rom.bytes;
+  const interna = internaDe(e.nueva);
+  const { genero } = especies[e.nueva];
+  for (const lugar of e.lugares) poner16(b, lugar, interna);
+  b[e.codigo - 2] = genero === 255 ? FANTASMA.sinGenero : genero === 0 ? 0 : FANTASMA.hembra;
+  const primero = Math.min(255, interna);
+  // movs r3, #31 · str r3, [sp, #8] (ninguna letra de Unown) · movs r2, #30 · movs r1, #a · adds r1, #b
+  b.set([0x1f, 0x23, 0x02, 0x93, FANTASMA.nivel, 0x22, primero, 0x21, interna - primero, 0x31], e.codigo + 6);
+  rom.cambiados.add("estáticos");
+}
+
+// La Torre Desafío (Isla Séptima). Van aparte de los demás entrenadores: cada piso son 0x3E0 bytes (número, 8, clase de
+// reto, premio, tres entrenadores de 328 y la suma de todos los bytes), y cada entrenador acaba en seis Pokémon de 44 con su
+// mote, que es el nombre de la especie. No hay punteros seguros: se buscan por su forma
+const PISO = { tam: 0x3e0, primero: 4, entrenador: 328, entrenadores: 3, pokemon: 0x40, tamPokemon: 44, porEquipo: 6, suma: 0x3dc, mote: 0x20, letras: 11 };
+const MINIMO_PISOS = 8;
+
+const sumaPiso = (b, o) => b.subarray(o, o + PISO.suma).reduce((a, v) => a + v, 0);
+
+function esPiso(b, o) {
+  if (o + PISO.tam > b.length || b[o + 1] !== 8 || b[o + 2] > 2) return false;
+  for (let t = 0; t < PISO.entrenadores; t++) {
+    for (let k = 0; k < PISO.porEquipo; k++) {
+      const x = o + PISO.primero + t * PISO.entrenador + PISO.pokemon + k * PISO.tamPokemon;
+      const interna = u16(b, x);
+      if (!interna) {
+        if (!t && !k) return false;
+        continue;
+      }
+      // (todos son de un entrenador con el mismo número)
+      if (!nacionalDe(interna) || u32(b, x + 0x14) !== 0x10000000) return false;
+      if ([4, 6, 8, 10].some((m) => u16(b, x + m) > ULTIMO_ATAQUE)) return false;
+    }
+  }
+  return true;
+}
+
+function leerTorre(rom) {
+  const b = rom.bytes;
+  const pisos = [];
+  const delPrimero = PISO.primero + PISO.pokemon + 0x14; // el número de entrenador de su primer Pokémon
+  for (let o = 0; o + PISO.tam <= b.length; o += 4) {
+    if (b[o + 1] !== 8 || b[o + delPrimero + 3] !== 0x10 || b[o + delPrimero] || !esPiso(b, o)) continue;
+    pisos.push(o);
+    o += PISO.tam - 4;
+  }
+  if (pisos.length < MINIMO_PISOS) return [];
+  const pokemon = [];
+  const equipos = [];
+  for (const o of pisos) {
+    for (let t = 0; t < PISO.entrenadores; t++) {
+      const equipo = [];
+      for (let k = 0; k < PISO.porEquipo; k++) {
+        const x = o + PISO.primero + t * PISO.entrenador + PISO.pokemon + k * PISO.tamPokemon;
+        if (!u16(b, x)) continue;
+        equipo.push(pokemon.length);
+        pokemon.push({ sitio: x, especie: nacionalDe(u16(b, x)), forma: 0, objeto: objetoWeb(u16(b, x + 2)), ataques: [4, 6, 8, 10].map((m) => u16(b, x + m)) });
+      }
+      if (equipo.length) equipos.push(equipo);
+    }
+  }
+  return [{ nombre: "Torre Desafío", nivel: 50, pokemon, equipos, pisos: pisos.map((sitio) => ({ sitio, conSuma: sumaPiso(b, sitio) === u32(b, sitio + PISO.suma) })) }];
+}
+
+function escribirTorre(rom, grupos) {
+  const b = rom.bytes;
+  const { nombres } = tablas(rom);
+  for (const { pokemon, pisos } of grupos) {
+    if (!pokemon.some((p) => p.cambiado)) continue;
+    for (const p of pokemon) {
+      if (!p.cambiado) continue;
+      const interna = internaDe(p.especie);
+      poner16(b, p.sitio, interna);
+      // (lo que la web no conoce se queda como estaba)
+      if (p.objeto) poner16(b, p.sitio + 2, objetoJuego(p.objeto));
+      p.ataques.forEach((m, k) => poner16(b, p.sitio + 4 + k * 2, m));
+      b.copyWithin(p.sitio + PISO.mote, nombres + interna * PISO.letras, nombres + (interna + 1) * PISO.letras);
+    }
+    for (const { sitio, conSuma } of pisos) if (conSuma) poner32(b, sitio + PISO.suma, sumaPiso(b, sitio));
+    rom.cambiados.add("entrenadores");
+  }
+}
+
 // ---------- Bytes ----------
 
 const u16 = (b, i) => b[i] | (b[i + 1] << 8);
@@ -476,11 +588,12 @@ export function leerBW2(rom) {
   // El Huevo de Togepi (de una especie que no venga de otra) y los errantes
   const togepi = buscar(b, HUEVO_TOGEPI).filter((x) => x >= 0x160000 && x < 0x180000);
   if (togepi.length === 1) estaticos.push({ actual: 175, nivelActual: 5, lugares: [togepi[0] + 1], soloBase: true });
-  estaticos.push(...leerErrantes(rom));
+  estaticos.push(...leerErrantes(rom), ...leerFantasma(rom));
   return {
     perfil, especies, aprende, ataques: leerAtaques(rom), salvajes: leerSalvajes(rom, mapas), entrenadores: leerEntrenadores(rom, perfil),
     iniciales, inicialesOriginales: iniciales.slice(), estaticos, intercambios: leerIntercambios(rom), totems: [],
     precios: leerPrecios(rom), tiendas: leerTiendas(rom), objetosSuelo: leerObjetosSuelo(rom, mapas), claros: null,
+    instalaciones: leerTorre(rom),
     bd: { sitiosAprende: sitios, pokedex: false }
   };
 }
@@ -681,6 +794,8 @@ export function escribirBW2(rom, datos) {
     rom.cambiados.add("estáticos");
   }
   escribirErrantes(rom, datos.estaticos.filter((e) => e.tabla === "errante"));
+  for (const e of datos.estaticos) if (e.tabla === "fantasma") escribirFantasma(rom, e, datos.especies);
+  escribirTorre(rom, datos.instalaciones);
   if (datos.iniciales.some((id, k) => id !== datos.inicialesOriginales[k])) escribirIniciales(rom, datos.iniciales);
   for (const x of datos.intercambios) {
     poner16(b, x.sitio + 12, internaDe(x.da));

@@ -120,6 +120,18 @@ function deEntrenadores({ antes, ahora, nombres }) {
   return lineas;
 }
 
+// Las torres, los torneos y demás (./instalaciones.js): de cada uno, los Pokémon que pueden salir y por cuáles
+function deInstalaciones({ antes, ahora }) {
+  const porNombre = new Map();
+  (antes.instalaciones || []).forEach((grupo, i) => {
+    const suyos = porNombre.get(grupo.nombre) || new Set();
+    const deAhora = (ahora.instalaciones[i] || { pokemon: [] }).pokemon;
+    grupo.pokemon.forEach((id, k) => id && deAhora[k] && id !== deAhora[k] && suyos.add(`${nombreEspecie(id)}${FLECHA}${nombreEspecie(deAhora[k])}`));
+    porNombre.set(grupo.nombre, suyos);
+  });
+  return [...porNombre].filter(([, suyos]) => suyos.size).map(([de, suyos]) => `${t(de)}: ${[...suyos].join(", ")}`);
+}
+
 function deTiendas({ antes, ahora }) {
   return antes.tiendas
     .map((lista, i) => (igual(lista, ahora.tiendas[i]) ? "" : `${t("Tienda {n}", { n: i + 1 })}: ${listaDeObjetos(lista)}${FLECHA}${listaDeObjetos(ahora.tiendas[i] || [])}`))
@@ -162,6 +174,7 @@ export async function textoDeRegistro({ registro, evoluciones, juego, semilla, c
     ...seccion(t("Estáticos y regalos"), deEstaticos(registro)),
     ...seccion(t("Intercambios"), deIntercambios(registro)),
     ...(entrenadores.length ? ["", `===== ${t("Entrenadores")} (${entrenadores.length / 3}) =====`, ...entrenadores] : []),
+    ...seccion(t("Torres, torneos y demás combates"), deInstalaciones(registro)),
     ...seccion(t("Tiendas"), deTiendas(registro)),
     ...seccion(t("Objetos del suelo"), deSuelo(registro)),
     ...seccion(t("Precios"), dePrecios(registro))

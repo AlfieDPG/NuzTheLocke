@@ -22,7 +22,7 @@ import { guardarOverlay, datosDelLocke, tamanoDe, MAX_TAMANO } from "./datos.js"
 import { datosDeEjemplo, TIPOS, MAX_CAPAS, idNuevo } from "./capas.js";
 import { rellenarTexto } from "./pintar.js";
 import { FORMAS } from "./formas.js";
-import { piezasDe, listaDe, encajeAlDia } from "./piezas.js";
+import { piezasDe, listaDe, encajeAlDia, imagenesAlDia, apuntarParaQuien } from "./piezas.js";
 import { avisar } from "../comun/ventanas.js";
 import { t } from "../comun/idioma.js";
 
@@ -99,8 +99,23 @@ export function datosParaVer(overlay, ejemplo = false) {
 
 let datosVista = null;
 export function datosActuales() {
-  if (!datosVista && abierto) datosVista = datosParaVer(abierto, conEjemplo);
+  if (!datosVista && abierto) {
+    datosVista = datosParaVer(abierto, conEjemplo);
+    colocarImagenes();
+  }
   return datosVista;
+}
+
+// Las imágenes separadas, colocadas para quien salga ahora en ellas (./piezas.js, imagenesAlDia)
+const cargando = () => Boolean(abierto.idLocke) && !conEjemplo && !datosDelLocke(abierto.idLocke);
+function colocarImagenes() {
+  if (!abierto || !datosVista || cargando()) return;
+  const antes = instantanea();
+  abierto.capas = imagenesAlDia(abierto.capas, datosVista);
+  apuntarParaQuien(abierto.capas, datosVista);
+  // (no es un cambio que se pueda deshacer: el paso en el que se está ya es así)
+  const ahora = instantanea();
+  if (pasos[paso] && pasos[paso].estado === antes) pasos[paso].estado = ahora;
 }
 export function olvidarDatos() {
   datosVista = null;
@@ -187,6 +202,7 @@ export const enVivo = () => avisa("dibujo");
 
 // El cambio ya está hecho en «abierto»: se apunta el paso
 export function apuntar(nombre, { panel = true } = {}) {
+  if (datosVista && !cargando()) apuntarParaQuien(abierto.capas, datosVista);
   const estado = instantanea();
   const antes = pasos[paso];
   if (antes && antes.estado === estado) {
@@ -226,6 +242,7 @@ export function irAPaso(cual) {
   const estado = JSON.parse(pasos[cual].estado);
   const otroTamano = estado.ancho !== abierto.ancho || estado.alto !== abierto.alto;
   Object.assign(abierto, estado);
+  colocarImagenes();
   elegidas = elegidas.filter((id) => capaDe(id));
   programarGuardado();
   avisa("dibujo", "capas", "panel", "seleccion", "historial", ...(otroTamano ? ["tamano"] : []));
@@ -234,6 +251,7 @@ export function irAPaso(cual) {
 // Dejarlo como estaba en el último paso (al cancelar un arrastre con Esc)
 export function descartar() {
   Object.assign(abierto, JSON.parse(pasos[paso].estado));
+  colocarImagenes();
   avisa("dibujo", "panel");
 }
 

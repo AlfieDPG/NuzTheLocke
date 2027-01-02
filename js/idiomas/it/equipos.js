@@ -384,5 +384,15 @@ export default {
   "Alternativas a {nombre}": "Alternative a {nombre}",
   "Cambiar a {sale} por {entra}": "Cambia {sale} con {entra}",
   "En lugar de {nombre}": "Al posto di {nombre}",
-  "No queda nadie en la caja que pueda ocupar su hueco.": "Non resta nessuno nel box che possa prendere il suo posto."
+  "No queda nadie en la caja que pueda ocupar su hueco.": "Non resta nessuno nel box che possa prendere il suo posto.",
+
+  // (2027-01-01)
+  "Imagen para compartir": "Immagine da condividere",
+  "Mi equipo": "La mia squadra",
+  "Dibujando…": "Sto disegnando…",
+  "Copiar imagen": "Copia immagine",
+  "Descargar": "Scarica",
+  "No se ha podido copiar": "Non è stato possibile copiare",
+  "El equipo «{nombre}»": "La squadra «{nombre}»",
+  "No se ha podido crear la imagen. Inténtalo otra vez.": "Non è stato possibile creare l'immagine. Riprova."
 };

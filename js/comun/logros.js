@@ -733,7 +733,7 @@ export const LOGROS = [
     valor: (c) => cuantos(c.perfil.tipos || [], (tipo) => tipo.id !== "locke") },
   { id: "p-locke", categoria: "personalizados", nivel: "plata", icono: "mando",
     nombre: "Fan game", descripcion: "Crea un locke con tus normas, rutas o level caps personalizados.",
-    valor: (c) => cuantos(c.lockes, (l) => l.creador === c.yo &&
+    valor: (c) => cuantos(c.lockes, (l) => l.creador === c.yo && !l.semana && // el de la semana ya trae sus normas puestas
       ((l.normas && l.normas.id && l.normas.id !== "generales") || l.rutasPropias || l.capsPropios)) },
 
   // ---------- Partida y randomizer ----------

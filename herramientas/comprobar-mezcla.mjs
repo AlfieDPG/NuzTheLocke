@@ -253,11 +253,16 @@ const deDentro = (bytes) => {
 };
 const vacio = (bytes) => bytes.every((x) => x === 0);
 const aposta = (ruta) => DEL_HACK.includes(ruta) || ruta in TABLAS || lista.archivos[ruta]?.cuales === "varios";
+// Los números de una explicación: sueltos o por tramos («385-759»)
+const tramo = (x) => {
+  const [, desde, hasta] = /^(\d+)-(\d+)$/.exec(x) || [];
+  return desde ? Array.from({ length: hasta - desde + 1 }, (_, k) => +desde + k) : [x];
+};
 const malos = [];
 for (const ruta of juego.rutas.keys()) {
   // (los programas que se pasan a otras consolas llevan el idioma en el nombre: en la mezcla, el del hack)
   const suya = ruta.replace(/^(dl_rom\/child2?_r_)\w+/, "$1eng");
-  const sabidos = lista.archivos[ruta]?.cuales || [];
+  const sabidos = [lista.archivos[ruta]?.cuales || []].flat().flatMap(tramo);
   if (!mezcla.rutas.has(suya)) malos.push(`${ruta}: no está`);
   else if (vacio(mezcla.archivo(suya)) && !vacio(juego.archivo(ruta))) malos.push(`${ruta}: está vacío`);
   else if (!aposta(ruta) && !iguales(juego.archivo(ruta), mezcla.archivo(suya))) {

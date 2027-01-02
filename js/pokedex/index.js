@@ -532,6 +532,10 @@ function elegir(clave, conRaton) {
   const antes = filaDeLaFicha();
   if (antes && filas.get(antes.clave)) filas.get(antes.clave).classList.remove("elegida");
   const [fila] = filasDe([p]);
+  // Desde la línea evolutiva de otro, y la tabla no lo tiene (el buscador o los filtros lo dejan fuera): su fila
+  // sale debajo de la de ese otro, para comparar las estadísticas. Se va al buscar o filtrar otra cosa
+  const filaAntes = antes && filas.get(antes.clave);
+  if (!fila.isConnected && filaAntes && filaAntes.isConnected) filaAntes.after(fila);
   fila.classList.add("elegida");
   fichaGuardada = clave;
   if (estrecha.matches) {

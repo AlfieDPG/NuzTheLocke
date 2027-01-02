@@ -409,6 +409,7 @@ export function leerPartidaGBA(bytes) {
     gen: 3,
     entrenador: textoGen3(pequeno, 0, 7),
     medallas: Array.from({ length: 8 }, (_, i) => Boolean((grande[MEDALLAS] >> i) & 1)),
+    control: { id, inicio: 0, liga: Boolean(grande[MEDALLAS + 1] & 0x10) }, // (FLAG_SYS_GAME_CLEAR, 0x82C)
     abiertas: CAJAS_GBA,
     equipo,
     cajas

@@ -5,6 +5,8 @@
 //
 //   anuncios/{id}                   { titulo, texto, tituloEn, textoEn, pokedolares, activo, creado, estilo }
 //                                   (estilo: su diseño, de js/comun/estilos-mensaje.js; sin él, el normal)
+//                                   (con id «semana_{id}», el que anuncia el locke de la semana: lleva un botón para
+//                                   leer sus normas y apuntarse, y no le sale a quien ya lo juega; js/versus/semana.js)
 //   perfiles/{uid}.regalosCobrados  { idAnuncio: Pokédólares }  (0 si era solo un mensaje)
 //   perfiles/{uid}.ultimoRegalo     el último que se ha apuntado (lo piden las reglas)
 //
@@ -202,10 +204,32 @@ let anuncios = null;          // lo de leerAnuncios, o null si aún no ha llegad
 let anunciosDe = "";          // la cuenta con la que se han pedido
 const fallidos = new Set();   // los que no se han podido apuntar: no vuelven a salir hasta recargar
 
+// El id de la plantilla del locke de la semana que anuncia ese mensaje, o "" (js/comun/semana.js, idDeAnuncio)
+const semanaDe = (regalo) => (/^semana_(\w+)$/.exec(regalo.id) || [])[1] || "";
+
+const yaLoJuega = (perfil, regalo) =>
+  Boolean(semanaDe(regalo)) && Object.keys((perfil && perfil.semanas) || {}).some((clave) => clave.endsWith(`_${semanaDe(regalo)}`));
+
+// El locke que anuncia ya está completo: id del mensaje -> si cabe alguien más (se mira una vez por visita, justo antes de
+// enseñarlo; null, mientras)
+const conSitio = new Map();
+
+async function mirarSiHaySitio(regalo) {
+  conSitio.set(regalo.id, null);
+  try {
+    const { haySitio } = await import("./semana.js");
+    conSitio.set(regalo.id, await haySitio(semanaDe(regalo)));
+  } catch (error) {
+    console.error("No se ha podido saber si quedan plazas en el locke de la semana", error);
+    conSitio.set(regalo.id, true);
+  }
+  revisar();
+}
+
 function pendiente(perfil) {
   const vistos = { ...((perfil && perfil.regalosVistos) || {}), ...((perfil && perfil.regalosCobrados) || {}) };
   return [...escritosActivos(anuncios), ...anuncios.mensajes]
-    .find((regalo) => !(regalo.id in vistos) && !fallidos.has(regalo.id)) || null;
+    .find((regalo) => !(regalo.id in vistos) && !fallidos.has(regalo.id) && !yaLoJuega(perfil, regalo) && conSitio.get(regalo.id) !== false) || null;
 }
 
 // La ventana tal como la ve la gente, con el diseño del mensaje (js/comun/estilos-mensaje.js). Con «prueba» (desde
@@ -215,6 +239,7 @@ export async function enseñarMensaje(regalo, { prueba = false } = {}) {
   await cargarHoja("mensajes");
   await dibujosListos(regalo.estilo);
   const { texto, despues } = textosDe(regalo);
+  const conSemana = Boolean(semanaDe(regalo)) && !regalo.pokedolares; // (con regalo, primero se canjea)
   const dialogo = document.createElement("dialog");
   // Ventana «Parches» (css/layout.css): la escena, el título y el resto, que se desplaza; el botón, siempre a la vista
   dialogo.className = `ventana-web ventana-parche regalo-ventana ${claseDeEstilo(regalo.estilo)}`;
@@ -237,7 +262,8 @@ export async function enseñarMensaje(regalo, { prueba = false } = {}) {
       </div>
     </div>
     <div class="dialogo-botones">
-      <button type="button" class="ventana-aceptar">${t(regalo.boton || (!regalo.deLaNube ? "¡Gracias!" : regalo.pokedolares ? "¡Canjear!" : "Vale"))}</button>
+      ${conSemana ? `<button type="button" class="ventana-cancelar">${t("Ahora no")}</button>` : ""}
+      <button type="button" class="ventana-aceptar">${t(conSemana ? "Ver y apuntarme" : regalo.boton || (!regalo.deLaNube ? "¡Gracias!" : regalo.pokedolares ? "¡Canjear!" : "Vale"))}</button>
     </div>
     <div class="mensaje-adornos" aria-hidden="true">${adornosDeEstilo(regalo)}</div>`;
   document.body.appendChild(dialogo);
@@ -259,14 +285,21 @@ export async function enseñarMensaje(regalo, { prueba = false } = {}) {
   };
 
   const boton = dialogo.querySelector(".ventana-aceptar");
+  if (conSemana) dialogo.querySelector(".ventana-cancelar").addEventListener("click", () => dialogo.close());
   boton.addEventListener("click", async () => {
+    if (conSemana) {
+      dialogo.close();
+      verLaSemana(regalo);
+      return;
+    }
     boton.disabled = true;
     const guardado = apuntar();
     await celebrarCanje(dialogo);
     // (sin conexión, lo guardado no llega a cumplirse: no se espera más de un momento)
     const bien = Boolean(regalo.pokedolares) && await Promise.race([guardado, new Promise((cumplir) => setTimeout(cumplir, 1500, false))]);
     if (!dialogo.open) return; // cerrada con Esc mientras tanto
-    if (bien && (prueba || convieneLaTienda())) ofrecerTienda(dialogo, prueba);
+    if (semanaDe(regalo)) ofrecer(dialogo, "Ver y apuntarme", () => verLaSemana(regalo));
+    else if (bien && (prueba || convieneLaTienda())) ofrecer(dialogo, "Ir a la Tienda", () => !prueba && irALaTienda());
     else dialogo.close();
   });
   dialogo.addEventListener("close", async () => {
@@ -286,18 +319,31 @@ function convieneLaTienda() {
   return !algoAMedias() && !(siguiente && siguiente.pokedolares);
 }
 
-function ofrecerTienda(dialogo, prueba) {
+async function irALaTienda() {
+  const { irA } = await import("../navegacion.js");
+  irA("tienda");
+}
+
+async function verLaSemana(regalo) {
+  try {
+    const { abrirSemana } = await import("../versus/semana.js");
+    await abrirSemana(semanaDe(regalo));
+  } catch (error) {
+    console.error("No se ha podido abrir el locke de la semana", error);
+  }
+}
+
+// Con lo canjeado ya sumado, los dos botones del final: dejarlo o hacer algo más
+function ofrecer(dialogo, texto, hacer) {
   const botones = dialogo.querySelector(".dialogo-botones");
   botones.innerHTML = `
     <button type="button" class="ventana-cancelar">${t("Ahora no")}</button>
-    <button type="button" class="ventana-aceptar">${t("Ir a la Tienda")}</button>`;
+    <button type="button" class="ventana-aceptar">${t(texto)}</button>`;
   const ir = botones.querySelector(".ventana-aceptar");
   botones.querySelector(".ventana-cancelar").addEventListener("click", () => dialogo.close());
-  ir.addEventListener("click", async () => {
+  ir.addEventListener("click", () => {
     dialogo.close();
-    if (prueba) return; // desde «Moderación» solo se mira
-    const { irA } = await import("../navegacion.js");
-    irA("tienda");
+    hacer(); // (probándolo desde «Moderación», a la Tienda no se va)
   });
   ir.focus();
 }
@@ -316,6 +362,10 @@ function revisar() {
   if (document.querySelector("dialog[open]") || (algoAMedias() && !adelantar)) {
     clearTimeout(reintento);
     reintento = setTimeout(revisar, 500);
+    return;
+  }
+  if (semanaDe(regalo) && !conSitio.get(regalo.id)) {
+    if (!conSitio.has(regalo.id)) mirarSiHaySitio(regalo);
     return;
   }
   enseñarMensaje(regalo);

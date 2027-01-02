@@ -414,7 +414,8 @@ async function combatirYa() {
 async function cerrar(resultado) {
   estado.perfecto = resultado.gana && resultado.vivos === EQUIPO; // para el logro: sin bajas
   const puntos = resultado.gana ? 60 + 20 * resultado.vivos : 10 * resultado.derrotados;
-  const apuntando = terminar(JUEGO, estado, puntos);
+  // (en la imagen, los Pokémon del líder que has vencido; si has ganado o no lo dice «acierto»)
+  const apuntando = terminar(JUEGO, estado, puntos, { cuadros: lider.equipo.map((_, i) => (i < resultado.derrotados ? "bien" : "mal")) });
   pintar();
   await apuntando;
   pintar();

@@ -57,7 +57,7 @@ export default {
   "El rival lleva su inicial": "Le rival a son starter",
   "El rival escoge la inicial nueva que tiene ventaja sobre la tuya y la va evolucionando a lo largo del juego, igual que en el original.": "Le rival choisit le nouveau starter qui a l'avantage sur le tien et le fait évoluer au fil du jeu, comme dans l'original.",
   "Estáticos": "Fixes",
-  "Los legendarios y otros Pokémon que encuentras quietos en el mapa, y los que te regalan durante la historia.": "Les légendaires et autres Pokémon que tu trouves immobiles sur la carte, et ceux qu'on te donne pendant l'histoire.",
+  "Los legendarios y otros Pokémon que encuentras quietos en el mapa, y los que te regalan durante la historia. Si randomizas los salvajes, cambian con ellos; aquí puedes elegir otra cosa para estos.": "Les légendaires et autres Pokémon que tu trouves immobiles sur la carte, et ceux qu'on te donne pendant l'histoire. Si tu randomises les Pokémon sauvages, ils changent avec eux ; ici, tu peux choisir autre chose pour ceux-ci.",
   "Tótems": "Dominants",
   "Aliados de los tótems": "Alliés des dominants",
   "Aura de los tótems": "Aura des dominants",
@@ -262,5 +262,27 @@ export default {
     "Impossible de télécharger les autres générations. Vérifie ta connexion et réessaie.",
   "No se han podido cargar los datos de las demás generaciones.": "Impossible de charger les données des autres générations.",
   "La ROM tiene que ser de Negro 2 o Blanco 2.": "La ROM doit être Noir 2 ou Blanc 2.",
-  "Esta ROM ya tiene cambios en sus textos: hace falta la original, sin modificar.": "Les textes de cette ROM ont déjà été modifiés : il faut l'originale, non modifiée."
+  "Esta ROM ya tiene cambios en sus textos: hace falta la original, sin modificar.": "Les textes de cette ROM ont déjà été modifiés : il faut l'originale, non modifiée.",
+
+  // (2027-01-01)
+  "Equilibrado": "Équilibré",
+
+  // Todos los salvajes y todos los combates
+  "El Pokémon que te dan en cada intercambio de la historia y el que te piden. Si randomizas los salvajes, cambian con ellos; aquí puedes elegir otra cosa para estos.": "Le Pokémon qu'on te donne à chaque échange de l'histoire et celui qu'on te demande. Si tu randomises les Pokémon sauvages, ils changent avec eux ; ici, tu peux choisir autre chose pour ceux-ci.",
+  "Los Pokémon de todos los combates contra entrenadores: los de la aventura y también los de las torres, los torneos y demás instalaciones del juego (la Torre Batalla, el Metro Batalla, el Pokémon World Tournament, Pokéwood, la Mansión Batalla, el Árbol de Combate...).": "Les Pokémon de tous les combats contre des dresseurs : ceux de l'aventure et aussi ceux des tours, des tournois et des autres installations du jeu (la Tour de Combat, le Métro de Combat, le Pokémon World Tournament, Pokéwood, la Maison de Combat, l'Arbre de Combat...).",
+  "Todos los Pokémon que puedes conseguir: los de la hierba, las cuevas, el agua y la pesca, y también los legendarios y demás estáticos, los regalos, los huevos, los errantes, los tótems y los intercambios.\n\nSi quieres otra cosa para los estáticos, los tótems o los intercambios, elígela en «Iniciales y especiales».": "Tous les Pokémon que tu peux obtenir : ceux des hautes herbes, des grottes, de l'eau et de la pêche, mais aussi les légendaires et autres Pokémon fixes, les cadeaux, les œufs, les Pokémon errants, les dominants et les échanges.\n\nSi tu veux autre chose pour les fixes, les dominants ou les échanges, choisis-le dans « Starters et spéciaux ».",
+  "Como los salvajes": "Comme les sauvages",
+  "Eternatus, Zacian y Zamazenta se quedan como están: si cambian, el juego se cuelga.": "Éthernatos, Zacian et Zamazenta restent tels quels : s'ils changent, le jeu plante.",
+  "Mesprit, Cresselia y el Eevee que regala Bebe se quedan como están: no van con los demás datos del juego, sino dentro del programa.": "Créfollet, Cresselia et l'Évoli que t'offre Bebe restent tels quels : ils ne sont pas avec les autres données du jeu, mais dans le programme.",
+  "Los Pokémon del Safari Amistad se quedan como están: no van con los demás salvajes del juego.": "Les Pokémon du Safari des Amis restent tels quels : ils ne sont pas avec les autres Pokémon sauvages du jeu.",
+  "Torres, torneos y demás combates": "Tours, tournois et autres combats",
+  "Rascacielos Negro / Cavernogal Blanco": "Gratte-Ciel Noir / Arbre Creux Blanc",
+  "Torre Batalla": "Tour de Combat",
+  "Torre Batalla (equipos de alquiler)": "Tour de Combat (équipes de location)",
+  "Frente Batalla": "Zone de Combat",
+  "Sala Batalla": "Scène de Combat",
+  "Mansión Batalla": "Maison de Combat",
+  "Árbol de Combate": "Arbre de Combat",
+  "Torre Desafío": "Tour Dresseurs",
+  "Otros combates": "Autres combats"
 };

@@ -32,7 +32,8 @@ import {
   alCambiarLockes, invitacionesALockes, aceptarLocke, rechazarLocke, miEstado, lockePorId, escucharInfracciones
 } from "./comun/lockes.js";
 import { chatsSinLeer, alCambiarChats } from "./comun/chat.js";
-import { avisosDelForo, marcarHiloVisto, alCambiarAvisosForo } from "./comun/avisos-foro.js";
+import { avisosDelForo, marcarHiloVisto, alCambiarAvisosForo, misHilos } from "./comun/avisos-foro.js";
+import { busquedaDe } from "./comun/foro.js";
 import { alCambiarLuchas, retosRecibidos, luchasEnLasQueMeToca, cancelacionesRecibidas, borrarLucha, rivalDe } from "./comun/luchas.js";
 import { alCambiarJuntos, invitacionesJuntos, juntosEnLosQueMeToca, borrarJuntos, otroDe, nombreJuegoJuntos } from "./comun/juntos.js";
 import { escucharSugerencias } from "./comun/sugerencias.js";
@@ -211,7 +212,8 @@ function plantillaArbitro(aviso) {
 // ---------- Respuestas a tus hilos del foro ----------
 
 // Cuatro clases (js/comun/avisos-foro.js, avisosDelForo): respuestas nuevas en tu hilo, alguien te
-// ha respondido, alguien quiere unirse a tu grupo, te han aceptado en uno. Todas abren el hilo.
+// ha respondido, alguien quiere unirse a tu grupo, te han aceptado en uno. Todas abren el hilo. Las dos últimas
+// pueden ser de «Buscar lockes» (aviso.busqueda): abren quién quiere entrar, o el locke o el torneo en el que ya estás.
 function plantillaForo(aviso) {
   const quien = (nombre) => `<b>${escaparHTML(nombre || t("Alguien"))}</b>`;
   let texto;
@@ -221,6 +223,12 @@ function plantillaForo(aviso) {
     texto = t("{quien} te ha respondido", { quien: quien(aviso.quien) });
     detalle = `${escaparHTML(aviso.titulo)} · «${escaparHTML(aviso.texto.length > 70 ? `${aviso.texto.slice(0, 70)}…` : aviso.texto)}»`;
     simbolo = "deshacer";
+  } else if (aviso.busqueda) {
+    const torneo = aviso.busqueda.clase === "torneo";
+    if (aviso.tipo === "aceptado") texto = t(torneo ? "{quien} te ha metido en su torneo" : "{quien} te ha metido en su locke", { quien: quien(aviso.quien) });
+    else if (aviso.quienes.length > 1) texto = t(torneo ? "{n} personas quieren entrar en tu torneo" : "{n} personas quieren entrar en tu locke", { n: aviso.quienes.length });
+    else texto = t(torneo ? "{quien} quiere entrar en tu torneo" : "{quien} quiere entrar en tu locke", { quien: quien(aviso.quienes[0]) });
+    simbolo = aviso.tipo === "aceptado" ? (torneo ? "trofeo" : "espadas") : "personaMas";
   } else if (aviso.tipo === "solicitud") {
     const nombres = aviso.quienes.filter(Boolean);
     texto = aviso.quienes.length === 1
@@ -243,7 +251,7 @@ function plantillaForo(aviso) {
   return `
     <div class="aviso" data-tipo="foro" data-id="${escaparHTML(aviso.id)}">
       <span class="aviso-icono foro">${icono(simbolo)}</span>
-      <span class="aviso-texto aviso-ir" title="${t("Abrir el hilo")}">
+      <span class="aviso-texto aviso-ir" title="${aviso.busqueda ? t("Abrir") : t("Abrir el hilo")}">
         ${texto}
         <small>${detalle}</small>
       </span>
@@ -254,10 +262,28 @@ function plantillaForo(aviso) {
 // El foro se descarga la primera vez; el hilo se abre una vez que la sección está lista
 async function abrirHiloDelForo(id) {
   dialogo.close();
+  const busqueda = busquedaDe(id);
+  if (busqueda) return abrirBusqueda(id, busqueda);
   await irA("foro");
   const foro = await prepararSeccion("foro");
   foro.abrirHiloDe(id);
   marcarHiloVisto(id);
+  return undefined;
+}
+
+// De «Buscar lockes»: si es mío, quién quiere entrar; si no, el locke o el torneo en el que me han metido
+async function abrirBusqueda(idHilo, { clase, id }) {
+  if (misHilos().some((hilo) => hilo.id === idHilo)) return (await import("./versus/buscar.js")).abrirPlazas(idHilo);
+  marcarHiloVisto(idHilo);
+  if (clase === "locke") {
+    await irA("lockes");
+    (await prepararSeccion("versus")).abrirElLocke(id);
+  } else {
+    await irA("lucha");
+    await prepararSeccion("lucha");
+    (await import("./lucha/torneos.js")).abrirTorneos(id);
+  }
+  return undefined;
 }
 
 // ---------- Luchas ----------

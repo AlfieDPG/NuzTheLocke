@@ -31,6 +31,7 @@ import {
   alCambiarLockes, misLockes, invitacionesALockes, estadoDe, estaEliminado, victoriasDe,
   seSabenLosLockes
 } from "../comun/lockes.js";
+import { estaArchivado } from "../comun/archivo-lockes.js";
 import { irA } from "../navegacion.js";
 import { medallasDelLocke, rotuloDeMedallas } from "../comun/medallas.js";
 import { leer, escribir } from "../comun/almacen.js";
@@ -106,6 +107,70 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 // formato de textos que los avisos.
 
 const NOVEDADES = [
+  {
+    fecha: "2027-01-02", vista: "lockes", icono: "lupa", color: "214, 88, 76",
+    es: `<b>Buscar lockes</b>: ¿te falta gente? Enciende «Busca gente» al crear el tuyo y te pedirán plaza, o pídela tú en el de
+      otro. Vale también para los torneos.`,
+    en: `<b>Find lockes</b>: short on players? Turn on “Look for players” when you create yours and people will ask for a spot, or
+      ask for one in someone else's. It works for tournaments too.`
+  },
+  // Guardada hasta que se lance el primer locke de la semana: entonces, quitarle las barras y ponerle la fecha de ese día
+  // {
+  //   fecha: "2027-01-02", vista: "lockes", icono: "calendario", color: "217, 138, 43",
+  //   es: `<b>El locke de la semana</b>: un juego y unas normas iguales para todos, con chat y clasificación. Si te lo pasas con tu
+  //     partida vinculada, te llevas <b>2000 Pokédólares</b>. Estará en «Buscar lockes».`,
+  //   en: `<b>The locke of the week</b>: one game and one set of rules for everyone, with a chat and a leaderboard. Beat it with your
+  //     save linked and you get <b>2000 Pokédollars</b>. You'll find it in “Find lockes”.`
+  // },
+  {
+    fecha: "2027-01-01", vista: "lockes", icono: "deshacer", color: "214, 88, 76",
+    es: `<b>Otro intento</b>: si pierdes un locke, empiézalo otra vez con todo igual y mira hasta dónde llegaste en cada uno.
+      Y los que dejaste a medias se pueden <b>archivar</b> sin borrarlos.`,
+    en: `<b>Another attempt</b>: if you lose a locke, start it again with everything the same and see how far you got each time.
+      And the ones you left halfway can be <b>archived</b> without deleting them.`
+  },
+  {
+    fecha: "2027-01-01", vista: "levelcaps", icono: "escudo", color: "0, 184, 169",
+    es: `<b>Los equipos de los líderes</b> en Level caps: el próximo combate enseña sus Pokémon y su nivel. En los
+      randomlockes no sale, para no estropear la sorpresa.`,
+    en: `<b>Gym leaders' teams</b> in Level caps: the next battle shows their Pokémon and levels. In randomlockes it stays
+      hidden, so the surprise isn't spoiled.`
+  },
+  {
+    fecha: "2027-01-01", vista: "normas", icono: "libro", color: "205, 165, 100",
+    es: `<b>Normas ya hechas</b>: empieza con las de un Clásico, un Hardcore, un Soul Link... y cambia lo que quieras. Y
+      pásaselas a un amigo con un código.`,
+    en: `<b>Ready-made rules</b>: start from a Classic, a Hardcore, a Soul Link... and change whatever you like. And give them
+      to a friend with a code.`
+  },
+  {
+    fecha: "2027-01-01", vista: "juegos", icono: "enviar", color: "76, 182, 92",
+    es: `<b>Comparte tus resultados</b>: una imagen con cómo te ha ido en todos los retos del día, sin decir las respuestas.`,
+    en: `<b>Share your results</b>: a picture with how you did in all of today's challenges, without giving away the answers.`
+  },
+  {
+    fecha: "2027-01-01", vista: "equipos", icono: "imagen", color: "64, 112, 214",
+    es: `<b>Tu equipo en una imagen</b>: con sus ataques, objetos y habilidades, para copiarla o descargarla.`,
+    en: `<b>Your team as a picture</b>: with its moves, items and abilities, to copy or download.`
+  },
+  {
+    fecha: "2027-01-01", vista: "calculadora", icono: "calculadora", color: "155, 110, 230",
+    es: `<b>Campos, Trampa Rocas y púas</b> en la calculadora: cuánto pierde el rival solo por entrar y si así cae.`,
+    en: `<b>Terrains, Stealth Rock and Spikes</b> in the calculator: how much the rival loses just by coming in and whether that
+      finishes it.`
+  },
+  {
+    fecha: "2027-01-01", vista: "overlays", icono: "capas", color: "230, 90, 175",
+    es: `<b>Los overlays encuadran mejor</b>: los Pokémon y los líderes salen centrados y de un tamaño parecido, tengan la forma que tengan, y el
+      número de vidas queda centrado en cualquier figura.`,
+    en: `<b>Overlays frame better</b>: Pokémon and gym leaders come out centred and at a similar size, whatever their shape, and the number of
+      lives is centred in any shape.`
+  },
+  {
+    fecha: "2027-01-01", vista: "amigos", icono: "amigos", color: "80, 190, 215",
+    es: `<b>A qué juegan tus amigos</b>: en los lockes de su ficha, los que tiene en marcha salen los primeros, con «En curso».`,
+    en: `<b>What your friends are playing</b>: among the lockes on their card, the ones they have going come first, marked “In progress”.`
+  },
   {
     fecha: "2026-12-30", vista: "randomizer", icono: "mega", color: "160, 205, 80",
     es: `<b>Más generaciones en Negro 2 y Blanco 2</b>: al randomizar, añade los Pokémon, ataques y habilidades de la 6.ª a
@@ -734,7 +799,7 @@ function plantillaBienvenida() {
   return `
     <section class="inicio-bloque inicio-bienvenida">
       <div class="inicio-bienvenida-texto">
-        <h2>${t("Randomiza, juega y lleva tu locke con amigos, sin instalar nada")}</h2>
+        <h2>${t("Randomiza, juega y lleva tu locke solo o con amigos, sin instalar nada")}</h2>
         <p>${t(`Todo lo que necesitas para jugar <b>Nuzlockes</b> (y cualquier otro locke) en un solo
           sitio: tus equipos, las rutas, los level caps, una calculadora de daño, un randomizer…
           y lockes compartidos con tus amigos.`)}</p>
@@ -777,7 +842,7 @@ function invitado() {
 
 function lockesEnMarcha() {
   return misLockes()
-    .filter((locke) => locke.estado !== "cerrado")
+    .filter((locke) => locke.estado !== "cerrado" && !estaArchivado(locke))
     .sort((uno, otro) => (otro.actualizado || 0) - (uno.actualizado || 0));
 }
 

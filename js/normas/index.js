@@ -6,8 +6,10 @@
 //     «Norma propia» para escribir la tuya. Cada norma dice si la puede vigilar el árbitro del
 //     locke (js/partida/arbitro.js) o va «a tu palabra».
 //   · A la derecha, el conjunto: lo que lleva, con la × para quitarlo, cuántas normas son y cuántas
-//     vigila el árbitro, y los botones «Usar en un locke nuevo», «Copiar como texto» y «⋯» (renombrar
-//     y borrar).
+//     vigila el árbitro, y los botones «Usar en un locke nuevo», «Compartir» (un código que otro pega
+//     en sus Normas) y «⋯» (copiar como texto, renombrar y borrar).
+//   · Un conjunto nuevo empieza con uno ya hecho (Clásico, Hardcore, Soul Link...) o con el código que
+//     te hayan pasado («Pegar código»).
 //   · Si se llega desde el botón «Normas» de un locke, su desplegable lleva también las de ese
 //     locke, que solo se leen.
 //
@@ -19,11 +21,12 @@ import { escaparHTML } from "../comun/utilidades.js";
 import {
   NORMAS_GENERALES, NORMAS_VARIANTES, NORMAS_CLAUSULAS, ARBITRO_DE, normaDelCatalogo, conjuntos,
   conjuntoPorId, normasCompletas, normasDeLocke, nombreDeConjuntoLibre, crearConjunto, cambiarConjunto,
-  borrarConjunto, guardarNorma, quitarNorma, alternarNormaDelCatalogo, alCambiarNormas
+  borrarConjunto, guardarNorma, quitarNorma, alternarNormaDelCatalogo, alCambiarNormas, CONJUNTOS_HECHOS,
+  delCatalogoPorIds, nombreLibreParecido, codigoDeConjunto, conjuntoDeCodigo
 } from "../comun/normas.js";
 import { alCambiarLockes, lockePorId } from "../comun/lockes.js";
 import { colorDeTipo } from "../comun/perfiles.js";
-import { confirmar, avisar } from "../comun/ventanas.js";
+import { confirmar, avisar, preguntar } from "../comun/ventanas.js";
 import { copiarAlPortapapeles } from "../equipos/exportar.js";
 import { irA } from "../navegacion.js";
 import { t } from "../comun/idioma.js";
@@ -142,11 +145,12 @@ function ladoDelConjunto(conjunto) {
       </div>
       <button class="normas-usar">${t("Usar en un locke nuevo")}</button>
       <div class="normas-botones">
-        <button class="normas-copiar">${t("Copiar como texto")}</button>
+        <button class="normas-compartir" title="${t("Copia un código con estas normas, para que las ponga otra persona")}" ${total ? "" : "disabled"}>${icono("enlace")} ${t("Compartir")}</button>
         <div class="normas-mas">
-          <button class="normas-menu" aria-label="${t("Renombrar o borrar el conjunto")}" title="${t("Renombrar o borrar el conjunto")}" aria-expanded="${menuAbierto}">${icono("puntos")}</button>
+          <button class="normas-menu" aria-label="${t("Más opciones")}" title="${t("Más opciones")}" aria-expanded="${menuAbierto}">${icono("puntos")}</button>
           ${menuAbierto
             ? `<div class="normas-menu-lista">
+                 <button class="normas-copiar">${icono("copiar")} ${t("Copiar como texto")}</button>
                  <button class="normas-renombrar">${icono("lapiz")} ${t("Renombrar")}</button>
                  <button class="normas-borrar">${icono("papelera")} ${t("Borrar conjunto")}</button>
                </div>`
@@ -221,6 +225,7 @@ function cabecera(nombre, todos, locke) {
         ${abierto ? lista : ""}
       </div>
       ${pestana === PESTANA_LOCKE ? `<span class="normas-solo-leer" title="${t("Solo se leen")}">${icono("candado")}</span>` : ""}
+      <button class="normas-pegar" title="${t("Pon las normas de un código que te hayan pasado")}">${icono("importar")} ${t("Pegar código")}</button>
       <button class="normas-nuevo normas-crear">${icono("mas")} ${t("Nuevo conjunto")}</button>
     </div>`;
 }
@@ -260,30 +265,81 @@ function pintar() {
         <ul>
           <li>${t("Un conjunto es tu lista de normas: márcalas, quítalas o escribe las tuyas.")}</li>
           <li>${t("Úsalo al crear un locke y el árbitro vigilará las que pueda mientras juegas.")}</li>
-          <li>${t("Puedes tener varios conjuntos y copiarlos como texto para compartirlos.")}</li>
+          <li>${t("Empieza con uno ya hecho (Clásico, Hardcore, Soul Link…) o con el código que te pase un amigo.")}</li>
         </ul>
-        <button class="normas-nuevo grande">${icono("mas")} ${t("Crear norma")}</button>
+        <div class="normas-nada-botones">
+          <button class="normas-nuevo grande">${icono("mas")} ${t("Nuevo conjunto")}</button>
+          <button class="normas-pegar">${icono("importar")} ${t("Pegar código")}</button>
+        </div>
       </div>`;
   }
 }
 
 // ---------- Ventana de conjunto (crear / renombrar) ----------
+//
+// Al crear: primero con cuál se empieza (Clásico, Hardcore...). El nombre va detrás: mientras no se
+// escriba otro, es el del que esté elegido.
+
+let hechoElegido = CONJUNTOS_HECHOS[0].id;
+
+const nombreDelHecho = (hecho) => (hecho.id === "vacio" ? "" : nombreLibreParecido(hecho.nombre));
+
+function pintarHechos() {
+  dialogoConjunto.querySelector(".conjunto-hechos").innerHTML = CONJUNTOS_HECHOS.map((hecho) => `
+    <button type="button" class="conjunto-hecho ${hecho.id === hechoElegido ? "elegido" : ""}" data-hecho="${hecho.id}" role="radio" aria-checked="${hecho.id === hechoElegido}">
+      <strong>${escaparHTML(hecho.nombre)}</strong>
+      <small>${escaparHTML(hecho.resumen)}</small>
+    </button>`).join("");
+}
+
+function elegirHecho(id) {
+  const antes = CONJUNTOS_HECHOS.find((hecho) => hecho.id === hechoElegido);
+  const ahora = CONJUNTOS_HECHOS.find((hecho) => hecho.id === id);
+  if (!ahora) return;
+  const campo = dialogoConjunto.querySelector(".conjunto-nombre");
+  if (!campo.value.trim() || campo.value === nombreDelHecho(antes)) campo.value = nombreDelHecho(ahora);
+  hechoElegido = id;
+  dialogoConjunto.querySelector(".conjunto-error").textContent = "";
+  for (const boton of dialogoConjunto.querySelectorAll(".conjunto-hecho")) {
+    boton.classList.toggle("elegido", boton.dataset.hecho === id);
+    boton.setAttribute("aria-checked", String(boton.dataset.hecho === id));
+  }
+}
 
 function abrirConjunto(conjunto = null) {
   editandoConjunto = conjunto ? conjunto.id : null;
   dialogoConjunto.querySelector(".conjunto-titulo").textContent = conjunto ? t("Renombrar conjunto") : t("Nuevo conjunto de normas");
   dialogoConjunto.querySelector(".conjunto-ok").textContent = conjunto ? t("Guardar") : t("Crear");
-  dialogoConjunto.querySelector(".conjunto-nombre").value = conjunto ? conjunto.nombre : "";
-  dialogoConjunto.querySelector(".conjunto-generales").checked = true;
-  dialogoConjunto.querySelector(".casilla-sesion").hidden = Boolean(conjunto);
+  hechoElegido = CONJUNTOS_HECHOS[0].id;
+  dialogoConjunto.querySelector(".conjunto-nombre").value = conjunto ? conjunto.nombre : nombreDelHecho(CONJUNTOS_HECHOS[0]);
+  dialogoConjunto.querySelector(".conjunto-empezar").hidden = Boolean(conjunto);
+  if (!conjunto) pintarHechos();
   dialogoConjunto.querySelector(".conjunto-error").textContent = "";
   dialogoConjunto.showModal();
-  dialogoConjunto.querySelector(".conjunto-nombre").focus();
+  if (conjunto) dialogoConjunto.querySelector(".conjunto-nombre").focus();
+  else dialogoConjunto.querySelector(".conjunto-hecho.elegido").focus();
+}
+
+// Un código que te han pasado: un conjunto más en los tuyos, abierto
+async function pegarCodigo() {
+  const texto = await preguntar(t("Pega el código de las normas:"), "");
+  if (!texto || !texto.trim()) return;
+  const suyo = conjuntoDeCodigo(texto);
+  if (!suyo) {
+    // (el del Randomizer se pega en su sección: se dice, que se parecen mucho)
+    avisar(/NTL1-/.test(texto)
+      ? t("Ese código es de las normas del Randomizer: se pega en la sección Randomizer.")
+      : t("Eso no es un código de normas. Empieza por «NTN1-»."));
+    return;
+  }
+  const nuevo = crearConjunto(nombreLibreParecido(suyo.nombre), false, suyo.normas);
+  pestana = nuevo.id;
+  escribir(CLAVE_ULTIMO, nuevo.id);
+  pintar();
 }
 
 function guardarConjunto() {
   const nombre = dialogoConjunto.querySelector(".conjunto-nombre").value.trim();
-  const conBasicas = dialogoConjunto.querySelector(".conjunto-generales").checked;
   const error = dialogoConjunto.querySelector(".conjunto-error");
 
   if (!nombre) {
@@ -298,14 +354,10 @@ function guardarConjunto() {
   if (editandoConjunto) {
     cambiarConjunto(editandoConjunto, { nombre });
   } else {
-    const nuevo = crearConjunto(nombre, false);
-    // Empieza con las normas básicas de cualquier Nuzlocke (se quitan las que no se quieran)
-    if (conBasicas) {
-      for (const norma of NORMAS_GENERALES.filter((cada) => cada.grupo === "basica")) {
-        guardarNorma(nuevo.id, { id: norma.id, nombre: norma.nombre, texto: norma.texto });
-      }
-    }
+    const hecho = CONJUNTOS_HECHOS.find((cada) => cada.id === hechoElegido);
+    const nuevo = crearConjunto(nombre, false, delCatalogoPorIds(hecho ? hecho.normas : []));
     pestana = nuevo.id; // y se abre
+    escribir(CLAVE_ULTIMO, nuevo.id);
     pintar();
   }
   dialogoConjunto.close();
@@ -392,6 +444,10 @@ export function iniciar() {
     guardarConjunto();
   });
   dialogoConjunto.querySelector(".conjunto-cancelar").addEventListener("click", () => dialogoConjunto.close());
+  dialogoConjunto.querySelector(".conjunto-hechos").addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-hecho]");
+    if (boton) elegirHecho(boton.dataset.hecho);
+  });
 
   // Los desplegables se cierran al pulsar fuera
   document.addEventListener("click", (e) => {
@@ -459,6 +515,8 @@ export function iniciar() {
       abierto = false;
       pintar();
       abrirConjunto();
+    } else if (boton.classList.contains("normas-pegar")) {
+      pegarCodigo();
     } else if (boton.dataset.alternar) {
       if (conjunto) alternarNormaDelCatalogo(conjunto.id, boton.dataset.alternar);
     } else if (boton.dataset.info) {
@@ -473,10 +531,15 @@ export function iniciar() {
     } else if (boton.classList.contains("normas-copiar")) {
       if (!conjunto) return;
       const bien = await copiarAlPortapapeles(comoTexto(conjunto));
-      boton.textContent = bien ? t("Copiado") : t("No se pudo copiar");
+      boton.innerHTML = `${icono(bien ? "visto" : "aspa")} ${bien ? t("Copiado") : t("No se pudo copiar")}`;
       setTimeout(() => {
-        if (boton.isConnected) boton.textContent = t("Copiar como texto");
+        if (boton.isConnected) boton.innerHTML = `${icono("copiar")} ${t("Copiar como texto")}`;
       }, 1600);
+    } else if (boton.classList.contains("normas-compartir")) {
+      if (!conjunto) return;
+      const codigo = codigoDeConjunto(conjunto);
+      if (await copiarAlPortapapeles(codigo)) avisar(t("Código copiado. Quien lo pegue en sus Normas («Pegar código») tendrá este mismo conjunto."));
+      else await preguntar(t("Copia este código:"), codigo);
     } else if (boton.classList.contains("normas-menu")) {
       menuAbierto = !menuAbierto;
       pintar();

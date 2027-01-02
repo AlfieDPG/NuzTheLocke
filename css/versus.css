@@ -9809,3 +9809,1417 @@ dialog.ventana-parche .cronica-cuerpo {
   opacity: 0.5;
   cursor: default;
 }
+
+/* ---------- Otro intento y archivar ---------- */
+
+/* En el locke abierto y en las filas: «Otro intento», con su texto, como «Terminar» */
+.locke-acciones .locke-repetir.con-texto {
+  width: auto;
+  gap: 0.3rem;
+  padding: 0 0.6rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+/* En la tarjeta: lo que dice el pie a la izquierda y sus botones a la derecha */
+#vista-lockes .locke-tarjeta-pie .locke-tarjeta-dice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  margin-right: auto;
+}
+
+#vista-lockes .locke-tarjeta-pie:has(.locke-tarjeta-boton) {
+  padding-block: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+#vista-lockes .locke-tarjeta-boton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0 0.65rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#vista-lockes .locke-tarjeta-boton:hover {
+  background: var(--t-control-2);
+}
+
+#vista-lockes .locke-tarjeta-boton .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* La pestaña de los archivados: un gris, que no compita con las otras dos */
+#vista-lockes .lockes-pestanas.en-archivados::before {
+  --pestana: color-mix(in srgb, var(--t-control) 70%, #8a8f98);
+}
+
+/* La ventana de «Otro intento»: lo que se copia y lo que empieza de cero, en una lista */
+#dialogo-etapa .intento-notas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.9rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--t-gris-2);
+  font-size: 0.92rem;
+}
+
+/* ---------- «Buscar lockes» (2027-01-02; js/versus/buscar.js y js/comun/busca-gente.js) ----------
+   El botón, al lado de «Nuevo locke»: su misma forma, en ámbar, el color del locke de la semana */
+#vista-lockes .lockes-buscar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  height: var(--marca-2);
+  margin: 0;
+  padding: 0 1.2rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: #c47a1c;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: bold;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#vista-lockes .lockes-buscar[hidden] {
+  display: none;
+}
+
+#vista-lockes .lockes-buscar::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+#vista-lockes .lockes-buscar:hover {
+  filter: brightness(1.12);
+}
+
+#vista-lockes .lockes-buscar .icono {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.lockes-nada-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.3rem;
+}
+
+#vista-lockes .lockes-nada-botones .lockes-nada-boton {
+  margin-top: 0;
+}
+
+/* En el locke abierto: cuántos faltan o quién quiere entrar */
+.locke-plazas {
+  padding: 0.15rem 0.5rem;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.18);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.locke-plazas:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-plazas.piden {
+  border-color: rgba(0, 0, 0, 0.35);
+  background: #ffe58a;
+  color: #3a2c05;
+}
+
+#vista-lockes.con-locke .locke > .locke-cabecera .locke-plazas.piden .icono {
+  filter: none;
+}
+
+/* «Busca gente», en la ventana de crear o editar un locke: una tarjeta como las de «Reglas y extras» */
+#dialogo-nuevo-locke .locke-busca {
+  margin-top: 0.8rem;
+}
+
+#dialogo-nuevo-locke .locke-busca[hidden],
+#dialogo-nuevo-locke .locke-busca-campos[hidden] {
+  display: none;
+}
+
+#dialogo-nuevo-locke .locke-busca-nota {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: -0.35rem 0 0;
+  color: rgba(var(--t-texto-rgb), 0.7);
+  font-size: 0.86rem;
+}
+
+#dialogo-nuevo-locke .locke-busca-campos {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.6rem 0.8rem;
+}
+
+#dialogo-nuevo-locke .locke-busca-campos label > span:first-child {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+#dialogo-nuevo-locke :is(.locke-busca-faltan, .locke-busca-frase) input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+}
+
+#dialogo-nuevo-locke .locke-busca-faltan .numero {
+  display: flex;
+}
+
+#dialogo-nuevo-locke .locke-busca-foro {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+#dialogo-nuevo-locke .locke-busca-foro > span {
+  font-size: 0.92rem;
+}
+
+/* Las dos ventanas: la lista y quién quiere entrar */
+dialog.dialogo-buscar.ventana-parche:not(#_) {
+  --color-ventana: 201, 74, 63;
+  --color-vista: 201, 74, 63;
+  width: min(46rem, calc(100vw - 1.5rem));
+}
+
+#dialogo-plazas.ventana-parche:not(#_) {
+  width: min(38rem, calc(100vw - 1.5rem));
+}
+
+.dialogo-buscar .dialogo-botones button:has(.icono) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dialogo-buscar .ventana-desliza {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialogo-buscar .bl-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+#dialogo-buscar-lockes .bl-lista {
+  min-height: 13rem;
+}
+
+.bl-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px rgba(var(--t-oscurecer), 0.14), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.bl-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.bl-datos h3 {
+  max-width: 100%;
+  margin: 0;
+  color: var(--t-texto);
+  font-family: var(--letra-titulos);
+  font-size: 1.08rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.bl-datos p {
+  margin: 0;
+  color: rgba(var(--t-texto-rgb), 0.8);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.bl-de {
+  color: var(--t-gris);
+  font-size: 0.85rem;
+}
+
+.bl-nombre {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--t-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bl-nombre:hover {
+  text-decoration: underline;
+}
+
+.bl-cara {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--t-control);
+  color: var(--t-texto);
+}
+
+.bl-cara::before {
+  content: attr(data-inicial);
+  font-size: 0.85em;
+  font-weight: 800;
+}
+
+.bl-cara img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.bl-cara.grande {
+  width: 3.1rem;
+  height: 3.1rem;
+  font-size: 1.4rem;
+}
+
+.bl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.bl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.5rem;
+  background: var(--t-control);
+  color: var(--t-texto);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.bl-chip .icono {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.bl-chip.faltan {
+  background: color-mix(in srgb, rgb(var(--color-vista)) 82%, black);
+  color: #fff;
+}
+
+.bl-accion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.bl-accion small {
+  max-width: 9rem;
+  color: var(--t-gris);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.bl-accion-doble {
+  flex-direction: row;
+}
+
+/* Los botones de dentro de las filas: parches, como los de abajo de toda ventana */
+.dialogo-buscar .ventana-desliza :is(.boton-seccion, .boton-gris) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0.35rem 1rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dialogo-buscar .ventana-desliza .boton-gris:hover {
+  background: var(--t-control-2);
+}
+
+.dialogo-buscar .ventana-desliza .boton-seccion {
+  background: rgb(var(--color-vista));
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.dialogo-buscar .ventana-desliza .boton-seccion::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.5);
+  border-radius: 0.45rem;
+  pointer-events: none;
+}
+
+.dialogo-buscar .ventana-desliza .boton-seccion:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.dialogo-buscar .ventana-desliza button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* El locke de la semana: un parche de su color, el primero */
+.bl-semana {
+  --semana: color-mix(in srgb, #d98a2b 80%, black);
+  position: relative;
+  padding: 1rem 1.1rem;
+  background: var(--semana);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--semana) 62%, black), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.bl-semana::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.42);
+  border-radius: 0.55rem;
+  pointer-events: none;
+}
+
+.bl-semana > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bl-semana :is(h3, p, small, .bl-nombre, .bl-ver-semana) {
+  color: #fff;
+}
+
+.bl-semana h3 {
+  font-size: 1.2rem;
+}
+
+.bl-semana p {
+  opacity: 0.95;
+}
+
+.bl-etiqueta {
+  font-size: 0.8rem;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+.bl-insignia {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--semana) 62%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.45);
+  outline-offset: -5px;
+}
+
+.bl-insignia .icono {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.bl-semana-gente {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 1.9rem;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.bl-caras {
+  display: flex;
+}
+
+.bl-caras .bl-cara {
+  background: color-mix(in srgb, var(--semana) 55%, black);
+  box-shadow: 0 0 0 2px var(--semana);
+}
+
+.bl-caras .bl-cara + .bl-cara {
+  margin-left: -0.45rem;
+}
+
+.bl-ver-semana {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bl-ver-semana:hover {
+  text-decoration: underline;
+}
+
+.bl-ver-semana .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.dialogo-buscar .bl-semana .boton-seccion {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.16), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #5a3409;
+  text-shadow: none;
+}
+
+.dialogo-buscar .bl-semana .boton-seccion::after {
+  border-color: rgba(90, 52, 9, 0.35);
+}
+
+.dialogo-buscar .bl-semana .boton-gris {
+  text-shadow: none;
+}
+
+/* Cómo van: un recuadro cada uno, de izquierda a derecha según van. Con pocos, más anchos */
+.bl-clasificacion {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.7rem, 1fr));
+  grid-auto-rows: minmax(8.2rem, 11rem);
+  gap: 0.5rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bl-clasificacion.pocos {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+.bl-clasificacion li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.6rem 0.4rem 0.55rem;
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta, var(--t-fondo-2));
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.bl-clasificacion li.yo {
+  background: color-mix(in srgb, #d98a2b 32%, var(--inicio-tarjeta, var(--t-fondo-2)));
+}
+
+.bl-semana .bl-clasificacion li {
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: none;
+}
+
+.bl-semana .bl-clasificacion li.yo {
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.bl-clasificacion li:is(.fuera, .sinpartida, .sinrandom) > :not(.bl-puesto) {
+  opacity: 0.6;
+}
+
+.bl-clasificacion .bl-cara {
+  width: 2.7rem;
+  height: 2.7rem;
+}
+
+/* El puesto, un parche en la esquina: oro, plata y bronce los tres primeros */
+.bl-puesto {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(var(--t-oscurecer), 0.28);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.bl-puesto:is(.puesto-1, .puesto-2, .puesto-3) {
+  background: var(--metal);
+  outline: 1px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -3px;
+  color: #2b1d06;
+}
+
+.bl-puesto.puesto-1 { --metal: #eab22e; }
+.bl-puesto.puesto-2 { --metal: #c3ccd6; }
+.bl-puesto.puesto-3 { --metal: #d08a52; }
+
+.bl-clasificacion .bl-premiado {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  font-size: 1.25rem;
+}
+
+.bl-clasificacion .bl-nombre {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bl-como {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pocos .bl-como {
+  gap: 0.7rem;
+  font-size: 0.9rem;
+}
+
+.bl-como > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.bl-clasificacion .icono {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.bl-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 2.4rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.bl-cabeza h3 {
+  margin: 0;
+  font-family: var(--letra-titulos);
+  font-size: 1.1rem;
+}
+
+.bl-cabeza select {
+  max-width: 60%;
+}
+
+.bl-mensaje {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.bl-mensaje input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.bl-nada {
+  margin: auto;
+  padding: 1rem;
+  max-width: 26rem;
+  color: var(--t-gris);
+  text-align: center;
+}
+
+.bl-sub {
+  margin: 0 0 0.7rem;
+  color: var(--t-gris);
+}
+
+.bl-sub b {
+  color: var(--t-texto);
+}
+
+.bl-nota {
+  margin: 0.8rem 0 0;
+  color: var(--t-gris);
+  font-size: 0.86rem;
+}
+
+.bl-error {
+  margin: 0.6rem 0 0;
+  color: var(--t-rojo);
+  font-weight: 700;
+}
+
+.bl-error:empty {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  #vista-lockes .lockes-buscar {
+    padding: 0 0.9rem;
+  }
+
+  .bl-fila {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .bl-accion {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .bl-accion button {
+    flex: 1;
+  }
+
+  #dialogo-nuevo-locke .locke-busca-campos {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+}
+
+/* ---------- Locke de la semana (2027-01-02; js/versus/semana.js) ----------
+   La ventana con las normas que se lee antes de apuntarse y la del administrador, en ámbar */
+dialog.dialogo-semana.ventana-parche:not(#_) {
+  --color-ventana: 196, 122, 28;
+  --color-vista: 196, 122, 28;
+  width: min(42rem, calc(100vw - 1.5rem));
+}
+
+#dialogo-gestion-semana.ventana-parche:not(#_) {
+  width: min(36rem, calc(100vw - 1.5rem));
+}
+
+#dialogo-semana .bl-semana {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+#dialogo-semana .bl-semana h3 {
+  font-size: 1.45rem;
+}
+
+.bl-semana .bl-chip {
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+}
+
+.semana-gente {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.semana-descripcion {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.semana-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 1.2rem 0 0.55rem;
+  font-family: var(--letra-titulos);
+  font-size: 1.15rem;
+}
+
+.semana-titulo .icono {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: #d98a2b;
+}
+
+/* Las normas, una tarjeta cada una con su número cosido */
+.semana-normas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: norma;
+}
+
+.semana-normas li {
+  position: relative;
+  padding: 0.6rem 0.9rem 0.65rem 3.3rem;
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px rgba(var(--t-oscurecer), 0.14), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  counter-increment: norma;
+}
+
+.semana-normas li::before {
+  content: counter(norma);
+  position: absolute;
+  top: 0.55rem;
+  left: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, #d98a2b 80%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: -4px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.semana-normas li > b {
+  display: flex;
+  align-items: center;
+  min-height: 1.7rem;
+  overflow-wrap: anywhere;
+}
+
+.semana-normas p {
+  margin: 0.05rem 0 0;
+  color: rgba(var(--t-texto-rgb), 0.8);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.semana-pasos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0 0.3rem;
+  list-style: none;
+}
+
+.semana-pasos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.semana-pasos .icono {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.12rem;
+  color: #d98a2b;
+}
+
+.semana-cuenta {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.8rem;
+  background: var(--t-fondo-2);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+/* La del administrador: cada cosa que puede hacer, en su fila */
+.semana-estado {
+  margin: 0 0 0.9rem;
+  color: var(--t-gris);
+}
+
+.semana-estado b {
+  display: block;
+  color: var(--t-texto);
+  font-family: var(--letra-titulos);
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.semana-tarea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-top: 0.6rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.9rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px rgba(var(--t-oscurecer), 0.14), 0 3px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.semana-tarea > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.semana-tarea p,
+.semana-explica {
+  margin: 0.15rem 0 0;
+  color: rgba(var(--t-texto-rgb), 0.8);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.semana-tarea .invitacion-enlace {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* «Nuevo locke» del administrador: el interruptor y, encendido, fuera lo que es de jugar juntos */
+#dialogo-nuevo-locke .locke-semana {
+  margin-bottom: 1rem;
+}
+
+#dialogo-nuevo-locke .locke-semana[hidden],
+#dialogo-nuevo-locke.es-semana .solo-normal:not(#_) {
+  display: none;
+}
+
+#dialogo-nuevo-locke .locke-semana .etiqueta-campo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+#dialogo-nuevo-locke .locke-semana .icono {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #d98a2b;
+}
+
+/* Cuál de los preparados, cuántos caben y el premio */
+#dialogo-nuevo-locke .semana-ajustes {
+  grid-column: 1 / -1;
+  margin: 0.8rem 0 0.4rem;
+}
+
+#dialogo-nuevo-locke .locke-extra .semana-ajustes-nota {
+  grid-row: auto;
+}
+
+#dialogo-nuevo-locke .semana-ajustes input {
+  width: 6.5rem;
+}
+
+#dialogo-nuevo-locke:not(.es-semana) :is(.semana-ajustes, .semana-ajustes-nota) {
+  display: none;
+}
+
+#dialogo-nuevo-locke.es-semana .locke-extras-lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* En el locke abierto: la clasificación de todos, donde irían los combates */
+.semana-cuantos {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* ...y llega hasta abajo, como el panel de al lado (la misma cuenta que .locke-panel); con mucha gente, lo que haga falta */
+#vista-lockes.con-locke .versus-lista:has(> .locke-como-van) {
+  min-height: calc(100dvh - 2 * var(--hueco-contenido) - 2 * var(--margen-tarjeta) - 2.2rem - 0.85rem);
+}
+
+#vista-lockes.con-locke .locke-como-van {
+  flex: 1 0 auto;
+}
+
+.locke-como-van .bl-clasificacion {
+  flex: 1 0 auto;
+  align-content: start;
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+}
+
+/* Al lado de tu ficha: los pasos para llevarte el premio */
+#vista-lockes.con-locke .locke-jugadores:has(> .semana-premio) {
+  grid-template-columns: minmax(13.5rem, 15rem) minmax(0, 1fr);
+}
+
+.semana-premio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.95rem 1.1rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta, var(--t-fondo-2));
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.semana-premio h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--letra-titulos);
+  font-size: 1.2rem;
+}
+
+.semana-premio h3 .ficha-moneda {
+  font-size: 1.7rem;
+}
+
+.semana-premio ol {
+  display: grid;
+  flex: 1;
+  grid-template-rows: 1fr auto auto 1fr;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.6rem 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.semana-premio ol > li p {
+  text-wrap: balance;
+}
+
+/* Los números, todos a la misma altura aunque unos textos ocupen más líneas que otros */
+.semana-premio ol > li {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.7rem;
+  background: rgba(var(--t-oscurecer), 0.16);
+  text-align: center;
+  counter-increment: paso;
+}
+
+.semana-premio p {
+  margin: 0.05rem 0 0;
+  color: rgba(var(--t-texto-rgb), 0.8);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.semana-paso-marca + * {
+  grid-row: 3;
+}
+
+/* El número del paso, cosido; hecho, su marca en verde, y si algo no vale, el aviso */
+.semana-paso-marca {
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, #d98a2b 80%, black);
+  outline: 1.5px dashed rgba(255, 255, 255, 0.5);
+  outline-offset: -4px;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.semana-paso-marca:empty::before {
+  content: counter(paso);
+}
+
+.semana-premio .hecho .semana-paso-marca {
+  background: #2f7d4a;
+}
+
+.semana-premio .mal .semana-paso-marca {
+  background: #b03a31;
+}
+
+.semana-paso-marca .icono {
+  width: 1rem;
+  height: 1rem;
+}
+
+.semana-premio .mal p {
+  color: var(--t-mal);
+}
+
+/* Debajo de los pasos: lo que no cuadra en la partida, hasta que el administrador lo mire */
+.semana-por-mirar {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, #d98a2b 22%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.semana-por-mirar > .icono {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.1rem;
+  color: #d98a2b;
+}
+
+.semana-por-mirar ul,
+.semana-revisado ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* En la del administrador: cada partida, con lo que no cuadra, sus medallas una a una y qué hacer */
+.semana-pendientes {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.2rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #b03a31;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.semana-revisar > div:first-child {
+  flex: 1 1 100%;
+}
+
+.semana-las-demas {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.semana-las-demas > summary,
+.semana-diario > summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.semana-revisado {
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.7rem;
+  background: rgba(var(--t-oscurecer), 0.16);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.semana-las-demas > .semana-revisado {
+  margin-top: 0.5rem;
+}
+
+.semana-revisado header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+}
+
+.semana-revisado header > div {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.semana-revisado .bl-cara {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
+.semana-revisado .bl-nombre {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.semana-revisado small {
+  color: rgba(var(--t-texto-rgb), 0.75);
+}
+
+.semana-revisado header button:not(.bl-nombre) {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.semana-diario {
+  margin-top: 0.5rem;
+}
+
+.semana-diario table {
+  width: 100%;
+  margin-top: 0.35rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.semana-diario :is(th, td) {
+  padding: 0.25rem 0.4rem;
+  text-align: center;
+}
+
+.semana-diario th {
+  color: rgba(var(--t-texto-rgb), 0.7);
+  font-size: 0.78rem;
+}
+
+.semana-diario tbody tr:nth-child(odd) {
+  background: rgba(var(--t-oscurecer), 0.14);
+}
+
+.semana-premio-explica {
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.8rem;
+  background: var(--t-panel);
+  box-shadow: inset 0 0 0 2px rgba(var(--t-oscurecer), 0.14), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.semana-premio-explica p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.semana-premio-explica ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.65rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.semana-premio-explica li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.93rem;
+  line-height: 1.4;
+}
+
+.semana-premio-explica li .icono {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  color: #d98a2b;
+}
+
+/* En el chat de todos: el nombre abre su perfil, y borrar o denunciar salen al pasar por el mensaje */
+.panel-nombre {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.panel-nombre:hover {
+  text-decoration: underline;
+}
+
+.panel-accion {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.4rem;
+  background: none;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.panel-linea.mio .panel-accion {
+  order: -1;
+}
+
+.panel-linea:hover .panel-accion,
+.panel-accion:focus-visible {
+  opacity: 0.6;
+}
+
+.panel-linea .panel-accion:hover {
+  opacity: 1;
+}
+
+.panel-accion .icono {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+@media (hover: none) {
+  .panel-accion {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 1100px) {
+  #vista-lockes.con-locke .versus-lista:has(> .locke-como-van) {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  #vista-lockes.con-locke .locke-jugadores:has(> .semana-premio) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .semana-premio ol {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .semana-premio ol > li {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-align: left;
+  }
+
+  .locke-como-van .bl-clasificacion {
+    grid-auto-rows: 7.6rem;
+  }
+
+  #dialogo-semana .bl-semana {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .semana-gente {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  /* Sin cuenta hay tres botones: el principal, en su fila */
+  #dialogo-semana .dialogo-botones:has(.semana-crear) {
+    flex-wrap: wrap;
+  }
+
+  #dialogo-semana .dialogo-botones:has(.semana-crear) button {
+    flex: 1 1 0;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  #dialogo-semana .dialogo-botones .semana-crear {
+    order: -1;
+    flex: 1 0 100%;
+  }
+}

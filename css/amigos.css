@@ -6219,3 +6219,45 @@ button.cara-equipo.mvp:hover img {
   margin: 0.15rem 0;
   border-top: var(--costura-parche) dashed var(--costura-color);
 }
+
+/* ---------- Lockes en curso (2027-01-02) ----------
+   En los lockes de un amigo, los que está jugando ahora: los primeros y con su cartel, donde los terminados llevan la
+   corona. La fila mide lo mismo que las demás. */
+.perfil-locke-curso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--t-bien);
+  color: #14120f;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.perfil-locke-curso .punto-conectado {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+
+:is(.amigo-lista-fija, .amigo-todo-cuerpo) .perfil-locke-curso {
+  grid-area: ganado;
+}
+
+/* (el mismo borde que .locke-ganado, con la costura en verde) */
+:is(.amigo-p:not(#_) .amigo-tarjeta, #dialogo-amigo-todo) .perfil-locke.en-curso {
+  border: 1px dashed color-mix(in srgb, var(--t-bien) 80%, transparent);
+  border-left: 3px solid var(--color-locke);
+  background: color-mix(in srgb, var(--t-bien) 14%, var(--pieza, var(--t-panel)));
+}
+
+.perfil-locke.se-abre {
+  cursor: pointer;
+}
+
+.perfil-locke.se-abre:hover {
+  filter: brightness(1.12);
+}

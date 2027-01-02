@@ -24,6 +24,7 @@ import { icono } from "../comun/iconos.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { TIPOS_POR_ID } from "../calculadora/ataques.js";
 import { fotoDeFila } from "./datos.js";
+import { colorStat } from "../comun/fichas-pokemon.js";
 import { htmlEvoluciones } from "./evoluciones.js";
 
 // El juego elegido en «Ataques que aprende» (el mismo para todos los Pokémon)
@@ -238,6 +239,25 @@ export function filaDeLaFicha() {
   return filaActual;
 }
 
+// Sus estadísticas base, en una tira bajo el nombre. Solo sale en pantallas estrechas, donde la ficha tapa la
+// tabla (css/pokedex.css); con la tabla al lado ya se ven en su fila, que se marca al pulsar una evolución
+const ROTULOS_STATS = ["corto|PS", "corto|At.", "corto|Def.", "corto|AtE", "corto|DefE", "corto|Vel."];
+const NOMBRES_STATS = ["stat|PS", "stat|Ataque", "stat|Defensa", "stat|At. Esp.", "stat|Def. Esp.", "stat|Velocidad"];
+
+function plantillaStats(fila) {
+  if (!Array.isArray(fila.bases) || fila.bases.length < 6) return "";
+  return `
+    <ul class="pdx-stats" aria-label="${t("Estadísticas base")}">
+      ${fila.bases.slice(0, 6).map((valor, i) => `
+        <li title="${t(NOMBRES_STATS[i])}: ${valor}">
+          <small>${t(ROTULOS_STATS[i])}</small>
+          <b>${valor}</b>
+          <i><span style="width:${Math.min(100, Math.round((valor / 180) * 100))}%;background:${colorStat(valor, 30, 130)}"></span></i>
+        </li>`).join("")}
+      <li class="pdx-stats-total" title="${t("Total")}: ${fila.total}"><small>${t("Total")}</small><b>${fila.total}</b></li>
+    </ul>`;
+}
+
 function plantillaFicha(fila) {
   const color = coloresTipo[fila.tipos[0]] || "#888";
   return `
@@ -253,6 +273,7 @@ function plantillaFicha(fila) {
         </div>
       </div>
     </div>
+    ${plantillaStats(fila)}
 
     <section class="pdx-apartado">
       <h3>${t("Debilidades")}</h3>

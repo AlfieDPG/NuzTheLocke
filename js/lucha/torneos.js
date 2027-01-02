@@ -19,6 +19,10 @@ import {
   TAMANOS, misTorneos, torneoPorId, cuadroDe, rondasDe, alCambiarTorneos, fallanLosTorneos, invitacionesDeTorneo,
   crearTorneo, invitarAlTorneo, aceptarTorneo, salirDelTorneo, empezarTorneo, borrarTorneo
 } from "../comun/torneos.js";
+import { buscarGente, miBusqueda, sigueBuscando } from "../comun/busca-gente.js";
+import { explicarFallo, miSilencio } from "../comun/foro.js";
+import { alCambiarAvisosForo, solicitudesDe } from "../comun/avisos-foro.js";
+import { abrirPlazas } from "../versus/buscar.js";
 
 const GENERACIONES = [9, 8, 7, 6, 5, 4, 3, 2, 1];
 const GEN_ORDINAL = ["", "1.ª", "2.ª", "3.ª", "4.ª", "5.ª", "6.ª", "7.ª", "8.ª", "9.ª"];
@@ -112,7 +116,7 @@ function pintarCrear() {
   const yaHay = torneo ? torneo.jugadores.length : 1;
   const total = yaHay + creando.invitados.size;
   const amigos = amigosParaInvitar(torneo);
-  const vale = TAMANOS.includes(total) || (torneo && total <= 8 && creando.invitados.size > 0);
+  const vale = creando.busca ? total < creando.plazas : TAMANOS.includes(total) || (torneo && total <= 8 && creando.invitados.size > 0);
   const boton = (dato, valor, texto, elegido) => `<button type="button" data-${dato}="${valor}" class="${elegido ? "elegido" : ""}">${texto}</button>`;
   return `
     ${torneo ? "" : `
@@ -129,6 +133,10 @@ function pintarCrear() {
         </label>`).join("") : `<p class="lucha-vacio">${t("No te quedan amigos a los que invitar.")}</p>`}
     </div>
     ${torneo ? "" : `
+      <div class="tr-busca">
+        <label><span><b>${t("Busca gente")}</b><small>${t("Sale en «Buscar lockes» y quien quiera te pide plaza. Tú decides quién entra.")}</small></span><input type="checkbox" class="interruptor" ${creando.busca ? "checked" : ""}></label>
+        ${creando.busca ? `<div class="lucha-retar-nivel">${TAMANOS.map((n) => boton("plazas", n, t("Somos {n}", { n }), creando.plazas === n)).join("")}</div>` : ""}
+      </div>
       <div class="tr-reglas">
         <label class="tr-campo">${t("Reglas")}
           <select class="tr-gen">${GENERACIONES.map((gen) => `<option value="${gen}" ${gen === creando.gen ? "selected" : ""}>${t("{n} gen", { n: GEN_ORDINAL[gen] })}</option>`).join("")}</select>
@@ -168,11 +176,10 @@ async function confirmarCrear() {
       await invitarAlTorneo(torneo.id, invitados);
       pantalla = { cual: "torneo", id: torneo.id };
     } else {
-      const id = await crearTorneo({
-        nombre: creando.nombre.trim() || t("Torneo"),
-        invitados,
-        reglas: { gen: creando.gen, nivel: creando.nivel, vistaPrevia: creando.vistaPrevia, tiempo: creando.tiempo, tera: creando.tera }
-      });
+      const nombre = creando.nombre.trim() || t("Torneo");
+      const reglas = { gen: creando.gen, nivel: creando.nivel, vistaPrevia: creando.vistaPrevia, tiempo: creando.tiempo, tera: creando.tera };
+      const id = await crearTorneo({ nombre, invitados, reglas });
+      if (creando.busca) await ponerABuscar({ id, nombre, reglas }, creando.plazas - 1 - invitados.length);
       pantalla = { cual: "torneo", id };
     }
     creando = null;
@@ -184,6 +191,27 @@ async function confirmarCrear() {
       : t("No se ha podido guardar. Prueba de nuevo.");
     boton.disabled = false;
   }
+}
+
+// Que salga en «Buscar lockes» (js/comun/busca-gente.js). El torneo ya está: si esto falla, se dice y ya está
+async function ponerABuscar({ id, nombre, reglas }, faltan) {
+  try {
+    await buscarGente("torneo", { id, nombre, tipo: t("Torneo") }, { faltan, frase: textoReglas(reglas) });
+  } catch (error) {
+    console.error("No se ha podido poner el torneo en «Buscar lockes»", error);
+    avisar(`${t("El torneo está guardado, pero no ha podido salir en «Buscar lockes».")}\n\n${explicarFallo(error, await miSilencio())}`);
+  }
+}
+
+// Las plazas que faltan para ser 4 u 8
+const faltanPara = (torneo) => TAMANOS.find((n) => n > torneo.jugadores.length) - torneo.jugadores.length;
+
+function botonBuscar(torneo) {
+  const busqueda = miBusqueda("torneo", torneo.id);
+  const piden = busqueda ? solicitudesDe(busqueda.id).length : 0;
+  if (piden) return `<button type="button" class="boton-seccion tr-plazas">${icono("personaMas")} ${t("Quieren entrar ({n})", { n: piden })}</button>`;
+  if (sigueBuscando(busqueda)) return `<button type="button" class="boton-gris tr-plazas">${icono("lupa")} ${t("Buscando gente")}</button>`;
+  return torneo.jugadores.length < 8 ? `<button type="button" class="boton-gris tr-buscar" title="${t("Sale en «Buscar lockes» y quien quiera te pide plaza. Tú decides quién entra.")}">${icono("lupa")} ${t("Buscar gente")}</button>` : "";
 }
 
 // ---------- Uno: el cuadro ----------
@@ -248,6 +276,7 @@ function pintarTorneo(torneo) {
       <div class="dialogo-botones">
         ${soyCreador
           ? `${torneo.jugadores.length < 8 ? `<button type="button" class="boton-gris tr-invitar">${icono("personaMas")} ${t("Invitar a más")}</button>` : ""}
+             ${botonBuscar(torneo)}
              <button type="button" class="boton-seccion tr-empezar" ${puedeEmpezar ? "" : "disabled"} title="${puedeEmpezar ? "" : escaparHTML(t("Hace falta que estén todos dentro y que seáis 4 u 8"))}">${t("Empezar")}</button>`
           : (torneo.estados || {})[uid] === "aceptado"
             ? `<button type="button" class="boton-gris tr-salir">${t("Salirme")}</button>`
@@ -342,7 +371,7 @@ function alPulsar(e) {
   }
   if (boton.classList.contains("tr-cerrar")) return dialogo.close();
   if (boton.classList.contains("tr-nuevo")) {
-    creando = { nombre: "", invitados: new Set(), gen: 9, nivel: "50", vistaPrevia: true, tiempo: false, tera: true };
+    creando = { nombre: "", invitados: new Set(), gen: 9, nivel: "50", vistaPrevia: true, tiempo: false, tera: true, busca: false, plazas: 4 };
     pantalla = { cual: "crear" };
     return pintar();
   }
@@ -371,6 +400,12 @@ function alPulsar(e) {
     return confirmar(t("¿Salirte del torneo?"), { aceptar: t("Salirme") }).then((si) => si && hacer(() => salirDelTorneo(pantalla.id)));
   }
   if (boton.dataset.quitar) return hacer(() => salirDelTorneo(pantalla.id, boton.dataset.quitar));
+  if (boton.classList.contains("tr-plazas")) return abrirPlazas(miBusqueda("torneo", pantalla.id).id);
+  if (boton.classList.contains("tr-buscar")) {
+    const torneo = torneoPorId(pantalla.id);
+    boton.disabled = true;
+    return ponerABuscar(torneo, faltanPara(torneo)).then(pintar);
+  }
   if (boton.classList.contains("tr-empezar")) return hacer(() => empezarTorneo(pantalla.id));
   if (boton.classList.contains("tr-borrar")) {
     return confirmar(t("¿Borrar este torneo?"), { aceptar: t("Borrar") }).then((si) => si && hacer(async () => {
@@ -402,6 +437,10 @@ function alCambiar(e) {
     if (e.target.checked) creando.invitados.add(e.target.dataset.invitar);
     else creando.invitados.delete(e.target.dataset.invitar);
     pintar();
+  } else if (e.target.matches(".tr-busca input")) {
+    creando.busca = e.target.checked;
+    if (creando.busca && creando.invitados.size + 1 >= creando.plazas) creando.plazas = 8;
+    pintar();
   } else if (e.target.matches(".tr-gen")) {
     creando.gen = Number(e.target.value) || 9;
     pintar();
@@ -410,9 +449,10 @@ function alCambiar(e) {
 
 function alPulsarOpcion(e) {
   if (!creando) return;
-  const boton = e.target.closest("[data-nivel], [data-previa], [data-tiempo], [data-tera]");
+  const boton = e.target.closest("[data-nivel], [data-previa], [data-tiempo], [data-tera], [data-plazas]");
   if (!boton) return;
   if (boton.dataset.nivel) creando.nivel = boton.dataset.nivel;
+  if (boton.dataset.plazas) creando.plazas = Number(boton.dataset.plazas);
   if (boton.dataset.previa) creando.vistaPrevia = boton.dataset.previa === "si";
   if (boton.dataset.tiempo) creando.tiempo = boton.dataset.tiempo === "si";
   if (boton.dataset.tera) creando.tera = boton.dataset.tera === "si";
@@ -443,6 +483,7 @@ export function iniciarVentanaTorneos({ jugar, ver }) {
   dialogo.addEventListener("input", (e) => {
     if (creando && e.target.matches(".tr-nombre")) creando.nombre = e.target.value;
   });
+  alCambiarAvisosForo(() => pantalla.cual === "torneo" && pintar()); // (alguien pide plaza)
   alCambiarTorneos(() => {
     // Mientras se escribe el nombre no se repinta (se perdería el foco)
     if (pantalla.cual !== "crear") pintar();

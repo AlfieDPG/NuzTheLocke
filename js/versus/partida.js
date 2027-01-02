@@ -27,6 +27,9 @@ import { sumarContador } from "../comun/contadores.js";
 import { lockePorId, muertosDe, apuntarMuerto, estaEliminado, apuntarSuceso, medallasDe, cambiarMedallas, subirEquipoVisto } from "../comun/lockes.js";
 import { tieneMedallas } from "../comun/medallas.js";
 import { textoInfraccion } from "../partida/infracciones.js";
+import { comoVaElPremio, revisarPremio } from "../partida/premio.js";
+import { textoSenal } from "../partida/senales.js";
+import { claveDe, loMio } from "../comun/semana.js";
 import {
   sePuedeVigilar, cargarVinculos, vincular, reanudar, desvincular, leerUnaVez, estadoVinculo,
   copiasDe, restaurarCopia, fuenteDe, lockeDeLaPartida
@@ -112,7 +115,7 @@ export function plantillaPartida(locke) {
     ancho = `<div class="locke-fila-ancho locke-fila-casillas" title="${t("Equipo de la partida")}">${casillasDeEquipo(equipo)}</div>`;
   }
   const lado = partida && estado !== "leyendo"
-    ? `<button class="locke-fila-lado locke-partida-abrir" title="${t("Editar la partida")}" aria-label="${t("Editar la partida")}">${icono("lapiz")}</button>`
+    ? `<button class="locke-fila-lado locke-partida-abrir" title="${locke.semana ? t("Ver la partida") : t("Editar la partida")}" aria-label="${locke.semana ? t("Ver la partida") : t("Editar la partida")}">${icono(locke.semana ? "caja" : "lapiz")}</button>`
     : `<button class="locke-fila-lado locke-partida-ayuda" title="${t("Cómo funciona")}">?</button>`;
 
   return `
@@ -168,13 +171,15 @@ const intentos = new Map(); // idLocke -> lecturas dudosas seguidas
 const MAX_DUDOSAS = 3;
 
 // true si ya está (bien o con un error que no se arregla reintentando)
-// Las medallas de la partida, a tu tarjeta del locke (las marcadas a mano se quedan)
+// Las medallas de la partida, a tu tarjeta del locke. Las marcadas a mano se quedan, menos en el locke de la semana: ahí solo
+// valen las de la partida, si es la buena
 function subirMedallas(locke, partida) {
   if (!partida.medallas || !tieneMedallas(locke.juego)) return;
+  if (locke.semana && comoVaElPremio(locke).problema) return;
   const antes = medallasDe(locke, usuarioActual().uid);
-  const todas = new Set([...antes.tiene, ...partida.medallas.flatMap((tiene, i) => (tiene ? [i] : []))]);
+  const todas = new Set([...(locke.semana ? [] : antes.tiene), ...partida.medallas.flatMap((tiene, i) => (tiene ? [i] : []))]);
   const version = partida.version || antes.version;
-  if (todas.size === antes.tiene.length && version === antes.version) return;
+  if (todas.size === antes.tiene.length && antes.tiene.every((i) => todas.has(i)) && version === antes.version) return;
   cambiarMedallas(locke.id, [...todas], version).catch((error) => console.error(error));
 }
 
@@ -186,9 +191,19 @@ function avisarInfracciones(locke, infracciones) {
     apuntarSuceso(locke.id, "infraccion", { detalle }).catch((error) => console.error(error));
   }
   avisarVentana(
-    `${t("El árbitro ha visto algo que no cuadra con las normas y se lo ha dicho a los demás:")}\n\n` +
+    `${locke.semana ? t("El árbitro ha visto algo que no cuadra con las normas:") : t("El árbitro ha visto algo que no cuadra con las normas y se lo ha dicho a los demás:")}\n\n` +
       infracciones.map(({ detalle }) => `· ${textoInfraccion(detalle)}`).join("\n") +
       `\n\n${t("Si se ha equivocado, retira el aviso desde la actividad del locke.")}`
+  );
+}
+
+// Lo que no cuadra en la partida del locke de la semana (../partida/vigilante.js): a quien juega se le dice en el momento, para
+// que sepa qué ha sido y que el premio no está perdido
+function avisarSenales(senales) {
+  if (!senales || !senales.length) return;
+  avisarVentana(
+    `${t("Algo no cuadra en tu partida del locke de la semana:")}\n\n${senales.map((senal) => `· ${textoSenal(senal)}`).join("\n")}` +
+      `\n\n${t("Puedes seguir jugando como siempre. Si te lo pasas, el administrador lo mirará antes de darte el premio.")}`
   );
 }
 
@@ -217,6 +232,8 @@ async function alLeer(id, bytes, archivo, enVivo = null) {
   subirMedallas(locke, resultado.partida);
   subirEquipoVisto(locke.id, resultado.partida.equipo).catch((error) => console.error(error));
   avisarInfracciones(locke, resultado.infracciones);
+  if (locke.semana && !loMio(claveDe(locke)).premio && !comoVaElPremio(locke).problema) avisarSenales(resultado.senales);
+  if (locke.semana) revisarPremio(id).catch((error) => console.error("No se ha podido revisar el premio del locke de la semana", error));
   repintar();
   if (dialogo.open && idAbierto === id) pintarPartida();
   // La ventana de los muertos sale sola si estás mirando «Lockes»; si no, queda el aviso
@@ -228,9 +245,9 @@ async function alLeer(id, bytes, archivo, enVivo = null) {
 // ---------- Ventana «Partida» ----------
 
 // Se puede editar: partida vigilada (con el archivo a mano), de un juego que se sabe escribir
-// y con el locke en marcha
+// y con el locke en marcha. La del locke de la semana, no: todos lo juegan igual (../partida/premio.js)
 function editable(locke) {
-  return estadoVinculo(locke.id) === "vigilando" && EDITABLES.includes(locke.juego) && locke.estado !== "cerrado";
+  return estadoVinculo(locke.id) === "vigilando" && EDITABLES.includes(locke.juego) && locke.estado !== "cerrado" && !locke.semana;
 }
 
 // sitio: "e2" (tercero del equipo) o "c4-17" (caja 5, hueco 18); con él, se puede pulsar
@@ -286,17 +303,22 @@ function plantillaSoloVer(locke) {
   const aviso = (texto, boton = "") =>
     `<div class="partida-solo-ver" role="status">${icono("candado")}<span>${texto}</span>${boton}</div>`;
   if (locke.estado === "cerrado") return aviso(t("El locke está terminado: la partida solo se puede ver."));
+  if (locke.semana && estadoVinculo(locke.id) === "vigilando") return aviso(t("La partida del locke de la semana no se puede editar: así todos lo jugáis igual."));
   if (!EDITABLES.includes(locke.juego)) return aviso(t("Este juego aún no se puede editar desde la web: la partida solo se puede ver."));
   const estado = estadoVinculo(locke.id);
   if (estado === "leyendo") return aviso(t("Leyendo la partida…"));
   if (estado === "pausado") {
     return aviso(
-      t("Partida en pausa: el navegador pide permiso para volver a leer el archivo. Mientras, solo se puede ver."),
+      locke.semana
+        ? t("Partida en pausa: el navegador pide permiso para volver a leer el archivo.")
+        : t("Partida en pausa: el navegador pide permiso para volver a leer el archivo. Mientras, solo se puede ver."),
       `<button class="partida-solo-ver-boton" data-hacer="reanudar">${icono("reanudar")} ${t("Reanudar")}</button>`
     );
   }
   return aviso(
-    t("Partida desvinculada: solo se puede ver. Vincúlala otra vez para editarla."),
+    locke.semana
+      ? t("Partida desvinculada. Vincúlala otra vez para que la web siga viendo cómo vas.")
+      : t("Partida desvinculada: solo se puede ver. Vincúlala otra vez para editarla."),
     `<button class="partida-solo-ver-boton" data-hacer="vincular">${icono(soloLeer() ? "subir" : "enlace")} ${soloLeer() ? t("Leer partida") : t("Vincular partida")}</button>`
   );
 }

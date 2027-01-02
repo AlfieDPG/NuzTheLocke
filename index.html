@@ -183,6 +183,7 @@
                 <div class="menu-mas-lista" hidden>
                   <button id="importar-equipo">Importar</button>
                   <button id="exportar-equipo">Exportar</button>
+                  <button id="imagen-equipo">Imagen para compartir</button>
                 </div>
               </div>
             </div>
@@ -860,6 +861,8 @@
       <section class="locke-bloque">
         <h3 class="locke-bloque-titulo">Integrantes</h3>
         <div class="locke-dentro"></div>
+        <!-- «Busca gente»: sale en «Buscar lockes» (js/versus/index.js, pintarBusca) -->
+        <div class="locke-busca"></div>
         <p class="locke-ayuda" data-t>Tú ya estás dentro. Con «Añadir gente» invitas a tus amigos (hasta que acepten salen como «sin contestar»); con el enlace entra quien lo abra, sin que tengáis que ser amigos.</p>
       </section>
 
@@ -1378,13 +1381,13 @@
     <form class="conjunto-formulario">
       <div class="ventana-desliza">
         <h2 class="conjunto-titulo">Nuevo conjunto de normas</h2>
+        <div class="conjunto-empezar">
+          <span class="conjunto-empezar-titulo">Empezar con</span>
+          <div class="conjunto-hechos" role="radiogroup" aria-label="Empezar con"></div>
+        </div>
         <label>
           <span>Nombre</span>
           <input class="conjunto-nombre" type="text" maxlength="40" autocomplete="off" placeholder="Randomlocke del grupo">
-        </label>
-        <label class="casilla-sesion">
-          <input class="conjunto-generales interruptor" type="checkbox" checked>
-          <span>Empezar con las normas básicas</span>
         </label>
         <span class="sesion-error conjunto-error"></span>
       </div>

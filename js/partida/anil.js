@@ -184,6 +184,7 @@ export function leerPartidaAnil(bytes) {
     gen: 0,
     entrenador: entrenador["@name"] || "",
     medallas: Array.from({ length: 8 }, (_, i) => Boolean((entrenador["@badges"] || [])[i])),
+    control: { id: (Number(entrenador["@id"]) || 0) >>> 0, inicio: 0, liga: null },
     abiertas: cajas.length,
     equipo,
     cajas

@@ -62,6 +62,18 @@
     2
    ]
   },
+  "a/2/5/3": {
+   "por": "Las fichas del torneo que nombran los equipos que añade el hack: en el juego están vacías, y con una vacía se cuelga (conFichas, en mezcla-arreglos.js).",
+   "cuales": [
+    995
+   ]
+  },
+  "a/2/5/6": {
+   "por": "Las fichas del torneo que nombran los equipos que añade el hack: en el juego están vacías, y con una vacía se cuelga (conFichas, en mezcla-arreglos.js).",
+   "cuales": [
+    "385-759"
+   ]
+  },
   "a/2/8/2": {
    "por": "Las tiendas, con los objetos nuevos.",
    "cuales": [
@@ -283,7 +295,6 @@
    "22:ca528ad285": 4
   },
   "134": {
-   "15be:86caa32987": 4,
    "1b78:d4135f0b35": 4
   },
   "135": {

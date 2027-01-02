@@ -78,6 +78,22 @@ export function completarReglas(reglas = {}) {
   return salida;
 }
 
+// Randomizar los salvajes es randomizarlos todos: también los legendarios y los demás que están quietos en el mapa, los que
+// te regalan, los huevos, los errantes, los tótems y sus aliados y los de los intercambios. Cada uno de estos puede llevar su
+// modo; el que esté sin cambios, va como los salvajes. (Lo que se guarda y se comparte es lo elegido, sin esto)
+export const CON_LOS_SALVAJES = [["estaticos", "modo"], ["estaticos", "totems"], ["estaticos", "aliados"], ["intercambios", "modo"]];
+export const puedeIrConLosSalvajes = (reglas, apartado, clave) => reglas.salvajes.modo !== "no" && CON_LOS_SALVAJES.some(([a, k]) => a === apartado && k === clave);
+export const vaConLosSalvajes = (reglas, apartado, clave) => puedeIrConLosSalvajes(reglas, apartado, clave) && reglas[apartado][clave] === "no";
+
+export function conTodosLosSalvajes(reglas) {
+  const r = completarReglas(reglas);
+  for (const [apartado, clave] of CON_LOS_SALVAJES.filter(([a, k]) => vaConLosSalvajes(r, a, k))) {
+    r[apartado][clave] = r.salvajes.modo;
+    if (r.salvajes.sinLegendarios) (r[apartado].sinLegendariosEn ||= []).push(clave);
+  }
+  return r;
+}
+
 // ---------- El código para compartirlas ----------
 //
 // «NTL1-…»: solo lo que no está «sin cambios», en JSON y en base64 de direcciones (se pega en cualquier chat). Lo que
@@ -177,7 +193,7 @@ const NOMBRES_APARTADOS = {
 };
 
 export function resumenNormas(reglas) {
-  const r = completarReglas(reglas);
+  const r = conTodosLosSalvajes(reglas);
   return Object.entries(NOMBRES_APARTADOS)
     .filter(([apartado]) => JSON.stringify(r[apartado]) !== JSON.stringify(REGLAS_VACIAS[apartado]))
     .map(([, nombre]) => t(nombre))

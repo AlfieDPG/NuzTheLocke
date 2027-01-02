@@ -8,7 +8,7 @@
 import { RomNDS } from "./rom-nds.js";
 import { RomGBA, esRomGBA } from "./rom-gba.js";
 import { crearAzar } from "./azar.js";
-import { completarReglas } from "./reglas.js";
+import { completarReglas, conTodosLosSalvajes } from "./reglas.js";
 import { cargarDatosRandomizer, montarDatosRandomizer, clasificarObjetos, deGeneracion } from "./datos.js";
 import { multiplesDe } from "./multiples.js";
 import { TIPOS_ES } from "../comun/tipos.js"; // en español: van dentro del juego
@@ -78,17 +78,30 @@ function candidatas(datos, { sinLegendarios }) {
   return todas(datos).filter((e) => !(sinLegendarios && LEGENDARIOS.has(e.id)));
 }
 
+// Para los fijos, los regalos y los intercambios que van con los salvajes (conTodosLosSalvajes, en ./reglas.js): con «Sin
+// legendarios», donde había uno puede salir cualquiera, y en los demás sitios, no salen
+function candidatasPara(datos, reglas, clave = "modo") {
+  const todos = todas(datos);
+  const normales = candidatas(datos, { sinLegendarios: (reglas.sinLegendariosEn || []).includes(clave) });
+  return (original) => (LEGENDARIOS.has(original) ? todos : normales);
+}
+
 // Una especie para sustituir a «original». Con «parecida», de las que más se le acercan en
 // estadísticas totales (±10 % y abriendo el margen si hay pocas). evitar: las ya usadas.
+// Nunca la misma que había (parecería que se ha saltado ese): en su lugar, la siguiente de la lista
 function sustituta(azar, original, lista, modo, evitar) {
   const libres = evitar ? lista.filter((e) => !evitar.has(e.id)) : lista;
   const donde = libres.length ? libres : lista;
-  if (modo !== "parecida" || !original) return azar.elegir(donde);
+  const elegir = (posibles) => {
+    const elegida = azar.elegir(posibles);
+    return original && elegida.id === original.id ? posibles[(posibles.indexOf(elegida) + 1) % posibles.length] : elegida;
+  };
+  if (modo !== "parecida" || !original) return elegir(donde);
   for (let margen = 0.1; margen < 1; margen += 0.05) {
     const cerca = donde.filter((e) => Math.abs(e.total - original.total) <= original.total * margen);
-    if (cerca.length >= 5) return azar.elegir(cerca);
+    if (cerca.length >= 5) return elegir(cerca);
   }
-  return azar.elegir(donde);
+  return elegir(donde);
 }
 
 function subirNivel(nivel, porcentaje) {
@@ -565,22 +578,23 @@ function primerosCombatesSeguros(datos, reglas, azar) {
 
 // Los tótems de 7.ª generación: otra especie (y otras para sus aliados) y otra aura de entre las que usan los del juego
 function randomizarTotems(datos, reglas, azar) {
-  const lista = todas(datos);
+  const [para, paraAliados] = ["totems", "aliados"].map((clave) => candidatasPara(datos, reglas.estaticos, clave));
   const { totems: modo, aliados, aura } = reglas.estaticos;
   const auras = [...new Set(datos.totems.map((t) => t.auraOriginal).filter(Boolean))];
   for (const t of datos.totems) {
     if (t.sinUso) continue;
-    if (modo !== "no") t.nueva = sustituta(azar, datos.especies[t.actual], lista, modo).id;
-    if (aliados !== "no") for (const a of t.aliados) if (datos.especies[a.actual]) a.nueva = sustituta(azar, datos.especies[a.actual], lista, aliados).id;
+    if (modo !== "no") t.nueva = sustituta(azar, datos.especies[t.actual], para(t.actual), modo).id;
+    if (aliados !== "no") for (const a of t.aliados) if (datos.especies[a.actual]) a.nueva = sustituta(azar, datos.especies[a.actual], paraAliados(a.actual), aliados).id;
     if (aura === "azar" && t.auraOriginal) t.aura = azar.elegir(auras);
   }
 }
 
 function randomizarEstaticos(datos, reglas, azar) {
-  const lista = todas(datos);
+  const para = candidatasPara(datos, reglas.estaticos);
   for (const e of datos.estaticos) {
     if (e.ignorar || e.copiaDe !== undefined) continue;
     const original = datos.especies[e.actual];
+    const lista = para(e.actual);
     // Los huevos que se regalan, de una que no venga de otra (para que nazca algo con sentido); «maximo»: los que el juego
     // guarda en un byte (el huevo misterioso de HG/SS)
     let posibles = e.soloBase || e.huevo ? lista.filter((x) => !x.previa) : lista;
@@ -602,12 +616,12 @@ function randomizarEstaticos(datos, reglas, azar) {
 }
 
 function randomizarIntercambios(datos, reglas, azar, objetos) {
-  const lista = todas(datos);
+  const para = candidatasPara(datos, reglas.intercambios);
   for (const t of datos.intercambios) {
     if (reglas.intercambios.modo !== "no") {
-      t.da = sustituta(azar, datos.especies[t.da], lista, reglas.intercambios.modo).id;
-      // Lo que piden, nunca un legendario (sería casi imposible de conseguir)
-      if (datos.especies[t.pide]) t.pide = sustituta(azar, datos.especies[t.pide], lista.filter((e) => !LEGENDARIOS.has(e.id)), reglas.intercambios.modo).id;
+      t.da = sustituta(azar, datos.especies[t.da], para(t.da), reglas.intercambios.modo).id;
+      // Lo que piden, nunca un legendario (sería casi imposible de conseguir). soloDa: los que piden algo que el juego no deja cambiar
+      if (datos.especies[t.pide] && !t.soloDa) t.pide = sustituta(azar, datos.especies[t.pide], candidatas(datos, { sinLegendarios: true }), reglas.intercambios.modo).id;
     }
     if (reglas.intercambios.objetos) t.objeto = azar.elegir(objetos.equipables);
     if (reglas.intercambios.ivs) t.ivs = t.ivs.map(() => azar.entero(32));
@@ -1019,6 +1033,93 @@ function randomizarEntrenadores(datos, reglas, azar, lineas, objetos, azarJefes)
   }
 }
 
+// ---------- Torres, torneos y demás combates que van aparte ----------
+//
+// Los de ./instalaciones.js (el Metro Batalla, el torneo, la Torre Batalla, Pokéwood...), con las normas de los entrenadores.
+// El nivel lo pone el juego. El objeto se queda: el juego no deja que dos del mismo equipo lleven el mismo, y los sortea
+// hasta que no se repiten.
+
+const LISTA_CORTA = 24; // equipos con más fichas que estas: de sobra para que salgan distintos
+const ULTIMOS_ATAQUES = 8;
+
+function randomizarInstalaciones(datos, reglas, azar, objetos) {
+  const r = reglas.entrenadores;
+  const { megas } = datos.perfil;
+  const piedras = new Set(megas ? [...megas.values()].flat() : []);
+  const todos = candidatas(datos, r);
+  const finales = todos.filter((e) => !e.evoluciones.length);
+  const daObjetos = r.objetos.includes("normales");
+
+  for (const grupo of datos.instalaciones) {
+    // Con quién puede salir cada uno: primero los equipos más cortos, que son los que menos se pueden repetir
+    const suyos = grupo.pokemon.map(() => []);
+    for (const equipo of grupo.equipos.filter((x) => x.length > 1 && x.length <= LISTA_CORTA).sort((a, b) => a.length - b.length)) {
+      for (const i of new Set(equipo)) suyos[i].push(equipo);
+    }
+    const deSuEquipo = (i, campo, tope = Infinity, vale = () => true) => {
+      const usados = new Set();
+      for (const equipo of suyos[i]) {
+        for (const otro of equipo) if (otro !== i && grupo.pokemon[otro][campo] && vale(grupo.pokemon[otro])) usados.add(grupo.pokemon[otro][campo]);
+        if (usados.size >= tope) break;
+      }
+      return usados;
+    };
+
+    grupo.pokemon.forEach((p, i) => {
+      const original = datos.especies[p.especie];
+      if (!original) return;
+      const nivel = p.nivel || grupo.nivel;
+      const evolucionado = r.evolucionados && nivel >= r.nivelEvolucionados;
+      if (r.modo !== "no") {
+        let lista = evolucionado && finales.length >= 50 ? finales : todos;
+        if (r.megas && megas && piedras.has(p.objeto) && todos.some((e) => megas.has(e.id))) lista = todos.filter((e) => megas.has(e.id));
+        // (en las películas, con los mismos ataques: de fuerza parecida, y no uno con un solo PS, para que se puedan acabar)
+        if (p.fijos) lista = lista.filter((e) => e.id !== SHEDINJA);
+        if (grupo.prohibidos) lista = lista.filter((e) => !grupo.prohibidos.has(e.id));
+        p.especie = sustituta(azar, original, lista, p.fijos ? "parecida" : r.modo, deSuEquipo(i, "especie", lista.length / 2, (otro) => otro.sorteado)).id;
+        p.sorteado = p.cambiado = true;
+      } else if (evolucionado && original.evoluciones.length) {
+        const final = finalDe(azar, datos, p.especie).id;
+        if (!deSuEquipo(i, "especie").has(final)) p.especie = final;
+        p.cambiado = p.especie !== original.id;
+      }
+      if (p.cambiado) {
+        p.forma = 0;
+        if (piedras.has(p.objeto) && megas.has(p.especie)) p.objeto = megas.get(p.especie)[i % megas.get(p.especie).length];
+      }
+      if (daObjetos && !p.objeto && !p.fijos) {
+        const usados = deSuEquipo(i, "objeto");
+        p.objeto = azar.elegir(objetos.equipables.filter((id) => !usados.has(id))) || azar.elegir(objetos.equipables);
+        p.cambiado = true;
+      }
+      if (!p.fijos && (p.especie !== original.id || r.modo !== "no" || reglas.ataques.modo !== "no")) {
+        p.ataques = ataquesDeInstalacion(datos, azar, p.especie, nivel) || p.ataques;
+        p.cambiado = true;
+      }
+    });
+  }
+}
+
+// Cuatro de los últimos que aprende hasta ese nivel, dos de ellos (si los hay) que hagan daño: cada ficha de la misma especie
+// lleva los suyos
+function ataquesDeInstalacion(datos, azar, especie, nivel) {
+  const sabe = [];
+  for (const [ataque, n] of datos.aprende[especie] || []) {
+    if (n > nivel) break;
+    if (sabe.includes(ataque)) sabe.splice(sabe.indexOf(ataque), 1);
+    if (datos.ataques[ataque]) sabe.push(ataque);
+  }
+  if (!sabe.length) return null;
+  const daña = (id) => datos.ataques[id].potencia > 1;
+  const ultimos = azar.barajar(sabe.slice(-ULTIMOS_ATAQUES));
+  const fuertes = ultimos.filter(daña).slice(0, 2);
+  // (si entre los últimos no hay ninguno, el último que aprendió antes)
+  if (!fuertes.length) fuertes.push(...sabe.filter(daña).slice(-1));
+  const cuatro = [...fuertes, ...ultimos.filter((id) => !fuertes.includes(id))].slice(0, 4);
+  while (cuatro.length < 4) cuatro.push(0);
+  return cuatro;
+}
+
 // Nombres al azar: los de los entrenadores normales, barajados entre ellos; y los de las clases
 // que no usa ningún importante, también
 function barajarNombres(datos, textos, azar) {
@@ -1380,6 +1481,7 @@ function fotoDe(datos, movimientos) {
       indice: x.indice, grupo: grupoDe(datos, x),
       pokemon: x.pokemon.map((p) => ({ especie: p.especie, nivel: p.nivel, objeto: x.conObjetos ? web(p.objeto) : 0, ataques: x.conAtaques ? (p.ataques || []).filter(Boolean) : [] }))
     })),
+    instalaciones: (datos.instalaciones || []).filter((grupo) => grupo.nombre).map((grupo) => ({ nombre: grupo.nombre, pokemon: grupo.pokemon.map((p) => p.especie) })),
     tiendas: (datos.tiendas || []).map((tienda) => tienda.objetos.filter(Boolean).map(web)),
     suelo: (datos.objetosSuelo || []).map((o) => web(o.objeto)),
     precios: Array.from(precios, (precio) => precio || 0)
@@ -1391,7 +1493,7 @@ function fotoDe(datos, movimientos) {
 // conRegistro: también devuelve «registro» ({ antes, ahora, nombres }): todo lo que ha cambiado, con spoilers.
 // alAvanzar(de 0 a 1, qué): antes de cada paso, por dónde va (./avance.js). Se espera a lo que devuelva
 export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro = false, alAvanzar = null } = {}) {
-  const reglas = completarReglas(reglasEntrada);
+  const reglas = conTodosLosSalvajes(reglasEntrada);
   const avisar = (paso) => alAvanzar && alAvanzar(paso);
   await avisar("leer");
   // Una ROM de DS o de GBA (los bytes) o un juego de 3DS ya preparado (ver ./rom-3ds.js)
@@ -1495,6 +1597,9 @@ export async function randomizarROM(bytes, reglasEntrada, semilla, { conRegistro
     r.entrenadores.evolucionados || r.entrenadores.nivel || r.entrenadores.dobles || rival || r.ataques.modo !== "no";
   await hacer("entrenadores", entrenadores, () =>
     randomizarEntrenadores(datos, reglas, azar("entrenadores"), rival ? lineas : new Map(), objetos, azar("jefes")));
+  // Y los que no están en esa lista: torres, torneos, películas...
+  await hacer("torres y torneos", (datos.instalaciones || []).length && (r.entrenadores.modo !== "no" || r.entrenadores.evolucionados || r.entrenadores.objetos.includes("normales") || r.ataques.modo !== "no"), () =>
+    randomizarInstalaciones(datos, reglas, azar("instalaciones"), objetos));
 
   // Los ataques de las MT y de los tutores (el programa principal y el overlay 36)
   const movimientos = !datos.perfil.sinMT && (r.mt.ataques || r.tutores.ataques || r.mt.compat !== "no" || r.tutores.compat !== "no") ? M.leerMovimientos(rom) : null;

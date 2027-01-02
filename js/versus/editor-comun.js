@@ -18,7 +18,7 @@ import { sumarContador } from "../comun/contadores.js";
 import { leerArchivo, escribirPartida, lockeDeLaPartida } from "../partida/vinculo.js";
 import { abrirHuecos, escribirHuecos, mirar, llaveDe } from "../partida/huecos.js";
 import { formatoDeSeguro } from "../partida/formato.js";
-import { marcarMetidos, marcarCambiados, marcarCreados, esCreado, partidaDe } from "../partida/partidas.js";
+import { apuntarEditada, marcarMetidos, marcarCambiados, marcarCreados, esCreado, partidaDe } from "../partida/partidas.js";
 import { FORMAS, convertirPartida, lugarEnIngles } from "../partida/convertir.js";
 import { t, enIngles, nombre as nombreDe } from "../comun/idioma.js";
 import { OBJETOS_EN, LUGARES_GEN6, LUGARES_GEN7 } from "../partida/datos-3ds.js";
@@ -820,6 +820,11 @@ export async function guardarCambios(idPartida) {
   });
   if (borrador === b) borrador = null;
   sumarContador("editar-partida"); // para los logros
+  try {
+    apuntarEditada(formatoDeSeguro(b.bytes).leer(b.bytes)); // (ya no vale para el premio del locke de la semana)
+  } catch (error) {
+    console.warn("No se ha podido apuntar que esa partida se ha editado", error);
+  }
   if (b.detalles.includes(BOLSA)) sumarContador("bolsa-partida");
   alCambiar();
   // En la actividad, una sola línea (los cambios de sitio no cuentan, salvo si no hay más). Lo

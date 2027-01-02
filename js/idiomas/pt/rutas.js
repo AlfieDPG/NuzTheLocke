@@ -65,5 +65,12 @@ export default {
   // Novedades (2026-12-26)
   "No te queda ningún lugar pendiente.": "Não falta nenhum local.",
   "Ningún lugar pendiente coincide.": "Nenhum local pendente corresponde.",
-  "Ningún lugar coincide.": "Nenhum local corresponde."
+  "Ningún lugar coincide.": "Nenhum local corresponde.",
+
+  // (2027-01-01)
+  "El del juego sin randomizar": "A do jogo sem randomizar",
+  "Ver su equipo": "Ver a equipe",
+  "Tu inicial": "Seu inicial",
+  "Versión": "Versão",
+  "Espada": "Sword"
 };

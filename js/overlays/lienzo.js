@@ -139,7 +139,7 @@ export function repintar() {
     pedido = false;
     if (!pintor || !abierto) return;
     const probando = avisador.quedan();
-    pintor.pintar({ ...abierto, idioma }, datosActuales(), probando ? { avisos: avisador.ahora(performance.now()) } : {});
+    pintor.pintar({ ...abierto, idioma, alDia: true }, datosActuales(), probando ? { avisos: avisador.ahora(performance.now()) } : {});
     pintarEncima();
     if (probando) repintar();
   });
@@ -926,7 +926,8 @@ export function ponerAjuste(cambios) {
     if (igual) delete capa.encajeAntes;
   } else {
     capa.ajustes = { ...(capa.ajustes || {}) };
-    if ((capa.ajustes[encuadre.clave] || {}).antes) limpio.antes = true; // (./piezas.js, encajeAlDia)
+    const { antes: como } = capa.ajustes[encuadre.clave] || {}; // (./piezas.js, encajeAlDia)
+    if (como) limpio.antes = como;
     if (igual) delete capa.ajustes[encuadre.clave];
     else capa.ajustes[encuadre.clave] = limpio;
   }

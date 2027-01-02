@@ -33,6 +33,7 @@ import { pasteDelEquipo, copiarAlPortapapeles } from "../equipos/exportar.js";
 import { campoNumero } from "../comun/numero.js";
 import { t } from "../comun/idioma.js";
 import { irA, prepararSeccion } from "../navegacion.js";
+import { JUEGOS_CON_LIGA } from "../comun/juegos.js";
 
 let alFallar = (error) => console.error(error);
 
@@ -106,9 +107,11 @@ export function plantillaRom(locke, uid, editable) {
   const estado = pasada ? t("ROM superada") : t("ROM sin pasar");
   // A todo el ancho, en su franja al pie de la ficha (css/versus.css, «Locke abierto»)
   const icono_ = icono(pasada ? "corona" : "mando");
-  return editable
+  // En el de la semana se marca sola, al leer en la partida que has entrado en el Salón de la Fama
+  const sola = locke.semana && JUEGOS_CON_LIGA.includes(locke.juego);
+  return editable && !sola
     ? `<button class="locke-rom ${pasada ? "pasada" : ""}" title="${pasada ? t("Desmarcar") : t("Me he pasado la ROM")}">${icono_} ${estado}</button>`
-    : `<span class="locke-rom ${pasada ? "pasada" : ""}">${icono_} ${estado}</span>`;
+    : `<span class="locke-rom ${pasada ? "pasada" : ""}" ${editable && !pasada ? `title="${t("Se marca sola cuando entres en el Salón de la Fama y guardes, con tu partida vinculada")}"` : ""}>${icono_} ${estado}</span>`;
 }
 
 // Equipo final y MVP (con el locke cerrado). El tuyo se cambia con el lápiz.
@@ -469,7 +472,9 @@ export function iniciarCombates(fallo) {
     const pregunta = elegido
       ? t("¿Terminar «{locke}» con {nombre} como ganador?", { locke: locke.nombre, nombre: nombreDe(locke, elegido) })
       : t("¿Terminar «{locke}» sin ganador?", { locke: locke.nombre });
-    if (!(await confirmar(`${pregunta}\n\n${t("El locke dejará de poder editarse.")}`, { aceptar: t("Terminar") }))) return;
+    const va = locke.semana ? comoVaElPremio(locke) : null;
+    const sinPremio = va && va.cuanto && !va.cobrado && !va.fuera ? `\n\n${t("Todavía no te has llevado el premio: si lo terminas ahora, te quedas sin él.")}` : "";
+    if (!(await confirmar(`${pregunta}\n\n${t("El locke dejará de poder editarse.")}${sinPremio}`, { aceptar: t("Terminar") }))) return;
     dialogoTerminar.close();
     elegirGanador(id, elegido).catch(alFallar);
   });

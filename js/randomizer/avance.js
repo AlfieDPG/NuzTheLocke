@@ -51,6 +51,7 @@ const PASOS = {
   salvajes: [0.5, "salvajes"],
   "objetos de los salvajes": [0.57, "salvajes"],
   entrenadores: [0.58, "entrenadores"],
+  "torres y torneos": [0.6, "entrenadores"],
   MT: [0.63, "objetos"],
   tutores: [0.65, "objetos"],
   "objetos del suelo": [0.68, "objetos"],

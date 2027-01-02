@@ -48,6 +48,7 @@ import { quitarConjuntosAjenos, normasDeLocke } from "./normas.js";
 import { hoyComoTexto } from "./utilidades.js";
 import { leer, escribir, alCambiar } from "./almacen.js";
 import { JUEGOS } from "./juegos.js";
+import { lockeConVida, limpiarArchivo } from "./archivo-lockes.js";
 import { t } from "./idioma.js";
 
 // «usum» -> «alola» ("" si no es un juego de la web o es un fangame: cada uno va por su lado)
@@ -107,6 +108,11 @@ export function estadoDe(locke, uid) {
 
 export function seSabenLosLockes() {
   return leidos;
+}
+
+// La lista de ahora la ha dado el servidor (no solo la copia del navegador)
+export function lockesDelServidor() {
+  return delServidor && !fallo;
 }
 
 // Que un locke no esté en la lista quiere decir que se ha borrado: lo ha dicho el servidor, no la copia del navegador
@@ -318,6 +324,7 @@ function limpiarRutasDeCerrados(usuario) {
   ascenderProgreso();
   const hechas = leer(CLAVE_RUTAS_LIMPIAS, {}) || {};
   const mios = misLockes();
+  limpiarArchivo(mios.map((locke) => locke.id));
   const cerrados = mios.filter((locke) => locke.estado === "cerrado").map((locke) => locke.id);
   if (!hechas[usuario.uid]) {
     escribir(CLAVE_RUTAS_LIMPIAS, { ...hechas, [usuario.uid]: cerrados });
@@ -438,7 +445,7 @@ function combatesNuevos(nombres, anteriores = []) {
 export async function crearLocke({
   nombre, descripcion, tipo, juego, juegoOtro, vidas, vidasIlimitadas, normas, rutasPropias, capsPropios, randomizer,
   arbitro, publico, visible = false, soulLink = false, cadena, combates, invitados, nombres, fotos, kanto = false,
-  vidasPorJugador, aceptados = [], apuesta = 0
+  vidasPorJugador, aceptados = [], apuesta = 0, intento = 0, intentoDe = "", semana = "", plazas = 0, premio = 0
 }) {
   const usuario = usuarioActual();
   const { bd, fn } = baseDeDatos();
@@ -489,6 +496,8 @@ export async function crearLocke({
     visible: Boolean(visible),
     ...(soulLink ? { soulLink: true } : {}),
     cadena: cadena || null,
+    ...(intento > 1 ? { intento, intentoDe } : {}),
+    ...(semana ? { semana, premio: premio || 0, ...(plazas ? { plazas } : {}) } : {}), // si es el «Locke de la semana» (js/comun/semana.js)
     combates: combatesNuevos(combates),
     resultados: {},
     rom: {},
@@ -539,7 +548,15 @@ export async function elegirGanador(id, uid) {
   });
   await apuntarSuceso(id, "ganador", { ganador: uid || "" });
   quitarSuEnlace(id);
+  dejarDeBuscarGente(id);
   if (uid) await apuntarLockesGanados();
+}
+
+// Y deja de salir en «Buscar lockes» (js/comun/busca-gente.js)
+function dejarDeBuscarGente(id, borrado = false) {
+  return import("./busca-gente.js")
+    .then(({ dejarDeBuscar, borrarBusqueda }) => (borrado ? borrarBusqueda : dejarDeBuscar)("locke", id))
+    .catch((error) => console.error("No se ha podido quitar el locke de «Buscar lockes»", error));
 }
 
 // Terminado o borrado, el enlace para entrar (js/comun/invitaciones.js) ya no hace falta
@@ -646,6 +663,102 @@ export async function crearSiguienteEtapa(idPrevio, { nombre, juego, juegoOtro }
     fotos: Object.fromEntries(siguen.map((uid) => [uid, (previo.fotos || {})[uid] || ""])),
     cadena: { ...previo.cadena, etapa: previo.cadena.etapa + 1 }
   });
+}
+
+// ---------- Otro intento ----------
+//
+// Has perdido y vuelves a empezar: un locke nuevo con todo lo del anterior (juego, vidas, normas, combates,
+// randomizer, apuesta...) y los mismos jugadores. Los dos siguen en la lista, cada uno con su número:
+//
+//   intento: 2, 3...        // el primero no lo lleva
+//   intentoDe: id           // el del primer intento: junta todos los de la misma serie
+//
+// Los demás jugadores reciben la invitación de siempre (pueden no querer repetir, y con apuesta se paga otra
+// vez). De una cadena solo se repite la primera etapa, como una cadena nueva.
+
+const serieDe = (locke) => locke.intentoDe || locke.id;
+
+// Todos los intentos de una serie que tienes en la lista, del primero al último
+export function intentosDe(locke) {
+  if (!locke) return [];
+  const serie = serieDe(locke);
+  return todos.filter((cada) => serieDe(cada) === serie).sort((uno, otro) => (uno.intento || 1) - (otro.intento || 1));
+}
+
+// El número de intento para enseñarlo (0 si no hay más que uno)
+export function numeroDeIntento(locke) {
+  if (!locke) return 0;
+  return locke.intento || (intentosDe(locke).length > 1 ? 1 : 0);
+}
+
+// Si se puede repetir: lo creaste tú, es el último de su serie y ha terminado, o lo has perdido ya (o juegas tú
+// solo, que puedes volver a empezar cuando quieras). El de la semana, no: un intento cada uno
+export function sePuedeRepetir(locke) {
+  if (!soyCreador(locke) || locke.semana || (locke.cadena && locke.cadena.etapa > 1)) return false;
+  const intentos = intentosDe(locke);
+  if (intentos[intentos.length - 1].id !== locke.id) return false;
+  if (locke.estado === "cerrado") return true;
+  const dentro = (locke.jugadores || []).filter((uid) => estadoDe(locke, uid) === "aceptado");
+  return dentro.length === 1 || dentro.every((uid) => estaEliminado(locke, uid));
+}
+
+// Lo marcado en Rutas y Level caps del juego de ese locke (salvo que sea de otro locke abierto). Se mira antes
+// de crear el intento nuevo y se borra después: devuelve la función que lo borra.
+function progresoParaBorrar(locke) {
+  const libre = (idJuego, campoPropio) => idJuego && !lockesAbiertosDelJuego(idJuego, campoPropio).some((otro) => otro.id !== locke.id);
+  const almacenes = [[CLAVE_RUTAS, "rutasPropias"], [CLAVE_CAPTURAS, "rutasPropias"], [CLAVE_SUPERADOS_CAPS, "capsPropios"]]
+    .map(([clave, campoPropio]) => [clave, [locke.juego, locke[campoPropio] && locke[campoPropio].id].filter((id) => libre(id, campoPropio))]);
+  return () => {
+    for (const [clave, ids] of almacenes) {
+      const guardado = leer(clave, {}) || {};
+      if (!ids.some((id) => id in guardado)) continue;
+      for (const id of ids) delete guardado[id];
+      escribir(clave, guardado);
+    }
+  };
+}
+
+// Cierra el de antes si seguía abierto (sin ganador) y crea el siguiente. Devuelve el id del nuevo.
+export async function crearOtroIntento(idPrevio, { nombre, conTodos = true }) {
+  const previo = lockePorId(idPrevio);
+  const usuario = usuarioActual();
+  if (!previo || !usuario || !sePuedeRepetir(previo)) return null;
+
+  const invitados = conTodos ? previo.jugadores.filter((uid) => uid !== usuario.uid && estadoDe(previo, uid) === "aceptado") : [];
+  const dentro = [usuario.uid, ...invitados];
+  const abierto = previo.estado !== "cerrado";
+  const borrarProgreso = progresoParaBorrar(previo);
+
+  const nuevo = await crearLocke({
+    nombre,
+    descripcion: previo.descripcion,
+    tipo: previo.tipo,
+    juego: previo.juego,
+    juegoOtro: previo.juegoOtro,
+    vidas: previo.vidasIniciales || 0,
+    vidasIlimitadas: previo.vidasIlimitadas,
+    normas: previo.normas,
+    rutasPropias: previo.rutasPropias,
+    capsPropios: previo.capsPropios,
+    randomizer: previo.randomizer,
+    arbitro: previo.arbitro,
+    publico: previo.publico,
+    visible: Boolean(previo.visible),
+    soulLink: Boolean(previo.soulLink),
+    cadena: previo.cadena ? { ...previo.cadena, id: nuevoIdCadena() } : null,
+    combates: combatesDe(previo).map((combate) => combate.nombre),
+    invitados,
+    nombres: Object.fromEntries(dentro.map((uid) => [uid, (previo.nombres || {})[uid] || ""])),
+    fotos: Object.fromEntries(dentro.map((uid) => [uid, (previo.fotos || {})[uid] || ""])),
+    kanto: conKanto(previo),
+    apuesta: previo.apuesta || 0,
+    intento: (previo.intento || 1) + 1,
+    intentoDe: serieDe(previo)
+  });
+  // Después de crear el nuevo: si fallase, el de antes no se queda cerrado sin nada a cambio
+  if (abierto) await elegirGanador(idPrevio, "");
+  borrarProgreso();
+  return nuevo;
 }
 
 // ---------- Combates, ROM y salón de la fama ----------
@@ -1201,6 +1314,7 @@ export async function apuntarSuceso(idLocke, tipo, datos = {}) {
   const acceso = baseDeDatos();
   if (!usuario || !acceso) return;
   const { bd, fn } = acceso;
+  lockeConVida(idLocke); // si lo tenías archivado, vuelve a «En marcha»
 
   try {
     const referencia = await fn.addDoc(fn.collection(bd, "lockes", idLocke, "actividad"), {
@@ -1258,6 +1372,13 @@ async function apuntarCambio(idLocke, tipo, delta) {
   await fn.deleteDoc(ultimo.referencia).catch((error) => console.error(error));
 }
 
+// Quien entra por «Buscar lockes» no lo apunta él, sino quien le ha dado la plaza (las reglas no dejan apuntar por otro):
+// va con su uid en «detalle» y se enseña como suyo
+function sucesoLeido(id, datos) {
+  const uid = datos.tipo === "entra" && datos.detalle ? datos.detalle : datos.uid;
+  return { id, ...datos, uid, cuando: datos.cuando ? datos.cuando.toMillis() : Date.now() };
+}
+
 // Los últimos sucesos de un locke, en vivo, del más nuevo al más viejo. Devuelve la función
 // para dejar de escuchar (se escucha solo mientras está abierta la ventana).
 export function escucharActividad(idLocke, alLlegar, cuantos = 60) {
@@ -1267,8 +1388,7 @@ export function escucharActividad(idLocke, alLlegar, cuantos = 60) {
     (instantanea) => {
       alLlegar(
         instantanea.docs.map((documento) => {
-          const datos = documento.data({ serverTimestamps: "estimate" });
-          return { id: documento.id, ...datos, cuando: datos.cuando ? datos.cuando.toMillis() : Date.now() };
+          return sucesoLeido(documento.id, documento.data({ serverTimestamps: "estimate" }));
         })
       );
     },
@@ -1289,10 +1409,7 @@ export async function leerActividad(idLocke, maximo = 1000) {
     const instantanea = await fn.getDocs(
       fn.query(fn.collection(bd, "lockes", idLocke, "actividad"), fn.orderBy("cuando", "asc"), fn.limit(maximo))
     );
-    return instantanea.docs.map((documento) => {
-      const datos = documento.data();
-      return { id: documento.id, ...datos, cuando: datos.cuando ? datos.cuando.toMillis() : Date.now() };
-    });
+    return instantanea.docs.map((documento) => sucesoLeido(documento.id, documento.data()));
   } catch (error) {
     console.error("No se ha podido leer la actividad", error);
     return null;
@@ -1337,7 +1454,9 @@ export function soyCreador(locke) {
 // mismas vidas con las que empezó el locke y el marcador a 0, y les llega al buzón.
 // «vidasDePartida»: solo si se acaban de cambiar en la misma ventana y el locke que tenemos
 // en memoria todavía no lo refleja.
-export async function invitarALocke(id, perfiles, vidasDePartida) {
+// «dentro»: han pedido plaza ellos (js/comun/busca-gente.js), así que entran ya, sin tener que aceptar. Nunca con apuesta:
+// esa la paga cada uno al aceptar.
+export async function invitarALocke(id, perfiles, vidasDePartida, { dentro = false } = {}) {
   const locke = lockePorId(id);
   if (!locke || locke.estado === "cerrado" || !perfiles.length) return;
 
@@ -1351,7 +1470,7 @@ export async function invitarALocke(id, perfiles, vidasDePartida) {
   };
 
   for (const perfil of perfiles) {
-    cambios[`estados.${perfil.uid}`] = "pendiente";
+    cambios[`estados.${perfil.uid}`] = dentro && !locke.apuesta ? "aceptado" : "pendiente";
     cambios[`nombres.${perfil.uid}`] = perfil.nombre;
     cambios[`fotos.${perfil.uid}`] = perfil.foto || "";
     cambios[`vidas.${perfil.uid}`] = vidas;
@@ -1359,6 +1478,7 @@ export async function invitarALocke(id, perfiles, vidasDePartida) {
   }
 
   await fn.updateDoc(ref, cambios);
+  if (dentro) for (const perfil of perfiles) await apuntarSuceso(id, "entra", { detalle: perfil.uid });
 }
 
 // Firestore no borra solo lo que cuelga de un documento: hay que borrarlo a mano, y mientras el locke existe (es lo que
@@ -1394,7 +1514,18 @@ export async function borrarLocke(id) {
   while (refs.length > POR_LOTE) antes.push(borrar(refs.splice(0, POR_LOTE)));
   await Promise.all(antes);
   await borrar([...refs, ref]);
-  if (mio) quitarSuEnlace(id); // (no depende del locke: sin esperar)
+  if (mio) {
+    quitarSuEnlace(id); // (no depende del locke: sin esperar)
+    dejarDeBuscarGente(id, true);
+    if (locke.semana) dejarDeOfrecerSemana(locke);
+  }
+}
+
+// Borrar el que propuso el administrador: ya no se puede apuntar nadie (js/comun/semana.js)
+function dejarDeOfrecerSemana(locke) {
+  import("./semana.js")
+    .then(({ esPlantilla, claveDe, dejarDeOfrecer }) => esPlantilla(locke) && dejarDeOfrecer(claveDe(locke)))
+    .catch((error) => console.error("No se ha podido dejar de ofrecer el locke de la semana", error));
 }
 
 // Al entrar, tus vidas son las que tenga el locke AHORA: el creador puede haberlas cambiado
@@ -1531,6 +1662,7 @@ export async function editarLocke(id, datos) {
     visible: Boolean(datos.visible),
     ...(Boolean(datos.soulLink) !== Boolean(locke.soulLink) ? { soulLink: Boolean(datos.soulLink) } : {}),
     cadena: datos.cadena || null,
+    ...(datos.plazas ? { plazas: datos.plazas, premio: datos.premio || 0 } : {}), // (el de la semana)
     actualizado: Date.now()
   };
   // Con el locke cerrado los combates ya no se tocan (el resultado ya está)

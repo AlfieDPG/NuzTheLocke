@@ -452,6 +452,7 @@ export default {
   "Los retos de hoy": "Défis du jour",
   "Huevos": "Œufs",
   "Con los retos del día de «Juegos», según lo bien que te salgan, y con la racha: hasta {max} más por reto.": "Avec les défis du jour dans « Jeux », selon ta réussite, et avec ta série : jusqu'à {max} de plus par défi.",
+  "Pasándote el locke de la semana con tu partida vinculada. Cuando hay uno, está en «Buscar lockes», con su premio.": "En terminant le locke de la semaine avec ta sauvegarde liée. Quand il y en a un, il est dans « Trouver un locke », avec sa récompense.",
   "Terminando lockes con amigos en «Lockes»: el ganador {a}, el segundo {b}, el tercero {c} y el resto {d}. Si nadie gana, {d} cada uno.": "En terminant des lockes avec tes amis dans « Lockes » : le gagnant {a}, le deuxième {b}, le troisième {c} et tous les autres {d}. Si personne ne gagne, {d} chacun.",
   "retos": "défis",
   "lockes": "lockes",
@@ -662,5 +663,12 @@ export default {
   // Novedades (2026-12-26)
   "Pruébate lo que quieras. Con una cuenta ganas Pokédólares con los logros, los retos del día y los lockes.": "Essaie tout ce que tu veux. Avec un compte, tu gagnes des Pokédollars avec les succès, les défis du jour et les lockes.",
   "Apuntado en «{locke}»": "Noté dans « {locke} »",
-  "Ningún locke": "Aucun locke"
+  "Ningún locke": "Aucun locke",
+
+  // (2027-01-01)
+  "Compartir resultados": "Partager les résultats",
+  "Sin hacer": "Pas fait",
+  "Mis resultados en los retos del día": "Mes résultats dans les défis du jour",
+  "Haz al menos un reto de hoy": "Fais au moins un défi d'aujourd'hui",
+  "Perdido": "Perdu"
 };

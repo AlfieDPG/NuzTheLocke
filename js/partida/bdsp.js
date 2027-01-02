@@ -179,6 +179,7 @@ export function leerPartidaBDSP(bytes) {
     gen: 8,
     entrenador: texto(v, ENTRENADOR, 12),
     medallas: Array.from({ length: 8 }, (_, i) => i < cuantasMedallas),
+    control: { id: (entrenador.tid | (entrenador.sid << 16)) >>> 0, inicio: 0, liga: null },
     abiertas: cajasAbiertasBDSP(bytes),
     equipo,
     cajas

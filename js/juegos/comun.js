@@ -145,9 +145,11 @@ function contarParaLogros(juego, estado) {
   if (TODOS_LOS_RETOS.every((cada) => estadoDe(cada).fin)) sumarContador("dias-completos");
 }
 
-// Reto terminado: se apunta y, con sesión, se suman sus Pokédólares
-export async function terminar(juego, estado, puntos) {
+// Reto terminado: se apunta y, con sesión, se suman sus Pokédólares. resumen: { marca, cuadros }, lo que sale de él en
+// la imagen de «Compartir resultados» (./compartir.js); va con lo jugado, así que también está en otro dispositivo
+export async function terminar(juego, estado, puntos, resumen = null) {
   Object.assign(estado, { fin: true, juego, puntos }); // juego y puntos: por si hay que reintentarlo
+  if (resumen) estado.resumen = resumen;
   guardarEstado(juego, estado);
   contarParaLogros(juego, estado);
   if (!usuarioActual()) return;

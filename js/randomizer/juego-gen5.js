@@ -35,6 +35,7 @@ import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen5.js";
 import { ponerMentasGen5, mentasPosiblesGen5, mentasYaPuestasGen5, PRIMERA_MENTA_GEN5, MENTAS_GEN5 } from "./mentas-gen5.js";
 import { tablaMTExtra, compatExtra, archivoCompat, FILA_MO07, abrirBolsa, escribirPrevias, leerOctavaEvolucion, ponerOctavaEvolucion, abrirExclusivos } from "./boundless.js";
 import { montarFormas } from "./formas.js";
+import { instalacionesDS, escribirInstalacionesDS, leerPeliculas, escribirPeliculas, generoPosible } from "./instalaciones.js";
 
 // Las mentas (./mentas-gen5.js): en la web, 1231-1251; en el juego, en los huecos del 505 al 525
 const PRIMERA_MENTA_WEB = 1231;
@@ -434,7 +435,7 @@ export function leerBW2(rom) {
   // Los que no se tocan (ninguno: también el de la caja de Negro y Blanco, con todos sus sitios, como en UPR-ZX)
   const fijos = typeof perfil.estaticosFijos === "function" ? perfil.estaticosFijos(rom) : perfil.estaticosFijos;
   fijos.forEach((i) => (estaticos[i].ignorar = true));
-  estaticos.push(...leerErrantesBW(rom, perfil));
+  estaticos.push(...leerErrantesBW(rom, perfil), ...leerPokemonDeN(rom, perfil));
 
   const usados = new Set(perfil.intercambiosUsados(rom, narcs.intercambios.archivos.length));
   const intercambios = narcs.intercambios.archivos
@@ -498,8 +499,70 @@ export function leerBW2(rom) {
     overlayTiendas,
     overlayTiendasOriginal: overlayTiendas && overlayTiendas.slice(),
     precios,
-    claros: claros ? { narc: claros, huecos: huecosClaros } : { narc: null, huecos: [] }
+    claros: claros ? { narc: claros, huecos: huecosClaros } : { narc: null, huecos: [] },
+    instalaciones: leerInstalaciones(rom, perfil)
   };
+}
+
+// ---------- El Metro, el torneo, la torre y Pokéwood (./instalaciones.js) ----------
+
+// Cómo se llaman los de Negro 2 y Blanco 2 (en Negro y Blanco solo hay uno: el Metro Batalla)
+const INSTALACIONES_BW2 = {
+  "a/2/1/1": "Metro Batalla", "a/2/6/1": "Rascacielos Negro / Cavernogal Blanco",
+  "a/2/5/0": "Pokémon World Tournament", "a/2/5/3": "Pokémon World Tournament", "a/2/5/6": "Pokémon World Tournament", "a/2/5/7": "Pokémon World Tournament"
+};
+
+function leerInstalaciones(rom, perfil) {
+  const comun = { especieValida: (id) => especieValida(perfil, id), delJuego: (id) => delJuego(perfil, id), ultimoAtaque: ultimoAtaqueDe(perfil) };
+  const deBW1 = perfil.id === "bw1";
+  const grupos = instalacionesDS(rom, { ...comun, nombres: deBW1 ? {} : INSTALACIONES_BW2 });
+  // (en Negro 2 y Blanco 2 queda otro que no se usa, de la 4.ª generación: se cambia igual, pero no se apunta)
+  if (deBW1) for (const grupo of grupos) grupo.nombre = "Metro Batalla";
+  const peliculas = deBW1 ? null : leerPeliculas(rom, comun);
+  return peliculas ? [...grupos, peliculas] : grupos;
+}
+
+function escribirInstalaciones(rom, datos) {
+  const { perfil } = datos;
+  const pasar = (id) => alJuego(perfil, id);
+  escribirInstalacionesDS(rom, datos.instalaciones, pasar);
+  const generoDe = (id) => datos.especies[id].genero;
+  escribirPeliculas(rom, datos.instalaciones.find((grupo) => grupo.peliculas), { alJuego: pasar, generoDe });
+}
+
+// ---------- Los Pokémon de N (Negro 2 y Blanco 2, con el Enlace Memoria) ----------
+//
+// Los catorce que N soltó, cada uno en su ruta: una tabla en el overlay 36, con 8 bytes por Pokémon [especie u16, nivel,
+// naturaleza, género, habilidad, su marca u16]. Está en un sitio distinto en cada versión: se busca por sus niveles y sus
+// naturalezas, que no cambian aunque la ROM ya esté randomizada (ningún otro randomizer los toca)
+const OVERLAY_N = 36;
+const POKEMON_DE_N = [[7, 10], [13, 22], [13, 15], [13, 19], [22, 6], [22, 14], [22, 21], [22, 9], [28, 14], [28, 18], [28, 6], [28, 19], [55, 10], [35, 20]];
+
+function leerPokemonDeN(rom, perfil) {
+  if (perfil.id === "bw1") return [];
+  const ov = rom.leerOverlay(OVERLAY_N);
+  const sitios = [];
+  for (let i = 0; i + POKEMON_DE_N.length * 8 <= ov.length; i += 2) {
+    if (POKEMON_DE_N.every(([nivel, naturaleza], k) => ov[i + k * 8 + 2] === nivel && ov[i + k * 8 + 3] === naturaleza && especieValida(perfil, u16(ov, i + k * 8)))) sitios.push(i);
+  }
+  if (sitios.length !== 1) return [];
+  return POKEMON_DE_N.map(([nivel], k) => ({
+    nombre: "Pokémon de N", tabla: "pokemonDeN", sitio: sitios[0] + k * 8, actual: delJuego(perfil, u16(ov, sitios[0] + k * 8)), nivelActual: nivel,
+    especie: [], nivel: [], forma: []
+  }));
+}
+
+function escribirPokemonDeN(rom, datos) {
+  const suyos = datos.estaticos.filter((e) => e.tabla === "pokemonDeN" && e.nueva !== undefined && e.nueva !== e.actual);
+  if (!suyos.length) return;
+  const ov = rom.leerOverlay(OVERLAY_N);
+  for (const e of suyos) {
+    poner16(ov, e.sitio, alJuego(datos.perfil, e.nueva));
+    // (todos son machos en el juego, también el que no tiene género; y la primera habilidad, que la tienen todos)
+    ov[e.sitio + 4] = generoPosible(datos.especies[e.nueva].genero, 0) === 1 ? 1 : 0;
+    ov[e.sitio + 5] = 0;
+  }
+  rom.escribirOverlay(OVERLAY_N, ov);
 }
 
 // ---------- Los enjambres ----------
@@ -774,6 +837,8 @@ export function escribirBW2(rom, datos) {
     for (const [archivo, pos] of e.forma) narcs.scripts.archivos[archivo][pos] = 0;
   }
   escribirErrantesBW(rom, narcs, datos.estaticos.filter((e) => e.tabla === "erranteBW"));
+  escribirPokemonDeN(rom, datos);
+  escribirInstalaciones(rom, datos);
 
   // Intercambios (la naturaleza, al azar del juego; la forma, la normal)
   for (const t of datos.intercambios) {

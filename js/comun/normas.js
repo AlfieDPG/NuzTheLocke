@@ -155,6 +155,27 @@ export function normaDelCatalogo(id) {
   return CATALOGO.find((norma) => norma.id === id) || null;
 }
 
+// ---------- Conjuntos ya hechos ----------
+//
+// Con qué se puede empezar un conjunto nuevo: cada uno, las normas del catálogo que lleva. Luego es un
+// conjunto más: se le quitan y se le ponen las que se quieran.
+
+const BASICAS = NORMAS_GENERALES.filter((norma) => norma.grupo === "basica").map((norma) => norma.id);
+const CLASICO = [...BASICAS, "general-variocolor", "clausula-duplicados"];
+
+export const CONJUNTOS_HECHOS = [
+  { id: "clasico", nombre: "Clásico", resumen: "Las de siempre, con duplicados y variocolor", normas: CLASICO },
+  { id: "hardcore", nombre: "Hardcore", resumen: "Level caps, sin objetos en combate ni curas", normas: [...CLASICO, "general-curas", "variante-hardcore", "clausula-niveles"] },
+  { id: "soullink", nombre: "Soul Link", resumen: "Capturas unidas con las de tus amigos", normas: [...CLASICO, "variante-soullink"] },
+  { id: "randomlocke", nombre: "Randomlocke", resumen: "ROM randomizada y level caps", normas: [...CLASICO, "variante-randomlocke", "clausula-niveles"] },
+  { id: "monotipo", nombre: "Monotipo", resumen: "Todo el equipo de un tipo", normas: [...CLASICO, "variante-monotipo"] },
+  { id: "wedlocke", nombre: "Wedlocke", resumen: "Parejas: solo combate uno de cada", normas: [...CLASICO, "variante-wedlocke"] },
+  { id: "basico", nombre: "Lo básico", resumen: "Solo las cuatro de cualquier Nuzlocke", normas: BASICAS },
+  { id: "vacio", nombre: "En blanco", resumen: "Sin ninguna: las pones tú", normas: [] }
+].map((hecho) => ({ ...hecho, nombre: t(hecho.nombre), resumen: t(hecho.resumen) }));
+
+export const ID_HECHO = "hecho:"; // en un locke: «hecho:hardcore»
+
 const oyentes = new Set();
 
 function guardado() {
@@ -212,6 +233,8 @@ export function normasDeLocke(locke) {
 // La copia que se guarda en un locke
 export function copiaParaLocke(id) {
   if (id === ID_GENERALES) return { id: ID_GENERALES, nombre: NOMBRE_GENERALES, conGenerales: true, lista: [] };
+  const hecho = String(id).startsWith(ID_HECHO) && CONJUNTOS_HECHOS.find((cada) => `${ID_HECHO}${cada.id}` === id);
+  if (hecho) return { id, nombre: hecho.nombre, conGenerales: false, lista: delCatalogoPorIds(hecho.normas) };
   const conjunto = conjuntoPorId(id);
   if (!conjunto) return null;
   return {
@@ -230,12 +253,81 @@ export function nombreDeConjuntoLibre(nombre, salvoId = null) {
   return !conjuntos().some((conjunto) => conjunto.id !== salvoId && conjunto.nombre.trim().toLowerCase() === clave);
 }
 
-export function crearConjunto(nombre, conGenerales) {
+// normas: las que lleva de entrada, [{ id?, nombre, texto }] (las del catálogo, con su id)
+export function crearConjunto(nombre, conGenerales, normas = []) {
   const estado = guardado();
-  const conjunto = { id: nuevoId("c"), nombre: nombre.trim(), conGenerales: Boolean(conGenerales), normas: [] };
+  const conjunto = {
+    id: nuevoId("c"),
+    nombre: nombre.trim(),
+    conGenerales: Boolean(conGenerales),
+    normas: normas.map((norma) => ({ id: norma.id || nuevoId("n"), nombre: norma.nombre.trim(), texto: (norma.texto || "").trim() }))
+  };
   estado.conjuntos.push(conjunto);
   guardar(estado);
   return conjunto;
+}
+
+// Las normas del catálogo de esos ids, como se guardan en un conjunto
+export function delCatalogoPorIds(ids) {
+  return ids.map(normaDelCatalogo).filter(Boolean).map(({ id, nombre, texto }) => ({ id, nombre, texto }));
+}
+
+// Un nombre que no esté cogido: «Hardcore», «Hardcore 2», «Hardcore 3»...
+export function nombreLibreParecido(nombre) {
+  const base = nombre.trim().slice(0, 36);
+  if (nombreDeConjuntoLibre(base)) return base;
+  let n = 2;
+  while (!nombreDeConjuntoLibre(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+
+// ---------- Código para compartir un conjunto ----------
+//
+// Como el del Randomizer (js/randomizer/reglas.js), con otro principio. Las del catálogo van por su id
+// (quien lo pega las ve en su idioma); las propias, con su nombre y su texto:
+//   NTN1- + base64url de { n: nombre, c: [ids del catálogo], p: [[nombre, texto]] }
+
+const PREFIJO_CODIGO = "NTN1-";
+const TOPE_PROPIAS = 60;
+
+export function codigoDeConjunto(conjunto) {
+  const normas = normasCompletas(conjunto);
+  const datos = {
+    n: conjunto.nombre,
+    c: normas.filter((norma) => normaDelCatalogo(norma.id)).map((norma) => norma.id),
+    p: normas.filter((norma) => !normaDelCatalogo(norma.id)).slice(0, TOPE_PROPIAS).map((norma) => [norma.nombre, norma.texto || ""])
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(datos)); // (con tildes: btoa solo sabe de bytes)
+  let binario = "";
+  for (const byte of bytes) binario += String.fromCharCode(byte);
+  return PREFIJO_CODIGO + btoa(binario).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+// El conjunto de un código (aunque venga con más texto alrededor): { nombre, normas }, o null si no lo es
+export function conjuntoDeCodigo(texto) {
+  // Tal cual y, si no sale, sin espacios (hay sitios que lo parten en varias líneas)
+  return leerCodigo(String(texto || "")) || leerCodigo(String(texto || "").replace(/\s+/g, ""));
+}
+
+function leerCodigo(texto) {
+  const [, cuerpo] = new RegExp(`${PREFIJO_CODIGO}([\\w-]+)`).exec(texto) || [];
+  if (!cuerpo) return null;
+  let datos;
+  try {
+    const binario = atob(cuerpo.replace(/-/g, "+").replace(/_/g, "/"));
+    datos = JSON.parse(new TextDecoder().decode(Uint8Array.from(binario, (letra) => letra.charCodeAt(0))));
+  } catch (error) {
+    return null;
+  }
+  if (!datos || typeof datos !== "object") return null;
+  const recortado = (valor, tope) => (typeof valor === "string" ? valor.trim().slice(0, tope) : "");
+  const delCatalogo = delCatalogoPorIds([...new Set(Array.isArray(datos.c) ? datos.c : [])]);
+  const propias = (Array.isArray(datos.p) ? datos.p : [])
+    .slice(0, TOPE_PROPIAS)
+    .map((par) => ({ nombre: recortado(par && par[0], 80), texto: recortado(par && par[1], 800) }))
+    .filter((norma) => norma.nombre);
+  if (!delCatalogo.length && !propias.length) return null;
+  return { nombre: recortado(datos.n, 40) || t("Normas"), normas: [...delCatalogo, ...propias] };
 }
 
 // cambios: { nombre?, conGenerales? }

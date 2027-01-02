@@ -4,7 +4,8 @@
 // locke. Con cuenta, «Unirme» y ya está dentro. Sin cuenta, se la crea o entra ahí mismo y, en cuanto la tiene, se
 // une solo: no hay que volver a abrir el enlace ni ser amigos antes. Los datos, en js/comun/invitaciones.js.
 //
-// También se sigue desde aquí con «Crear un locke» de la portada, que pide cuenta igual (js/comun/pendiente.js).
+// También se sigue desde aquí con el enlace del locke de la semana (?semana=id; su ventana, en js/versus/semana.js) y con
+// «Crear un locke» de la portada, que piden cuenta igual (js/comun/pendiente.js).
 // js/main.js solo carga este archivo si hay algo pendiente.
 
 import { icono } from "./comun/iconos.js";
@@ -15,6 +16,7 @@ import { miPerfil } from "./comun/perfiles.js";
 import { saldo } from "./comun/fichas.js";
 import { avisar } from "./comun/ventanas.js";
 import { cuandoNoHayaMensajes } from "./comun/regalos.js";
+import { lockesDelServidor } from "./comun/lockes.js";
 import { leerInvitacion, comoEstoyEn, entrarConInvitacion } from "./comun/invitaciones.js";
 import { pendiente, apuntarPendiente, olvidarPendiente, cuandoHayaCuenta } from "./comun/pendiente.js";
 import { abrirEntrar, abrirCrearCuenta } from "./sesion.js";
@@ -28,10 +30,12 @@ export async function seguirConLoPendiente() {
   siguiendo = true;
   try {
     if (que.invitacion) await seguirConLaInvitacion(que);
+    else if (que.semana) await seguirConLaSemana(que);
     else if (que.nuevoLocke) await seguirConElNuevoLocke();
   } catch (error) {
     console.error(error);
-    await avisar(textoDeFallo(error));
+    if (que.semana) olvidarPendiente();
+    await avisar(que.semana ? t("No se ha podido abrir el locke de la semana. Prueba de nuevo.") : textoDeFallo(error));
   } finally {
     siguiendo = false;
   }
@@ -61,6 +65,40 @@ async function seguirConElNuevoLocke() {
   const { nuevoLocke } = await import("./versus/index.js");
   nuevoLocke();
   olvidarPendiente(); // con la ventana ya abierta: hasta aquí no sale ningún mensaje de inicio (js/comun/regalos.js)
+}
+
+// ---------- El locke de la semana ----------
+
+async function seguirConLaSemana({ semana: id, decidido }) {
+  await cuandoSeSepaLaSesion();
+  if (!baseDeDatos()) throw new Error("Sin conexión con la nube");
+  const { abrirSemana } = await import("./versus/semana.js");
+  if (usuarioActual()) {
+    await cuandoHayaCuenta();
+    await cuandoLleguenMisLockes(); // por si ya lo juega
+  }
+  await abrirSemana(id, {
+    apuntarYa: Boolean(decidido) && Boolean(usuarioActual()),
+    alCerrar: olvidarPendiente,
+    sinCuenta: (como) => pedirCuenta({ semana: id, decidido: true }, como === "crear")
+  });
+}
+
+function cuandoLleguenMisLockes(espera = 6000) {
+  return new Promise((cumplir) => {
+    const hasta = Date.now() + espera;
+    const mirar = () => (lockesDelServidor() || Date.now() > hasta ? cumplir() : setTimeout(mirar, 100));
+    mirar();
+  });
+}
+
+// Ya ha dicho que sí: en cuanto tenga cuenta, se sigue solo
+async function pedirCuenta(que, nueva) {
+  apuntarPendiente(que);
+  if (nueva) abrirCrearCuenta();
+  else abrirEntrar();
+  await cuandoHayaCuenta();
+  seguirConLoPendiente();
 }
 
 // ---------- La invitación ----------
@@ -186,13 +224,9 @@ function abrirVentana(datos) {
       }
       return;
     }
-    // Sin cuenta: ya ha dicho que sí, así que en cuanto la tenga se une solo
-    apuntarPendiente({ invitacion: datos.codigo, decidido: true });
+    // Sin cuenta
     dialogo.close();
-    if (boton.classList.contains("invitacion-crear")) abrirCrearCuenta();
-    else abrirEntrar();
-    await cuandoHayaCuenta();
-    seguirConLoPendiente();
+    await pedirCuenta({ invitacion: datos.codigo, decidido: true }, boton.classList.contains("invitacion-crear"));
   };
 
   dialogo.showModal();

@@ -10,7 +10,9 @@
 //                  medallasVistas: [índices], arbitroVistas: [ids], arbitroSinMote: [llaves],
 //                  metidos: [llaves] (los de marcarMetidos, hasta la lectura siguiente), vistosLimpios,
 //                  aventura: el juego del locke (en Negro 2 / Blanco 2 con «Más generaciones», donde juego es
-//                  «boundless»), hierba: si se ha capturado algo en un pueblo con la hierba del randomizer } }
+//                  «boundless»), hierba: si se ha capturado algo en un pueblo con la hierba del randomizer,
+//                  huella: cuál es esa partida, liga: si se la ha pasado (./convertir.js, controlDe), deCero: en el locke de
+//                  la semana, la huella de la que se leyó sin medallas } }
 
 import { leer, escribir } from "../comun/almacen.js";
 import { pokemonParaCopia } from "../comun/pokemon.js";
@@ -22,26 +24,25 @@ import { leerPartidaGBA, esPartidaGBA, prepararGBA, avisoGBA } from "./gba.js";
 import { leerPartidaVitro, esPartidaVitro, prepararVitro } from "./vitro.js";
 import { leerPartidaAnil, esPartidaAnil, prepararAnil } from "./anil.js";
 import { prepararBoundless, TAM_BOUNDLESS } from "./boundless.js";
-import { convertirPartida } from "./convertir.js";
+import { convertirPartida, controlDe } from "./convertir.js";
 import { cargarPokedex } from "../pokedex/datos.js";
 import { marcarCapturas, hayDeLosPueblos } from "./rutas.js";
 import { revisar, nivelTope } from "./arbitro.js";
 import { marcarMedallasNuevas } from "../comun/medallas.js";
 import { claveDeProgreso } from "../comun/lockes.js";
+import { claveDe, loMio } from "../comun/semana.js";
 import { cambiarDificultadDeCaps } from "../levelcaps/datos.js";
 import { hierbaEnPueblos, completarReglas } from "../randomizer/reglas.js";
 import { CLAVE_HIERBA_RUTAS } from "../comun/selector-juego.js";
-import { nombreDeJuego, generacionDeJuego } from "../comun/juegos.js";
+import { JUEGOS_LEIBLES, nombreDeJuego, generacionDeJuego } from "../comun/juegos.js";
 import { tiposEnGeneracion } from "../comun/tipos.js";
 import { usuarioActual } from "../comun/nube.js";
+import { contadores, contarUnaVez } from "../comun/contadores.js";
 import { t } from "../comun/idioma.js";
 
 // NO cambiar esta clave: si se cambia, se pierden las partidas vinculadas
 const CLAVE = "poketeams-partidas-v1";
 const MAX_VISTAS = 300; // infracciones ya apuntadas que se recuerdan (arbitroVistas)
-
-// Juegos que se saben leer (ids de js/comun/juegos.js)
-export const JUEGOS_LEIBLES = ["frlg", "dp", "platino", "hgss", "bw", "b2w2", "xy", "oras", "sm", "usum", "swsh", "bdsp", "vitro", "anil", "boundless"];
 
 // De qué consola es la partida (la que sepa leerla), o null
 function lectorDe(bytes) {
@@ -216,6 +217,9 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
       return { error: t("No se ha podido leer la partida."), reintentar: true };
     }
   }
+  const delArchivo = leida;
+  // En el de la semana, solo enteras: a medio guardar (o cambiadas a mano sin rehacer sus sumas) no se pueden comprobar
+  if (locke.semana && bytes && !(await estaEntera(bytes))) return { error: t("No se ha podido leer la partida."), dudoso: true };
   if (enVivo) leida = { ...(leida || enVivo.base), equipo: enVivo.equipo };
   // Negro 2 / Blanco 2 con «Más generaciones» (randomizer): la partida es como las de Boundless Black 2, pero la aventura
   // (rutas, medallas, level caps) es la del juego. Vale también si el locke no lo dice (se randomizó aparte): solo puede ser eso
@@ -228,6 +232,8 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
 
   const nueva = await convertirPartida(leida);
   const anterior = conLlavesHeredadas(partidaDe(locke.id) || {}, nueva);
+  // (De la memoria del emulador no se sabe de qué partida es: la de antes)
+  if (!leida.control) Object.assign(nueva, { huella: anterior.huella || "", liga: anterior.liga ?? null });
   // El locke estaba puesto como de Boundless Black 2 y ahora es de su juego: sus rutas y medallas se marcan desde el principio
   if (mezcla && anterior.juego && !anterior.aventura) anterior.mirados = anterior.medallasVistas = [];
   const cajasMuertos = anterior.juego
@@ -291,6 +297,15 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
   };
   if (mezcla) partida.aventura = juego;
   if (hierba) partida.hierba = true;
+  // En el de la semana, cuál se ha visto sin ninguna medalla (./premio.js) y si lo que ha cambiado cuadra con lo que se ha jugado
+  let senales = [];
+  if (locke.semana) {
+    partida.deCero = nueva.liga || (nueva.medallas || []).some(Boolean) ? anterior.deCero || "" : nueva.huella;
+    // (lo de la última vez, con la partida; si se había desvinculado, lo del perfil)
+    const antes = [anterior.vigilada, loMio(claveDe(locke)).vigilado].find((cada) => cada && cada.huella === nueva.huella) || null;
+    partida.vigilada = delArchivo ? await vigilarPartida(locke, bytes, delArchivo, nueva, antes) : antes;
+    senales = ((partida.vigilada || {}).senales || []).filter((senal) => !((antes || {}).senales || []).includes(senal));
+  }
   if (revision) {
     // Lo de antes de vincular cuenta como visto, y sin mote también
     const deAntes = primera ? revision.sinMote.map((llave) => `mote|${llave}`) : [];
@@ -298,8 +313,46 @@ export async function procesarArchivo(locke, bytes, archivo = "", enVivo = null)
     partida.arbitroSinMote = primera ? [] : revision.sinMote;
   }
   guardarPartida(locke.id, partida);
-  return { partida, marcadas, primera, infracciones };
+  return { partida, marcadas, primera, infracciones, senales };
 }
+
+async function estaEntera(bytes) {
+  const { cuentasDe } = await import("./cuentas.js");
+  return Boolean(cuentasDe(bytes));
+}
+
+async function vigilarPartida(locke, bytes, leida, nueva, antes) {
+  try {
+    const { vigilar } = await import("./vigilante.js");
+    return vigilar(locke, bytes, leida, nueva, antes);
+  } catch (error) {
+    console.error("No se ha podido comprobar la partida del locke de la semana", error);
+    return antes;
+  }
+}
+
+// ---------- Qué partida es (para el premio del locke de la semana: ./premio.js) ----------
+
+const pokemonDe = (partida) => [...(partida.equipo || []), ...(partida.cajas || []).flatMap((caja) => caja.pokemon)];
+
+// El id de otro locke mío con esa misma partida, o "". Las leídas antes de que hubiera huella, por sus Pokémon
+export function otroLockeConLaMisma(idLocke, partida) {
+  const suyos = new Set(pokemonDe(partida).map((p) => p.llave).filter(Boolean));
+  const otro = Object.entries(todas()).find(([id, otra]) => id !== idLocke && otra && otra.juego === partida.juego
+    && (otra.huella ? otra.huella === partida.huella : pokemonDe(otra).some((p) => suyos.has(p.llave))));
+  return otro ? otro[0] : "";
+}
+
+// Las que se han cambiado con el editor de la web (Pokémon, bolsa, eventos...), las de «Jugar» incluidas. Van con lo ya
+// contado para los logros, que está en la cuenta
+const EDITADAS = "partidas-editadas";
+
+export function apuntarEditada(leida) {
+  const { huella } = controlDe(leida);
+  if (huella) contarUnaVez(EDITADAS, [{ id: huella }], () => []);
+}
+
+export const estaEditada = (huella) => ((contadores().contados || {})[EDITADAS] || []).includes(huella);
 
 // Los de la caja de los muertos que no se han apuntado ni descartado todavía. Los que ya
 // están en el cementerio del locke (misma especie y mote) se dan por apuntados.

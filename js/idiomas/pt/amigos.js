@@ -160,5 +160,12 @@ export default {
   "Mover a «{grupo}»": "Mover para «{grupo}»",
   "Quitar del grupo «{grupo}»": "Tirar de «{grupo}»",
   "Plegar": "Recolher",
-  "Desplegar": "Expandir"
+  "Desplegar": "Expandir",
+
+  // (2027-01-01)
+  "Último movimiento: hoy": "Última atividade: hoje",
+  "Último movimiento: ayer": "Última atividade: ontem",
+  "Último movimiento: hace {n} días": "Última atividade: há {n} dias",
+  "Intento {n}": "Tentativa {n}",
+  "En curso": "Em curso"
 };

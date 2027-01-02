@@ -26,6 +26,7 @@ import { ENTRADAS_GEN4 } from "./datos-gen4.js";
 import { leerTextos4, escribirTextos4, aCodigos, deCodigos } from "./textos-gen4.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-gen4.js";
 import { montarFormas } from "./formas.js";
+import { instalacionesDS, escribirInstalacionesDS } from "./instalaciones.js";
 import { ponerMentasGen4, mentasPosiblesGen4, mentasYaPuestasGen4, PRIMERA_MENTA_GEN4, MENTAS_GEN4 } from "./mentas-gen4.js";
 
 // Las mentas (./mentas-gen4.js): en la web, 1231-1251; en el juego, en los huecos del 113 al 133
@@ -35,6 +36,13 @@ const objetoAlJuego = (id) => (id >= PRIMERA_MENTA_WEB && id < PRIMERA_MENTA_WEB
 export const ULTIMA_ESPECIE = 493;
 export const ULTIMO_ATAQUE = 467;
 export const ULTIMA_HABILIDAD = 123;
+
+// La Torre Batalla y el Frente Batalla (./instalaciones.js), por su archivo; en los demás juegos que también lo traen, no se usa
+const INSTALACIONES_DP = { "battle/b_tower/btdpm.narc": "Torre Batalla" };
+const INSTALACIONES = {
+  "battle/b_pl_tower/pl_btdpm.narc": "Frente Batalla", "battle/b_pl_stage/pl_bsdpm.narc": "Sala Batalla",
+  "a/2/0/3": "Frente Batalla", "a/2/0/4": "Sala Batalla"
+};
 
 // Los tipos por su número en el juego (el 9 es «???»)
 export const TIPOS = [
@@ -872,7 +880,10 @@ export function leerBW2(rom) {
     objetosSuelo: leerObjetosSuelo(narcs, perfil, arm9),
     tiendas,
     precios,
-    claros: { narc: null, huecos: [] }
+    claros: { narc: null, huecos: [] },
+    instalaciones: instalacionesDS(rom, {
+      especieValida: (id) => id >= 1 && id <= ULTIMA_ESPECIE, ultimoAtaque: ULTIMO_ATAQUE, nombres: esDP(perfil.entrada) ? INSTALACIONES_DP : INSTALACIONES
+    })
   };
 }
 
@@ -1000,6 +1011,7 @@ export function escribirBW2(rom, datos) {
     for (const [archivo, pos] of e.forma) narcs.scripts.archivos[archivo][pos] = 0;
   }
   escribirEstaticosExtra(rom, perfil, datos, arm9);
+  escribirInstalacionesDS(rom, datos.instalaciones);
 
   // Intercambios
   for (const t of datos.intercambios) {

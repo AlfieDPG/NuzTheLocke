@@ -100,7 +100,7 @@ function crearDialogo(editando = null) {
     <label class="mensaje-diseno"><input type="radio" name="${grupo}" value="${id}"${id === ESTILO_NORMAL ? " checked" : ""}>${escenaDeEstilo(id)}${nombre}</label>`).join("");
   dialogo.innerHTML = `
     <div class="ventana-desliza">
-      <h2>${editando ? t("Editar mensaje de inicio") : t("Nuevo mensaje de inicio")}</h2>
+      <h2>${editando && !editando.nuevo ? t("Editar mensaje de inicio") : t("Nuevo mensaje de inicio")}</h2>
       <div class="foro-campo" role="radiogroup" aria-label="${t("Diseño")}"><span>${t("Diseño")}</span><div class="mensaje-disenos">${disenos}</div></div>
       ${campos("")}
       <label class="foro-campo mensaje-regalo"><span>${t("Pokédólares de regalo")}</span>${campoNumero(`<input class="mensaje-cantidad" type="number" min="0" max="${MAX_REGALO}" step="100" value="0">`)}</label>
@@ -111,7 +111,7 @@ function crearDialogo(editando = null) {
     <div class="dialogo-botones">
       <button type="button" class="mensaje-cancelar boton-gris">${t("Cancelar")}</button>
       <button type="button" class="mensaje-ver boton-gris">${t("Ver")}</button>
-      <button type="button" class="mensaje-publicar boton-seccion">${editando ? t("Guardar cambios") : t("Publicar")}</button>
+      <button type="button" class="mensaje-publicar boton-seccion">${editando && !editando.nuevo ? t("Guardar cambios") : t("Publicar")}</button>
     </div>`;
   document.body.appendChild(dialogo);
 
@@ -121,7 +121,7 @@ function crearDialogo(editando = null) {
   dialogo.querySelector(".mensaje-cancelar").addEventListener("click", () => dialogo.close());
   dialogo.querySelector(".mensaje-ver").addEventListener("click", () => {
     const datos = leerDialogo(dialogo);
-    if (datos) enseñarMensaje({ ...datos, id: "", deLaNube: true, firma: "Alfie" }, { prueba: true });
+    if (datos) enseñarMensaje({ ...datos, id: editando ? editando.mensaje.id : "", deLaNube: true, firma: "Alfie" }, { prueba: true });
   });
   dialogo.querySelector(".mensaje-publicar").addEventListener("click", () => (editando ? guardarEditado(dialogo, editando) : publicar()));
   return dialogo;
@@ -148,14 +148,17 @@ function leerDialogo(dialogo) {
   return error.textContent ? null : datos;
 }
 
+const preguntarSiPublica = (datos) => confirmar(
+  datos.pokedolares
+    ? t("¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar, con {n} Pokédólares.", { titulo: datos.titulo, n: datos.pokedolares.toLocaleString(LOCALE) })
+    : t("¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar.", { titulo: datos.titulo }),
+  { aceptar: t("Publicar") }
+);
+
 async function publicar() {
   const dialogo = dialogoNuevo;
   const datos = leerDialogo(dialogo);
-  if (!datos) return;
-  const pregunta = datos.pokedolares
-    ? t("¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar, con {n} Pokédólares.", { titulo: datos.titulo, n: datos.pokedolares.toLocaleString(LOCALE) })
-    : t("¿Publicar «{titulo}»?\n\nLe saldrá a todo el mundo al entrar.", { titulo: datos.titulo });
-  if (!(await confirmar(pregunta, { aceptar: t("Publicar") }))) return;
+  if (!datos || !(await preguntarSiPublica(datos))) return;
 
   const boton = dialogo.querySelector(".mensaje-publicar");
   boton.disabled = true;
@@ -179,10 +182,13 @@ async function abrirNuevoMensaje(funcion) {
   dialogoNuevo.showModal();
 }
 
+// Uno que ya viene escrito, con su id: el anuncio del locke de la semana (js/versus/semana.js). nuevo: aún no está publicado
+export const abrirMensajeEscrito = (mensaje, { nuevo = false, alGuardar }) => abrirEditarMensaje(mensaje, alGuardar, nuevo);
+
 // Con lo suyo ya escrito. En su propia ventana: lo que hubiera a medias en la de «Nuevo» sigue allí
-async function abrirEditarMensaje(mensaje, alGuardar) {
+async function abrirEditarMensaje(mensaje, alGuardar, nuevo = false) {
   const [textos] = await Promise.all([textosParaEditar(mensaje), cargarHoja("mensajes")]);
-  const dialogo = crearDialogo({ mensaje, alGuardar });
+  const dialogo = crearDialogo({ mensaje, alGuardar, nuevo });
   const poner = (clase, valor) => { dialogo.querySelector(clase).value = valor; };
   poner(".mensaje-titulo", textos.titulo);
   poner(".mensaje-texto", textos.texto);
@@ -198,9 +204,9 @@ async function abrirEditarMensaje(mensaje, alGuardar) {
   dialogo.showModal();
 }
 
-async function guardarEditado(dialogo, { mensaje, alGuardar }) {
+async function guardarEditado(dialogo, { mensaje, alGuardar, nuevo }) {
   const datos = leerDialogo(dialogo);
-  if (!datos) return;
+  if (!datos || (nuevo && !(await preguntarSiPublica(datos)))) return;
   const boton = dialogo.querySelector(".mensaje-publicar");
   boton.disabled = true;
   try {

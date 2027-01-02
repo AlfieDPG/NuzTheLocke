@@ -4,15 +4,54 @@
 // cada uno es distinto y va en el programa hay que ponérselo aquí:
 //   · ./mezcla-blanco.js: lo que separa a Blanco 2 de Negro 2 (las zonas del mapa, qué Pokémon salen...)
 //   · ./mezcla-idioma.js: las medidas del español (dónde va y cuánto ocupa cada texto y cada cartel)
+//   · Lo que el hack cambió en la aventura y va por número, sea cual sea la edición y el idioma (DEL_JUEGO, aquí abajo)
 // Lo que falte no da ningún error: se ve jugando. Por eso lo vigila herramientas/comprobar-mezcla.mjs, que hay que pasar siempre
 // que se toque la mezcla o se cambie de versión del hack.
 //
 // Se puede poner las veces que haga falta: así se arregla también una ROM que se juntó antes de que esto estuviera.
 
 import { buscarConHuecos } from "./boundless.js";
+import { leerNarc, crearNarc } from "./rom-nds.js";
 import { esMezcla, versionDe } from "./perfiles-gen5.js";
 import { DE_BLANCO_2 } from "./mezcla-blanco.js";
 import { EN_ESPANOL, estaEnEspanol } from "./mezcla-idioma.js";
+
+// Los archivos de la aventura (entrenadores, guiones, textos...) son los del juego, pero el programa del hack nombra algunos por
+// el número que tienen en los suyos. En el juego ese número es otra cosa o no existe, y pedir uno que no existe acaba en «Se ha
+// producido un error. Apaga la consola».
+const DEL_JUEGO = {
+  instrucciones: [],
+  // Los equipos que el hack añade al torneo nombran fichas que solo están llenas en el suyo
+  archivos: {
+    "a/2/5/3": conFichas("a/2/5/3", ["a/2/5/1", "a/2/5/2"]),
+    "a/2/5/6": conFichas("a/2/5/6", ["a/2/5/4", "a/2/5/5"])
+  },
+  trozos: {
+    // El rival en el Torneo Fayenza (el del PWT, obligatorio tras la quinta medalla), según la inicial: los entrenadores 368, 369
+    // y 370. El hack tiene 1272 y usa los suyos, del 824 al 826; en el juego hay 814
+    134: [[
+      0x15be, "0448 0138 08bd 0248 08bd 0248 08bd 3040 0000 3903 0000 3a03 0000",
+      "1720 0001 08bd 0248 08bd 0248 08bd 3040 0000 7101 0000 7201 0000"
+    ]]
+  }
+};
+
+// Las fichas de los Pokémon del torneo (./instalaciones.js), sin ninguna vacía de las que nombran los equipos: con una vacía, el
+// combate no empieza y el juego se cuelga. Las que falten, iguales que otras que sí están
+function conFichas(fichas, equipos) {
+  const u16 = (b, i) => b[i] | (b[i + 1] << 8);
+  return (rom) => {
+    const narc = leerNarc(rom.archivo(fichas));
+    const llenas = narc.archivos.filter((a) => u16(a, 0));
+    for (const a of equipos.flatMap((ruta) => leerNarc(rom.archivo(ruta)).archivos)) {
+      for (let k = 0; k < u16(a, 2); k++) {
+        const i = u16(a, 4 + k * 2);
+        if (i && narc.archivos[i] && !u16(narc.archivos[i], 0)) narc.archivos[i] = llenas[i % llenas.length].slice();
+      }
+    }
+    return crearNarc(narc);
+  };
+}
 
 const DISTINTA = "Esta versión de Boundless Black 2 es distinta de las que conoce la web.";
 const sinEspacios = (hex) => hex.replace(/ /g, "");
@@ -52,7 +91,7 @@ function juntar(arreglos) {
 // el juego de cada uno. Cada cosa tiene que estar o como la trae el hack o ya puesta: si alguna no, no se toca nada y se para,
 // que una ROM a medias es la que estropea el juego. Devuelve si ha hecho falta poner algo
 export function ponerLoSuyo(arm9, rom, { esBlanca, esEspanola }) {
-  const suyo = juntar([esBlanca && DE_BLANCO_2, esEspanola && EN_ESPANOL].filter(Boolean));
+  const suyo = juntar([DEL_JUEGO, esBlanca && DE_BLANCO_2, esEspanola && EN_ESPANOL].filter(Boolean));
   const { instrucciones, listas, archivos, numeros, sinRandomizar, trozos } = suyo;
   const faltan = [];
   const cambios = [];
@@ -99,8 +138,8 @@ export function ponerLoSuyo(arm9, rom, { esBlanca, esEspanola }) {
 }
 
 // Una ROM ya junta: le pone lo que le falte (las de antes del 1 de enero de 2027 tienen mal la Ruta 4, si son de Blanco 2, y los
-// carteles corridos, si están en español). La partida guardada sigue valiendo. Devuelve si ha cambiado algo. Lo usan
-// «Randomizer» (./juego-gen5.js) y «Jugar» (./nuevos.js)
+// carteles corridos, si están en español; las de antes del 2, se cuelgan en el Torneo Fayenza). La partida guardada sigue
+// valiendo. Devuelve si ha cambiado algo. Lo usan «Randomizer» (./juego-gen5.js) y «Jugar» (./nuevos.js)
 export function repasarMezcla(rom) {
   if (!esMezcla(rom)) return false;
   const arm9 = rom.leerArm9();

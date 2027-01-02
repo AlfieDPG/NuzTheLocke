@@ -65,5 +65,12 @@ export default {
   // Novedades (2026-12-26)
   "No te queda ningún lugar pendiente.": "Il ne te reste aucun lieu.",
   "Ningún lugar pendiente coincide.": "Aucun lieu restant ne correspond.",
-  "Ningún lugar coincide.": "Aucun lieu ne correspond."
+  "Ningún lugar coincide.": "Aucun lieu ne correspond.",
+
+  // (2027-01-01)
+  "El del juego sin randomizar": "Celle du jeu non randomisé",
+  "Ver su equipo": "Voir son équipe",
+  "Tu inicial": "Ton starter",
+  "Versión": "Version",
+  "Espada": "Épée"
 };

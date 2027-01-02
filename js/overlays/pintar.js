@@ -20,16 +20,16 @@
 
 import { urlsRetrato, urlsArte, urlSpritePixel } from "../comun/imagenes.js";
 import { coloresTipo, urlIconoTipo, TIPOS_ES, TIPOS_EN, TIPOS_OTROS } from "../comun/tipos.js";
-import { FORMAS, trazar, interior, existeForma } from "./formas.js";
+import { FORMAS, trazar, interior, huecoPara, existeForma } from "./formas.js";
 import {
   pintarCaja, rematarCaja, cajaEntera, margenDe, grosorDe, pintarMarco, trazarHueco, dibujoDeHueco, seVeElRelleno, seVeElBorde, acabadoDe, rellenoDe, colorDeCaja, saten
 } from "./acabados.js";
 import { pintarAdorno, unidadDe } from "./adornos.js";
-import { escribir as escribirLetra, medirTexto, trozosDeTexto } from "./letras.js";
+import { escribir as escribirLetra, medirTexto, tintaDe, trozosDeTexto } from "./letras.js";
 import { pedirImagen, esperarImagenes, quedanImagenes, alLlegarImagen, imagenesEchadasEnFalta, recorteDe, encajar, ponerImagen, pintarIcono } from "./imagenes.js";
 import { FUENTES, prepararFuentes, alLlegarFuente } from "./fuentes.js";
 import { oscuro, claro, mezclar, conAlfa, esClaro, esNada, haciaColor, sombrear } from "./colores.js";
-import { listaDe, piezasDe, tienePiezas, conLoSuyo, comoSeVe, cajaSuya, encajeAlDia } from "./piezas.js";
+import { listaDe, piezasDe, tienePiezas, conLoSuyo, comoSeVe, cajaSuya, encajeAlDia, imagenesAlDia } from "./piezas.js";
 import { sucesosDeMuestra, nombreDeSuceso, letreroDe, movimientoDe, estaApagado } from "./avisos.js";
 import { t } from "../comun/idioma.js";
 
@@ -563,7 +563,7 @@ function pintarHueco(ctx, p, celda, capa, idioma, { muerto = false, hecho = fals
     if (encuadre === "entero" && capa.imgTrazo > 0) libre = meter(libre, Math.min(capa.imgTrazo, libre.w * 0.2, libre.h * 0.2));
     const sitio = encajar(img, encuadre, zona, libre, {
       zoom: (capa.zoom || 1) * (ajuste.zoom || 1), despX: (capa.despX || 0) + (ajuste.x || 0), despY: (capa.despY || 0) + (ajuste.y || 0),
-      antes: deAntes || Boolean(capa.encajeAntes || ajuste.antes)
+      antes: deAntes || capa.encajeAntes || ajuste.antes
     });
     const giro = (capa.giroImagen || 0) + (ajuste.giro || 0);
     if (sitios) sitios.push({ indice, clave: claveDeAjuste(p), nombre: nombreDePokemon(p, capa), caja, zona, sitio, giro, img, giroCelda: celda.giro || 0, celda, pixel: ESTILOS_PIXEL.has(estilo), espejo: Boolean(capa.espejo) !== Boolean(ajuste.espejo) });
@@ -851,14 +851,34 @@ function iconoConNumero(ctx, capa, zona, numero) {
   const y = zona.y + (zona.h - lado) / 2;
   const borde = capa.contorno && capa.grosorContorno > 0 ? capa.contorno : oscuro(capa.colorLleno || "#e8483f", 0.55);
   ponerIcono(ctx, capa.icono, x, y, lado, capa.colorLleno || "#e8483f", { borde, grosor: Math.min(5, lado * 0.035) }, { nombre: t("{nombre} grande", { nombre: t(nombreDeIcono(capa.icono)) }), rol: "vidas" });
-  const hueco = interior(existeForma(capa.icono) ? capa.icono : "corazon", x, y, lado, lado);
-  // En los dibujos con poco sitio dentro (rayo, estrella...), el número va por encima, sin apretarse
-  const cabe = { x: x + lado * 0.08, y: hueco.y - lado * 0.08, w: lado * 0.84, h: hueco.h + lado * 0.16 };
+  const figura = existeForma(capa.icono) ? capa.icono : "corazon";
   // (la altura, el tamaño y el color se pueden elegir; más grande que el dibujo, el número se sale de él)
   const escala = capa.numeroEscala || 1;
-  const tam = Math.min(lado * 0.5, capa.tamanoNumero || Infinity) * escala;
-  if (escala > 1) Object.assign(cabe, { x: cabe.x - (cabe.w * (escala - 1)) / 2, w: cabe.w * escala });
-  cabe.y += (lado * (capa.numeroY || 0)) / 100;
+  const baja = (lado * (capa.numeroY || 0)) / 100;
+  let cabe;
+  let tam;
+  if (capa.encajeAntes && (baja || escala !== 1)) {
+    // Colocado a mano cuando no se buscaba el hueco (hasta el 1-1-2027): como estaba
+    const hueco = interior(figura, x, y, lado, lado);
+    cabe = { x: x + lado * 0.08, y: hueco.y - lado * 0.08 + baja, w: lado * 0.84, h: hueco.h + lado * 0.16 };
+    tam = Math.min(lado * 0.5, capa.tamanoNumero || Infinity) * escala;
+    if (escala > 1) Object.assign(cabe, { x: cabe.x - (cabe.w * (escala - 1)) / 2, w: cabe.w * escala });
+  } else {
+    // En medio del hueco más grande que tenga esa figura para ese número, y del tamaño que quepa: lo que cuenta es lo
+    // que ocupan las cifras con su contorno, no la caja de su letra. (En las muy finas, como el rayo, se queda en uno
+    // que se lea, por encima del dibujo)
+    const suya = letraDe(capa, { mayusculas: false });
+    const cien = tintaDe(ctx, numero, suya, 100);
+    const [an, al] = [(cien.w + 16) / 100, (cien.h + 16) / 100];
+    const hueco = huecoPara(figura, an / al);
+    const justo = Math.min((hueco.w * lado) / an, (hueco.h * lado) / al) * 0.9;
+    tam = Math.min(Math.max(justo, Math.min(lado * 0.3, (lado * 0.84) / an)), lado * 0.5, capa.tamanoNumero || Infinity) * escala;
+    const ancho = an * tam * 1.2;
+    cabe = {
+      x: x + (hueco.x + hueco.w / 2) * lado - (cien.dx * tam) / 100 - ancho / 2, w: ancho,
+      y: y + (hueco.y + hueco.h / 2) * lado - (cien.dy * tam) / 100 - tam * 0.65 + baja, h: tam * 1.3
+    };
+  }
   const suyo = capa.numeroColor || (esClaro(capa.colorLleno) ? "#201c1b" : "#ffffff");
   const conOscuro = capa.numeroColor ? esClaro(suyo) || esNada(suyo) : !esClaro(capa.colorLleno);
   escribir(ctx, numero, cabe.x, cabe.y, cabe.w, cabe.h, letraDe(capa, { color: suyo, color2: "", contorno: conOscuro ? borde : "#ffffff", grosorContorno: tam * 0.16, mayusculas: false }), tam, "center", { nombre: t("overlay|Número"), texto: "{vidas}", rol: "numero" });
@@ -1160,7 +1180,7 @@ const PINTAR = {
       }
     } else {
       const encuadre = { contener: "entero" }[capa.ajuste || "contener"] || capa.ajuste;
-      const sitio = encajar(img, encuadre, caja, conCaja ? dentroDe(capa, caja) : caja, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, recortar: Boolean(capa.recorteAuto), antes: Boolean(capa.encajeAntes) });
+      const sitio = encajar(img, encuadre, caja, conCaja ? dentroDe(capa, caja) : caja, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, recortar: Boolean(capa.recorteAuto), antes: capa.encajeAntes });
       if (opciones.sitios) opciones.sitios.push({ indice: 0, clave: "", caja, zona: caja, sitio, giro: capa.giroImagen || 0, img, giroCelda: 0, celda: caja, pixel: capa.pixel, espejo: Boolean(capa.espejo) });
       const poner = () => conEfectos(ctx, (capa.efectos || {}).imagen, zonaDeFoto(sitio, capa.giroImagen || 0, caja), capa, (g) => ponerImagen(g, img, sitio, { pixel: capa.pixel, giro: capa.giroImagen || 0, espejo: capa.espejo, trazo: capa.imgTrazo || 0, trazoColor: capa.imgTrazoColor || "#ffffff" }));
       const recortada = conCaja || (capa.silueta && capa.silueta !== "tarjeta") || capa.radio > 0 || ["cubrir", "cara"].includes(encuadre) || (capa.zoom || 1) > 1;
@@ -1319,7 +1339,7 @@ const PINTAR = {
     const tope = capa.verTope !== false && lider.nivel ? `${capa.textoTope || ""} ${NIVEL[idioma] || "Lv."} ${lider.nivel}`.trim() : "";
     const foto = (sitioFoto, encuadre) => {
       if (!img || !toca(capa, "imagen")) return;
-      const sitio = encajar(img, encuadre, sitioFoto, sitioFoto, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, antes: Boolean(capa.encajeAntes) });
+      const sitio = encajar(img, encuadre, sitioFoto, sitioFoto, { zoom: capa.zoom || 1, despX: capa.despX || 0, despY: capa.despY || 0, antes: capa.encajeAntes });
       if (opciones.sitios) opciones.sitios.push({ indice: 0, clave: "", nombre: lider.nombre, caja, zona: sitioFoto, sitio, giro: 0, img, giroCelda: 0, celda: caja, pixel: true, espejo: Boolean(capa.espejo) });
       if (opciones.soloSitio) return;
       apuntarImagen(img, sitio, 0, capa, { conCaja, suelta: false, seVe: loQueSeVe(sitio, capa.estilo === "poster" ? caja : { ...caja, w: sitioFoto.x + sitioFoto.w + t * 0.15 }, false, false) });
@@ -1870,7 +1890,7 @@ function claveDe(capa) {
   const deGiro = conSombra(capa);
   let clave = "";
   for (const campo in capa) {
-    if (["x", "y", "opacidad", "oculta", "fusion", "bloqueada", "nombreCapa", "grupo", "nombreGrupo", "voltearX", "voltearY", "recortada", "enCaja", "rol", "tema", "movimiento"].includes(campo)) continue;
+    if (["x", "y", "opacidad", "oculta", "fusion", "bloqueada", "nombreCapa", "grupo", "nombreGrupo", "voltearX", "voltearY", "recortada", "enCaja", "para", "colocadas", "rol", "tema", "movimiento"].includes(campo)) continue;
     if (campo === "giro" && !deGiro) continue;
     const valor = capa[campo];
     if (typeof valor === "string" && valor.length > 300) clave += `${campo}:${valor.length}:${valor.slice(-60)};`;
@@ -2031,7 +2051,8 @@ export function pintarOverlay(ctx, overlay, datos, opciones = {}) {
   const { width, height } = ctx.canvas;
   const escala = width / (overlay.ancho || 1920);
   const idioma = overlay.idioma || "es";
-  const capas = encajeAlDia(overlay.capas || []);
+  const puestas = encajeAlDia(overlay.capas || []);
+  const capas = overlay.alDia ? puestas : imagenesAlDia(puestas, datos); // (en el editor ya lo están: ./estado.js)
   const op = { ...opciones, claveDatos: opciones.cache ? JSON.stringify(datos || null) : "" };
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);

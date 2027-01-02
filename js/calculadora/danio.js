@@ -7,6 +7,8 @@
 //   ataque:      { tipo, potencia, clase: "fisico" | "especial", contacto?, punetazo?,
 //                  mordisco?, pulso?, sonido?, secundario? (ver ./ataques.js) }
 //   campo:       { clima: "" | "sol" | "lluvia" | "arena" | "nieve", reflejo, luz, critico,
+//                  terreno: "" | "electrico" | "hierba" | "psiquico" | "niebla" (desde la 6ª),
+//                  rocas: hay Trampa Rocas y puas: las capas de Púas (0..3) donde entra el defensor (danioAlEntrar),
 //                  gen: la generación del juego (sin ella, las reglas de hoy), numeros: la del crítico y la
 //                  parálisis, si es otra (Negro 2 / Blanco 2 con «Más generaciones») }
 //
@@ -169,7 +171,9 @@ const HABILIDADES = {
   prismarmor: "Recibe súper eficaz ×¾", multiscale: "Con todos los PS: recibe ×½",
   shadowshield: "Con todos los PS: recibe ×½", furcoat: "Defensa ×2", icescales: "Recibe especiales ×½",
   fluffy: "Recibe contacto ×½ y Fuego ×2", marvelscale: "Con estado: Defensa ×1,5",
-  rivalry: "Mismo género ×1,25; contrario ×0,75"
+  rivalry: "Mismo género ×1,25; contrario ×0,75",
+  surgesurfer: "Con campo eléctrico: Velocidad ×2", grasspelt: "Con campo de hierba: Defensa ×1,5",
+  hadronengine: "Con campo eléctrico: At. Esp. ×1,33"
 };
 for (const habilidad of Object.keys(HABILIDADES)) HABILIDADES[habilidad] = t(HABILIDADES[habilidad]);
 
@@ -203,6 +207,38 @@ const INMUNIDADES = {
   stormdrain: "water", dryskin: "water", voltabsorb: "electric", lightningrod: "electric",
   motordrive: "electric", sapsipper: "grass"
 };
+
+// ---------- Campos (terrenos) y trampas de entrada ----------
+
+// Toca el suelo: los campos, las Púas y Terremoto en campo de hierba solo cuentan para los que lo tocan
+export function tocaElSuelo(c) {
+  const objeto = clave(c.objeto && c.objeto.en);
+  if (objeto === "ironball") return true;
+  return !(c.tipos || []).includes("flying") && clave(c.habilidad && c.habilidad.en) !== "levitate" && objeto !== "airballoon";
+}
+
+const TIPO_DEL_CAMPO = { electrico: "electric", hierba: "grass", psiquico: "psychic" };
+const NOMBRES_CAMPOS = { electrico: "Campo eléctrico", hierba: "Campo de hierba", psiquico: "Campo psíquico", niebla: "Campo de niebla" };
+export const nombreCampo = (terreno) => t(NOMBRES_CAMPOS[terreno]);
+
+// Los que cambian con un campo (ids de PokeAPI): Terremoto, Magnitud y Terratemblor, flojos en el de hierba...
+const SACUDEN = [89, 222, 523];
+const VASTA_FUERZA = 797, BRUMA_EXPLOSIVA = 802, ALTO_VOLTAJE = 804, PULSO_CAMPO = 805, PSICOHOJAS = 875;
+const TIPO_PULSO = { electrico: "electric", hierba: "grass", psiquico: "psychic", niebla: "fairy" };
+
+// Lo que pierde alguien al entrar con Trampa Rocas o Púas en su lado, en PS: { total, partes: [{ nombre, ps }] }
+const PUAS = [0, 1 / 8, 1 / 6, 1 / 4];
+
+export function danioAlEntrar(c, campo = {}) {
+  const nada = { total: 0, partes: [] };
+  if (!campo.rocas && !campo.puas) return nada;
+  if (clave(c.habilidad && c.habilidad.en) === "magicguard" || clave(c.objeto && c.objeto.en) === "heavydutyboots") return nada;
+  const psMax = c.stats[0];
+  const partes = [];
+  if (campo.rocas) partes.push({ nombre: t("Trampa Rocas"), ps: Math.max(1, Math.floor((psMax * multiplicador("rock", c.tipos || [], campo.gen || 9)) / 8)) });
+  if (campo.puas && tocaElSuelo(c)) partes.push({ nombre: t("Púas"), ps: Math.max(1, Math.floor(psMax * PUAS[campo.puas])) });
+  return { total: partes.reduce((suma, parte) => suma + parte.ps, 0), partes };
+}
 
 // ---------- Fórmula ----------
 
@@ -245,9 +281,12 @@ export function statEnCombate(c, i, campo = {}, { etapa = (c.etapas || [])[i] ||
   cuenta(i === 1 && (habilidad === "hustle" || habilidad === "gorillatactics"), 1.5);
   cuenta(i === 1 && habilidad === "guts" && conEstado, 1.5);
   cuenta(i === 3 && habilidad === "solarpower" && campo.clima === "sol", 1.5);
+  cuenta(i === 3 && habilidad === "hadronengine" && campo.terreno === "electrico", 5461 / 4096);
   cuenta(i === 2 && habilidad === "furcoat", 2);
+  cuenta(i === 2 && habilidad === "grasspelt" && campo.terreno === "hierba", 1.5);
   cuenta(i === 2 && habilidad === "marvelscale" && conEstado, 1.5);
   cuenta(i === 5 && VELOCIDAD_CLIMA[habilidad] && VELOCIDAD_CLIMA[habilidad] === campo.clima, 2);
+  cuenta(i === 5 && habilidad === "surgesurfer" && campo.terreno === "electrico", 2);
   cuenta(i === 5 && habilidad === "quickfeet" && conEstado, 1.5);
   if (porHabilidad !== 1) valor = Math.max(1, redondear(valor * porHabilidad));
 
@@ -304,6 +343,19 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   // Piel Celeste y compañía: los de tipo Normal pasan a ser de otro tipo (y más fuertes)
   const ataque = { ...ataqueElegido };
   let potenciaHabilidad = 1;
+  const terreno = gen >= 6 && campo.terreno ? campo.terreno : "";
+  const enSueloA = Boolean(terreno) && tocaElSuelo(atacante);
+  const enSueloD = Boolean(terreno) && tocaElSuelo(defensor);
+  // Pulso de Campo: del tipo del campo y el doble de fuerte (si el que lo usa toca el suelo)
+  if (ataque.id === PULSO_CAMPO && enSueloA) {
+    ataque.tipo = TIPO_PULSO[terreno];
+    ataque.potencia *= 2;
+    apuntar(t("{campo} ×2", { campo: nombreCampo(terreno) }));
+  }
+  if (ataque.id === ALTO_VOLTAJE && terreno === "electrico" && enSueloD) {
+    ataque.potencia *= 2;
+    apuntar(t("{campo} ×2", { campo: nombreCampo(terreno) }));
+  }
   if ((CAMBIAN_TIPO[habA] && ataque.tipo === "normal") || habA === "normalize") {
     ataque.tipo = CAMBIAN_TIPO[habA] || "normal";
     potenciaHabilidad *= gen >= 7 ? 4915 / 4096 : habA === "normalize" ? 1 : 5325 / 4096;
@@ -325,6 +377,11 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   if ((INMUNIDADES[habD] === ataque.tipo && textoDe(habD, gen)) || (habD === "wonderguard" && efectividad > 0 && efectividad <= 1)) {
     efectividad = 0;
     usaD();
+  }
+  // El campo psíquico protege de los ataques con prioridad a los que tocan el suelo
+  if (terreno === "psiquico" && ataque.prioridad > 0 && enSueloD && efectividad) {
+    efectividad = 0;
+    apuntar(t("El campo psíquico para los ataques con prioridad"));
   }
   const stab = (atacante.tipos || []).includes(ataque.tipo);
 
@@ -413,6 +470,20 @@ export function calcularDanio(atacante, defensor, ataqueElegido, campo = {}) {
   subeP(gen <= 4 && conSebo, 0.5, usaD);
   subeP(gen <= 8 && habD === "heatproof" && ataque.tipo === "fire", 0.5, usaD);
   let modP = potenciaHabilidad;
+  const porCampo = (cumple, factor, texto) => {
+    if (!cumple) return;
+    modP *= factor;
+    apuntar(t(texto, { campo: nombreCampo(terreno) }));
+  };
+  // Cada campo sube los ataques de su tipo de quien toca el suelo: ×1,5 hasta la 7ª, ×1,3 después
+  porCampo(enSueloA && TIPO_DEL_CAMPO[terreno] === ataque.tipo, gen >= 8 ? 5325 / 4096 : 1.5, gen >= 8 ? "{campo} ×1,3" : "{campo} ×1,5");
+  porCampo(enSueloD && terreno === "niebla" && ataque.tipo === "dragon", 0.5, "{campo} ×½");
+  porCampo(enSueloD && terreno === "hierba" && SACUDEN.includes(ataque.id), 0.5, "{campo} ×½");
+  porCampo(
+    (ataque.id === VASTA_FUERZA && terreno === "psiquico" && enSueloA) || (ataque.id === BRUMA_EXPLOSIVA && terreno === "niebla" && enSueloA) ||
+      (ataque.id === PSICOHOJAS && terreno === "electrico"),
+    1.5, "{campo} ×1,5"
+  );
   if (
     objetoA && objetoA.potencia &&
     (!objetoA.tipos || objetoA.tipos.includes(ataque.tipo)) &&

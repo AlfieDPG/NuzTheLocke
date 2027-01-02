@@ -57,7 +57,7 @@ export default {
   "Ver todos los conectados": "Ver todos online",
 
   // ---------- La portada (sin sesión) ----------
-  "Randomiza, juega y lleva tu locke con amigos, sin instalar nada": "Randomize, jogue e leve seu locke com amigos, sem instalar nada",
+  "Randomiza, juega y lleva tu locke solo o con amigos, sin instalar nada": "Randomize, jogue e leve seu locke sozinho ou com amigos, sem instalar nada",
   "Crear un locke": "Criar um locke",
   "Es gratis. Con cuenta tienes los lockes con amigos y tus equipos guardados en la nube.": "É grátis. Com uma conta, você tem os lockes com amigos e seus times salvos na nuvem.",
   "Pruébalo sin cuenta": "Experimente sem conta",

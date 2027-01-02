@@ -57,7 +57,7 @@ export default {
   "El rival lleva su inicial": "O rival usa seu inicial",
   "El rival escoge la inicial nueva que tiene ventaja sobre la tuya y la va evolucionando a lo largo del juego, igual que en el original.": "O rival escolhe o novo inicial que tem vantagem sobre o seu e o evolui ao longo do jogo, igual ao original.",
   "Estáticos": "Estáticos",
-  "Los legendarios y otros Pokémon que encuentras quietos en el mapa, y los que te regalan durante la historia.": "Os lendários e outros Pokémon que você encontra parados no mapa, e os que você ganha durante a história.",
+  "Los legendarios y otros Pokémon que encuentras quietos en el mapa, y los que te regalan durante la historia. Si randomizas los salvajes, cambian con ellos; aquí puedes elegir otra cosa para estos.": "Os lendários e outros Pokémon que você encontra parados no mapa, e os que você ganha durante a história. Se você randomizar os selvagens, eles mudam junto; aqui você pode escolher outra coisa para estes.",
   "Tótems": "Totens",
   "Aliados de los tótems": "Aliados dos totens",
   "Aura de los tótems": "Aura dos totens",
@@ -262,5 +262,27 @@ export default {
     "Não foi possível baixar as outras gerações. Verifique sua conexão e tente de novo.",
   "No se han podido cargar los datos de las demás generaciones.": "Não foi possível carregar os dados das outras gerações.",
   "La ROM tiene que ser de Negro 2 o Blanco 2.": "A ROM tem que ser do Black 2 ou do White 2.",
-  "Esta ROM ya tiene cambios en sus textos: hace falta la original, sin modificar.": "Esta ROM já tem mudanças nos textos: é preciso usar a original, sem modificações."
+  "Esta ROM ya tiene cambios en sus textos: hace falta la original, sin modificar.": "Esta ROM já tem mudanças nos textos: é preciso usar a original, sem modificações.",
+
+  // (2027-01-01)
+  "Equilibrado": "Equilibrado",
+
+  // Todos los salvajes y todos los combates
+  "El Pokémon que te dan en cada intercambio de la historia y el que te piden. Si randomizas los salvajes, cambian con ellos; aquí puedes elegir otra cosa para estos.": "O Pokémon que você recebe em cada troca da história e o que pedem em troca. Se você randomizar os selvagens, eles mudam junto; aqui você pode escolher outra coisa para estes.",
+  "Los Pokémon de todos los combates contra entrenadores: los de la aventura y también los de las torres, los torneos y demás instalaciones del juego (la Torre Batalla, el Metro Batalla, el Pokémon World Tournament, Pokéwood, la Mansión Batalla, el Árbol de Combate...).": "Os Pokémon de todas as batalhas contra treinadores: os da aventura e também os das torres, dos torneios e das outras instalações do jogo (a Battle Tower, o Battle Subway, o Pokémon World Tournament, o Pokéstar Studios, a Battle Maison, a Battle Tree...).",
+  "Todos los Pokémon que puedes conseguir: los de la hierba, las cuevas, el agua y la pesca, y también los legendarios y demás estáticos, los regalos, los huevos, los errantes, los tótems y los intercambios.\n\nSi quieres otra cosa para los estáticos, los tótems o los intercambios, elígela en «Iniciales y especiales».": "Todos os Pokémon que você pode conseguir: os da grama, das cavernas, da água e da pesca, e também os lendários e demais estáticos, os presentes, os ovos, os errantes, os totens e as trocas.\n\nSe quiser outra coisa para os estáticos, os totens ou as trocas, escolha em «Iniciais e especiais».",
+  "Como los salvajes": "Como os selvagens",
+  "Eternatus, Zacian y Zamazenta se quedan como están: si cambian, el juego se cuelga.": "Eternatus, Zacian e Zamazenta ficam como estão: se mudarem, o jogo trava.",
+  "Mesprit, Cresselia y el Eevee que regala Bebe se quedan como están: no van con los demás datos del juego, sino dentro del programa.": "Mesprit, Cresselia e o Eevee que a Bebe dá ficam como estão: não estão com os outros dados do jogo, mas dentro do programa.",
+  "Los Pokémon del Safari Amistad se quedan como están: no van con los demás salvajes del juego.": "Os Pokémon do Friend Safari ficam como estão: não estão com os outros selvagens do jogo.",
+  "Torres, torneos y demás combates": "Torres, torneios e outras batalhas",
+  "Rascacielos Negro / Cavernogal Blanco": "Black Tower / White Treehollow",
+  "Torre Batalla": "Battle Tower",
+  "Torre Batalla (equipos de alquiler)": "Battle Tower (equipes de aluguel)",
+  "Frente Batalla": "Battle Frontier",
+  "Sala Batalla": "Battle Hall",
+  "Mansión Batalla": "Battle Maison",
+  "Árbol de Combate": "Battle Tree",
+  "Torre Desafío": "Trainer Tower",
+  "Otros combates": "Outras batalhas"
 };

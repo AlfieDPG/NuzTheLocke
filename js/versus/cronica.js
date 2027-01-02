@@ -25,6 +25,9 @@ import { nombreMuerto } from "./cementerio.js";
 import { textoSuceso, iconoSuceso } from "./actividad.js";
 import { sumarContador } from "../comun/contadores.js";
 import { t, LOCALE } from "../comun/idioma.js";
+import {
+  C, FUENTE, MARCA, mezcla, cargarImagen, rectanguloRedondo, parche, textoAjustado, conSombra, tejido, prepararLetras, aBlob, descargarBlob
+} from "../comun/lienzo-parches.js";
 
 const MAX_HITOS = 120;
 
@@ -178,118 +181,6 @@ export async function abrirCronica(id) {
 // ---------- Imagen para compartir ----------
 
 const ANCHO = 1080;
-const FUENTE = '"Baloo 2", "Nunito", system-ui, sans-serif';
-const MARCA = '"Blrrpix", "Baloo 2", system-ui, sans-serif';
-
-// Los colores de la web en Atardecer (css/base.css): la imagen sale igual con cualquier tema
-const C = {
-  hundido: "#1c1a19",
-  fondo: "#22201f",
-  lona: "#2a2827",
-  tarjeta: "#3e3b39",
-  control: "#423f3e",
-  texto: "#f2f2f2",
-  gris: "#b5b2b0",
-  oro: "#d4a72c",
-  oroClaro: "#f1c40f",
-  rojo: "#c0392b"
-};
-
-// Mezcla un color #rrggbb con blanco o negro (como color-mix de la web)
-function mezcla(hex, porcentaje, con) {
-  const n = parseInt(hex.slice(1), 16);
-  const otro = con === "white" ? 255 : 0;
-  const canal = (v) => Math.round((v * porcentaje + otro * (100 - porcentaje)) / 100);
-  return `rgb(${canal(n >> 16)}, ${canal((n >> 8) & 255)}, ${canal(n & 255)})`;
-}
-
-// Un retrato, o null si no se puede (otra dirección, o el navegador no lo deja usar en el canvas)
-function cargarImagen(urls) {
-  const probar = (indice) =>
-    new Promise((resolver) => {
-      if (indice >= Math.min(urls.length, 2)) return resolver(null);
-      const imagen = new Image();
-      imagen.crossOrigin = "anonymous";
-      const espera = setTimeout(() => resolver(probar(indice + 1)), 4000);
-      imagen.onload = () => {
-        clearTimeout(espera);
-        resolver(imagen);
-      };
-      imagen.onerror = () => {
-        clearTimeout(espera);
-        resolver(probar(indice + 1));
-      };
-      imagen.src = urls[indice];
-    });
-  return probar(0);
-}
-
-function rectanguloRedondo(ctx, x, y, ancho, alto, radio) {
-  ctx.beginPath();
-  ctx.moveTo(x + radio, y);
-  ctx.arcTo(x + ancho, y, x + ancho, y + alto, radio);
-  ctx.arcTo(x + ancho, y + alto, x, y + alto, radio);
-  ctx.arcTo(x, y + alto, x, y, radio);
-  ctx.arcTo(x, y, x + ancho, y, radio);
-  ctx.closePath();
-}
-
-// Un parche como los de la web: canto abajo, relleno, reborde por dentro y costura de puntos
-function parche(ctx, x, y, ancho, alto, radio, { fondo, reborde = null, canto = 6, costura = null, hueco = 12 }) {
-  if (canto) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-    rectanguloRedondo(ctx, x, y + canto, ancho, alto, radio);
-    ctx.fill();
-  }
-  ctx.fillStyle = fondo;
-  rectanguloRedondo(ctx, x, y, ancho, alto, radio);
-  ctx.fill();
-  if (reborde) {
-    ctx.strokeStyle = reborde;
-    ctx.lineWidth = 6;
-    rectanguloRedondo(ctx, x + 3, y + 3, ancho - 6, alto - 6, Math.max(2, radio - 3));
-    ctx.stroke();
-  }
-  if (costura) {
-    ctx.save();
-    ctx.strokeStyle = costura;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([10, 8]);
-    rectanguloRedondo(ctx, x + hueco, y + hueco, ancho - 2 * hueco, alto - 2 * hueco, Math.max(2, radio - hueco));
-    ctx.stroke();
-    ctx.restore();
-  }
-}
-
-// Reduce la letra hasta que el texto cabe en el ancho
-function textoAjustado(ctx, texto, x, y, anchoMax, peso, tamano, familia = FUENTE) {
-  let letra = tamano;
-  do {
-    ctx.font = `${peso} ${letra}px ${familia}`;
-    letra -= 2;
-  } while (ctx.measureText(texto).width > anchoMax && letra > 14);
-  ctx.fillText(texto, x, y);
-}
-
-function conSombra(ctx, pintar) {
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
-  ctx.shadowOffsetY = 3;
-  ctx.shadowBlur = 4;
-  pintar();
-  ctx.restore();
-}
-
-// El fondo tejido de la página: el color y unas hebras finas en las dos direcciones
-function tejido(ctx, ancho, alto) {
-  ctx.fillStyle = C.hundido;
-  ctx.fillRect(0, 0, ancho, alto);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
-  for (let y = 0; y < alto; y += 6) ctx.fillRect(0, y, ancho, 2);
-  ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
-  for (let x = 0; x < ancho; x += 6) ctx.fillRect(x, 0, 2, alto);
-}
-
 const MARGEN = 40;       // de la imagen a la lona
 const DENTRO = 44;       // de la lona al contenido (con la costura en medio)
 const COLUMNAS_CIFRAS = 4;
@@ -393,15 +284,7 @@ function altoJugador(jugador, locke) {
 }
 
 async function dibujarImagen({ locke, datos }) {
-  try {
-    await Promise.all([
-      document.fonts.load(`700 40px "Baloo 2"`),
-      document.fonts.load(`400 28px "Nunito"`),
-      document.fonts.load(`40px "Blrrpix"`)
-    ]);
-  } catch (error) {
-    // sin las letras de la web, sale con las del sistema
-  }
+  await prepararLetras();
 
   const color = colorDeTipo(locke.tipo);
   const cabecera = mezcla(color, 85, "black");
@@ -601,10 +484,6 @@ async function dibujarImagen({ locke, datos }) {
   return lienzo;
 }
 
-function aBlob(lienzo) {
-  return new Promise((resolver) => lienzo.toBlob(resolver, "image/png"));
-}
-
 function nombreDeArchivo(locke) {
   const base = locke.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
   return `cronica-${base || "locke"}.png`;
@@ -629,11 +508,7 @@ async function crearImagen(compartir) {
     if (compartir) {
       await navigator.share({ files: [new File([blob], archivo, { type: "image/png" })], title: actual.locke.nombre });
     } else {
-      const enlace = document.createElement("a");
-      enlace.href = URL.createObjectURL(blob);
-      enlace.download = archivo;
-      enlace.click();
-      setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
+      descargarBlob(blob, archivo);
     }
   } catch (error) {
     // quien compartía ha cancelado

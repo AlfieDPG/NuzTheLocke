@@ -166,7 +166,10 @@ async function probar(especie) {
     estado.acierto = especie.id === objetivo.id;
     if (estado.acierto || estado.intentos.length >= INTENTOS) {
       estado.perfecto = estado.acierto && estado.intentos.length <= 3; // para el logro: en 3 o menos
-      const apuntando = terminar(JUEGO, estado, estado.acierto ? PUNTOS[estado.intentos.length - 1] : 0);
+      const apuntando = terminar(JUEGO, estado, estado.acierto ? PUNTOS[estado.intentos.length - 1] : 0, {
+        marca: `${estado.acierto ? estado.intentos.length : "X"}/${INTENTOS}`,
+        cuadros: Array.from({ length: INTENTOS }, (_, i) => (i >= estado.intentos.length ? "nada" : estado.intentos[i] === objetivo.id ? "bien" : "mal"))
+      });
       pintar(); // ya terminado, mientras se apuntan los Pokédólares (y se destapa la fila)
       recien = null;
       await Promise.all([apuntando, new Promise((listo) => setTimeout(listo, DESTAPAR))]);

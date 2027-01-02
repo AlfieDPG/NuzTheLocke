@@ -15,6 +15,7 @@ import {
 import { activarTooltips, actualizarTooltip, ocultarTooltip, escaparHTML } from "../comun/tooltip.js";
 import { activarAutocompletado, iconoPokemon, iconoObjeto } from "../comun/autocompletado.js";
 import { pasteDelEquipo, copiarAlPortapapeles } from "./exportar.js";
+import { abrirImagenEquipo } from "./imagen.js";
 import { iniciarEntreno, abrirEntreno, textoEntreno, STATS } from "./entreno.js";
 import { filaStat, bloqueTipos } from "../comun/fichas-pokemon.js";
 import { iniciarAnalisis } from "./analizar.js";
@@ -791,6 +792,7 @@ export function iniciarCrear() {
   // Vaciar, solo la papelera, pegado a Guardar
   ponerBoton("importar-equipo", "importar", t("Importar"), t("Importar: pegar un equipo de Showdown"));
   ponerBoton("exportar-equipo", "copiar", t("Exportar"), t("Exportar: copiar el equipo como paste"));
+  ponerBoton("imagen-equipo", "imagen", t("Imagen para compartir"), t("Imagen para compartir"));
   ponerBoton("guardar", "guardar", t("Guardar"), t("Guardar equipo"));
   ponerIcono("vaciar", "papelera", t("Vaciar equipo"));
 
@@ -816,6 +818,11 @@ export function iniciarCrear() {
     const copiado = await copiarAlPortapapeles(pasteDelEquipo(estado.equipo));
     if (copiado) sumarContador("exportar");
     mostrarAviso(copiado ? t("Equipo copiado al portapapeles ✔") : t("No he podido copiarlo."));
+  });
+
+  document.getElementById("imagen-equipo").addEventListener("click", () => {
+    if (estado.equipo.length === 0) mostrarAviso(t("No hay nada que exportar."));
+    else abrirImagenEquipo(estado.equipo, estado.nombre);
   });
 
   document.getElementById("guardar").addEventListener("click", () => {

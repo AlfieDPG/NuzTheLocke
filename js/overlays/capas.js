@@ -48,7 +48,7 @@ const MARCO = {
   silueta: "tarjeta", grosor: 16, radio: 18, colorMarco: "#4b4341", borde: "", grosorBorde: 0, acabado: "liso",
   textura: "", texturaColor: "", texturaOpacidad: 1, texturaEscala: 1, adorno: "", adornoColor: "", adornoColor2: "", adornoTamano: 1
 };
-const FOTO = { imagen: "arte", encuadre: "cubrir", encaje: 2, zoom: 1, despX: 0, despY: 0, giroImagen: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", imgSombra: false };
+const FOTO = { imagen: "arte", encuadre: "cubrir", encaje: 3, zoom: 1, despX: 0, despY: 0, giroImagen: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", imgSombra: false };
 const FICHA = { nombre: true, queNombre: "mote", nivel: true, nivelEn: "linea", tipos: false, tiposEn: "chips", textoEn: "encima", placa: "sombra", placaColor: "#1c1816" };
 const VIDAS = { icono: "corazon", colorLleno: "#e8483f", colorVacio: "#241f1d" };
 
@@ -278,7 +278,7 @@ export const TIPOS = {
   },
   vidas: {
     nombre: "Vidas", icono: "corazon", grupo: "locke",
-    nueva: () => ({ an: 460, al: 130, estilo: "marcador", titulo: "", columnas: 0, maximo: 0, ...VIDAS, ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 30 }),
+    nueva: () => ({ an: 460, al: 130, estilo: "marcador", titulo: "", columnas: 0, maximo: 0, encaje: 3, ...VIDAS, ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 30 }),
     variantes: [
       { nombre: "Número y corazones", cambios: { estilo: "marcador" } },
       { nombre: "Corazones", cambios: { estilo: "iconos" } },
@@ -346,7 +346,7 @@ export const TIPOS = {
   },
   proximo: {
     nombre: "Próximo combate", icono: "rayo", grupo: "locke",
-    nueva: () => ({ an: 420, al: 150, estilo: "tarjeta", titulo: t("Próximo combate"), textoTope: t("Tope"), verTope: true, encaje: 2, zoom: 1, despX: 0, despY: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", encuadre: "entero", ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 34 }),
+    nueva: () => ({ an: 420, al: 150, estilo: "tarjeta", titulo: t("Próximo combate"), textoTope: t("Tope"), verTope: true, encaje: 3, zoom: 1, despX: 0, despY: 0, espejo: false, imgTrazo: 0, imgTrazoColor: "#ffffff", encuadre: "entero", ...CAJA, ...TEXTO, colorTitulo: "#ffc94d", tamano: 34 }),
     variantes: [
       { nombre: "Tarjeta", cambios: { estilo: "tarjeta", encuadre: "entero" } },
       { nombre: "Tarjeta de cerca", cambios: { estilo: "tarjeta", encuadre: "cara" } },
@@ -602,8 +602,8 @@ const URL_MEDALLAS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/s
 let ejemplo = null;
 export function datosDeEjemplo() {
   if (ejemplo) return ejemplo;
-  const p = (id, especie, mote, nivel, tipos) => ({ id, especie, mote, nivel, tipos });
-  const lider = (nombre, archivo, nivel, tipo, i) => ({ nombre, imagen: `img/entrenadores/${archivo}.png`, nivel, tipo, etiqueta: t("Líder {n}", { n: i + 1 }), hecho: i < 5 });
+  const p = (id, especie, mote, nivel, tipos) => ({ id, especie, mote, nivel, tipos, ejemplo: true });
+  const lider = (nombre, archivo, nivel, tipo, i) => ({ nombre, imagen: `img/entrenadores/${archivo}.png`, nivel, tipo, etiqueta: t("Líder {n}", { n: i + 1 }), hecho: i < 5, ejemplo: true });
   const lideres = [
     ["Brock", "brock", 14, "rock"], ["Misty", "misty", 21, "water"], ["Lt. Surge", "ltsurge", 24, "electric"], ["Erika", "erika", 29, "grass"],
     ["Koga", "koga", 43, "poison"], ["Sabrina", "sabrina", 43, "psychic"], ["Blaine", "blaine", 47, "fire"], ["Giovanni", "giovanni", 50, "ground"]

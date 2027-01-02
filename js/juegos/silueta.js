@@ -212,7 +212,11 @@ async function probar(especie) {
       estado.acierto = estado.rondas.every((cada) => cada.acierto);
       estado.perfecto = estado.rondas.every((cada) => cada.acierto && cada.intentos.length === 1); // todas a la primera
       const puntos = estado.rondas.reduce((suma, cada) => suma + (cada.acierto ? PUNTOS[cada.intentos.length - 1] : 0), 0);
-      const apuntando = terminar(JUEGO, estado, puntos);
+      // (en la imagen, en amarillo las que no salieron a la primera)
+      const apuntando = terminar(JUEGO, estado, puntos, {
+        marca: `${estado.rondas.filter((cada) => cada.acierto).length}/${RONDAS.length}`,
+        cuadros: estado.rondas.map((cada) => (!cada.acierto ? "mal" : cada.intentos.length === 1 ? "bien" : "casi"))
+      });
       await revelar(i);
       pintar(); // ya terminado, mientras se apuntan los Pokédólares
       await apuntando;

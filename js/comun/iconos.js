@@ -150,6 +150,19 @@ const DIBUJOS = {
   luna: `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>`,
   atardecer: `<path d="M17 17a5 5 0 0 0-10 0"/><path d="M12 7v2"/><path d="m5.6 10.6 1.4 1.4"/><path d="m18.4 10.6-1.4 1.4"/>
               <path d="M2 17h3"/><path d="M19 17h3"/><path d="M6 21h12"/>`,
+  // Calculadora: el crítico, las pantallas, el clima, los campos y las trampas de entrada
+  impacto: `<path d="m12 2 2.3 5.7L20.5 5l-2.7 6 4.2 3.8-5.9.5L13.5 22l-2.7-5.8L4 18.5l2.3-5.7L2 9l6-.9z"/>`,
+  destello: `<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3z"/>`,
+  lluvia: `<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>`,
+  arena: `<path d="M21 4H3"/><path d="M18 8H6"/><path d="M19 12H9"/><path d="M16 16h-6"/><path d="M11 20H9"/>`,
+  nieve: `<path d="M12 2v20"/><path d="m3.3 7 17.4 10"/><path d="m3.3 17 17.4-10"/><path d="m9 3.5 3 3 3-3"/><path d="m9 20.5 3-3 3 3"/>`,
+  granizo: `<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M8 15v1"/><path d="M8 21v.01"/><path d="M12 18v1"/><path d="M16 15v1"/><path d="M16 21v.01"/>`,
+  hierba: `<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/>
+           <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>`,
+  espiral: `<path d="M12 12a1.5 1.5 0 0 1 3 0 3.5 3.5 0 0 1-7 0 5.5 5.5 0 0 1 11 0 7.5 7.5 0 0 1-15 0"/>`,
+  niebla: `<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 17H7"/><path d="M17 21H9"/>`,
+  rocas: `<path d="m8 3 4 8 5-5 5 15H2z"/>`,
+  puas: `<path d="M2 20 6 9l3.4 7L12 4l2.6 12L18 9l4 11z"/>`,
   // Foro
   mensaje: `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,
   bandera: `<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>`,

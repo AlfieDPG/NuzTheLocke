@@ -37,7 +37,7 @@ const SINNOH = {
 };
 
 const UNOVA_ALTO_MANDO = {
-  "Anís": "shauntal", "Lotto": "grimsley", "Catleya": "caitlin", "Marshal": "marshal"
+  "Anís": "shauntal", "Aza": "grimsley", "Catleya": "caitlin", "Lotto": "marshal"
 };
 
 // Los Pokémon dominantes no son entrenadores: se usa su sprite de la forma dominante

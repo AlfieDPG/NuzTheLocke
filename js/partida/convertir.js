@@ -157,6 +157,20 @@ function convertir(p, gen, conDetalle, juego) {
   return salida;
 }
 
+// De qué partida es (huella: la misma en todos sus guardados; "" si aún no se ha puesto ni el nombre) y si ya ha entrado en el
+// Salón de la Fama (liga: null en los juegos de los que no se sabe leer). Para el premio del locke de la semana: ./premio.js
+export function controlDe({ juego, entrenador, control }) {
+  if (!control) return { huella: "", liga: null };
+  const texto = `${juego}|${control.id}|${control.inicio}|${entrenador}`;
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < texto.length; i++) {
+    h1 = Math.imul(h1 ^ texto.charCodeAt(i), 2654435761);
+    h2 = Math.imul(h2 ^ texto.charCodeAt(i), 1597334677);
+  }
+  return { huella: control.id || entrenador ? (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) : "", liga: control.liga };
+}
+
 // La partida entera, lista para guardar: el equipo con todo y las cajas con lo justo
 export async function convertirPartida(leida) {
   await prepararConversion();
@@ -165,6 +179,7 @@ export async function convertirPartida(leida) {
     version: leida.version,
     entrenador: leida.entrenador,
     medallas: leida.medallas || null,
+    ...controlDe(leida),
     abiertas: leida.abiertas,
     equipo: leida.equipo.map((p) => convertir(p, leida.gen, true, leida.juego)),
     cajas: leida.cajas.map((caja) => ({

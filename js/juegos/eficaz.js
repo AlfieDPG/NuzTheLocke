@@ -185,7 +185,9 @@ async function acabar() {
   // intentos = respondidas; las que quedaron sin responder cuentan como falladas
   estado.acierto = bien === RONDAS;
   estado.intentos = estado.respuestas.slice();
-  const apuntando = terminar(JUEGO, estado, bien * POR_ACIERTO);
+  const apuntando = terminar(JUEGO, estado, bien * POR_ACIERTO, {
+    marca: `${bien}/${RONDAS}`, cuadros: rondas.map((ronda, i) => (estado.respuestas[i] == null ? "nada" : estado.respuestas[i] === ronda.buena ? "bien" : "mal"))
+  });
   pintar();
   await apuntando;
   pintar();

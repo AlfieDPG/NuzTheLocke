@@ -11,12 +11,14 @@ import {
   cambiaConLaVersion, otraVersionDeCaps, cambiarOtraVersionDeCaps
 } from "./datos.js";
 import { retratoDeLaWeb } from "./retratos.js";
+import { equipoDe } from "./equipos.js";
 import { abrirElegirImagen } from "./elegir-imagen.js";
 import { crearSelectorJuego, CLAVE_MULTIPLICADOR_CAPS } from "../comun/selector-juego.js";
 import { leer, escribir, alCambiar } from "../comun/almacen.js";
 import { CLAVE_AJUSTES } from "../comun/claves-ajustes.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
-import { imagenConRespaldo } from "../comun/imagenes.js";
+import { imagenConRespaldo, urlsRetrato } from "../comun/imagenes.js";
+import { estadoGuardado, guardarEstado } from "../comun/recordar.js";
 import { escaparHTML } from "../comun/utilidades.js";
 import { icono } from "../comun/iconos.js";
 import { campoNumero } from "../comun/numero.js";
@@ -188,6 +190,77 @@ function pintarResumen() {
     <div class="caps-pista"><i style="width: ${(hechos / propios.length) * 100}%"></i></div>`;
 }
 
+// ---------- El equipo del próximo combate ----------
+//
+// Lo que lleva el líder en el juego normal (./equipos.js), debajo de su nombre. En un randomlocke no sale nunca: no
+// saber qué saca es parte de la gracia (pedido el 2027-01-01), y además no sería ese. Sin un locke de este juego no se
+// sabe si la ROM es random: sale un botón para verlo.
+
+// Lo elegido y lo ya destapado, mientras dure la pestaña: { vistos: { idJuego: true }, opciones: { "xy|inicial": "1" } }
+const delEquipo = estadoGuardado("levelcaps-equipo", { vistos: {}, opciones: {} });
+let especies = null; // js/comun/evoluciones-rom.js, con los nombres ya cargados
+
+function esRandom(locke) {
+  if (locke.randomizer) return true;
+  const normas = locke.normas || {};
+  const textos = [locke.nombre, locke.tipo && locke.tipo.nombre, normas.nombre, ...(normas.lista || []).map((norma) => norma.nombre)];
+  return textos.some((texto) => /random/i.test(texto || ""));
+}
+
+// "no" (random: nada), "boton" (no se sabe) o "si"
+function comoVerEquipo() {
+  if (juego.propio || multiplicador !== 1) return "no"; // (el multiplicador es cosa de los randomizers)
+  const locke = lockePorId(lockeDeProgreso(juego.id, "capsPropios"));
+  if (locke) return esRandom(locke) ? "no" : "si";
+  return delEquipo.vistos[juego.id] ? "si" : "boton";
+}
+
+function plantillaEquipo(c) {
+  const como = comoVerEquipo();
+  const suyo = como === "no" ? null : equipoDe(juego.id, claveCombate(c));
+  if (!suyo) return "";
+  if (como === "boton") {
+    return `<button type="button" class="caps-ver-equipo" title="${t("El del juego sin randomizar")}">${icono("pokeball")} ${t("Ver su equipo")}</button>`;
+  }
+  if (!especies) cargarEspecies();
+  const nombreDe = (especie) => (especies ? especies.nombreEspecie(especie) : "");
+  const guardada = delEquipo.opciones[`${juego.id}|${suyo.segun}`];
+  const elegida = suyo.opciones.find((cada) => String(cada.id) === guardada) || suyo.opciones[0];
+  const opciones = suyo.opciones.length < 2 ? "" : `
+    <div class="caps-equipo-segun" role="group" aria-label="${suyo.segun === "inicial" ? t("Tu inicial") : t("Versión")}">
+      <span>${suyo.segun === "inicial" ? t("Tu inicial") : t("Versión")}</span>
+      ${suyo.opciones.map((cada) => `<button type="button" data-segun="${escaparHTML(`${juego.id}|${suyo.segun}`)}" data-opcion="${escaparHTML(String(cada.id))}"
+        class="${cada === elegida ? "elegida" : ""}" aria-pressed="${cada === elegida}">${escaparHTML(typeof cada.id === "number" ? nombreDe(cada.id) : t(cada.id))}</button>`).join("")}
+    </div>`;
+  return `
+    <div class="caps-equipo">
+      ${opciones}
+      <ol class="caps-equipo-fila">
+        ${elegida.equipo.map(({ especie, nivel: suNivel }) => `
+          <li title="${escaparHTML(nombreDe(especie))}">
+            ${imagenConRespaldo(urlsRetrato(especies ? especies.retratoDe(especie) : { id: especie }), `alt="${escaparHTML(nombreDe(especie))}" data-quitar-si-falla`)}
+            <b>${escaparHTML(nombreDe(especie))}</b>
+            <span>${t("Nv. {nivel}", { nivel: nivel({ ...c, nivel: suNivel }) })}</span>
+          </li>`).join("")}
+      </ol>
+    </div>`;
+}
+
+// Los nombres y las formas, la primera vez que hacen falta
+let cargandoEspecies = null;
+function cargarEspecies() {
+  cargandoEspecies ??= Promise.all([import("../comun/evoluciones-rom.js"), import("../comun/datos.js").then((m) => m.cargarDatos())])
+    .then(async ([modulo]) => {
+      await modulo.cargarFormas();
+      especies = modulo;
+      if (juego && !vista.hidden) pintarResumen();
+    })
+    .catch((error) => {
+      cargandoEspecies = null;
+      console.error(error);
+    });
+}
+
 // El parche del próximo combate (del color de su tipo). Con todo superado, lo dice.
 function pintarProximo(c) {
   proximo.className = `caps-proximo ${c ? escaparHTML(c.tipo) : "terminado"}`;
@@ -210,6 +283,7 @@ function pintarProximo(c) {
       ${donde ? `<span class="caps-proximo-donde">${escaparHTML(donde)}</span>` : ""}
       <strong class="caps-proximo-nombre">${escaparHTML(textoDeCombate(c.nombre || c.etiqueta))}</strong>
     </div>
+    ${plantillaEquipo(c)}
     <div class="caps-proximo-cap">
       <span class="caps-leyenda">${t("Tu level cap")}</span>
       <b ${tituloNivel(c)}>${textoNivel(c)}</b>
@@ -686,6 +760,14 @@ export function iniciar() {
   proximo.addEventListener("click", (e) => {
     const boton = e.target.closest("[data-superar]");
     if (boton) marcar(boton.dataset.superar, true);
+    // Destapar su equipo, o el de otra inicial u otra versión
+    const opcion = e.target.closest("[data-opcion]");
+    if (opcion) delEquipo.opciones[opcion.dataset.segun] = opcion.dataset.opcion;
+    else if (e.target.closest(".caps-ver-equipo")) delEquipo.vistos[juego.id] = true;
+    else return;
+    guardarEstado("levelcaps-equipo", delEquipo);
+    pintarResumen();
+    if (opcion) proximo.querySelector(`[data-opcion="${CSS.escape(opcion.dataset.opcion)}"]`)?.focus({ preventScroll: true });
   });
 
   function marcar(clave, hecho) {

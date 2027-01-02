@@ -36,6 +36,7 @@ import { cargarSugerencias, borrarSugerencia } from "../comun/sugerencias.js";
 import { pintarMensajesDeInicio } from "./moderacion.js";
 import { sugerenciasSinVer, marcarSugerenciasVistas, alCambiarAvisos } from "../avisos.js";
 import { estadoGuardado, guardarEstado, aTiempo } from "../comun/recordar.js";
+import { irA, prepararSeccion } from "../navegacion.js";
 
 const REFRESCO = 60 * 1000;          // al volver a la sección se recarga si hace más de esto
 const COMENTARIOS_POR_PAGINA = 40;   // de un hilo principal, de más nuevo a más viejo
@@ -820,6 +821,16 @@ function plantillaCandidato(solicitud, lleno) {
     </div>`;
 }
 
+// El hilo que anuncia un locke o un torneo de «Buscar lockes» (js/comun/busca-gente.js): las plazas se piden y se dan allí
+function plantillaAnuncio(hilo) {
+  return `
+    <div class="foro-grupo">
+      ${hilo.cerrado
+        ? `<p class="foro-grupo-nota">${t("Ya no busca gente.")}</p>`
+        : `<button class="foro-pedir" data-accion="buscar-lockes">${icono("lupa")}${hilo.uid === miUid() ? t("Verlo en «Buscar lockes»") : t("Pedir plaza en «Buscar lockes»")}</button>`}
+    </div>`;
+}
+
 function pintarOriginal() {
   const hilo = hiloAbierto;
   panelHilo.querySelector(".foro-hilo-original").innerHTML = `
@@ -832,7 +843,7 @@ function pintarOriginal() {
       ${hilo.texto ? `<p class="foro-hilo-texto">${escaparHTML(hilo.texto)}</p>` : ""}
       ${plantillaEncuesta(hilo)}
       ${(hilo.etiquetas || []).length ? `<div class="foro-original-etiquetas">${hilo.etiquetas.map((id) => `<span class="hilo-chip etiqueta">#${escaparHTML(nombreEtiqueta(id))}</span>`).join("")}</div>` : ""}
-      ${hilo.categoria === "busco" ? plantillaGrupoDelHilo(hilo) : ""}
+      ${foro.anuncioDe(hilo.id) ? plantillaAnuncio(hilo) : hilo.categoria === "busco" ? plantillaGrupoDelHilo(hilo) : ""}
       <div class="foro-original-pie">${botonLike(hilo)}</div>
     </article>
     <div class="foro-separador"><span>${hilo.respuestas ? textoRespuestas(hilo.respuestas) : t("Respuestas")}</span></div>`;
@@ -1418,6 +1429,9 @@ async function accionDeHilo(e) {
       await silenciarHilo(hilo.id, !hiloSilenciado(hilo.id));
       pintarCabeceraHilo();
       pintarLista();
+    } else if (accion === "buscar-lockes") {
+      await irA("lockes");
+      (await prepararSeccion("versus")).abrirBuscarLockes();
     } else if (accion === "pedir") {
       const mensaje = await preguntar(t("¿Quieres contarle algo a {nombre}? Por ejemplo, cuándo puedes jugar (opcional).", { nombre: perfilDe(hilo.uid).nombre || t("Jugador") }), "");
       if (mensaje === null) return;

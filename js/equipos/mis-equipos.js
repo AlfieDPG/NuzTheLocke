@@ -11,6 +11,7 @@ import {
 } from "../comun/imagenes.js";
 import { textoForma } from "../comun/pokemon.js";
 import { pasteDelEquipo, pasteDeTodos, copiarAlPortapapeles } from "./exportar.js";
+import { abrirImagenEquipo } from "./imagen.js";
 import { sumarContador } from "../comun/contadores.js";
 import { irA } from "../navegacion.js";
 import { confirmar } from "../comun/ventanas.js";
@@ -359,6 +360,7 @@ function crearTarjeta(guardado) {
       <div class="equipo-botones">
         <button class="mover" title="${t("Mover a un grupo")}" aria-label="${t("Mover a un grupo")}">${icono("carpeta")}</button>
         <button class="exportar" title="${t("Copiar el equipo como paste")}" aria-label="${t("Exportar")}">${icono("copiar")}</button>
+        <button class="a-imagen" title="${t("Imagen para compartir")}" aria-label="${t("Imagen para compartir")}">${icono("imagen")}</button>
         <button class="borrar" title="${t("Borrar el equipo")}" aria-label="${t("Borrar")}">${icono("papelera")}</button>
       </div>
     </div>
@@ -388,6 +390,7 @@ function crearTarjeta(guardado) {
 
   const botonExportar = tarjeta.querySelector(".exportar");
   botonExportar.addEventListener("click", () => exportarEquipo(guardado, botonExportar));
+  tarjeta.querySelector(".a-imagen").addEventListener("click", () => abrirImagenEquipo(guardado.pokemon, guardado.nombre));
   tarjeta.querySelector(".borrar").addEventListener("click", () => borrarEquipo(guardado));
   const botonMover = tarjeta.querySelector(".mover");
   botonMover.addEventListener("click", () => abrirMenuGrupos(botonMover, guardado));

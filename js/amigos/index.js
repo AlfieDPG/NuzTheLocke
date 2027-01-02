@@ -21,6 +21,7 @@ import {
 import { hayNube, usuarioActual } from "../comun/nube.js";
 import { estaConectado, alCambiarPresencia, directoDe } from "../comun/presencia.js";
 import { caraACara } from "../comun/cara-a-cara.js";
+import { abiertosDe, resumenDe } from "../comun/abiertos.js";
 import { iniciarEstadisticas, abrirEstadisticas } from "./estadisticas.js";
 import { soyYo } from "../comun/logros.js";
 import {
@@ -493,6 +494,25 @@ function plantillaLockeJunto(locke) {
     </article>`;
 }
 
+// Los lockes que está jugando ahora, los primeros de los suyos y con su cartel de «En curso»: los que él tiene apuntados
+// en su perfil (js/comun/abiertos.js) y los que juega contigo. En estos últimos, al pulsarlos se abre el locke.
+function lockesEnCurso(ficha, perfil) {
+  const contigo = lockesJugadosJuntos(ficha.clave).filter((locke) => locke.estado !== "cerrado");
+  const terminados = new Set(ficha.jugados.map((locke) => locke.id));
+  const mios = new Set(contigo.map((locke) => locke.id));
+  const cuando = (dias) => (dias < 1 ? t("Último movimiento: hoy") : dias === 1 ? t("Último movimiento: ayer") : t("Último movimiento: hace {n} días", { n: dias }));
+  return abiertosDe(perfil, resumenDe(contigo, ficha.clave))
+    .filter((locke) => !terminados.has(locke.id))
+    .map((locke) => {
+      const detalle = [locke.tipo.nombre, locke.juego, locke.intento > 1 ? t("Intento {n}", { n: locke.intento }) : ""].filter(Boolean).join(" · ");
+      return `
+        <article class="perfil-locke en-curso ${mios.has(locke.id) ? "se-abre" : ""}" style="--color-locke: ${escaparHTML(colorDeTipo(locke.tipo))}" title="${escaparHTML(cuando(locke.dias))}"${mios.has(locke.id) ? ` data-abre-locke="${escaparHTML(locke.id)}" tabindex="0" role="button"` : ""}>
+          <span class="perfil-locke-nombre"><strong>${escaparHTML(locke.nombre)}</strong><small>${escaparHTML(detalle)}</small></span>
+          <span class="perfil-locke-curso"><span class="punto-conectado" aria-hidden="true"></span>${t("En curso")}</span>
+        </article>`;
+    });
+}
+
 // Las frases de arriba del cara a cara («5 lockes jugados juntos · 1 en marcha...»)
 function textoResumen({ juntos, enMarcha, mias, suyas }) {
   let resumen = t("Todavía no habéis jugado ningún locke juntos.");
@@ -679,7 +699,7 @@ function plantillaRejilla(ficha, perfil, piezas, esMio, donde = esMio ? "mio" : 
   const texto = (perfil.sobreMi || "").trim();
   const horario = (perfil.horario || "").trim();
   const juntos = (esMio ? misLockesEnMarcha() : lockesJugadosJuntos(ficha.clave)).map(plantillaLockeJunto);
-  const lockes = piezas.historial.lockes;
+  const lockes = [...(esMio ? [] : lockesEnCurso(ficha, perfil)), ...piezas.historial.lockes];
   const tipos = plaquitasDeTipos(ficha);
   const nombre = escaparHTML(ficha.nombre);
   // Solo se pintan los que caben (los demás cuentan para el «+n»)
@@ -2028,6 +2048,11 @@ export async function abrirElLocke(id) {
   const lockes = await prepararSeccion("versus");
   lockes.abrirElLocke(id);
 }
+// (uno en curso, desde los lockes de un amigo o su «Ver todos»)
+function abrirEnCurso(fila) {
+  if (dialogoTodo && dialogoTodo.open) dialogoTodo.close();
+  abrirElLocke(fila.dataset.abreLocke).catch((error) => console.error(error));
+}
 
 
 // ---------- Arranque ----------
@@ -2126,11 +2151,17 @@ export function iniciar() {
       abrirLockeDePerfil(locke);
       return;
     }
+    const enCurso = e.target.closest(".perfil-locke.se-abre");
+    if (enCurso) return void abrirEnCurso(enCurso);
     if (!flotante || flotante.contains(e.target)) return;
     cerrarFlotante();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") cerrarFlotante();
+    else if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".perfil-locke.se-abre")) {
+      e.preventDefault();
+      abrirEnCurso(e.target);
+    }
     else if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".perfil-locke.locke-ganado")) {
       e.preventDefault();
       abrirLockeDePerfil(e.target);

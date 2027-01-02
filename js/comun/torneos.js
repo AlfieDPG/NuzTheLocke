@@ -221,14 +221,15 @@ export async function crearTorneo({ nombre, invitados, reglas }) {
   return referencia.id;
 }
 
-// Quien lo creó, mientras no ha empezado: invitar a más
-export async function invitarAlTorneo(id, invitados) {
+// Quien lo creó, mientras no ha empezado: invitar a más. «dentro»: han pedido plaza ellos (js/comun/busca-gente.js),
+// así que entran ya, sin tener que aceptar
+export async function invitarAlTorneo(id, invitados, { dentro = false } = {}) {
   const { bd, fn } = acceso();
   const torneo = torneoPorId(id);
   if (!torneo) return;
   const cambios = { jugadores: [...torneo.jugadores, ...invitados.map((cada) => cada.uid)], actualizado: Date.now() };
   for (const cada of invitados) {
-    cambios[`estados.${cada.uid}`] = "pendiente";
+    cambios[`estados.${cada.uid}`] = dentro ? "aceptado" : "pendiente";
     cambios[`nombres.${cada.uid}`] = cada.nombre || "";
     cambios[`fotos.${cada.uid}`] = cada.foto || "";
   }
@@ -273,6 +274,14 @@ export async function empezarTorneo(id) {
     [orden[i], orden[j]] = [orden[j], orden[i]];
   }
   await fn.updateDoc(fn.doc(bd, "torneos", id), { estado: "jugando", orden, actualizado: Date.now() });
+  dejarDeBuscarGente(id);
+}
+
+// Empezado o borrado, deja de salir en «Buscar lockes»
+function dejarDeBuscarGente(id, borrado = false) {
+  return import("./busca-gente.js")
+    .then(({ dejarDeBuscar, borrarBusqueda }) => (borrado ? borrarBusqueda : dejarDeBuscar)("torneo", id))
+    .catch((error) => console.error("No se ha podido quitar el torneo de «Buscar lockes»", error));
 }
 
 export async function borrarTorneo(id) {
@@ -282,6 +291,7 @@ export async function borrarTorneo(id) {
   for (const documento of lista.docs) lote.delete(documento.ref);
   lote.delete(fn.doc(bd, "torneos", id));
   await lote.commit();
+  dejarDeBuscarGente(id, true);
 }
 
 // Al borrar la cuenta: los que creé, fuera; de los que aún no han empezado, me quito con mi nombre y mi foto (en

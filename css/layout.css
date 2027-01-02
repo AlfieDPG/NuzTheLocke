@@ -2979,3 +2979,55 @@ dialog#dialogo-ayuda.ventana-parche:not(#_) .ayuda-buscar-caja input {
 #dialogo-ayuda .ayuda-tema-titulo .icono {
   color: color-mix(in srgb, rgb(var(--color-vista)) var(--t-vivo), black);
 }
+
+/* ---------- «Imagen para compartir» (js/comun/ventana-imagen.js, 2027-01-01) ---------- */
+#dialogo-imagen {
+  width: min(64rem, 94vw);
+  max-width: none;
+}
+
+.imagen-hueco {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  color: var(--t-gris);
+}
+
+.imagen-hueco img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(94vh - 14.5rem);
+  border-radius: 0.7rem;
+}
+
+#dialogo-imagen .dialogo-botones button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+@media (max-width: 600px) {
+  #dialogo-imagen .dialogo-botones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #dialogo-imagen .dialogo-botones button {
+    margin: 0;
+  }
+
+  /* Descargar, la principal, arriba y a todo lo ancho */
+  #dialogo-imagen .dialogo-botones [data-hacer="descargar"] {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+
+:is(#dialogo-imagen, .dialogo-buscar) .dialogo-botones .icono {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+}

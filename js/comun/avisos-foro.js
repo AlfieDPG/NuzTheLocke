@@ -29,12 +29,13 @@ import { usuarioActual, baseDeDatos, alCambiarSesion } from "./nube.js";
 import { leer, escribir } from "./almacen.js";
 import { miPerfil, alCambiarMiPerfil, guardarMiPerfil, perfilesDe } from "./perfiles.js";
 import { t } from "./idioma.js";
+import { hiloLeido, busquedaDe, esHilo } from "./foro.js";
 
 const CLAVE = "poketeams-avisos-foro-v1";
 const MAX_HILOS = 50;          // los más recientes de los tuyos
 const MAX_GUARDADOS = 300;     // apuntes de hilos viejos que se conservan
 
-let hilos = [];                // { id, titulo, respuestas, ultimo }
+let hilos = [];                // los míos, leídos (js/comun/foro.js, hiloLeido); también los de «Buscar lockes»
 const comprobadas = new Map(); // idHilo -> { respuestas, visto, nuevas }: las que existen de verdad
 let dejarDeEscuchar = null;
 const oyentes = new Set();
@@ -59,7 +60,7 @@ function vistos() {
 export function respuestasNuevas() {
   const vistas = vistos();
   return hilos
-    .filter((hilo) => hilo.id in vistas && hilo.respuestas > vistas[hilo.id] && !hiloSilenciado(hilo.id))
+    .filter((hilo) => esHilo(hilo.id) && hilo.id in vistas && hilo.respuestas > vistas[hilo.id] && !hiloSilenciado(hilo.id))
     .map((hilo) => {
       const hecha = comprobadas.get(hilo.id);
       const vale = hecha && hecha.respuestas === hilo.respuestas && hecha.visto === vistas[hilo.id];
@@ -145,13 +146,7 @@ export function iniciarAvisosForo() {
       (instantanea) => {
         hilos = instantanea.docs.map((documento) => {
           const datos = documento.data({ serverTimestamps: "estimate" });
-          return {
-            id: documento.id,
-            titulo: datos.titulo || "",
-            respuestas: datos.respuestas || 0,
-            ultimo: milisegundos(datos.ultimo),
-            busca: datos.categoria === "busco" && !datos.cerrado
-          };
+          return { ...hiloLeido(documento), ultimo: milisegundos(datos.ultimo), busca: datos.categoria === "busco" && !datos.cerrado };
         });
         vigilarSolicitudes();
 
@@ -165,7 +160,7 @@ export function iniciarAvisosForo() {
         }
         if (cambia) escribir(CLAVE, actual);
         for (const hilo of hilos) {
-          if (hilo.respuestas > actual[hilo.id]) comprobar(hilo, actual[hilo.id]);
+          if (esHilo(hilo.id) && hilo.respuestas > actual[hilo.id]) comprobar(hilo, actual[hilo.id]);
         }
         avisar();
       },
@@ -333,6 +328,11 @@ function vigilarSolicitudes() {
   }
 }
 
+// Mis hilos, al día (js/comun/busca-gente.js)
+export function misHilos() {
+  return hilos;
+}
+
 // Las solicitudes pendientes de un hilo tuyo (para la lista del foro)
 export function solicitudesDe(id) {
   return solicitudesPendientes.get(id) || [];
@@ -350,6 +350,7 @@ export function respondidoEn(id) {
 //   { tipo: "respuesta", id, titulo, quien, texto }            te han respondido
 //   { tipo: "solicitud", id, titulo, quienes: [nombres] }      quieren unirse a tu grupo
 //   { tipo: "aceptado", id, titulo, quien }                    te han aceptado en un grupo
+// Las dos últimas, también de «Buscar lockes»: ahí llevan «busqueda», { clase: "locke" | "torneo", id }.
 export function avisosDelForo() {
   const vistosOtros = otrosVistos();
   const mios = new Set(hilos.map((hilo) => hilo.id));
@@ -366,11 +367,11 @@ export function avisosDelForo() {
     if (hiloSilenciado(id)) continue;
     const nuevas = lista.filter((cada) => !vistosOtros.solicitudes.includes(`${id}/${cada.uid}`));
     if (!nuevas.length) continue;
-    avisos.push({ tipo: "solicitud", id, titulo: tituloDe(id), quienes: nuevas.map((cada) => nombres.get(cada.uid) || ""), ultimo: Date.now() });
+    avisos.push({ tipo: "solicitud", id, titulo: tituloDe(id), busqueda: busquedaDe(id), quienes: nuevas.map((cada) => nombres.get(cada.uid) || ""), ultimo: Date.now() });
   }
   for (const hilo of gruposConmigo) {
     if (vistosOtros.aceptado.includes(hilo.id) || hiloSilenciado(hilo.id)) continue;
-    avisos.push({ tipo: "aceptado", id: hilo.id, titulo: hilo.titulo, quien: nombres.get(hilo.autor) || "", ultimo: Date.now() });
+    avisos.push({ tipo: "aceptado", id: hilo.id, titulo: hilo.titulo, busqueda: busquedaDe(hilo.id), quien: nombres.get(hilo.autor) || "", ultimo: Date.now() });
   }
   // El administrador: lo demás que pasa en el foro (sin repetir un hilo que ya tiene su aviso)
   for (const aviso of avisosDeActividad()) {
@@ -429,7 +430,7 @@ async function escucharTodoElForo(uid) {
   pararOtros.push(fn.onSnapshot(
     fn.query(fn.collection(bd, "foro"), fn.orderBy("ultimo", "desc"), fn.limit(MAX_ACTIVIDAD)),
     (instantanea) => {
-      actividad = instantanea.docs.map((documento) => {
+      actividad = instantanea.docs.filter((documento) => esHilo(documento.id)).map((documento) => {
         const datos = documento.data({ serverTimestamps: "estimate" });
         return { id: documento.id, titulo: datos.titulo || "", uid: datos.uid || "", respuestas: datos.respuestas || 0, creado: milisegundos(datos.creado), ultimo: milisegundos(datos.ultimo) };
       });

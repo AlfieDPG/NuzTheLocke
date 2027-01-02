@@ -143,5 +143,21 @@ export default {
   // Novedades (2026-12-26)
   "Nuevo conjunto": "New set",
   "Capturas unidas con las de tus amigos": "Catches linked with your friends' ones",
-  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "What each player catches in the same area is linked: if one dies, all the ones from that area die. If someone fails their catch, the others can't use theirs either. Linked Pokémon go together: all in the team or all in the box. When creating the locke you can turn on “Soul Link” so the site keeps track of the pairs."
+  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "What each player catches in the same area is linked: if one dies, all the ones from that area die. If someone fails their catch, the others can't use theirs either. Linked Pokémon go together: all in the team or all in the box. When creating the locke you can turn on “Soul Link” so the site keeps track of the pairs.",
+
+  // (2027-01-01)
+  "Empezar con": "Start from",
+  "Empieza con uno ya hecho (Clásico, Hardcore, Soul Link…) o con el código que te pase un amigo.": "Start from a ready-made one (Classic, Hardcore, Soul Link…) or with a code a friend gives you.",
+  "Ese código es de las normas del Randomizer: se pega en la sección Randomizer.": "That code is for Randomizer rules: paste it in the Randomizer section.",
+  "Eso no es un código de normas. Empieza por «NTN1-».": "That isn't a rules code. They start with “NTN1-”.",
+  "Código copiado. Quien lo pegue en sus Normas («Pegar código») tendrá este mismo conjunto.": "Code copied. Anyone who pastes it in their Rules (“Paste code”) gets this same set.",
+  "Ya hechas": "Ready-made",
+  "Clásico": "Classic",
+  "Las de siempre, con duplicados y variocolor": "The usual ones, with dupes and shiny clauses",
+  "Level caps, sin objetos en combate ni curas": "Level caps, no items in battle and no healing",
+  "Soul Link": "Soul Link",
+  "ROM randomizada y level caps": "Randomized ROM and level caps",
+  "Solo las cuatro de cualquier Nuzlocke": "Just the four of any Nuzlocke",
+  "En blanco": "Blank",
+  "Sin ninguna: las pones tú": "None: you add them"
 };

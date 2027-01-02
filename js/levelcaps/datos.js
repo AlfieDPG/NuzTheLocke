@@ -51,6 +51,10 @@ export function claveCombate(c) {
 
 const gim = (n, nombre, lugar, nivel) => ({ tipo: "gimnasio", etiqueta: `Gimnasio ${n}`, nombre, lugar, nivel });
 const am = (nombre, nivel, extra = {}) => ({ tipo: "alto-mando", etiqueta: "Alto Mando", nombre, nivel, ...extra });
+// En Teselia, el de tipo Siniestro es Aza y el de tipo Lucha, Lotto (en inglés, Grimsley y Marshal). Hasta el
+// 2027-01-01 salían como «Lotto» y «Marshal»: sus id son las claves de entonces
+const aza = (nivel) => am("Aza", nivel, { id: "Alto Mando|Lotto|" });
+const lotto = (nivel) => am("Lotto", nivel, { id: "Alto Mando|Marshal|" });
 const campeon = (nombre, nivel, extra = {}) => ({ tipo: "campeon", etiqueta: "Campeón", nombre, nivel, ...extra });
 // Una campeona: la etiqueta guardada sigue siendo «Campeón» (va en la clave de las marcas), pero se enseña «Campeona»
 const campeona = (nombre, nivel, extra = {}) => campeon(nombre, nivel, { mujer: true, ...extra });
@@ -225,7 +229,7 @@ const DATOS = [
       gim(6, "Gerania", "Ciudad Loza", 35),
       gim(7, "Junco", "Ciudad Teja", 39),
       gim(8, "Lirio / Iris", "Ciudad Caolín", 43),
-      am("Anís", 50), am("Lotto", 50), am("Catleya", 50), am("Marshal", 50),
+      am("Anís", 50), aza(50), am("Catleya", 50), lotto(50),
       historia("Castillo de N", "N", 52),
       historia("Castillo de N", "Ghechis", 54),
       extra("Después de la Liga", "Mirto (Campeón)", 77, "Liga Pokémon")
@@ -242,7 +246,7 @@ const DATOS = [
       gim(6, "Gerania", "Ciudad Loza", 39),
       gim(7, "Lirio", "Ciudad Caolín", 48),
       gim(8, "Ciprián", "Ciudad Marga", 51),
-      am("Anís", 58), am("Lotto", 58), am("Catleya", 58), am("Marshal", 58),
+      am("Anís", 58), aza(58), am("Catleya", 58), lotto(58),
       campeona("Iris", 59)
     ]
   },
@@ -260,7 +264,7 @@ const DATOS = [
       ...enZona(4,
         gim(7, "Lirio", "Ciudad Caolín", 53),
         gim(8, "Ciprián", "Ciudad Marga", 57),
-        am("Anís", 72), am("Lotto", 72), am("Catleya", 72), am("Marshal", 72),
+        am("Anís", 72), aza(72), am("Catleya", 72), lotto(72),
         campeona("Iris", 74),
         { ...gim(9, "Aníbal", "Ciudad Orquídea", 82), tramo: "Johto" },
         gim(10, "Yasmina", "Ciudad Olivo", 83),
@@ -364,6 +368,8 @@ export const COMBATES = Object.fromEntries(DATOS.map((j) => [j.id, j.combates]))
 // está en su id. Primero en su juego: «Hala» es Kaudan en Sol / Luna y Lario en Ultrasol / Ultraluna. Y, si cambia con
 // la versión, el de la suya (version: la de la partida de quien lo ha vencido, si se sabe)
 export function nombreDeAhora(nombre, idJuego, version = "") {
+  // (el que se llama así ahora no es uno de antes: «Lotto» era como salía Aza)
+  if ((COMBATES[idJuego] || []).some((c) => c.nombre === nombre && !c.otro)) return nombre;
   const combates = [idJuego, "sm", "usum"].flatMap((id) => COMBATES[id] || []);
   const combate = combates.find((c) => (c.id && c.id.split("|")[1] === nombre) || (c.otro && c.nombre === nombre));
   if (!combate) return nombre;

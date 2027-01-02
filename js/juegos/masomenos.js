@@ -165,7 +165,9 @@ async function responder(respuesta) {
     let apuntando = null;
     if (estado.intentos.length >= RONDAS) {
       estado.acierto = estado.aciertos >= RONDAS;
-      apuntando = terminar(JUEGO, estado, estado.aciertos * POR_ACIERTO);
+      apuntando = terminar(JUEGO, estado, estado.aciertos * POR_ACIERTO, {
+        marca: `${estado.aciertos}/${RONDAS}`, cuadros: estado.intentos.map((_, i) => (acertada(i) ? "bien" : "mal"))
+      });
     } else {
       guardarEstado(JUEGO, estado);
     }

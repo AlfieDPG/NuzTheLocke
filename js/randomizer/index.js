@@ -28,7 +28,7 @@ import { JUEGOS } from "../comun/juegos.js";
 import { datos, cargarDatos } from "../comun/datos.js";
 import { preguntar, confirmar, avisar } from "../comun/ventanas.js";
 import {
-  completarReglas, hayAlgo, misReglas, apuntarHierbaDeMiRom, REGLAS_VACIAS, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo, DE_LA_MEZCLA
+  completarReglas, hayAlgo, misReglas, apuntarHierbaDeMiRom, REGLAS_VACIAS, puedeIrConLosSalvajes, vaConLosSalvajes, CLAVE_MIAS as CLAVE, normasGuardadas, guardarNormas, borrarNormas, codigoDeNormas, normasDeCodigo, DE_LA_MEZCLA
 } from "./reglas.js";
 import { t, LOCALE, nombre as nombreDe } from "../comun/idioma.js";
 
@@ -62,6 +62,12 @@ const PARECIDA_ALEATORIO = [["no", "Sin cambios"], ["parecida", "Fuerza parecida
 const QUIEN = [["lideres", "Líderes"], ["rivales", "Rivales"], ["normales", "Entrenadores"]];
 const COMPAT = [["no", "Sin cambios"], ["aleatoria", "Aleatorio"], ["total", "Todos"]];
 const ALEATORIO = [["no", "Sin cambios"], ["azar", "Aleatorio"]];
+// Lo que se queda como está aunque se randomicen los salvajes, y por qué (se dice en la «i» de los dos apartados)
+const SE_QUEDAN = {
+  swsh: "Eternatus, Zacian y Zamazenta se quedan como están: si cambian, el juego se cuelga.",
+  bdsp: "Mesprit, Cresselia y el Eevee que regala Bebe se quedan como están: no van con los demás datos del juego, sino dentro del programa.",
+  xy: "Los Pokémon del Safari Amistad se quedan como están: no van con los demás salvajes del juego."
+};
 const SI_NO = [[false, "Sin cambios"], [true, "Aleatorio"]];
 // Las mentas (objetos de la 8.ª generación que se añaden al juego): de momento, en Rojo Fuego / Verde Hoja, la 4.ª y la 5.ª generación, X / Y, Rubí Omega / Zafiro Alfa, Sol / Luna y Ultrasol / Ultraluna (en Espada / Escudo y
 // Diamante Brillante / Perla Reluciente ya están)
@@ -230,7 +236,8 @@ const PESTANAS = [
         ]
       },
       {
-        id: "estaticos", titulo: "Estáticos", icono: "corona", ayuda: "Los legendarios y otros Pokémon que encuentras quietos en el mapa, y los que te regalan durante la historia.",
+        id: "estaticos", titulo: "Estáticos", icono: "corona", seQuedan: SE_QUEDAN,
+        ayuda: "Los legendarios y otros Pokémon que encuentras quietos en el mapa, y los que te regalan durante la historia. Si randomizas los salvajes, cambian con ellos; aquí puedes elegir otra cosa para estos.",
         campos: [
           { k: "modo", tipo: "opciones", opciones: PARECIDA_ALEATORIO },
           { k: "totems", tipo: "opciones", texto: "Tótems", opciones: PARECIDA_ALEATORIO, no: SIN_TOTEMS },
@@ -240,6 +247,7 @@ const PESTANAS = [
       },
       {
         id: "intercambios", titulo: "Intercambios", icono: "intercambiar",
+        ayuda: "El Pokémon que te dan en cada intercambio de la historia y el que te piden. Si randomizas los salvajes, cambian con ellos; aquí puedes elegir otra cosa para estos.",
         campos: [
           { k: "modo", tipo: "opciones", opciones: PARECIDA_ALEATORIO },
           { k: "objetos", tipo: "casilla", texto: "Objetos de los intercambios aleatorios" },
@@ -253,6 +261,7 @@ const PESTANAS = [
     apartados: [
       {
         id: "entrenadores", titulo: "Pokémon de entrenadores", icono: "espadas",
+        ayuda: "Los Pokémon de todos los combates contra entrenadores: los de la aventura y también los de las torres, los torneos y demás instalaciones del juego (la Torre Batalla, el Metro Batalla, el Pokémon World Tournament, Pokéwood, la Mansión Batalla, el Árbol de Combate...).",
         campos: [
           {
             k: "modo", tipo: "opciones", opciones: PARECIDA_ALEATORIO, abre: (r) => r.entrenadores.modo !== "no",
@@ -297,7 +306,8 @@ const PESTANAS = [
     id: "salvajes", titulo: "Salvajes",
     apartados: [
       {
-        id: "salvajes", titulo: "Pokémon salvajes", icono: "mapa",
+        id: "salvajes", titulo: "Pokémon salvajes", icono: "mapa", seQuedan: SE_QUEDAN,
+        ayuda: "Todos los Pokémon que puedes conseguir: los de la hierba, las cuevas, el agua y la pesca, y también los legendarios y demás estáticos, los regalos, los huevos, los errantes, los tótems y los intercambios.\n\nSi quieres otra cosa para los estáticos, los tótems o los intercambios, elígela en «Iniciales y especiales».",
         campos: [
           {
             k: "modo", tipo: "opciones", opciones: PARECIDA_ALEATORIO, abre: (r) => r.salvajes.modo !== "no",
@@ -530,6 +540,24 @@ const AJUSTES_RAPIDOS = [
     reglas: { iniciales: { modo: "cualquiera" }, salvajes: { modo: "parecida", variedad: true }, estaticos: { modo: "parecida" } }
   },
   {
+    // También cambian habilidades y ataques, pero con sentido: los de la misma familia comparten habilidades, los
+    // ataques tiran a los de su tipo y van de flojos a fuertes, y nada de lo que toca es inútil
+    id: "equilibrado", titulo: "Equilibrado", icono: "ajustes",
+    reglas: {
+      habilidades: { modo: "azar", familia: true, sinMalas: true },
+      evoluciones: { dificiles: true, objetos: true },
+      iniciales: { modo: "dos-evoluciones" },
+      estaticos: { modo: "parecida", totems: "parecida", aliados: "parecida" },
+      intercambios: { modo: "parecida" },
+      ataques: { modo: "azar", deSuTipo: true, inicio: 2, orden: true, sinMalos: true },
+      mt: { ataques: true, compat: "aleatoria", deSuTipo: true },
+      tutores: { ataques: true, compat: "aleatoria", deSuTipo: true },
+      entrenadores: { modo: "parecida", lideresTipo: true, megas: true },
+      salvajes: { modo: "parecida", variedad: true },
+      objetos: { suelo: true, sinMalos: true, tiendas: true, mentas: true }
+    }
+  },
+  {
     id: "caos", titulo: "Caos total", icono: "rayo",
     reglas: {
       stats: { modo: "azar" }, tipos: { modo: "azar" }, habilidades: { modo: "azar" }, evoluciones: { modo: "azar", dificiles: true, objetos: true },
@@ -570,9 +598,10 @@ function reglasDeAjuste(ajuste) {
 
 // ---------- Lo que va a cambiar ----------
 
-// La frase de una opción que no está «sin cambios»
-function frase(a, c, valor) {
+// La frase de una opción que no está «sin cambios» (o que va con los salvajes)
+function frase(a, c, valor, conSalvajes) {
   const nombre = c.resumen || c.texto || a.titulo;
+  if (conSalvajes) return `${nombre}: ${t("Como los salvajes")}`;
   const opciones = typeof c.opciones === "function" ? c.opciones(juegoActual()) : c.opciones;
   const etiqueta = (v) => ((opciones || []).find(([x]) => x === v) || [])[1];
   if (c.tipo === "casilla") return valor ? nombre : `${nombre}: ${t("no")}`;
@@ -593,7 +622,8 @@ function cambiosDe(reglas) {
         for (const c of campos) {
           if (noLoTiene(c) || (c.si && !c.si(reglas))) continue;
           const valor = reglas[a.id][c.k];
-          if (JSON.stringify(valor) !== JSON.stringify(REGLAS_VACIAS[a.id][c.k])) lineas.push(frase(a, c, valor));
+          const conSalvajes = vaConLosSalvajes(reglas, a.id, c.k);
+          if (conSalvajes || JSON.stringify(valor) !== JSON.stringify(REGLAS_VACIAS[a.id][c.k])) lineas.push(frase(a, c, valor, conSalvajes));
           if (c.hijos && c.abre && c.abre(reglas)) mirar(c.hijos);
         }
       };
@@ -737,8 +767,10 @@ function plantillaControl(a, c, reglas, bloqueado) {
   // Varias opciones: botones pegados, siempre en una fila (en pantallas estrechas, en columna)
   if (c.tipo === "opciones") {
     // (el parche de la elegida se desliza: js/comun/deslizadores.js, con data-fila para reconocer la fila)
+    // (con los salvajes al azar, lo de «sin cambios» es ir con ellos)
+    const conSalvajes = puedeIrConLosSalvajes(reglas, a.id, c.k);
     return `<div class="random-segmentado unico" data-fila="${a.id}.${c.k}" title="${escaparHTML(c.ayuda || "")}">${c.opciones
-      .map(([v, t]) => `<button class="${v === valor ? "activa elegido" : ""}" ${dato} data-valor="${escaparHTML(JSON.stringify(v))}" ${dis}>${escaparHTML(t)}</button>`)
+      .map(([v, texto]) => `<button class="${v === valor ? "activa elegido" : ""}" ${dato} data-valor="${escaparHTML(JSON.stringify(v))}" ${dis}>${escaparHTML(conSalvajes && v === "no" ? t("Como los salvajes") : texto)}</button>`)
       .join("")}</div>`;
   }
   const opciones = typeof c.opciones === "function" ? c.opciones(rom && rom.juego) : c.opciones;
@@ -750,7 +782,7 @@ function tarjetaCambiada(a, reglas) {
   const claves = [];
   const juntar = (campos) => campos.forEach((c) => (claves.push(c.k), c.hijos && juntar(c.hijos)));
   juntar(a.campos);
-  return claves.some((k) => JSON.stringify(reglas[a.id][k]) !== JSON.stringify(REGLAS_VACIAS[a.id][k]));
+  return claves.some((k) => vaConLosSalvajes(reglas, a.id, k) || JSON.stringify(reglas[a.id][k]) !== JSON.stringify(REGLAS_VACIAS[a.id][k]));
 }
 
 // Lo de «Varios» que no se puede usar sin «Más generaciones»: se dice, y se encienden desde ahí
@@ -768,8 +800,9 @@ function plantillaApartado(a, reglas, bloqueado, clave) {
   // (si el juego no la tiene, no hay principal: sale como fila, y la fila no se pinta)
   const principal = primero.tipo === "opciones" && !primero.texto && !noLoTiene(primero) ? primero : null;
   const filas = (principal ? resto : a.campos).map((c) => plantillaFila(a, c, reglas, bloqueado)).join("");
-  // La explicación del apartado y la de su opción principal, juntas en la «i» del título
-  const ayuda = [a.ayuda, principal && principal.ayuda].filter(Boolean).join("\n\n");
+  // La explicación del apartado, lo que se queda como está en este juego y la de su opción principal, juntas en la «i» del título
+  const seQuedan = a.seQuedan && a.seQuedan[juegoActual()];
+  const ayuda = [a.ayuda, seQuedan && t(seQuedan), principal && principal.ayuda].filter(Boolean).join("\n\n");
   return `
     <section class="random-tarjeta ${tarjetaCambiada(a, reglas) ? "encendida" : ""}" data-tarjeta="${clave}">
       <header>
@@ -1025,6 +1058,10 @@ function apuntarParaLuchas(resultado) {
   if (!idLocke && resultado && rom && rom.juego) {
     const juego = conNuevos() ? DE_LA_MEZCLA : rom.juego;
     import("../comun/randomizados.js").then(({ recordarEvolucionesDeMiRom }) => recordarEvolucionesDeMiRom(juego, resultado.evoluciones)).catch(() => {});
+  }
+  if (idLocke && resultado) {
+    const suyo = idLocke;
+    import("../partida/premio.js").then(({ heRandomizado }) => heRandomizado(suyo)).catch((error) => console.error("No se ha podido apuntar que la ROM está randomizada", error));
   }
   if (!idLocke || !resultado || (!resultado.especies && !resultado.mt)) return;
   import("../comun/randomizados.js")

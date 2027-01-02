@@ -53,6 +53,21 @@ export function medirTexto(ctx, texto, c, tamano) {
   return ancho;
 }
 
+// Lo que ocupa de verdad un texto de una línea, sin el aire de su letra: { w, h } y cuánto se aparta su centro de donde
+// lo pone ./escribir centrado (que va por el avance y por lo que miden las mayúsculas): { dx, dy }
+export function tintaDe(ctx, texto, c, tamano) {
+  ctx.save();
+  prepararLetra(ctx, c, tamano);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const m = ctx.measureText(texto);
+  const alta = ctx.measureText("H").actualBoundingBoxAscent || tamano * 0.7;
+  ctx.restore();
+  const [izquierda, derecha] = [m.actualBoundingBoxLeft, m.actualBoundingBoxRight];
+  const [arriba, abajo] = [m.actualBoundingBoxAscent, m.actualBoundingBoxDescent];
+  return { w: izquierda + derecha, h: arriba + abajo, dx: (derecha - izquierda) / 2, dy: alta / 2 - (arriba - abajo) / 2 };
+}
+
 function enLineas(ctx, texto, ancho, partir) {
   const lineas = texto.split("\n");
   if (!partir) return lineas;

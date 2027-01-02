@@ -126,7 +126,8 @@ function comoSeGanan() {
     t("Con los retos del día de «Juegos», según lo bien que te salgan, y con la racha: hasta {max} más por reto.", { max: BONO_MAX }),
     t("Terminando lockes con amigos en «Lockes»: el ganador {a}, el segundo {b}, el tercero {c} y el resto {d}. Si nadie gana, {d} cada uno.", {
       a: PREMIOS_LOCKE[1], b: PREMIOS_LOCKE[2], c: PREMIOS_LOCKE[3], d: PREMIOS_LOCKE.resto
-    })
+    }),
+    t("Pasándote el locke de la semana con tu partida vinculada. Cuando hay uno, está en «Buscar lockes», con su premio.")
   ].join("\n\n");
 }
 

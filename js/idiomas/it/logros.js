@@ -439,5 +439,8 @@ export default {
   // Novedades (2026-12-26)
   "Buscar logro...": "Cerca obiettivo...",
   "Ningún logro coincide.": "Nessun obiettivo corrisponde.",
-  "Buscar en todos": "Cerca in tutti"
+  "Buscar en todos": "Cerca in tutti",
+
+  // (2027-01-01)
+  "Te falta poco": "Ci sei quasi"
 };

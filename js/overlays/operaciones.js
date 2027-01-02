@@ -180,7 +180,7 @@ const NO_ESTILO = new Set([
   "id", "tipo", "propios", "x", "y", "an", "al", "giro", "oculta", "bloqueada", "nombreCapa", "grupo", "nombreGrupo", "recortada", "voltearX", "voltearY", "rol", "sinTema",
   "texto", "src", "campo", "titulo", "antes", "despues", "posicion", "maximo", "cuales", "columnas", "ajustes", "trazos", "anB", "alB", "zoom", "despX", "despY",
   "giroImagen", "espejo", "textoTope", "estilo", "disposicion", "tamano", "tamanoTema", "imagen", "solo", "trozo", "marco", "de", "cuenta", "desde",
-  "encaje", "encajeAntes", "imagenEntera", "enCaja"
+  "encaje", "encajeAntes", "imagenEntera", "enCaja", "para", "colocadas"
 ]);
 let estilo = null;
 export const hayEstilo = () => Boolean(estilo);

@@ -38,6 +38,26 @@ const premiados = (filas) => {
   return [...suyas.filter((cada) => tituloDe(cada.logro)), ...suyas.filter((cada) => !tituloDe(cada.logro))];
 };
 const deCategoria = (filas, id) => (id === "todas" ? filas : id === PREMIOS.id ? premiados(filas) : filas.filter((cada) => cada.logro.categoria === id));
+// «Te falta poco»: los que más cerca tienes, cada uno de una categoría distinta (si no, salían tres iguales de
+// «captura tantos»). Solo los que ya has empezado y llevas, como poco, por la cuarta parte. Los que llenen una fila: tres
+// o cuatro, según lo ancha que sea la página (ajustarCercanos)
+const CERCANOS = 6;
+function losMasCercanos() {
+  const empezados = filas
+    .filter((cada) => !cada.conseguido && cada.meta > 1 && cada.valor < cada.meta && cada.valor / cada.meta >= 0.25)
+    .sort((uno, otro) => otro.valor / otro.meta - uno.valor / uno.meta || (uno.meta - uno.valor) - (otro.meta - otro.valor));
+  const vistas = new Set();
+  return empezados.filter(({ logro }) => !vistas.has(logro.categoria) && vistas.add(logro.categoria)).slice(0, CERCANOS);
+}
+
+function ajustarCercanos() {
+  const rejilla = lista.querySelector(".logros-cercanos:not([hidden]) .logros-rejilla");
+  if (!rejilla || !rejilla.offsetWidth) return;
+  const columnas = getComputedStyle(rejilla).gridTemplateColumns.split(" ").length;
+  const caben = columnas === 1 ? 3 : columnas === 2 ? 4 : columnas;
+  [...rejilla.children].forEach((logro, i) => (logro.hidden = i >= caben));
+}
+
 const INDICE = [{ id: "todas", nombre: t("Todos los logros") }, PREMIOS, ...CATEGORIAS];
 
 // Al recargar, el filtro y la categoría que tenías (js/comun/recordar.js)
@@ -63,7 +83,11 @@ function filtrarTexto() {
   if (!pagina) return;
   for (const logro of pagina.querySelectorAll(".logro")) logro.hidden = Boolean(texto) && !logro.dataset.buscar.includes(texto);
   for (const grupo of pagina.querySelectorAll(".logros-grupo")) grupo.hidden = !grupo.querySelector(".logro:not([hidden])");
-  const nada = Boolean(texto) && !pagina.querySelector(".logro:not([hidden])");
+  // (al buscar, «Te falta poco» se quita: los suyos salen ya en su categoría)
+  const cercanos = pagina.querySelector(".logros-cercanos");
+  if (cercanos) cercanos.hidden = Boolean(texto);
+  ajustarCercanos();
+  const nada = Boolean(texto) && !pagina.querySelector(".logros-grupo:not([hidden]) .logro:not([hidden]), .logros-pagina > .logros-rejilla .logro:not([hidden])");
   pagina.querySelector(".logros-sin-resultado").hidden = !nada;
   const vacio = pagina.querySelector(".logros-vacio:not(.logros-sin-resultado)");
   if (vacio) vacio.hidden = nada;
@@ -181,13 +205,20 @@ function pintar() {
   const vacio = `<p class="logros-vacio">${filtroActual === "conseguidos" ? t("Todavía ninguno.") : t("¡Los tienes todos!")}</p>`;
   let pagina;
   if (categoriaActual === "todas") {
-    // Todas, una categoría debajo de otra
+    // Todas, una categoría debajo de otra; lo primero, los que están a punto de caer
+    const cercanos = usuarioActual() && filtroActual !== "conseguidos" ? losMasCercanos() : [];
     pagina = `
       <div class="logros-pagina-cabeza">
         <h2>${icono("trofeo")} ${t("Todos los logros")}</h2>
         <span class="logros-chip">${t("{hechos} de {total}", { hechos: conseguidos, total: filas.length })}</span>
       </div>
-      ${filtros}` +
+      ${filtros}
+      ${cercanos.length
+        ? `<section class="logros-grupo logros-cercanos">
+            <h3>${t("Te falta poco")}</h3>
+            <div class="logros-rejilla">${cercanos.map(plantillaLogro).join("")}</div>
+          </section>`
+        : ""}` +
       (CATEGORIAS.map((categoria) => {
         const suyas = filas.filter((cada) => cada.logro.categoria === categoria.id);
         const visibles = suyas.filter(pasa);
@@ -251,6 +282,7 @@ export function iniciar() {
   // En el móvil, el índice primero; al tocar una categoría, su página con «‹ Logros» (js/movil.js)
   detalleMovil = crearDetalle(vista, lista, t("Logros"));
   buscador.addEventListener("input", filtrarTexto);
+  new ResizeObserver(ajustarCercanos).observe(lista);
   // Una categoría del índice, o todos / conseguidos / por conseguir
   lista.addEventListener("click", (e) => {
     if (e.target.closest(".logros-buscar-todos")) {

@@ -168,6 +168,29 @@ un tipo no reescribe la historia.
 lee los hilos y cada uno escribe lo suyo. Sin sesión solo se leen los hilos de «Busco compañeros»: el
 mensaje, sin quién lo ha escrito ni las respuestas.
 
+**«Buscar lockes» usa la misma colección** (`js/comun/busca-gente.js` y `js/comun/semana.js`), con las mismas reglas, pero el
+foro no enseña estos documentos: `foro/locke_{id}` y `foro/torneo_{id}` (los que buscan gente, con sus `solicitudes`) y
+`foro/semana_{clave}` (el locke de la semana: quién lo juega, en `likes`, y su chat, en los comentarios). El que sí se ve es
+`foro/busco_locke_{id}`: el hilo que anuncia un locke, si su creador lo publica.
+
+**El locke de la semana** lo crea el administrador en «Nuevo locke», con un interruptor que solo ve él; la lista de los preparados
+está en `js/versus/semanas-preparadas.js`, y cuando se acaban se añaden más ahí. Cada uno juega una copia en sus propios lockes. Los
+datos, además de lo de arriba:
+
+- `lockes/{id}.semana`, `.plazas` y `.premio`: la clave, cuántos caben y los Pokédólares de cada uno que se lo pase.
+- `perfiles/{uid}.semanas`: cómo va en cada uno, con qué partida lo juega (`huella`), lo que no cuadra en ella (`senales`), con qué
+  se compara la próxima vez que se lea (`vigilado`) y el premio que se ha llevado.
+- `foro/semana_{clave}.revision`: lo que el administrador ha decidido de la partida de cada uno (las señales que da por buenas, o
+  fuera de la clasificación).
+- `perfiles/{uid}.semanasHechas`: los preparados que el administrador ya ha usado.
+- `anuncios/semana_{id del locke}`: el mensaje de inicio que lo anuncia.
+
+Para salir en la clasificación hay que vincular la partida: las medallas son las que tiene el archivo, no las marcadas a mano.
+Quién se lleva el premio se decide en `js/partida/premio.js`, y `js/partida/vigilante.js` compara cada lectura con la anterior (lo que
+el propio juego dice que se ha jugado: guardados, tiempo, combates, capturas, debilitados) y mira si los Pokémon los puede haber dado
+el juego. Si algo no cuadra, el premio espera a que el administrador lo mire en la ventana del locke («Anunciar y enlace» → «Para
+revisar»). Lo comprueba la web de cada uno, no el servidor: quien cambie también esas cuentas, o su propia web, puede colarse.
+
 **Cómo funciona.** Cualquiera con sesión crea hilos y comenta. Al crear un hilo se elige su tipo
 (Busco compañeros, Charla, Dudas y ayuda); no hay pestañas, solo un filtro por tipo, juego y texto.
 Los moderadores pueden además crear hilos **principales**: salen destacados arriba del todo y sus

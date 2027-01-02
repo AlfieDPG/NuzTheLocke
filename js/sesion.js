@@ -35,6 +35,9 @@ import { borrarMiColeccion } from "./comun/coleccion.js";
 import { iniciarAvisosForo } from "./comun/avisos-foro.js";
 import { iniciarAvisos } from "./avisos.js";
 import { iniciarPresencia, borrarMiPresencia } from "./comun/presencia.js";
+import { iniciarAbiertos } from "./comun/abiertos.js";
+import { iniciarBuscaGente } from "./comun/busca-gente.js";
+import { iniciarSemana } from "./comun/semana.js";
 import { iniciarLogros } from "./comun/logros.js";
 import { iniciarRegalos } from "./comun/regalos.js";
 
@@ -460,6 +463,9 @@ export async function iniciarSesionUI() {
   iniciarAvisosForo();
   iniciarAvisos();
   iniciarPresencia();
+  iniciarAbiertos();
+  iniciarBuscaGente();
+  iniciarSemana();
   iniciarLogros();
   iniciarRegalos();
   // Los overlays de OBS (js/overlays/datos.js): solo se carga si en este navegador tienes alguno

@@ -488,6 +488,7 @@ export default {
   "Tienda": "Shop",
   "Huevos": "Eggs",
   "Con los retos del día de «Juegos», según lo bien que te salgan, y con la racha: hasta {max} más por reto.": "With the daily challenges in «Games», depending on how well you do, and with your streak: up to {max} more per challenge.",
+  "Pasándote el locke de la semana con tu partida vinculada. Cuando hay uno, está en «Buscar lockes», con su premio.": "By beating the locke of the week with your save linked. When there is one, it's in “Find lockes”, with its prize.",
   "Terminando lockes con amigos en «Lockes»: el ganador {a}, el segundo {b}, el tercero {c} y el resto {d}. Si nadie gana, {d} cada uno.": "Finishing lockes with friends in «Lockes»: the winner {a}, second {b}, third {c} and everyone else {d}. If nobody wins, {d} each.",
   "retos": "challenges",
   "lockes": "lockes",
@@ -722,5 +723,12 @@ export default {
   // Novedades (2026-12-26)
   "Pruébate lo que quieras. Con una cuenta ganas Pokédólares con los logros, los retos del día y los lockes.": "Try on whatever you like. With an account you earn Pokédollars from achievements, daily challenges and lockes.",
   "Apuntado en «{locke}»": "Written down in “{locke}”",
-  "Ningún locke": "No locke"
+  "Ningún locke": "No locke",
+
+  // (2027-01-01)
+  "Compartir resultados": "Share results",
+  "Sin hacer": "Not done",
+  "Mis resultados en los retos del día": "My results in the daily challenges",
+  "Haz al menos un reto de hoy": "Do at least one of today's challenges",
+  "Perdido": "Lost"
 };

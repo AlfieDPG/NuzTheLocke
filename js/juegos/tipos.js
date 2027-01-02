@@ -160,7 +160,9 @@ async function responder() {
     const bien = aciertos();
     estado.intentos = estado.respuestas.slice();
     estado.acierto = bien === rondas.length;
-    apuntando = terminar(JUEGO, estado, bien * POR_ACIERTO);
+    apuntando = terminar(JUEGO, estado, bien * POR_ACIERTO, {
+      marca: `${bien}/${rondas.length}`, cuadros: rondas.map((ronda, i) => (esBuena(ronda, estado.respuestas[i]) ? "bien" : "mal"))
+    });
   } else {
     guardarEstado(JUEGO, estado);
   }

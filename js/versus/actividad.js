@@ -32,7 +32,8 @@ function hace(cuando) {
 
 export function textoSuceso(suceso, locke) {
   const nombres = locke.nombres || {};
-  const quien = `<strong>${escaparHTML(nombres[suceso.uid] || t("Alguien"))}</strong>`;
+  const suyo = suceso.tipo === "entra" && suceso.detalle ? suceso.detalle : suceso.uid; // (js/comun/lockes.js, sucesoLeido)
+  const quien = `<strong>${escaparHTML(nombres[suyo] || t("Alguien"))}</strong>`;
   const muerto = suceso.muerto ? `<strong>${escaparHTML(nombreMuerto(suceso.muerto))}</strong>` : "";
   // «Contra quién» ya no se pregunta; solo lo llevan los de antes
   const contra = suceso.muerto && suceso.muerto.causa ? t(" contra {causa}", { causa: escaparHTML(suceso.muerto.causa) }) : "";

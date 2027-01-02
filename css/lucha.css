@@ -4807,3 +4807,45 @@
   position: relative;
   top: -0.5px;
 }
+
+/* ---------- Torneos: «Busca gente» (2027-01-02) ---------- */
+.tr-busca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 0.8rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--inicio-tarjeta);
+  box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .tr-busca label {
+  flex: 1 1 18rem;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 1rem;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .tr-busca label > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dialogo-torneos.ventana-parche:not(#_) .tr-busca .interruptor {
+  flex: none;
+  margin: 0;
+}
+
+.tr-busca small {
+  color: var(--t-gris);
+}

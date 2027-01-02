@@ -75,5 +75,12 @@ export default {
   // Novedades (2026-12-26)
   "No te queda ningún lugar pendiente.": "You have no locations left.",
   "Ningún lugar pendiente coincide.": "No location left matches.",
-  "Ningún lugar coincide.": "No location matches."
+  "Ningún lugar coincide.": "No location matches.",
+
+  // (2027-01-01)
+  "El del juego sin randomizar": "The one from the game without randomizing",
+  "Ver su equipo": "See their team",
+  "Tu inicial": "Your starter",
+  "Versión": "Version",
+  "Espada": "Sword"
 };

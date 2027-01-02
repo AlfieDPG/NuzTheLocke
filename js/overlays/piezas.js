@@ -37,24 +37,68 @@ export function cajaSuya(capas, capa) {
 
 // Lo guardado antes de que las imágenes se colocaran por la cara (26-12-2026). Lo encuadrado a mano contaba con cómo
 // caían entonces, así que se queda como estaba; y las imágenes ya separadas, que solo llevaban lo que se veía en
-// la caja, pasan a llevar el dibujo entero
-const ENCAJE = 2;
+// la caja, pasan a llevar el dibujo entero. Lo mismo con lo de antes de que contara lo que mide la cabeza
+// (1-1-2027): lo encuadrado a mano y lo separado que se movió siguen como estaban
+const ENCAJE = 3;
 const movida = ({ zoom, x, y }) => (zoom || 1) !== 1 || Boolean(x) || Boolean(y);
-// (la imagen sigue donde quedó al separarla: ni ella ni su caja han cambiado de tamaño o de sitio)
-const sinTocar = (capa, caja) => Boolean(caja) && ["an", "al"].every((lado, i) => {
-  const [medida, eje] = [["w", "h"][i], ["x", "y"][i]];
-  return Math.abs(capa[lado] - capa.marco[medida]) < 2 && Math.abs(caja[lado] - caja.marco[medida]) < 2 && Math.abs(capa[eje] - capa.marco[eje] - caja[eje] + caja.marco[eje]) < 2;
-});
+const aMano = (capa) => movida({ zoom: capa.zoom, x: capa.despX, y: capa.despY });
+
+// Cómo está una imagen respecto a su caja: cuánto se ha corrido del sitio en el que salió (en las medidas de la
+// capa entera, desde el centro de la caja), cuántas veces más grande y cuánto girada. Sin tocar: 0, 0, 1 y 0
+const RECTA = { x: 0, y: 0, e: 1, giro: 0 };
+const escalaDe = ({ an, al, marco }) => Math.min(an / marco.w, al / marco.h);
+const girar = (x, y, grados) => {
+  const a = (grados * Math.PI) / 180;
+  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+};
+const medio = ({ marco }, caja) => [marco.x + marco.w / 2 - caja.marco.x - caja.marco.w / 2, marco.y + marco.h / 2 - caja.marco.y - caja.marco.h / 2];
+const finas = (n) => Math.round(n * 1000) / 1000;
+
+function colocacion(capa, caja) {
+  const ec = escalaDe(caja);
+  const e = escalaDe(capa) / ec;
+  const giro = ((((capa.giro || 0) - (caja.giro || 0) + 180) % 360) + 360) % 360 - 180;
+  const [dx, dy] = girar(capa.x + capa.an / 2 - caja.x - caja.an / 2, capa.y + capa.al / 2 - caja.y - caja.al / 2, -(caja.giro || 0));
+  const [mx, my] = girar(...medio(capa, caja), giro);
+  return { x: finas(dx / ec - mx * e), y: finas(dy / ec - my * e), e: finas(e), giro: finas(giro), ...(capa.encajeAntes ? { antes: capa.encajeAntes } : null) };
+}
+
+// (al separarla y al agrandar el grupo se redondea a enteros: un par de píxeles no cuentan)
+function sinTocar(capa, caja) {
+  if (!caja) return false;
+  const { x, y, e, giro } = colocacion(capa, caja);
+  const ec = escalaDe(caja);
+  return Math.abs(x * ec) < 2.5 && Math.abs(y * ec) < 2.5 && Math.abs(e - 1) * Math.max(capa.an, capa.al) < 2.5 && Math.abs(giro) < 0.5;
+}
+
+// Al revés: qué sitio y tamaño le tocan con esa colocación
+function colocada(capa, caja, { x, y, e, giro }) {
+  const ec = escalaDe(caja);
+  const an = Math.max(1, Math.round(capa.marco.w * e * ec));
+  const al = Math.max(1, Math.round(capa.marco.h * e * ec));
+  const [mx, my] = girar(...medio(capa, caja), giro);
+  const [dx, dy] = girar((x + mx * e) * ec, (y + my * e) * ec, caja.giro || 0);
+  const salida = { x: Math.round(caja.x + caja.an / 2 + dx - an / 2), y: Math.round(caja.y + caja.al / 2 + dy - al / 2), an, al };
+  const suGiro = Math.round(((caja.giro || 0) + giro) * 10) / 10;
+  return suGiro || capa.giro ? { ...salida, giro: suGiro } : salida;
+}
 
 export function encajeAlDia(capas) {
-  const vieja = (capa) => CON_IMAGEN.has(capa.tipo) && !capa.encaje;
+  const vieja = (capa) => (CON_IMAGEN.has(capa.tipo) || capa.tipo === "vidas") && !(capa.encaje >= ENCAJE);
   if (!capas.some(vieja)) return capas;
   return capas.map((capa) => {
     if (!vieja(capa)) return capa;
     const nueva = { ...capa, encaje: ENCAJE };
+    // (en las vidas, el número que va dentro del corazón)
+    if (capa.tipo === "vidas") return capa.numeroY || (capa.numeroEscala || 1) !== 1 ? { ...nueva, encajeAntes: 2 } : nueva;
+    if (capa.encaje === 2) {
+      if (!capa.encajeAntes && ((capa.trozo === "imagen" && !sinTocar(capa, cajaSuya(capas, capa))) || aMano(capa))) nueva.encajeAntes = 2;
+      if (capa.ajustes) nueva.ajustes = Object.fromEntries(Object.entries(capa.ajustes).map(([clave, suyo]) => [clave, movida(suyo) && !suyo.antes ? { ...suyo, antes: 2 } : suyo]));
+      return nueva;
+    }
     const suelta = capa.trozo === "imagen";
     const suya = suelta && cajaSuya(capas, capa);
-    if ((suelta && !sinTocar(capa, suya)) || movida({ zoom: capa.zoom, x: capa.despX, y: capa.despY })) nueva.encajeAntes = true;
+    if ((suelta && !sinTocar(capa, suya)) || aMano(capa)) nueva.encajeAntes = true;
     if (capa.ajustes) nueva.ajustes = Object.fromEntries(Object.entries(capa.ajustes).map(([clave, suyo]) => [clave, movida(suyo) ? { ...suyo, antes: true } : suyo]));
     if (suya) {
       const [x, y] = [capa.x + capa.an / 2, capa.y + capa.al / 2];
@@ -63,6 +107,81 @@ export function encajeAlDia(capas) {
     }
     return nueva;
   });
+}
+
+// ---------- Una imagen separada, cuando cambia quién sale en ella ----------
+//
+// Mover o agrandar una imagen dentro de su caja es colocar a ese Pokémon (o a ese líder), no al siguiente: cada uno
+// tiene la cara en un sitio. La capa apunta para quién se colocó (para: su clave) y, cuando sale otro, este se
+// encuadra solo (./imagenes.js) o, si ya se colocó alguna vez, vuelve a como se dejó (colocadas: { [clave]: cómo }).
+// Así, al reordenar el equipo cada cual se lleva lo suyo.
+
+const MAX_COLOCADAS = 12;
+
+function quienSale(capa, datos) {
+  const deEquipo = capa.tipo === "pokemon";
+  if (!deEquipo && !(capa.solo >= 0) && capa.tipo !== "proximo") return null;
+  const quien = listaDe(deEquipo ? { tipo: "equipo", solo: capa.posicion || 0 } : capa, datos)[0];
+  if (!quien || !(quien.id || quien.imagen)) return null;
+  return { clave: quien.id ? `p${quien.idForma || quien.id}` : `r${String(quien.nombre || "").slice(0, 24)}`, ejemplo: Boolean(quien.ejemplo) };
+}
+
+// Las que van en su caja, cada una con su caja y quién sale en ella: un Map de capa -> { caja, clave, ejemplo }
+function enSusCajas(capas, datos) {
+  const salida = new Map();
+  for (const capa of capas) {
+    if (capa.trozo !== "imagen" || !capa.enCaja || !capa.marco) continue;
+    const caja = cajaSuya(capas, capa);
+    const quien = caja && quienSale(capa, datos);
+    if (quien) salida.set(capa, { caja, ...quien });
+  }
+  return salida;
+}
+
+// (las movidas antes de que se apuntara para quién, el 2-1-2027, valen para quien hubiera: no para los de ejemplo)
+export function imagenesAlDia(capas, datos) {
+  const suyas = enSusCajas(capas, datos);
+  if (!suyas.size) return capas;
+  const mide = ({ marco }) => `${Math.round(marco.w)}x${Math.round(marco.h)}`;
+  // Lo que ya se colocó para él: aquí o, en una caja igual en la que ya no está, allí
+  const guardada = (capa, { caja, clave }) => {
+    if ((capa.colocadas || {})[clave]) return capa.colocadas[clave];
+    const iguales = [...suyas].filter(([otra, suya]) => otra !== capa && suya.clave !== clave && otra.tipo === capa.tipo && otra.imagen === capa.imagen && mide(suya.caja) === mide(caja));
+    const alli = iguales.find(([otra]) => otra.para === clave);
+    if (alli) return colocacion(alli[0], alli[1].caja);
+    const tuvo = iguales.find(([otra]) => (otra.colocadas || {})[clave]);
+    return tuvo ? tuvo[0].colocadas[clave] : null;
+  };
+  const cuales = new Map();
+  for (const [capa, suya] of suyas) {
+    if (capa.para === suya.clave) continue;
+    const como = guardada(capa, suya);
+    if (capa.para || (sinTocar(capa, suya.caja) ? como : suya.ejemplo)) cuales.set(capa, { ...suya, como });
+  }
+  if (!cuales.size) return capas;
+  return capas.map((capa) => {
+    const suya = cuales.get(capa);
+    if (!suya) return capa;
+    const { como } = suya;
+    const nueva = { ...capa, ...colocada(capa, suya.caja, como || RECTA) };
+    if (capa.para) nueva.colocadas = Object.fromEntries([...Object.entries(capa.colocadas || {}).filter(([clave]) => clave !== capa.para), [capa.para, colocacion(capa, suya.caja)]].slice(-MAX_COLOCADAS));
+    if (como) nueva.para = suya.clave;
+    else delete nueva.para;
+    if (como && como.antes) nueva.encajeAntes = como.antes;
+    else if (como || !aMano(capa)) delete nueva.encajeAntes;
+    return nueva;
+  });
+}
+
+// Tras tocar algo en el editor: para quién vale lo que esté movido
+export function apuntarParaQuien(capas, datos) {
+  for (const [capa, { caja, clave }] of enSusCajas(capas, datos)) {
+    if (!sinTocar(capa, caja)) capa.para = clave;
+    else {
+      delete capa.para;
+      if (capa.colocadas) delete capa.colocadas[clave];
+    }
+  }
 }
 
 // ---------- Las piezas ----------

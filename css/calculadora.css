@@ -862,26 +862,40 @@
   display: none;
 }
 
-/* Crítico, pantallas y clima */
+/* Dos líneas: crítico y pantallas | clima, y debajo campos | trampas de entrada */
 .calc-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* Lo que se sale por la izquierda no se ve: la rayita de un grupo que ha bajado de línea */
+.calc-campo-linea {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.4rem 0.9rem;
+  overflow-x: clip;
 }
 
-/* Los climas, juntos: si no caben a la derecha, bajan los cuatro a la vez */
-.calc-climas {
+/* Cada grupo, junto: si no cabe a la derecha, baja entero */
+.calc-campo-grupo {
+  position: relative;
   display: inline-flex;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  gap: 0.26rem;
 }
 
-/* Rayita entre crítico y pantallas, y los climas */
-.calc-separador {
+/* Rayita entre los dos grupos */
+.calc-campo-grupo + .calc-campo-grupo::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.45rem;
   width: 1px;
   height: 1.3rem;
-  margin: 0 0.25rem;
   background: rgba(var(--t-tinte), 0.15);
+  transform: translateY(-50%);
 }
 
 /* El resultado: el daño en grande, la barra de vida y si lo deja KO */
@@ -1687,11 +1701,6 @@
   outline-offset: -4px;
 }
 
-#vista-calculadora .calc-separador {
-  width: 1px;
-  background: rgba(var(--t-tinte), 0.12);
-}
-
 /* Quién ataca antes: macizos de su color (verde, rojo o dorado) con reborde, sin tintes */
 #vista-calculadora .calc-velocidad.antes {
   --color-etiqueta: var(--t-bien-oscuro);
@@ -1938,4 +1947,71 @@
   min-height: 3.1rem;
   box-sizing: border-box;
   padding-block: 0.7rem;
+}
+
+/* El icono de cada opción (crítico, pantallas, clima, campos y trampas), en su insignia cosida, como la del género */
+#vista-calculadora .calc-chip {
+  gap: 0.26rem;
+  padding: 0.32rem 0.45rem 0.32rem 0.3rem;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+#vista-calculadora .calc-chip.activa {
+  outline-offset: -3.5px;
+}
+
+#vista-calculadora .calc-chip-insignia {
+  --color-insignia: #77737a;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: var(--color-insignia);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-insignia) 55%, black);
+  color: #fff;
+}
+
+#vista-calculadora .calc-chip-insignia::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#vista-calculadora .calc-chip-insignia .icono {
+  width: 0.8rem;
+  height: 0.8rem;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+#vista-calculadora .calc-chip-insignia.de-critico { --color-insignia: #d2493a; }
+#vista-calculadora .calc-chip-insignia.de-reflejo { --color-insignia: #4a7fd0; }
+#vista-calculadora .calc-chip-insignia.de-luz { --color-insignia: #c79a1e; }
+#vista-calculadora .calc-chip-insignia.de-sol { --color-insignia: #e0802a; }
+#vista-calculadora .calc-chip-insignia.de-lluvia { --color-insignia: #3f86cf; }
+#vista-calculadora .calc-chip-insignia.de-arena { --color-insignia: #b08545; }
+#vista-calculadora .calc-chip-insignia:is(.de-nieve, .de-granizo) { --color-insignia: #4fa9bf; }
+#vista-calculadora .calc-chip-insignia.de-electrico { --color-insignia: #cfa11b; }
+#vista-calculadora .calc-chip-insignia.de-hierba { --color-insignia: #4c9f4a; }
+#vista-calculadora .calc-chip-insignia.de-psiquico { --color-insignia: #d9568f; }
+#vista-calculadora .calc-chip-insignia.de-niebla { --color-insignia: #b57ac0; }
+#vista-calculadora .calc-chip-insignia.de-rocas { --color-insignia: #937a55; }
+#vista-calculadora .calc-chip-insignia.de-puas { --color-insignia: #71808c; }
+
+/* Lo que se pierde al entrar: dicho en palabras y, en la barra, en naranja antes del golpe */
+.calc-entrada {
+  color: color-mix(in srgb, #e67e22 var(--t-vivo), black);
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.calc-barra .entrada {
+  background: #e67e22;
 }

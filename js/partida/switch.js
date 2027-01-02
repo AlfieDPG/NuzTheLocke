@@ -309,6 +309,7 @@ export function leerPartidaSwSh(bytes) {
     gen: 8,
     entrenador: texto(vistaEnt, 0xb0, 12),
     medallas: varios ? Array.from({ length: 8 }, (_, i) => Boolean((varios.datos[0] >> i) & 1)) : null,
+    control: { id: vistaEnt.getUint32(0xa0, true), inicio: 0, liga: null },
     abiertas: cajasAbiertasSwSh(bytes),
     equipo,
     cajas

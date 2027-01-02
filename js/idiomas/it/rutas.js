@@ -65,5 +65,12 @@ export default {
   // Novedades (2026-12-26)
   "No te queda ningún lugar pendiente.": "Non ti resta nessun luogo.",
   "Ningún lugar pendiente coincide.": "Nessun luogo rimasto corrisponde.",
-  "Ningún lugar coincide.": "Nessun luogo corrisponde."
+  "Ningún lugar coincide.": "Nessun luogo corrisponde.",
+
+  // (2027-01-01)
+  "El del juego sin randomizar": "Quella del gioco non randomizzato",
+  "Ver su equipo": "Vedi la sua squadra",
+  "Tu inicial": "Il tuo iniziale",
+  "Versión": "Versione",
+  "Espada": "Spada"
 };

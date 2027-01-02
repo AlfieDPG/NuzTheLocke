@@ -5732,3 +5732,287 @@
 :is(#vista-rutas, #vista-levelcaps) .progreso-lockes button.vacio.elegido {
   background: radial-gradient(circle closest-side, transparent 52%, #fff 60% 92%, transparent) no-repeat 0.7rem 50% / 0.75rem 0.75rem;
 }
+
+/* ---------- Conjuntos ya hechos y código para compartir ---------- */
+
+/* «Compartir», al lado del «⋯», y «Pegar código»: neutros, como el «⋯» */
+#vista-normas :is(.normas-compartir, .normas-pegar) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 2.4rem;
+  padding: 1px 1rem 0;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
+  color: var(--t-texto);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#vista-normas :is(.normas-compartir, .normas-pegar):hover:not(:disabled) {
+  background: var(--t-control-2);
+}
+
+#vista-normas .normas-compartir:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+#vista-normas :is(.normas-compartir, .normas-pegar) .icono {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+#vista-normas .normas-compartir {
+  flex: 1;
+}
+
+#vista-normas .normas-cabeza .normas-pegar {
+  height: var(--marca-2);
+}
+
+#vista-normas .normas-nada-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+}
+
+#vista-normas .normas-nada-botones :is(.normas-nuevo.grande, .normas-pegar) {
+  height: 2.6rem;
+  margin-top: 0;
+  font-size: 1rem;
+}
+
+/* En el menú, «Copiar como texto» es una opción más (fuera era un botón macizo) */
+#vista-normas .normas-menu-lista .normas-copiar {
+  flex: none;
+  height: auto;
+  padding: 0.45rem 0.6rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* «Empezar con», al crear un conjunto: cada uno, una tarjeta con su nombre y lo que lleva */
+.conjunto-empezar[hidden] {
+  display: none;
+}
+
+.conjunto-empezar-titulo {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--t-gris-2);
+  font-size: 0.88rem;
+  font-weight: bold;
+}
+
+.conjunto-hechos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.conjunto-hecho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.7rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--t-control);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black);
+  color: var(--t-texto);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conjunto-hecho:hover:not(.elegido) {
+  background: var(--t-control-2);
+}
+
+.conjunto-hecho.elegido {
+  background: rgba(var(--color-vista), 0.28);
+  box-shadow: inset 0 0 0 2px rgb(var(--color-vista));
+}
+
+.conjunto-hecho strong {
+  font-size: 0.98rem;
+}
+
+.conjunto-hecho small {
+  color: var(--t-gris-2);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 760px) {
+  #vista-normas .normas-cabeza .normas-pegar {
+    height: 2.6rem;
+  }
+}
+
+/* ---------- Level caps: el equipo del próximo combate (2027-01-01) ----------
+   Debajo del nombre, sus Pokémon en una fila: cada uno, una pieza un tono más oscuro que el parche, con su retrato,
+   su nombre y su nivel. Encima, cuando cambia con tu inicial o tu versión, para elegir cuál */
+@media (min-width: 761px) {
+  #vista-levelcaps .caps-proximo:has(:is(.caps-equipo, .caps-ver-equipo)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    row-gap: 0.8rem;
+  }
+
+  #vista-levelcaps .caps-proximo:has(:is(.caps-equipo, .caps-ver-equipo)) :is(.caps-proximo-retrato, .caps-proximo-cap) {
+    grid-row: 1 / span 2;
+  }
+
+  #vista-levelcaps .caps-proximo :is(.caps-equipo, .caps-ver-equipo) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+}
+
+#vista-levelcaps .caps-equipo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+#vista-levelcaps .caps-equipo-fila {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+}
+
+#vista-levelcaps .caps-equipo-fila li {
+  display: flex;
+  flex: 0 1 5.6rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0.45rem 0.3rem 0.35rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--fondo-proximo) 72%, black);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.18);
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+#vista-levelcaps .caps-equipo-fila img {
+  width: 100%;
+  max-width: 3.1rem;
+  aspect-ratio: 1;
+  border-radius: 0.5rem;
+  image-rendering: pixelated;
+}
+
+#vista-levelcaps .caps-equipo-fila b {
+  overflow: hidden;
+  max-width: 100%;
+  min-height: 1.2em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#vista-levelcaps .caps-equipo-fila span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#vista-levelcaps .caps-equipo-segun {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+#vista-levelcaps .caps-equipo-segun span {
+  margin-right: 0.2rem;
+}
+
+#vista-levelcaps .caps-equipo-segun button {
+  min-height: 1.6rem;
+  padding: 1px 0.6rem 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--fondo-proximo) 72%, black);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-equipo-segun button:hover {
+  color: #fff;
+}
+
+#vista-levelcaps .caps-equipo-segun button.elegida {
+  background: color-mix(in srgb, var(--fondo-proximo) 78%, white);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fondo-proximo) 70%, black), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+}
+
+#vista-levelcaps .caps-ver-equipo {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.4rem;
+  min-height: 2.1rem;
+  padding: 1px 0.85rem 0;
+  border: none;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--fondo-proximo) 72%, black);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.18);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+#vista-levelcaps .caps-ver-equipo:hover {
+  background: color-mix(in srgb, var(--fondo-proximo) 62%, black);
+}
+
+#vista-levelcaps .caps-ver-equipo .icono {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* En el móvil, a todo lo ancho, debajo del nombre */
+@media (max-width: 760px) {
+  #vista-levelcaps .caps-proximo-textos {
+    flex-basis: 50%;
+  }
+
+  #vista-levelcaps .caps-equipo {
+    flex: 1 0 100%;
+  }
+
+  #vista-levelcaps .caps-equipo-fila {
+    gap: 0.3rem;
+  }
+
+  #vista-levelcaps .caps-equipo-fila li {
+    flex: 1 1 0;
+    max-width: 5rem;
+    padding-inline: 0.15rem;
+  }
+}

@@ -33,7 +33,7 @@ import {
 } from "../equipos/entreno.js";
 import { cargarAtaques, TIPOS_POR_ID } from "./ataques.js";
 import { VARIABLES, cargarPesos, pesoDe } from "./variables.js";
-import { calcularDanio, resumenKO, efectoObjeto, textoHabilidad, velocidad, statEnCombate, habilidadAnulada } from "./danio.js";
+import { calcularDanio, resumenKO, efectoObjeto, textoHabilidad, velocidad, statEnCombate, habilidadAnulada, danioAlEntrar, nombreCampo } from "./danio.js";
 import { juegoElegido, guardarJuegoElegido, firmaDeJuego, reglasDe, plantillaJuego } from "./elegir-juego.js";
 import { alCambiarLockes } from "../comun/lockes.js";
 import { t, LOCALE, enIngles, nombre } from "../comun/idioma.js";
@@ -55,11 +55,38 @@ const arribaCentro = vista.querySelector(".calc-arriba-centro");
 
 const HUECOS = 4;
 
+// Los campos de ese juego (desde la 6ª generación; el psíquico, desde la 7ª) y la Trampa Rocas (desde la 4ª).
+// Sin juego elegido, todo
+const terrenos = () => ["electrico", "hierba", "psiquico", "niebla"].filter((id) => (campo.gen || 9) >= (id === "psiquico" ? 7 : 6));
+const hayCampo = (id) => !id || terrenos().includes(id);
+const hayRocas = () => (campo.gen || 9) >= 4;
+const TITULOS_CAMPOS = {
+  electrico: t("Sube los ataques de tipo Eléctrico de quien toca el suelo"),
+  hierba: t("Sube los ataques de tipo Planta de quien toca el suelo; Terremoto hace la mitad"),
+  psiquico: t("Sube los ataques de tipo Psíquico de quien toca el suelo; los de prioridad no hacen nada"),
+  niebla: t("Los ataques de tipo Dragón hacen la mitad a quien toca el suelo")
+};
+
 // Sin ninguno marcado, no hay clima (hasta la 8.ª generación, la nieve era granizo)
-const climas = () => [
-  ["sol", `☀️ ${t("Sol")}`], ["lluvia", `🌧️ ${t("Lluvia")}`], ["arena", `🏜️ ${t("Arena")}`],
-  ["nieve", `❄️ ${campo.gen && campo.gen < 9 ? t("Granizo") : t("Nieve")}`]
-];
+const climas = () => {
+  const granizo = campo.gen && campo.gen < 9;
+  return [
+    ["sol", "sol", t("Sol")], ["lluvia", "lluvia", t("Lluvia")], ["arena", "arena", t("Arena")],
+    ["nieve", granizo ? "granizo" : "nieve", granizo ? t("Granizo") : t("Nieve")]
+  ];
+};
+
+const ICONOS_CAMPOS = { electrico: "rayo", hierba: "hierba", psiquico: "espiral", niebla: "niebla" };
+// Con el icono basta el nombre corto (así caben en una línea con las trampas); el entero, al pasar el ratón
+const CORTOS_CAMPOS = { electrico: t("campo|Eléctrico"), hierba: t("campo|Hierba"), psiquico: t("campo|Psíquico"), niebla: t("campo|Niebla") };
+
+// Una opción de la fila de abajo: su icono en una insignia cosida de su color (css/calculadora.css) y el nombre
+function chip(datos, cual, dibujo, texto, activa, titulo = "") {
+  return `
+    <button class="calc-chip ${activa ? "activa" : ""}" ${datos} ${titulo ? `title="${titulo}"` : ""}>
+      <span class="calc-chip-insignia de-${cual}">${icono(dibujo)}</span>${texto}
+    </button>`;
+}
 
 const ESTADOS = [["quemado", `🔥 ${t("Quemado")}`], ["paralizado", `⚡ ${t("Paralizado")}`]];
 
@@ -70,7 +97,8 @@ const ESTADOS = [["quemado", `🔥 ${t("Quemado")}`], ["paralizado", `⚡ ${t("P
 //   ataques: [4] ({ id, es, tipo, potencia, clase, prioridad, categoria... } o null) }
 const lados = { atacante: null, defensor: null };
 let elegido = -1;       // el hueco (0..3) del ataque elegido del atacante
-const campo = { clima: "", reflejo: false, luz: false, critico: false }; // y gen, la del juego elegido (sin ella, las reglas de hoy), y numeros (./danio.js)
+// terreno, rocas y puas (0..3 capas): los campos y las trampas de entrada (./danio.js)
+const campo = { clima: "", reflejo: false, luz: false, critico: false, terreno: "", rocas: false, puas: 0 }; // y gen, la del juego elegido (sin ella, las reglas de hoy), y numeros (./danio.js)
 let juego = "";         // el valor del desplegable (./elegir-juego.js)
 let reglas = null;      // las de ese juego (./generaciones.js)
 
@@ -101,6 +129,9 @@ async function ponerJuego(valor) {
   reglas = nuevas;
   campo.gen = (reglas && reglas.gen) || undefined;
   campo.numeros = (reglas && reglas.numeros) || undefined;
+  // Lo que en ese juego no existe, fuera
+  if (!hayCampo(campo.terreno)) campo.terreno = "";
+  if (!hayRocas()) campo.rocas = false;
   for (const c of Object.values(lados)) {
     if (!c) continue;
     c.ataques = c.ataques.map((a) => a && conDatos(a));
@@ -574,11 +605,16 @@ function resultadoDe(ataque) {
   if (!atacante || !defensor || !ataque || !ataque.potencia || !atacante.stats || !defensor.stats) return null;
   const a = paraCalcular(atacante);
   const d = paraCalcular(defensor);
-  const { tiradas, efectividad, stab, extras } = calcularDanio(a, d, ataque, campo);
   const psMax = d.stats[0];
-  const ps = Math.max(1, Math.ceil((psMax * defensor.psActual) / 100));
+  // Lo primero, lo que pierde al entrar: el golpe lo recibe con los PS que le queden (y ya sin todos,
+  // que cuenta para Multiescamas o la Banda Focus)
+  const entrada = danioAlEntrar(d, campo);
+  const psAntes = Math.max(1, Math.ceil((psMax * defensor.psActual) / 100));
+  const ps = Math.max(0, psAntes - entrada.total);
+  if (entrada.total) d.ps = (ps / psMax) * 100;
+  const { tiradas, efectividad, stab, extras } = calcularDanio(a, d, ataque, campo);
   return {
-    tiradas, efectividad, stab, extras, psMax, ps,
+    tiradas, efectividad, stab, extras, psMax, ps, entrada,
     min: tiradas[0], max: tiradas[tiradas.length - 1],
     minPct: (tiradas[0] / psMax) * 100,
     maxPct: (tiradas[tiradas.length - 1] / psMax) * 100
@@ -615,8 +651,9 @@ function plantillaHueco(a, i) {
 }
 
 function veredicto(r) {
+  if (r.ps <= 0) return { clase: "ko", texto: t("Cae al entrar") };
   if (r.efectividad === 0) return { clase: "nada", texto: t("No le afecta") };
-  const banda = lados.defensor.psActual === 100 && efectoObjeto(lados.defensor.objeto, lados.defensor.id, campo.gen)?.banda;
+  const banda = lados.defensor.psActual === 100 && !r.entrada.total && efectoObjeto(lados.defensor.objeto, lados.defensor.id, campo.gen)?.banda;
   const ko = resumenKO(r.tiradas, r.ps, banda);
   const salva = ko.banda ? ` ${t("(le salva la Banda Focus)")}` : "";
   if (!ko.golpes) return { clase: "lejos", texto: `${t("Necesita más de 4 golpes")}${salva}` };
@@ -663,14 +700,28 @@ function pintarCentro() {
     });
   }
 
+  const capas = campo.puas ? ` ×${campo.puas}` : "";
   centro.querySelector(".calc-campo").innerHTML = `
-    <button class="calc-chip ${campo.critico ? "activa" : ""}" data-campo="critico">${icono("rayo")} ${t("Crítico")}</button>
-    <button class="calc-chip ${campo.reflejo ? "activa" : ""}" data-campo="reflejo" title="${t("Ataques físicos ×½")}">${icono("escudo")} ${t("Reflejo")}</button>
-    <button class="calc-chip ${campo.luz ? "activa" : ""}" data-campo="luz" title="${t("Ataques especiales ×½")}">${icono("escudo")} ${t("Pantalla de luz")}</button>
-    <span class="calc-separador"></span>
-    <span class="calc-climas">
-      ${climas().map(([id, texto]) => `<button class="calc-chip ${campo.clima === id ? "activa" : ""}" data-clima="${id}">${texto}</button>`).join("")}
-    </span>`;
+    <div class="calc-campo-linea">
+      <span class="calc-campo-grupo">
+        ${chip(`data-campo="critico"`, "critico", "impacto", t("Crítico"), campo.critico)}
+        ${chip(`data-campo="reflejo"`, "reflejo", "escudo", t("Reflejo"), campo.reflejo, t("Ataques físicos ×½"))}
+        ${chip(`data-campo="luz"`, "luz", "destello", t("Pantalla de luz"), campo.luz, t("Ataques especiales ×½"))}
+      </span>
+      <span class="calc-campo-grupo">
+        ${climas().map(([id, dibujo, texto]) => chip(`data-clima="${id}"`, dibujo, dibujo, texto, campo.clima === id)).join("")}
+      </span>
+    </div>
+    <div class="calc-campo-linea">
+      ${terrenos().length ? `
+        <span class="calc-campo-grupo">
+          ${terrenos().map((id) => chip(`data-terreno="${id}"`, id, ICONOS_CAMPOS[id], CORTOS_CAMPOS[id], campo.terreno === id, `${nombreCampo(id)}. ${TITULOS_CAMPOS[id]}`)).join("")}
+        </span>` : ""}
+      <span class="calc-campo-grupo">
+        ${hayRocas() ? chip(`data-campo="rocas"`, "rocas", "rocas", t("campo|Rocas"), campo.rocas, `${t("Trampa Rocas")}. ${t("Lo que pierde el que recibe al entrar, según su tipo")}`) : ""}
+        ${chip("data-puas", "puas", "puas", `${t("Púas")}${capas}`, campo.puas, t("Lo que pierde el que recibe al entrar, si toca el suelo. Cada clic, una capa más (hasta tres)"))}
+      </span>
+    </div>`;
 
   const caja = centro.querySelector(".calc-resultado");
   const ataque = ataqueElegido();
@@ -687,15 +738,18 @@ function pintarCentro() {
   // La barra de vida del defensor, que se vacía de izquierda a derecha: lo que ya había
   // perdido (gris), lo que pierde seguro (rojo), lo que puede perder según la tirada
   // (rayado) y lo que le queda seguro (verde)
-  const actual = lados.defensor.psActual;
+  const antesDeEntrar = lados.defensor.psActual;
+  const actual = (r.entrada.total ? (r.ps / r.psMax) * 100 : antesDeEntrar);
   const quedaSeguro = Math.max(0, actual - r.maxPct);
   const quedaComoMucho = Math.max(0, actual - r.minPct);
   caja.className = `calc-resultado ${v.clase}`;
   caja.innerHTML = `
     <div class="calc-porcentaje">${r.efectividad === 0 ? "0%" : `${porcentaje(r.minPct)} – ${porcentaje(r.maxPct)}%`}</div>
     <div class="calc-ps-texto">${t("{min} – {max} PS de {total}", { min: r.min, max: r.max, total: r.psMax })}${actual < 100 ? ` ${t("(le quedan {n})", { n: r.ps })}` : ""}</div>
+    ${r.entrada.total ? `<div class="calc-entrada">${t("Al entrar pierde {n} PS ({trampas})", { n: Math.min(r.entrada.total, r.psMax), trampas: escaparHTML(r.entrada.partes.map((parte) => parte.nombre).join(" + ")) })}</div>` : ""}
     <div class="calc-barra" title="${t("Vida de {nombre}", { nombre: escaparHTML(nombreDe(lados.defensor)) })}">
-      <i class="perdida" style="width:${100 - actual}%"></i>
+      <i class="perdida" style="width:${100 - antesDeEntrar}%"></i>
+      ${r.entrada.total ? `<i class="entrada" style="width:${antesDeEntrar - actual}%"></i>` : ""}
       <i class="pierde" style="width:${actual - quedaComoMucho}%"></i>
       <i class="quiza" style="width:${quedaComoMucho - quedaSeguro}%"></i>
       <i class="queda" style="width:${quedaSeguro}%"></i>
@@ -1063,6 +1117,8 @@ export async function iniciar() {
       centro.querySelector(`.calc-hueco-campo[data-hueco="${i}"]`)?.focus();
       return;
     } else if (boton.dataset.campo) campo[boton.dataset.campo] = !campo[boton.dataset.campo];
+    else if (boton.dataset.terreno) campo.terreno = campo.terreno === boton.dataset.terreno ? "" : boton.dataset.terreno;
+    else if ("puas" in boton.dataset) campo.puas = (campo.puas + 1) % 4;
     else if (boton.dataset.clima) campo.clima = campo.clima === boton.dataset.clima ? "" : boton.dataset.clima;
     else if (boton.classList.contains("calc-intercambiar")) {
       const defensor = lados.defensor;

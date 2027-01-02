@@ -4,7 +4,8 @@
 // Tres columnas que llegan hasta abajo de la pantalla en el ordenador (en pantallas más estrechas, dos
 // o una; css/juegos.css, «A toda la altura»):
 //   · Izquierda, la cartilla de hoy: los diez retos, con un sello «+N» en los ya hechos y un
-//     hueco de puntos en los que faltan; encima, la racha de la semana (los días jugados).
+//     hueco de puntos en los que faltan; encima, la racha de la semana (los días jugados), y debajo,
+//     «Compartir resultados» (js/juegos/compartir.js).
 //   · En medio, el reto elegido (js/juegos/silueta.js, pistas.js, eficaz.js, masomenos.js,
 //     grito.js, evolucion.js, tipos.js, intruso.js, region.js y locke.js; lo común en js/juegos/comun.js).
 //   · Derecha, la clasificación con tus amigos (hoy, esta semana o siempre): los que quepan hasta
@@ -24,6 +25,7 @@ import { t, LOCALE } from "../comun/idioma.js";
 import { irA } from "../navegacion.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
 import { estadoDe } from "./comun.js";
+import { compartirResultados } from "./compartir.js";
 import { montarSilueta } from "./silueta.js";
 import { montarPistas } from "./pistas.js";
 import { montarEficaz } from "./eficaz.js";
@@ -146,7 +148,8 @@ function pintarCartilla() {
       : ""}
     <div class="cartilla-retos" data-fila="retos">${JUEGOS.map(plantillaReto).join("")}</div>
     <h3 class="cartilla-sub">${icono("dados")} ${t("Con amigos")}</h3>
-    <div class="cartilla-retos cartilla-amigos" data-fila="amigos">${JUEGOS_AMIGOS.map(plantillaRetoAmigos).join("")}</div>`;
+    <div class="cartilla-retos cartilla-amigos" data-fila="amigos">${JUEGOS_AMIGOS.map(plantillaRetoAmigos).join("")}</div>
+    <button type="button" class="juegos-compartir" ${hechos ? "" : `disabled title="${t("Haz al menos un reto de hoy")}"`}>${icono("imagen")} ${t("Compartir resultados")}</button>`;
   // El reto elegido: su parche se desliza de uno a otro (js/comun/deslizadores.js)
   deslizarElegidos(cuerpo, ".cartilla-retos");
 }
@@ -459,6 +462,8 @@ export function iniciar() {
   cuerpo.addEventListener("click", (e) => {
     if (e.target.closest(".juegos-ir-tienda")) {
       irA("tienda");
+    } else if (e.target.closest(".juegos-compartir")) {
+      compartirResultados(JUEGOS);
     } else if (e.target.closest("[data-ver-clasificacion]")) {
       abrirClasificacion();
     } else if (e.target.closest("[data-modo]")) {

@@ -10,6 +10,15 @@ import { nombreDeLugar } from "../rutas/datos.js";
 import { tiposEs } from "../comun/tipos.js";
 import { t } from "../comun/idioma.js";
 
+// Cada norma que puede vigilar: su nombre y qué se avisa
+export const TEXTOS_ARBITRO = {
+  nivel: [t("Level cap"), t("Un Pokémon del equipo por encima del level cap")],
+  captura: [t("Una captura por zona"), t("Una segunda captura en una zona que ya tenía")],
+  motes: [t("Motes"), t("Un Pokémon sin mote")],
+  repetidos: [t("Duplicados"), t("Un repetido en el equipo mientras el primero de su línea sigue vivo")],
+  monotipo: [t("Monotipo"), t("Un Pokémon del equipo que no es del tipo elegido")]
+};
+
 // Lo que ha pasado, en una frase. «formato» se aplica a cada dato (en la actividad y la campana
 // escapa el texto y lo pone en negrita).
 export function textoInfraccion(detalle, formato = (dato) => dato) {

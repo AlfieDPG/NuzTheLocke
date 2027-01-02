@@ -546,3 +546,78 @@ export function interior(id, x, y, w, h) {
   }
   return { x: x + l * w, y: y + t * h, w: (r - l) * w, h: (b - t) * h };
 }
+
+// ---------- Dónde cabe un número dentro de un dibujo ----------
+
+// El hueco más grande, de esa proporción (ancho entre alto), que cabe en un dibujo cuadrado de lado 1 sin salirse de
+// él: { x, y, w, h }, con el centro donde va el número. Si hay varios casi iguales, el más centrado a la vista (en el
+// corazón, algo por encima del medio; en la gota, por debajo). Los agujeros (los ojos de la calavera) no cuentan
+const huecos = new Map();
+const LADO = 72;
+const COMO = { pokeball: "circulo" }; // (la raya del medio la parte en dos)
+let lienzoDeHuecos = null;
+
+export function huecoPara(id, proporcion) {
+  const figura = COMO[id] || id;
+  const p = Math.round(Math.max(0.3, Math.min(5, proporcion)) * 20) / 20;
+  const clave = `${figura}|${p}`;
+  if (huecos.has(clave)) return huecos.get(clave);
+  lienzoDeHuecos ||= Object.assign(document.createElement("canvas"), { width: LADO, height: LADO });
+  const ctx = lienzoDeHuecos.getContext("2d", { willReadFrequently: true });
+  ctx.clearRect(0, 0, LADO, LADO);
+  ctx.beginPath();
+  trazar(ctx, figura, 0, 0, LADO, LADO);
+  ctx.fill();
+  const { data } = ctx.getImageData(0, 0, LADO, LADO);
+  // Lo de fuera: a lo que se llega desde el borde sin pisar el dibujo
+  const an = LADO + 2;
+  const fuera = new Uint8Array(an * an);
+  const cola = [0];
+  fuera[0] = 1;
+  while (cola.length) {
+    const i = cola.pop();
+    const x = i % an;
+    const y = (i - x) / an;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [a, b] = [x + dx, y + dy];
+      if (a < 0 || b < 0 || a >= an || b >= an || fuera[b * an + a]) continue;
+      const suelo = a < 1 || b < 1 || a > LADO || b > LADO || data[((b - 1) * LADO + a - 1) * 4 + 3] < 128;
+      if (!suelo) continue;
+      fuera[b * an + a] = 1;
+      cola.push(b * an + a);
+    }
+  }
+  // Cuánto hay fuera en cada rectángulo, sumado de antemano; y el centro de lo de dentro
+  const suma = new Int32Array((LADO + 1) * (LADO + 1));
+  let [cx, cy, n] = [0, 0, 0];
+  for (let y = 0; y < LADO; y++) {
+    for (let x = 0; x < LADO; x++) {
+      const vacio = fuera[(y + 1) * an + x + 1];
+      if (!vacio) [cx, cy, n] = [cx + x + 0.5, cy + y + 0.5, n + 1];
+      suma[(y + 1) * (LADO + 1) + x + 1] = vacio + suma[y * (LADO + 1) + x + 1] + suma[(y + 1) * (LADO + 1) + x] - suma[y * (LADO + 1) + x];
+    }
+  }
+  const dentro = (x0, y0, x1, y1) => x0 >= 0 && y0 >= 0 && x1 <= LADO && y1 <= LADO
+    && !(suma[y1 * (LADO + 1) + x1] - suma[y0 * (LADO + 1) + x1] - suma[y1 * (LADO + 1) + x0] + suma[y0 * (LADO + 1) + x0]);
+  const caben = [];
+  let mejor = 0;
+  for (let y = 1; y < LADO; y++) {
+    for (let x = 1; x < LADO; x++) {
+      let alto = 0; // (la mitad)
+      while (dentro(Math.floor(x - (alto + 0.5) * p), Math.floor(y - alto - 0.5), Math.ceil(x + (alto + 0.5) * p), Math.ceil(y + alto + 0.5))) alto += 0.5;
+      if (alto > 0) caben.push([x, y, alto]);
+      mejor = Math.max(mejor, alto);
+    }
+  }
+  [cx, cy] = [cx / Math.max(1, n), cy / Math.max(1, n)];
+  let elegido = [LADO / 2, LADO / 2, LADO * 0.2];
+  let cerca = Infinity;
+  for (const uno of caben) {
+    const lejos = Math.hypot(uno[0] - cx, uno[1] - cy);
+    if (uno[2] >= mejor * 0.93 && lejos < cerca) [elegido, cerca] = [uno, lejos];
+  }
+  const [x, y, alto] = elegido.map((cuanto) => cuanto / LADO);
+  const hueco = { x: x - alto * p, y: y - alto, w: alto * p * 2, h: alto * 2 };
+  huecos.set(clave, hueco);
+  return hueco;
+}

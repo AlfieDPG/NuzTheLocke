@@ -472,5 +472,8 @@ export default {
   // Novedades (2026-12-26)
   "Buscar logro...": "Search achievement...",
   "Ningún logro coincide.": "No achievement matches.",
-  "Buscar en todos": "Search in all"
+  "Buscar en todos": "Search in all",
+
+  // (2027-01-01)
+  "Te falta poco": "Almost there"
 };

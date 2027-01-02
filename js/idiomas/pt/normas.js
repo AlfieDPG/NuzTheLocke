@@ -127,5 +127,21 @@ export default {
   // Novedades (2026-12-26)
   "Nuevo conjunto": "Novo conjunto",
   "Capturas unidas con las de tus amigos": "Capturas unidas com as dos seus amigos",
-  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "O que cada jogador captura na mesma área fica unido: se um morre, morrem todos os dessa área. Se alguém não consegue a captura, os outros também não podem usar a sua. Os unidos vão juntos: ou todos no time ou todos na caixa. Ao criar o locke, dá para ligar o “Soul Link” para o site cuidar dos pares."
+  "Lo que captura cada jugador en la misma zona queda unido: si muere uno, mueren todos los de esa zona. Si alguien no consigue su captura, los demás tampoco pueden usar la suya. Los unidos van juntos: o todos en el equipo o todos en la caja. Al crear el locke se puede encender «Soul Link» para que la web lleve las parejas.": "O que cada jogador captura na mesma área fica unido: se um morre, morrem todos os dessa área. Se alguém não consegue a captura, os outros também não podem usar a sua. Os unidos vão juntos: ou todos no time ou todos na caixa. Ao criar o locke, dá para ligar o “Soul Link” para o site cuidar dos pares.",
+
+  // (2027-01-01)
+  "Empezar con": "Começar com",
+  "Empieza con uno ya hecho (Clásico, Hardcore, Soul Link…) o con el código que te pase un amigo.": "Comece com um já pronto (Clássico, Hardcore, Soul Link…) ou com o código que um amigo te passar.",
+  "Ese código es de las normas del Randomizer: se pega en la sección Randomizer.": "Esse código é das regras do Randomizer: cole na seção Randomizer.",
+  "Eso no es un código de normas. Empieza por «NTN1-».": "Isso não é um código de regras. Ele começa com «NTN1-».",
+  "Código copiado. Quien lo pegue en sus Normas («Pegar código») tendrá este mismo conjunto.": "Código copiado. Quem colar nas suas Regras («Colar código») terá este mesmo conjunto.",
+  "Ya hechas": "Já prontas",
+  "Clásico": "Clássico",
+  "Las de siempre, con duplicados y variocolor": "As de sempre, com duplicados e shinies",
+  "Level caps, sin objetos en combate ni curas": "Level caps, sem itens em batalha nem curas",
+  "Soul Link": "Soul Link",
+  "ROM randomizada y level caps": "ROM randomizada e level caps",
+  "Solo las cuatro de cualquier Nuzlocke": "Só as quatro de qualquer Nuzlocke",
+  "En blanco": "Em branco",
+  "Sin ninguna: las pones tú": "Nenhuma: você coloca"
 };

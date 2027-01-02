@@ -439,5 +439,8 @@ export default {
   // Novedades (2026-12-26)
   "Buscar logro...": "Chercher un succès...",
   "Ningún logro coincide.": "Aucun succès ne correspond.",
-  "Buscar en todos": "Chercher dans tous"
+  "Buscar en todos": "Chercher dans tous",
+
+  // (2027-01-01)
+  "Te falta poco": "Tu y es presque"
 };

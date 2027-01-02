@@ -361,6 +361,7 @@ async function nuevaPartida(idLocke = "") {
           const { resultado } = hecha;
           // Con las normas del locke, sus tipos, estadísticas y MT (combates, bolsa y analizador)
           if (como === "locke" && idElegido && resultado) {
+            import("../partida/premio.js").then(({ heRandomizado }) => heRandomizado(idElegido)).catch((fallo) => console.error("No se ha podido apuntar que la ROM está randomizada", fallo));
             import("../comun/randomizados.js")
               .then(({ guardarRandomizados }) => guardarRandomizados(idElegido, tipo.juego, resultado.especies, resultado.mt, resultado.niveles, resultado.evoluciones ?? null))
               .catch((fallo) => console.error("No se han podido apuntar los datos del randomizer", fallo));
@@ -1705,6 +1706,11 @@ async function editarPartida() {
   const esta = partida;
   const emulador = esta && esta.emulador;
   if (!emulador || esta.editando) return;
+  const suLocke = esta.idLocke ? lockePorId(esta.idLocke) : null;
+  if (suLocke && suLocke.semana) {
+    avisar(t("La partida del locke de la semana no se puede editar: así todos lo jugáis igual."));
+    return;
+  }
   let sav = null;
   try {
     sav = partidaDelEmulador();

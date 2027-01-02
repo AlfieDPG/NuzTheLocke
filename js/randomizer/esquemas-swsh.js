@@ -57,6 +57,24 @@ const INTERCAMBIO = [
 ];
 export const INTERCAMBIOS = [["Table", { vector: INTERCAMBIO }]];
 
+// La Torre Batalla (field/param/battle_tower): los Pokémon (género en Field_0E y habilidad en Field_15) y los entrenadores, con
+// los que puede sacar cada uno. Y los equipos que se alquilan (script_event_data/rental.bin)
+const DE_LA_TORRE = [
+  ["Field_00", "bool"], ["Field_01", "bool"], ["Field_02", "bool"], ["Field_03", "u32"], ["Field_04", "bool"], ["Field_05", "bool"],
+  ["Field_06", "bool"], ["Form", "u32"], ["Field_08", "u32"], ["HeldItem", "u32"], ["Species", "u32"], ["EntryID", "u32"], ["Field_0C", "u32"],
+  ["Nature", "u32"], ["Field_0E", "u32"], ["IV_HP", "u32"], ["IV_ATK", "u32"], ["IV_DEF", "u32"], ["IV_SPA", "u32"], ["IV_SPD", "u32"],
+  ["IV_SPE", "u32"], ["Field_15", "u32"], ["Move0", "u32"], ["Move1", "u32"], ["Move2", "u32"], ["Move3", "u32"]
+];
+export const TORRE = [["Table", { vector: DE_LA_TORRE }]];
+const ENTRENADOR_TORRE = [["Hash0", "u64"], ["Hash1", "u64"], ["EntryID", "u16"], ["Field_03", "u16"], ["Field_04", "u16"], ["Choices", { vector: "u16" }]];
+export const ENTRENADORES_TORRE = [["Table", { vector: ENTRENADOR_TORRE }]];
+const DE_ALQUILER = [
+  ["EV_SPE", "u8"], ["EV_ATK", "u8"], ["EV_DEF", "u8"], ["EV_HP", "u8"], ["EV_SPA", "u8"], ["EV_SPD", "u8"], ["Form", "u8"], ["Ball", "i32"],
+  ["Hash1", "u64"], ["Item", "i32"], ["Level", "u8"], ["Species", "i32"], ["Hash2", "u64"], ["TrainerID", "u32"], ["Nature", "i32"],
+  ["Gender", "i32"], ...IVS, ["Ability", "i32"], ["Move1", "i32"], ["Move2", "i32"], ["Move3", "i32"], ["Move4", "i32"]
+];
+export const ALQUILER = [["Table", { vector: DE_ALQUILER }]];
+
 // Tiendas (appli/shop/bin/shop_data.bin): las de una lista y las de varias (las de los gimnasios que
 // van creciendo con las medallas)
 const INVENTARIO = [["Items", { vector: "i32" }]];

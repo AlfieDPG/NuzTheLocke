@@ -22,6 +22,7 @@ import { leerTextos6, escribirTextos6, aTexto } from "./textos-3ds.js";
 import { leerAmx, escribirAmx, leer16, poner16 as poner16Amx } from "./amx.js";
 import { ponerHierbaEnPueblos as hierbaEnPueblos } from "./hierba-3ds.js";
 import { montarFormas } from "./formas.js";
+import { sonFichas, sonEntrenadores, leerGrupo, fichasNuevas } from "./instalaciones.js";
 import { HABILIDADES_NUNCA_EN, ATAQUES_NUNCA_EN } from "./vetados.js";
 
 export const ULTIMA_ESPECIE = 802;
@@ -380,7 +381,62 @@ export async function prepararRom(sesion) {
   if (perfil.base.estaticos6) await sesion.cargar([perfil.base.estaticos6.cro, ...perfil.base.estaticos6.historia]);
   // Los salvajes de Sol y Luna: un GARC de 350 MB del que solo hacen falta unas pocas entradas (la 9 de cada 11)
   if (perfil.base.salvajesGrande) await sesion.cargarParcial(perfil.base.salvajesGrande, (i) => i % 11 === 9 || (perfil.base.objetos?.campo && i % 11 === 0));
+  await buscarInstalaciones(sesion);
   return perfil;
+}
+
+// ---------- La Mansión Batalla y el Árbol de Combate (./instalaciones.js) ----------
+//
+// Sus fichas van en un GARC con cientos de archivos de 16 bytes (uno por Pokémon), y sus entrenadores, en el de al lado. Cada
+// juego los tiene en un sitio: se buscan por su forma, sin leer más que las cabeceras, y así entran todos los que haya
+const INSTALACIONES = {
+  "xy|a/2/0/3": "Mansión Batalla", "xy|a/2/0/5": "Mansión Batalla", "oras|a/1/8/2": "Mansión Batalla", "oras|a/1/8/4": "Mansión Batalla",
+  "sm|a/2/7/7": "Árbol de Combate", "sm|a/2/7/9": "Árbol de Combate", "usum|a/2/8/1": "Árbol de Combate", "usum|a/2/8/3": "Árbol de Combate"
+};
+const TAM_FICHA = 16;
+const MINIMO_FICHAS = 50;
+const TOPE_INSTALACION = 400000; // ninguno ocupa tanto: los grandes, ni mirarlos
+
+async function buscarInstalaciones(sesion) {
+  const { archivos, lector } = sesion.rom;
+  const rutas = [...archivos.keys()].filter((ruta) => /^a\/\d\/\d\/\d$/.test(ruta)).sort();
+  const pequeno = (ruta) => archivos.get(ruta).tam <= TOPE_INSTALACION;
+  const conFichas = await Promise.all(rutas.map(async (ruta) => {
+    const { desde, tam } = archivos.get(ruta);
+    if (!pequeno(ruta) || tam < MINIMO_FICHAS * TAM_FICHA) return false;
+    const c = await lector.leer(desde, 0x40);
+    if (String.fromCharCode(...c.subarray(0, 4)) !== "CRAG" || u32(c, 4) > 0x30) return false;
+    const cuantos = u16(c, u32(c, 4) + 8);
+    const sobra = tam - u32(c, 0x10) - cuantos * TAM_FICHA;
+    return cuantos >= MINIMO_FICHAS && sobra >= 0 && sobra < TAM_FICHA;
+  }));
+  sesion.instalaciones = rutas.flatMap((ruta, i) => (conFichas[i] ? [{ ruta, cerca: [i - 1, i + 1].map((k) => rutas[k]).filter((otra) => otra && pequeno(otra)) }] : []));
+  await sesion.cargar(sesion.instalaciones.flatMap(({ ruta, cerca }) => [ruta, ...cerca]));
+}
+
+function leerInstalaciones(sesion, perfil) {
+  const comun = { especieValida: (id) => id >= 1 && id <= perfil.ultimaEspecie, ultimoAtaque: perfil.ultimoAtaque };
+  const archivosDe = (ruta) => {
+    try {
+      return leerGarc(sesion.archivo(ruta)).archivos;
+    } catch (error) {
+      return []; // (el de al lado puede ser cualquier otra cosa)
+    }
+  };
+  const grupos = [];
+  for (const { ruta, cerca } of sesion.instalaciones || []) {
+    const fichas = archivosDe(ruta);
+    if (!sonFichas(fichas, comun)) continue;
+    grupos.push({ ...leerGrupo(INSTALACIONES[`${perfil.id}|${ruta}`] || "Otros combates", fichas, cerca.map(archivosDe).filter(sonEntrenadores)), ruta });
+  }
+  return grupos;
+}
+
+function escribirInstalaciones(sesion, grupos) {
+  for (const grupo of grupos || []) {
+    const nuevas = fichasNuevas(grupo);
+    if (Object.keys(nuevas).length) sesion.cambiar(grupo.ruta, crearGarc(sesion.archivo(grupo.ruta), nuevas));
+  }
 }
 
 // ---------- Leer ----------
@@ -892,7 +948,8 @@ export function leerBW2(sesion) {
     salvajes: [...(salvajesSM ? salvajesSM.salvajes : garcs.salvajes ? leerSalvajes(garcs.salvajes, perfil) : []), ...leerCaidos(sesion, perfil)],
     entrenadores: leerEntrenadores(garcs.entrenadores, garcs.equipos, perfil),
     iniciales: leerIniciales(sesion, perfil), inicialesOriginales: leerIniciales(sesion, perfil),
-    estaticos: [], intercambios: [], ...leerEstaticos(sesion, perfil), ...leerObjetos(sesion, perfil), claros: null
+    estaticos: [], intercambios: [], ...leerEstaticos(sesion, perfil), ...leerObjetos(sesion, perfil), claros: null,
+    instalaciones: leerInstalaciones(sesion, perfil)
   };
 }
 
@@ -906,6 +963,8 @@ export function escribirBW2(sesion, datos) {
     if (!Object.keys(nuevos).length) return;
     sesion.cambiar(ruta, crearGarc(sesion.archivo(ruta), nuevos));
   };
+
+  escribirInstalaciones(sesion, datos.instalaciones);
 
   // Las especies (por su número) y sus otras formas (en su entrada)
   const entradas = [...datos.especies.filter(Boolean).map((e) => [e.id, e]), ...datos.formas.map((f) => [f.entrada, f])];

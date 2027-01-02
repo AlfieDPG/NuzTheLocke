@@ -68,6 +68,10 @@ const ENTRENADOR_GEN5 = 0x19400;
 // +0x1F); en gen 5, en el bloque de varios (dinero, medallas...), en +4
 const MEDALLAS_GEN5 = { bw: 0x21204, b2w2: 0x21104, boundless: 0x21104 };
 
+// Los datos de la aventura: cuándo se empezó (+0x34) y cuándo se entró por primera vez en el Salón de la Fama (+0x3C; 0 si
+// aún no), en segundos desde el 2000. En gen 4, al principio del bloque general; en gen 5, en el suyo
+const AVENTURA_GEN5 = 0x1d900;
+
 // La dificultad elegida en el Sistema Clave (solo se usa en Boundless: js/levelcaps/datos.js): un u32 cifrado con
 // el que hay 0xC bytes detrás. Si no es ninguna de las tres, el juego hace como si fuera Normal.
 // Comprobado con dos partidas reales de Boundless, en Normal y en Reto.
@@ -110,20 +114,22 @@ export function sinPie(bytes) {
   return null;
 }
 
-// Un bloque de gen 4 en una de las dos copias: { inicio, datos, crc, contador } o null si no cuadra.
-// largoPie: 0x14 (el tamaño va en +8) o 0x10 (en +4).
+// Un bloque de gen 4 en una de las dos copias: { inicio, datos, crc, entero, contador } o null si no cuadra.
+// largoPie: 0x14 (el tamaño va en +8) o 0x10 (en +4). El contador sube con cada guardado. En los de 0x14 hay otro delante,
+// «entero», que solo sube cuando se guardan también las cajas.
 function bloqueGen4(b, copia, [inicio, tam], largoPie) {
   const i = copia + inicio;
   const pie = i + tam - largoPie;
   if (u32(b, pie + largoPie - 0xc) !== tam) return null;
   if (crc16(b, i, tam - largoPie) !== u16(b, i + tam - 2)) return null;
-  return { inicio: i, datos: tam - largoPie, crc: i + tam - 2, contador: u32(b, pie) };
+  return { inicio: i, datos: tam - largoPie, crc: i + tam - 2, entero: u32(b, pie), contador: u32(b, pie + largoPie - 0x10) };
 }
 
-// El de las dos copias que vale (el de contador más alto)
+// El de las dos copias que vale: el último guardado. Como el juego, primero por «entero» y, a igualdad, por el contador (si
+// solo se mira el primero, después de guardar sin tocar las cajas se puede leer la copia de antes)
 function mejorBloque(b, datos, largoPie) {
   const validos = [0, 0x40000].map((copia) => bloqueGen4(b, copia, datos, largoPie)).filter(Boolean);
-  return validos.sort((x, y) => y.contador - x.contador)[0] || null;
+  return validos.sort((x, y) => y.entero - x.entero || y.contador - x.contador)[0] || null;
 }
 
 // Dónde está todo (posiciones dentro del archivo), o null si no es una partida de DS que se
@@ -432,6 +438,7 @@ export function leerPartidaDS(bytes) {
     cajas.push({ nombre: texto(v, mapa.nombreCaja(c), 20) || `Caja ${c + 1}`, pokemon });
   }
 
+  const aventura = gen === 5 ? AVENTURA_GEN5 : mapa.general;
   const bits = (n) => Array.from({ length: 8 }, (_, i) => Boolean((n >> i) & 1));
   const medallas = gen === 5
     ? bits(b[MEDALLAS_GEN5[mapa.id]])
@@ -443,6 +450,7 @@ export function leerPartidaDS(bytes) {
     gen,
     entrenador: texto(new DataView(ent.nombre.buffer), 0, 8),
     medallas,
+    control: { id: (ent.tid | (ent.sid << 16)) >>> 0, inicio: u32(b, aventura + 0x34), liga: u32(b, aventura + 0x3c) > 0 },
     dificultad: boundless ? leerDificultad(v) : null,
     abiertas: mapa.numCajas,
     equipo,

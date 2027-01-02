@@ -16,9 +16,10 @@ a Nintendo, Creatures Inc., GAME FREAK inc. ni The Pokémon Company.
 - `datos/generaciones.json`: lo que era distinto en cada generación (ataques, estadísticas y
   habilidades), para calcular con las reglas de cada juego. Se rehace con
   `node herramientas/generar-generaciones.mjs`.
-- `datos/caras.json`: dónde está la cara de cada Pokémon en su dibujo, para centrarla en los
-  overlays. Hecho a mano: a un Pokémon nuevo hay que añadírselo (sin él, se
-  calcula a ojo: la parte de arriba del dibujo).
+- `datos/caras.json`: dónde está la cara de cada Pokémon en su dibujo (y la de cada entrenador de
+  `img/entrenadores`), para centrarla en los overlays. Hecho a mano: a un Pokémon o un entrenador nuevo
+  hay que añadírselo (sin él, se calcula a ojo: la parte de arriba del dibujo). Lo que mide la cabeza, para
+  que todos salgan de un tamaño parecido, lo calcula solo `js/overlays/imagenes.js`.
 - `sw.js` guarda en el navegador las imágenes y datos de GitHub y PokeAPI, que si no
   caducan a los 5 minutos.
 - Firestore guarda en el navegador perfiles, amistades y lockes, que salen al momento al entrar.

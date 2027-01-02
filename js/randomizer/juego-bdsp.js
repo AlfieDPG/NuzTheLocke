@@ -16,6 +16,7 @@
 import { abrirBundle, leerPorNombre, leerOriginal, cambiarPorNombre, guardarBundle } from "./unity.js";
 import { bolsilloBDSP } from "../partida/bdsp.js";
 import { montarFormas } from "./formas.js";
+import { generoPosible } from "./instalaciones.js";
 import { HABILIDADES_NUNCA_EN, ATAQUES_NUNCA_EN } from "./vetados.js";
 
 export const ULTIMA_ESPECIE = 493;
@@ -452,12 +453,69 @@ export function leerBW2(sesion) {
   const est = leerEstaticos(b.scripts);
   const subsuelo = leerSubsuelo(b.subsuelo);
   const trueques = leerIntercambios(b.datos);
+  const torre = leerTorre(b.datos);
   return {
     perfil, especies, formas: leerFormas(personal.Personal, evolucion.Evolve, oboe.WazaOboe, especies), aprende, ataques, salvajes: [...leerSalvajes(tablas), ...subsuelo.areas], entrenadores: leerEntrenadores(entrenadores, perfil),
     iniciales: INICIALES.slice(), inicialesOriginales: INICIALES.slice(), estaticos: est.estaticos, intercambios: trueques.lista, totems: [],
     precios, tiendas: t.tiendas, objetosSuelo: fld ? leerObjetosSuelo(fld) : [], claros: null,
+    instalaciones: torre ? [torre] : [],
     bd: { personal, evolucion, oboe, waza, items, entrenadores, shop, tablas, fld, maquinas, estaticos: est, subsuelo, trueques }
   };
+}
+
+// ---------- La Torre Batalla (ver ./instalaciones.js) ----------
+//
+// TowerTrainerTable: la segunda lista son los Pokémon (la primera, los nombres), hasta el primero con el número a 0. Sus campos,
+// en orden: número, especie, forma, variocolor, nivel, sexo, naturaleza, habilidad, cuatro ataques, objeto... Los que saca cada
+// entrenador (sus números), en TowerSingleStockTable y TowerDoubleStockTable (la última lista: en los dobles, la primera son los
+// dos entrenadores)
+const TORRE = { numero: 0, especie: 1, forma: 2, nivel: 4, sexo: 5, habilidad: 7, ataques: [8, 9, 10, 11], objeto: 12 };
+const CAMPOS_TORRE = 27;
+const listasDe = (tabla) => Object.values(tabla).filter(Array.isArray);
+
+function leerTorre(bundle) {
+  let tabla;
+  let equipos;
+  try {
+    tabla = leerPorNombre(bundle, "TowerTrainerTable");
+    equipos = ["TowerSingleStockTable", "TowerDoubleStockTable"].flatMap((nombre) => listasDe(leerPorNombre(bundle, nombre))[0]).map((fila) => listasDe(fila).pop() || []);
+  } catch (error) {
+    return null;
+  }
+  const filas = listasDe(tabla)[1];
+  if (!filas || !filas.length || Object.keys(filas[0]).length !== CAMPOS_TORRE) return null;
+  const campos = Object.keys(filas[0]);
+  const hasta = filas.findIndex((fila) => !fila[campos[TORRE.numero]]);
+  const suyas = hasta < 0 ? filas : filas.slice(0, hasta);
+  const sitio = new Map(suyas.map((fila, i) => [fila[campos[TORRE.numero]], i]));
+  return {
+    nombre: "Torre Batalla", nivel: 50, tabla, campos,
+    pokemon: suyas.map((fila) => ({
+      fila, especie: fila[campos[TORRE.especie]], especieAntes: fila[campos[TORRE.especie]], forma: fila[campos[TORRE.forma]], nivel: fila[campos[TORRE.nivel]],
+      objeto: fila[campos[TORRE.objeto]], ataques: TORRE.ataques.map((k) => fila[campos[k]])
+    })),
+    equipos: equipos.map((ids) => ids.map((id) => sitio.get(id)).filter((i) => i !== undefined))
+  };
+}
+
+function escribirTorre(datos, bundle) {
+  for (const { pokemon, campos, tabla } of datos.instalaciones) {
+    if (!pokemon.some((p) => p.cambiado)) continue;
+    for (const p of pokemon) {
+      if (!p.cambiado) continue;
+      const poner = (k, valor) => (p.fila[campos[k]] = valor);
+      const e = datos.especies[p.especie];
+      if (p.especie !== p.especieAntes) {
+        poner(TORRE.especie, p.especie);
+        poner(TORRE.sexo, generoPosible(e.genero, p.fila[campos[TORRE.sexo]]));
+        poner(TORRE.habilidad, e.habilidades[0]);
+      }
+      poner(TORRE.forma, p.forma);
+      poner(TORRE.objeto, p.objeto);
+      TORRE.ataques.forEach((k, i) => poner(k, p.ataques[i]));
+    }
+    cambiarPorNombre(bundle, "TowerTrainerTable", tabla);
+  }
 }
 
 // ---------- Escribir ----------
@@ -527,6 +585,7 @@ export function escribirBW2(sesion, datos) {
   poner(b.personal, "ItemTable", items, leerOriginal(b.personal, "ItemTable"));
 
   escribirEntrenadores(datos, b, copia, poner);
+  escribirTorre(datos, b.datos);
   escribirSalvajes(datos, b, copia, poner);
   // El Gran Subsuelo
   for (const [nombre, { original, copia: nuevo }] of Object.entries(bd.subsuelo.tablas)) poner(b.subsuelo, nombre, nuevo, original);

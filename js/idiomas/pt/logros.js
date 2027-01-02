@@ -439,5 +439,8 @@ export default {
   // Novedades (2026-12-26)
   "Buscar logro...": "Buscar conquista...",
   "Ningún logro coincide.": "Nenhuma conquista corresponde.",
-  "Buscar en todos": "Buscar em todas"
+  "Buscar en todos": "Buscar em todas",
+
+  // (2027-01-01)
+  "Te falta poco": "Falta pouco"
 };

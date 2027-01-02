@@ -144,7 +144,9 @@ export function crearTest(config) {
     const bien = aciertos();
     estado.intentos = estado.respuestas.slice();
     estado.acierto = bien === rondas.length;
-    cierre = terminar(config.juego, estado, bien * config.porAcierto);
+    cierre = terminar(config.juego, estado, bien * config.porAcierto, {
+      marca: `${bien}/${rondas.length}`, cuadros: rondas.map((ronda, i) => (estado.respuestas[i] == null ? "nada" : estado.respuestas[i] === ronda.buena.id ? "bien" : "mal"))
+    });
     return cierre;
   }
 

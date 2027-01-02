@@ -67,7 +67,7 @@ export default {
   "Ver todos los conectados": "See everyone online",
 
   // ---------- La portada (sin sesión) ----------
-  "Randomiza, juega y lleva tu locke con amigos, sin instalar nada": "Randomize, play and run your locke with friends, nothing to install",
+  "Randomiza, juega y lleva tu locke solo o con amigos, sin instalar nada": "Randomize, play and run your locke solo or with friends, nothing to install",
   "Crear un locke": "Create a locke",
   "Es gratis. Con cuenta tienes los lockes con amigos y tus equipos guardados en la nube.": "It's free. With an account you get lockes with friends and your teams saved in the cloud.",
   "Pruébalo sin cuenta": "Try it without an account",

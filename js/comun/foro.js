@@ -19,6 +19,13 @@
 //   moderadores/{uid}, silenciados/{uid}   (se apuntan a mano en la consola de Firebase)
 //   ritmo/{uid}                  { cuando }: la hora de lo último que escribiste, para el freno
 //
+// Lo de «Buscar lockes» (js/comun/busca-gente.js) también se guarda aquí, porque es lo mismo que «Busco compañeros»
+// (huecos, solicitudes y grupo), pero no son hilos: se reconocen por su id y el foro no los enseña.
+//
+//   foro/locke_{id}, foro/torneo_{id}   un locke o un torneo que busca gente
+//   foro/semana_{clave}                 quién juega el «Locke de la semana» y, en sus comentarios, su chat (js/comun/semana.js)
+//   foro/busco_locke_{id}, ...          el hilo que lo anuncia en el foro, si su dueño ha querido (este sí es un hilo)
+//
 // Cosas que parecen raras y tienen su razón:
 //
 //   · Cada hilo o comentario nuevo se escribe en un lote junto a «ritmo/{uid}». Las reglas
@@ -69,7 +76,21 @@ function milisegundos(marca) {
   return marca && typeof marca.toMillis === "function" ? marca.toMillis() : Date.now();
 }
 
-function hiloLeido(documento) {
+// { clase: "locke" | "torneo", id } si es la búsqueda de un locke o de un torneo; si no, null
+export function busquedaDe(idHilo) {
+  const [, clase, id] = /^(locke|torneo)_(.+)$/.exec(idHilo) || [];
+  return clase ? { clase, id } : null;
+}
+
+// Lo mismo, si es el hilo del foro que la anuncia
+export function anuncioDe(idHilo) {
+  return idHilo.startsWith("busco_") ? busquedaDe(idHilo.slice("busco_".length)) : null;
+}
+
+// ¿Es un hilo del foro, o algo de «Buscar lockes»?
+export const esHilo = (idHilo) => !/^(locke|torneo|semana)_/.test(idHilo);
+
+export function hiloLeido(documento) {
   const datos = documento.data({ serverTimestamps: "estimate" }) || {};
   return {
     id: documento.id,
@@ -167,7 +188,7 @@ export async function cargarFijados() {
   const instantanea = await fn.getDocs(
     fn.query(fn.collection(bd, "foro"), fn.where("fijado", "==", true), fn.limit(10))
   );
-  return instantanea.docs.map(hiloLeido).sort((a, b) => a.creado - b.creado);
+  return instantanea.docs.map(hiloLeido).filter((hilo) => esHilo(hilo.id)).sort((a, b) => a.creado - b.creado);
 }
 
 // Una página de hilos, del que tiene la última respuesta más reciente al más viejo.
@@ -181,7 +202,7 @@ export async function cargarHilos(despues = null) {
   const instantanea = await fn.getDocs(fn.query(...piezas));
   const docs = instantanea.docs;
   return {
-    hilos: docs.map(hiloLeido),
+    hilos: docs.map(hiloLeido).filter((hilo) => esHilo(hilo.id)),
     cursor: docs.length ? docs[docs.length - 1] : despues,
     hayMas: docs.length === POR_PAGINA
   };
@@ -190,6 +211,15 @@ export async function cargarHilos(despues = null) {
 // Sin sesión: los de «Busco compañeros» que siguen abiertos (lo único del foro que dejan leer las reglas).
 // Se ordenan aquí: filtrar y ordenar por campos distintos en la consulta pide un índice compuesto (dos «==», no).
 export async function cargarBusco() {
+  return (await losQueBuscan()).filter((hilo) => esHilo(hilo.id));
+}
+
+// Los lockes y torneos que buscan gente («Buscar lockes»), el último que se ha puesto primero
+export async function cargarBusquedas() {
+  return (await losQueBuscan()).filter((hilo) => busquedaDe(hilo.id)).sort((uno, otro) => otro.creado - uno.creado);
+}
+
+async function losQueBuscan() {
   const base = baseDeDatos();
   if (!base) return [];
   const { bd, fn } = base;
@@ -232,12 +262,18 @@ export function escucharComentarios(id, alCambiar, alFallar, { recientesPrimero 
 
 // «datos»: { categoria, titulo, texto, juego, juegoOtro, tipo, huecos }
 export async function crearHilo(datos) {
+  const [id] = await crearHilos([datos]);
+  apuntarHecho("foro-hilos");
+  return id;
+}
+
+// Uno o varios de una vez (la marca de ritmo que piden las reglas va por lote, no por hilo). Con «id», ese; si no, uno nuevo.
+export async function crearHilos(lista) {
   const { bd, fn, usuario } = acceso();
   const ahora = fn.serverTimestamp();
-  const referencia = fn.doc(fn.collection(bd, "foro"));
-
   const lote = fn.writeBatch(bd);
-  lote.set(referencia, {
+  const referencias = lista.map((datos) => (datos.id ? fn.doc(bd, "foro", datos.id) : fn.doc(fn.collection(bd, "foro"))));
+  lista.forEach((datos, i) => lote.set(referencias[i], {
     uid: usuario.uid,
     titulo: limpiarTexto(datos.titulo).slice(0, MAX_TITULO),
     texto: limpiarTexto(datos.texto).slice(0, MAX_TEXTO),
@@ -253,13 +289,12 @@ export async function crearHilo(datos) {
     respuestas: 0,
     cerrado: false,
     ...(datos.fijado ? { fijado: true } : {})   // solo lo dejan poner los moderadores
-  });
+  }));
   lote.set(fn.doc(bd, "ritmo", usuario.uid), { cuando: ahora });
   await lote.commit();
 
   ultimaEscritura = Date.now();
-  apuntarHecho("foro-hilos");
-  return referencia.id;
+  return referencias.map((referencia) => referencia.id);
 }
 
 // Su autor cambia lo que escribió; «cambios» lleva solo lo que cambia. Las reglas piden el
@@ -364,7 +399,7 @@ export async function comentar(idHilo, texto, respuesta = null, imagen = "") {
   });
 
   ultimaEscritura = Date.now();
-  sumarContador("foro-respuestas");
+  if (esHilo(idHilo)) sumarContador("foro-respuestas"); // (el chat del locke de la semana no cuenta)
 }
 
 export async function borrarComentario(idHilo, idComentario) {
@@ -427,11 +462,18 @@ export async function responderSolicitud(hilo, uid, aceptar) {
   await lote.commit();
 }
 
+// Mi solicitud en un hilo: "pendiente", "aceptada", "rechazada" o "" si no la he pedido
+export async function miSolicitud(idHilo) {
+  const { bd, fn, usuario } = acceso();
+  const documento = await fn.getDoc(fn.doc(bd, "foro", idHilo, "solicitudes", usuario.uid));
+  return documento.exists() ? solicitudLeida(documento).estado : "";
+}
+
 // Sacar a alguien del grupo (el autor): vuelve a quedar su hueco libre
-export async function quitarDelGrupo(hilo, uid) {
+export async function quitarDelGrupo(hilo, uid, cerrado = false) {
   const { bd, fn } = acceso();
   const lote = fn.writeBatch(bd);
-  lote.update(fn.doc(bd, "foro", hilo.id), { grupo: hilo.grupo.filter((otro) => otro !== uid), cerrado: false });
+  lote.update(fn.doc(bd, "foro", hilo.id), { grupo: hilo.grupo.filter((otro) => otro !== uid), cerrado });
   lote.delete(fn.doc(bd, "foro", hilo.id, "solicitudes", uid));
   await lote.commit();
 }

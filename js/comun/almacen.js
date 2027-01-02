@@ -31,6 +31,7 @@ export const CLAVES_SINCRONIZADAS = [
   "poketeams-registrados-v1",             // Pokémon que has tenido alguna vez (comun/registro.js)
   "poketeams-titulos-avisados-v1",        // títulos de logros que ya se te han enseñado (comun/logros.js)
   "poketeams-lockes-quitados-v1",         // lockes terminados que has quitado de tu lista (versus)
+  "poketeams-lockes-archivados-v1",       // lockes en marcha que has archivado (comun/archivo-lockes.js)
   "poketeams-avisos-arbitro-v1",          // avisos del árbitro que ya has visto en la campana (avisos.js)
   "poketeams-ajustes-v1",                 // tema (comun/ajustes.js)
   "poketeams-juegos-propios-v1",          // los de antes (rutas y level caps juntos): se pasan

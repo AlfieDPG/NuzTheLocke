@@ -5,6 +5,7 @@
 // después de entrar (js/comun/nube.js) y se olvida al cerrar la pestaña.
 //
 //   { invitacion: "código", decidido: true }  // decidido: ya dijo que sí, no se le vuelve a preguntar
+//   { semana: "id", decidido: true }          // el enlace del locke de la semana (js/versus/semana.js)
 //   { nuevoLocke: true }
 
 import { usuarioActual, cuandoEsteSincronizado } from "./nube.js";
@@ -36,13 +37,15 @@ export function olvidarPendiente() {
   }
 }
 
-// Al llegar con un enlace de invitación (?invitacion=código): se apunta y se quita de la dirección, para que al
-// recargar o al copiarla no se vuelva a empezar
+// Al llegar con un enlace de invitación (?invitacion=código) o con el del locke de la semana (?semana=id): se apunta y se
+// quita de la dirección, para que al recargar o al copiarla no se vuelva a empezar
 export function recogerInvitacion() {
-  const codigo = new URLSearchParams(location.search).get("invitacion");
-  if (codigo === null) return;
+  const direccion = new URLSearchParams(location.search);
+  const que = ["invitacion", "semana"].find((cual) => direccion.has(cual));
+  if (!que) return;
   history.replaceState(history.state, "", location.pathname + location.hash);
-  if (/^[A-Za-z0-9]{16,40}$/.test(codigo)) apuntarPendiente({ invitacion: codigo });
+  const codigo = direccion.get(que);
+  if (/^[A-Za-z0-9]{16,40}$/.test(codigo)) apuntarPendiente({ [que]: codigo });
 }
 
 // Se cumple cuando ya se puede hacer algo con la cuenta: ha entrado, tiene nombre de usuario (el obligatorio de

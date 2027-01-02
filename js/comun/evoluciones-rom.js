@@ -50,7 +50,7 @@ function nombreForma(id) {
 }
 
 // Para su retrato (./imagenes.js, urlsRetrato)
-function retratoDe(id) {
+export function retratoDe(id) {
   const fila = id >= PRIMERA_FORMA && filas && filas.get(id);
   return fila ? { id: fila.numero, idForma: id, formaPMD: fila.forma } : { id: id >= PRIMERA_FORMA ? (formaPorId(id) || {}).especie || id : id, idForma: id };
 }

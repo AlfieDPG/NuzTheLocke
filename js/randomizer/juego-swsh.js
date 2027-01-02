@@ -20,7 +20,7 @@
 
 import { leerFB, escribirFB, raizFB, campoFB, refFB, tablasFB } from "./flatbuffers.js";
 import { leerGfpak, escribirGfpak } from "./gfpak.js";
-import { SALVAJES, ESTATICOS, REGALOS, INTERCAMBIOS, TIENDAS, ATAQUE, NIDOS, AVENTURAS } from "./esquemas-swsh.js";
+import { SALVAJES, ESTATICOS, REGALOS, INTERCAMBIOS, TIENDAS, ATAQUE, NIDOS, AVENTURAS, TORRE, ENTRENADORES_TORRE, ALQUILER } from "./esquemas-swsh.js";
 import { leerTextos6, escribirTextos6, aTexto } from "./textos-3ds.js";
 import { montarFormas } from "./formas.js";
 import { HABILIDADES_NUNCA_EN } from "./vetados.js";
@@ -53,7 +53,10 @@ const RUTAS = {
   intercambios: "bin/script_event_data/field_trade.bin",
   tiendas: "bin/appli/shop/bin/shop_data.bin",
   // (solo con la expansión: si no está, no pasa nada)
-  aventura: "bin/appli/chika/data_table/underground_exploration_poke.bin"
+  aventura: "bin/appli/chika/data_table/underground_exploration_poke.bin",
+  torre: "bin/field/param/battle_tower/battle_tower_poke_table.bin",
+  entrenadoresTorre: "bin/field/param/battle_tower/battle_tower_trainer_table.bin",
+  alquiler: "bin/script_event_data/rental.bin"
 };
 const rutaEvo = (i) => `bin/pml/evolution/evo_${String(i).padStart(3, "0")}.bin`;
 const rutaAtaque = (i) => `bin/pml/waza/waza${String(i).padStart(4, "0")}.wazabin`;
@@ -391,12 +394,55 @@ function leerEstaticos(sesion) {
     const ivs = [t.IV_HP, t.IV_ATK, t.IV_DEF, t.IV_SPA, t.IV_SPD, t.IV_SPE];
     return {
       indice, fb: t, da: t.Species, daOriginal: t.Species, pide: t.RequiredSpecies, pideOriginal: t.RequiredSpecies,
+      // Los de formas regionales (un Meowth por un Meowth de Galar): cambia el que dan, y lo que piden se queda, con su forma
+      soloDa: t.Species === t.RequiredSpecies,
       objeto: t.HeldItem, objetoOriginal: t.HeldItem, ivs, ivsOriginal: ivs.slice()
     };
-  // Los de formas regionales (un Meowth por un Meowth de Galar) se quedan como están: su diálogo no cuadraría
-  }).filter((t) => !fuera(t.da) && !fuera(t.pide) && t.da !== t.pide);
+  }).filter((t) => !fuera(t.da) && !fuera(t.pide));
   const iniciales = INICIALES.map((i) => regalos.Table[i].Species);
   return { fijos, regalos, trueques, estaticos, intercambios, iniciales };
+}
+
+// La Torre Batalla y los equipos que se alquilan en ella (ver ./instalaciones.js). Sin los que no se pueden dinamaxizar: ahí
+// cualquiera lo hace, y el juego se cuelga
+function leerInstalaciones(sesion) {
+  const grupos = [];
+  const anadir = (nombre, ruta, esquema, ataques, objeto, equiposDe) => {
+    if (!sesion.tiene(ruta)) return;
+    const fb = leerFB(sesion.archivo(ruta), esquema);
+    const pokemon = fb.Table.map((f) => ({
+      fb: f, especie: f.Species > ULTIMA_ESPECIE ? 0 : f.Species, especieAntes: f.Species, forma: f.Form, nivel: f.Level || 50, objeto: f[objeto], ataques: ataques.map((k) => f[k])
+    }));
+    grupos.push({ nombre, nivel: 50, pokemon, equipos: equiposDe(fb.Table), prohibidos: SIN_DINAMAX, ruta, esquema, fb, campos: { ataques, objeto } });
+  };
+  anadir("Torre Batalla", RUTAS.torre, TORRE, ["Move0", "Move1", "Move2", "Move3"], "HeldItem", (filas) => {
+    if (!sesion.tiene(RUTAS.entrenadoresTorre)) return [];
+    const sitio = new Map(filas.map((f, i) => [f.EntryID, i]));
+    return leerFB(sesion.archivo(RUTAS.entrenadoresTorre), ENTRENADORES_TORRE).Table.map((t) => t.Choices.map((id) => sitio.get(id)).filter((i) => i !== undefined));
+  });
+  // (los de alquiler van de seis en seis)
+  anadir("Torre Batalla (equipos de alquiler)", RUTAS.alquiler, ALQUILER, ["Move1", "Move2", "Move3", "Move4"], "Item", (filas) =>
+    Array.from({ length: Math.ceil(filas.length / 6) }, (_, k) => filas.map((_f, i) => i).slice(k * 6, k * 6 + 6)));
+  return grupos;
+}
+
+function escribirInstalaciones(sesion, grupos) {
+  for (const { pokemon, ruta, esquema, fb, campos } of grupos) {
+    if (!pokemon.some((p) => p.cambiado)) continue;
+    for (const p of pokemon) {
+      if (!p.cambiado) continue;
+      const f = p.fb;
+      if (p.especie !== p.especieAntes) {
+        f.Species = p.especie;
+        // Género al azar y la primera habilidad: los de antes puede no tenerlos
+        for (const k of ["Gender", "Ability", "Field_0E", "Field_15"]) if (k in f) f[k] = 0;
+      }
+      f.Form = p.forma;
+      f[campos.objeto] = p.objeto;
+      campos.ataques.forEach((k, i) => (f[k] = p.ataques[i]));
+    }
+    sesion.cambiar(ruta, escribirFB(fb, esquema));
+  }
 }
 
 // Los objetos: el precio de cada uno (los que no están en el juego van todos a la entrada 0)
@@ -531,6 +577,7 @@ export function leerBW2(sesion) {
     iniciales: est.iniciales.slice(), inicialesOriginales: est.iniciales.slice(),
     estaticos: est.estaticos, intercambios: est.intercambios, totems: [],
     precios, tiendas: tiendas.tiendas, objetosSuelo: leerObjetosSuelo(sesion), claros: null,
+    instalaciones: leerInstalaciones(sesion),
     sw: { personal, ataquesFB, est, salvajes, tiendas, sitioPrecio }
   };
 }
@@ -544,6 +591,7 @@ export function escribirBW2(sesion, datos) {
   escribirEntrenadores(sesion, datos);
   escribirSalvajes(sesion, datos);
   escribirEstaticos(sesion, datos);
+  escribirInstalaciones(sesion, datos.instalaciones);
   escribirTiendas(sesion, datos);
   escribirObjetosSuelo(sesion, datos);
   // Precios
@@ -781,7 +829,7 @@ function escribirEstaticos(sesion, datos) {
 }
 
 // Los diálogos de los intercambios: en cada idioma, el nombre de antes por el de ahora. Desde el intercambio 12,
-// cada uno tiene sus 8 líneas seguidas (desde la 0); los de antes son los de formas regionales, que no se tocan
+// cada uno tiene sus 8 líneas seguidas (desde la 0); los de antes son los de formas regionales, que no se sabe dónde están
 const lineasIntercambio = (indice) => (indice >= 12 ? Array.from({ length: 8 }, (_, k) => (indice - 12) * 8 + k) : []);
 
 function escribirTextosIntercambios(sesion, datos) {

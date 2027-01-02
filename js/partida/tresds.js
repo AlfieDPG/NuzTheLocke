@@ -18,14 +18,18 @@ export const objetoJuego3DS = (id) => (id >= 1231 && id <= 1251 ? 505 + id - 123
 // Juegos por tamaño del archivo (id: el de js/comun/juegos.js). Los bloques, por su número
 // en la tabla. firma: dónde va la firma de las partidas de gen 7 (ver escribir3ds.js).
 export const JUEGOS = {
-  0x65600: { id: "xy", gen: 6, bloques: { entrenador: 0x11, equipo: 0x12, cajasInfo: 0x0c, cajas: 0x35, varios: 0x0b }, cajas: 31 },
-  0x76000: { id: "oras", gen: 6, bloques: { entrenador: 0x11, equipo: 0x12, cajasInfo: 0x0c, cajas: 0x38, varios: 0x0b }, cajas: 31 },
-  0x6be00: { id: "sm", gen: 7, bloques: { bolsa: 0x00, entrenador: 0x03, equipo: 0x04, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6bb00, cristales: { inicio: 0xd68, huecos: 30, pruebas: 11 } },
-  0x6cc00: { id: "usum", gen: 7, bloques: { bolsa: 0x00, entrenador: 0x03, equipo: 0x04, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6c100, cristales: { inicio: 0xd70, huecos: 35, pruebas: 12 } }
+  0x65600: { id: "xy", gen: 6, bloques: { aventura: 0x03, entrenador: 0x11, equipo: 0x12, cajasInfo: 0x0c, cajas: 0x35, varios: 0x0b }, cajas: 31 },
+  0x76000: { id: "oras", gen: 6, bloques: { aventura: 0x03, entrenador: 0x11, equipo: 0x12, cajasInfo: 0x0c, cajas: 0x38, varios: 0x0b }, cajas: 31 },
+  0x6be00: { id: "sm", gen: 7, bloques: { bolsa: 0x00, entrenador: 0x03, equipo: 0x04, aventura: 0x0c, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6bb00, cristales: { inicio: 0xd68, huecos: 30, pruebas: 11 } },
+  0x6cc00: { id: "usum", gen: 7, bloques: { bolsa: 0x00, entrenador: 0x03, equipo: 0x04, aventura: 0x0c, cajasInfo: 0x0d, cajas: 0x0e }, cajas: 32, firma: 0x6c100, cristales: { inicio: 0xd70, huecos: 35, pruebas: 12 } }
 };
 
 // Edición (byte 0xDF de cada Pokémon y 0x04 del entrenador)
 const VERSIONES = { 24: "X", 25: "Y", 26: "Zafiro Alfa", 27: "Rubí Omega", 30: "Sol", 31: "Luna", 32: "Ultrasol", 33: "Ultraluna" };
+
+// En el bloque «aventura», en segundos desde el 2000: cuándo se empezó y cuándo se entró por primera vez en el Salón de la
+// Fama (0 si aún no)
+const AVENTURA = { 6: { inicio: 0x18, liga: 0x20 }, 7: { inicio: 0x28, liga: 0x30 } };
 
 export function esPartida3DS(bytes) {
   return Boolean(JUEGOS[bytes.length]);
@@ -274,12 +278,16 @@ export function leerPartida3DS(bytes) {
     ? Array.from({ length: 8 }, (_, i) => Boolean((varios.getUint8(0xc) >> i) & 1))
     : pruebasDe(bloque("bolsa"), juego.cristales);
 
+  const aventura = bloque("aventura");
   return {
     juego: juego.id,
     version: version || "",
     gen: juego.gen,
     entrenador: texto(ent, ENTRENADOR[juego.gen].nombre, 12),
     medallas,
+    control: {
+      id: ent.getUint32(0, true), inicio: aventura.getUint32(AVENTURA[juego.gen].inicio, true), liga: aventura.getUint32(AVENTURA[juego.gen].liga, true) > 0
+    },
     abiertas: cajasAbiertas(bytes),
     equipo,
     cajas

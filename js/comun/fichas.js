@@ -6,7 +6,7 @@
 //
 // El saldo no se guarda: se calcula.
 //   saldo = Pokédólares de tus logros + perfil.juegos.ganadas + los de tus lockes terminados
-//           (perfil.premiosLockes) + los regalos (regalos.js)
+//           (perfil.premiosLockes) y los de la semana (perfil.semanas) + los regalos (regalos.js)
 //           − lo pagado (perfil.compras)
 //           − lo gastado en huevos + lo devuelto por repetidos (perfil.huevos, ver coleccion.js)
 //           ± lo apostado en los combates (perfil.apuestas: { idLucha: -n apostado, 0 devuelto, +n ganado },
@@ -113,7 +113,9 @@ export function premioDePuesto(puesto) {
 }
 
 export function fichasDeLockes(perfil) {
-  return Object.values((perfil && perfil.premiosLockes) || {}).reduce((suma, puesto) => suma + premioDePuesto(Number(puesto) || 0), 0);
+  return Object.values((perfil && perfil.premiosLockes) || {}).reduce((suma, puesto) => suma + premioDePuesto(Number(puesto) || 0), 0)
+    // Los del locke de la semana, con la cantidad que tuviera cada uno (js/comun/semana.js)
+    + Object.values((perfil && perfil.semanas) || {}).reduce((suma, { premio }) => suma + (Number(premio) || 0), 0);
 }
 
 export function fichasDeJuegos(perfil) {
