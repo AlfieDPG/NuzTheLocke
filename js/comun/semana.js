@@ -29,8 +29,9 @@
 // Para salir en la clasificación hay que tener la partida vinculada: las medallas son las que tiene el archivo, no las que se
 // marquen a mano (si es de un juego que la web no sabe leer, sí valen las marcadas).
 //
-// Se ofrece uno a la vez: hasta que el administrador crea otro, deja de ofrecerlo o borra el suyo. Los que ya lo juegan siguen
-// con su locke, su chat y su clasificación.
+// Se ofrece uno a la vez, y cambia solo cada viernes a las 18:00 (./semana-horas.js y js/versus/ciclo-semana.js). También deja de
+// ofrecerse si el administrador crea otro a mano, lo para o borra el suyo. Los que ya lo juegan siguen con su locke, su chat, su
+// clasificación y su premio.
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
 import { miPerfil, perfilesDe, guardarMiPerfil, alCambiarMiPerfil } from "./perfiles.js";
@@ -38,7 +39,8 @@ import {
   alCambiarLockes, misLockes, lockesDelServidor, soyCreador, crearLocke, conKanto, medallasDe, estaEliminado, seHaRendido, seHaPasadoLaRom
 } from "./lockes.js";
 import { hoy } from "./fichas.js";
-import { crearHilos, comentar, borrarComentario, escucharComentarios, rolDe } from "./foro.js";
+import { cuandoAbre } from "./semana-horas.js";
+import { crearHilos, comentar, borrarComentario, escucharComentarios, miRol, rolDe } from "./foro.js";
 import { estaBloqueado } from "./chat.js";
 import { JUEGOS_LEIBLES } from "./juegos.js";
 import { t } from "./idioma.js";
@@ -84,7 +86,8 @@ const registroLeido = (documento) => {
   const datos = documento.data() || {};
   const clave = documento.id.slice("semana_".length);
   revisiones.set(clave, datos.revision || {});
-  return { clave, uid: datos.uid || "", cerrado: Boolean(datos.cerrado), apuntados: Object.keys(datos.likes || {}), revision: datos.revision || {} };
+  const abre = cuandoAbre(clave, datos.creado && datos.creado.toMillis ? datos.creado.toMillis() : 0);
+  return { clave, abre, empezado: abre <= Date.now(), uid: datos.uid || "", cerrado: Boolean(datos.cerrado), apuntados: Object.keys(datos.likes || {}), revision: datos.revision || {} };
 };
 
 // Lo que ha decidido el administrador de la partida de alguien: { ok: [las señales que da por buenas], fuera }
@@ -104,19 +107,41 @@ export async function leerPlantilla(id) {
   }
 }
 
-// Cómo está el de esa plantilla: { clave, uid, cerrado, apuntados }, o null si no llegó a ofrecerse
+// Cómo está el de esa plantilla: { clave, uid, cerrado, apuntados, cierra }, o null si no llegó a ofrecerse. Cerrado también si
+// aún no ha abierto o si ya ha abierto el siguiente; cierra, cuándo abrirá ese (0: no se sabe)
 export async function leerRegistro(clave) {
   try {
     const documento = await baseDeDatos().fn.getDoc(registro(clave));
-    return documento.exists() ? registroLeido(documento) : null;
+    if (!documento.exists()) return null;
+    const suyo = registroLeido(documento);
+    if (!suyo.empezado) return { ...suyo, cerrado: true, cierra: 0 };
+    const siguientes = (await ultimosRegistros().catch(() => [])) // (sin sesión no se pueden leer los demás)
+      .filter((otro) => otro.uid === suyo.uid && !otro.cerrado && otro.clave > clave);
+    const cierra = siguientes.filter((otro) => !otro.empezado).map((otro) => otro.abre)[0] || 0;
+    return { ...suyo, cerrado: suyo.cerrado || siguientes.some((otro) => otro.empezado), cierra };
   } catch (error) {
     if (error && error.code === "permission-denied") return null; // (sin sesión, uno que no existe)
     throw error;
   }
 }
 
-// Los de las últimas semanas, del más viejo al más nuevo
+// Los de las últimas semanas y los que aún no han abierto, del más viejo al más nuevo. (Se miran varias veces seguidas: los
+// leídos valen un minuto)
+let leidos = { cuando: 0, promesa: null };
+export const olvidarRegistros = () => (leidos = { cuando: 0, promesa: null });
+
 async function ultimosRegistros() {
+  if (!leidos.promesa || Date.now() - leidos.cuando > 60000) {
+    const promesa = pedirRegistros();
+    leidos = { cuando: Date.now(), promesa };
+    promesa.catch(() => leidos.promesa === promesa && olvidarRegistros());
+  }
+  return (await leidos.promesa).map((suyo) => ({ ...suyo, empezado: suyo.abre <= Date.now() }));
+}
+
+export const registrosMios = async () => (await ultimosRegistros()).filter((suyo) => suyo.uid === usuarioActual().uid);
+
+async function pedirRegistros() {
   const { bd, fn } = baseDeDatos();
   const desde = new Date(Date.parse(hoy()) - DIAS * 86400000).toISOString().slice(0, 10);
   const instantanea = await fn.getDocs(fn.query(
@@ -128,7 +153,7 @@ async function ultimosRegistros() {
 // El que se ofrece ahora, { clave, plantilla, apuntados }, o null. (Cualquiera puede escribir en «foro»: solo valen los del
 // administrador)
 export async function semanaVigente() {
-  const abiertos = (await ultimosRegistros()).filter((suyo) => !suyo.cerrado).reverse();
+  const abiertos = (await ultimosRegistros()).filter((suyo) => !suyo.cerrado && suyo.empezado).reverse();
   for (const suyo of abiertos) {
     if ((await rolDe(suyo.uid)) !== "admin") continue;
     const plantilla = await leerPlantilla(idDePlantilla(suyo.clave));
@@ -146,20 +171,24 @@ export async function haySitio(idPlantilla) {
 
 // ---------- Ofrecerlo (solo el administrador) ----------
 
+export const hiloDelRegistro = (locke) => ({
+  id: idDeRegistro(claveDe(locke)), categoria: "busco", titulo: `${TIPO_SEMANA.nombre}: ${locke.nombre}`, texto: "", juego: locke.juego, juegoOtro: locke.juegoOtro
+});
+
 // Empieza a ofrecerse (o vuelve, si había dejado). El que hubiera antes deja de ofrecerse
 export async function ofrecerSemana(locke) {
+  olvidarRegistros();
   const clave = claveDe(locke);
   const { fn } = baseDeDatos();
   if (await leerRegistro(clave)) await fn.updateDoc(registro(clave), { cerrado: false });
   else {
-    await crearHilos([{
-      id: idDeRegistro(clave), categoria: "busco", titulo: `${TIPO_SEMANA.nombre}: ${locke.nombre}`, texto: "", juego: locke.juego, juegoOtro: locke.juegoOtro
-    }]);
+    await crearHilos([hiloDelRegistro(locke)]);
     await ponermeEnElRegistro(clave, true); // (quien lo propone también lo juega)
   }
   for (const otro of await ultimosRegistros()) {
-    if (!otro.cerrado && otro.clave !== clave && otro.uid === usuarioActual().uid) await dejarDeOfrecer(otro.clave);
+    if (!otro.cerrado && otro.empezado && otro.clave !== clave && otro.uid === usuarioActual().uid) await dejarDeOfrecer(otro.clave);
   }
+  olvidarRegistros();
 }
 
 // Más (o menos) plazas en el que ya se ofrece
@@ -176,13 +205,14 @@ export async function guardarRevision(clave, uid, { ok = [], fuera = false }) {
 }
 
 // ¿Es el primero que hay? (Su anuncio lo explica todo desde el principio)
-export const esElPrimero = async (clave) => (await ultimosRegistros()).every((suyo) => suyo.clave === clave || suyo.uid !== usuarioActual().uid);
+export const esElPrimero = async (clave) => (await ultimosRegistros()).every((suyo) => suyo.clave >= clave || suyo.uid !== usuarioActual().uid);
 
 // Nadie más puede apuntarse y su mensaje de inicio deja de salir. Quien ya lo juega, sigue
 export async function dejarDeOfrecer(clave) {
   const { bd, fn } = baseDeDatos();
   if (await leerRegistro(clave)) await fn.updateDoc(registro(clave), { cerrado: true });
   await fn.deleteDoc(fn.doc(bd, "anuncios", idDeAnuncio(idDePlantilla(clave))));
+  olvidarRegistros();
 }
 
 // ---------- Apuntarse ----------
@@ -339,11 +369,30 @@ async function mirar() {
   }
 }
 
+// El administrador, una vez por visita: deja preparados los próximos. (Probando la web en el ordenador, no: escribiría en la base
+// de datos de verdad antes de que esté publicada)
+let cicloDe = "";
+async function mirarElCiclo() {
+  const usuario = usuarioActual();
+  if (!usuario || cicloDe === usuario.uid || !miPerfil() || !lockesDelServidor() || /^(localhost|127\.)/.test(location.hostname)) return;
+  cicloDe = usuario.uid;
+  try {
+    if ((await miRol()) !== "admin") return;
+    const { ponerAlDiaElCiclo } = await import("../versus/ciclo-semana.js");
+    await ponerAlDiaElCiclo();
+  } catch (error) {
+    console.error("No se han podido preparar los próximos lockes de la semana", error);
+  }
+}
+
 // Se llama una vez al arrancar la web (js/sesion.js)
 export function iniciarSemana() {
   const luego = () => {
     clearTimeout(temporizador);
-    temporizador = setTimeout(() => aLaCola(mirar), 3000);
+    temporizador = setTimeout(() => {
+      aLaCola(mirar);
+      mirarElCiclo();
+    }, 3000);
   };
   alCambiarLockes(luego);
   alCambiarMiPerfil(luego);

@@ -173,8 +173,11 @@ foro no enseña estos documentos: `foro/locke_{id}` y `foro/torneo_{id}` (los qu
 `foro/semana_{clave}` (el locke de la semana: quién lo juega, en `likes`, y su chat, en los comentarios). El que sí se ve es
 `foro/busco_locke_{id}`: el hilo que anuncia un locke, si su creador lo publica.
 
-**El locke de la semana** lo crea el administrador en «Nuevo locke», con un interruptor que solo ve él; la lista de los preparados
-está en `js/versus/semanas-preparadas.js`, y cuando se acaban se añaden más ahí. Cada uno juega una copia en sus propios lockes. Los
+**El locke de la semana** cambia solo cada viernes a las 18:00, hora de España (`js/comun/semana-horas.js`). No hay servidor que lo
+haga: cada vez que el administrador entra en la web publicada, `js/versus/ciclo-semana.js` deja creados los de los dos próximos
+viernes, con su anuncio, y la web no los enseña hasta su hora; basta con que entre una vez cada dos semanas. La lista está en
+`js/versus/semanas-preparadas.js` y, al acabarse, vuelve a empezar. También puede crear uno a mano en «Nuevo locke», con un
+interruptor que solo ve él. Cada uno juega una copia en sus propios lockes. Los
 datos, además de lo de arriba:
 
 - `lockes/{id}.semana`, `.plazas` y `.premio`: la clave, cuántos caben y los Pokédólares de cada uno que se lo pase.

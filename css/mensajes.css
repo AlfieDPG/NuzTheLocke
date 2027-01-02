@@ -163,6 +163,7 @@ dialog.regalo-ventana.ventana-parche:not(#_)::after {
 /* ---------- El texto ---------- */
 
 dialog.regalo-ventana .ventana-desliza {
+  outline: none; /* (se lleva el foco al abrirse) */
   overflow-x: hidden;
 }
 
@@ -485,6 +486,189 @@ dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-cancelar 
 
 .mensaje-normal .regalo-cantidad::after {
   inset: 6px 1rem;
+}
+
+/* ==================== El locke de la semana ==================== */
+
+.regalo-ventana.mensaje-semana {
+  --tela-marco: linear-gradient(#e0852f, #c4651f);
+  --filo-marco: #5e2410;
+  --cinta: #c43a3f;
+  --caja: #74417c;
+  --boton: #cf6a1e;
+  --firma: #ffb469;
+}
+
+.mensaje-escena-semana {
+  --filo-escena: #5a2a4a;
+  background: linear-gradient(#6a4a9c, #c8628a 38%, #ff9a6a 62%, #ffd08a 80%);
+}
+
+.mensaje-escena-semana .capa-tela {
+  --w: 4;
+  --h: 4;
+  background-image: url("../img/mensajes/semana-tela.png");
+}
+
+.mensaje-escena-semana .capa-sol {
+  --w: 150;
+  --h: 96;
+  --x: -42;
+  --y: 42;
+  background-image: url("../img/mensajes/semana-sol.png");
+}
+
+.mensaje-escena-semana .capa-nubes-lejos {
+  --w: 420;
+  --h: 60;
+  --y: 54;
+  --tarda: 95s;
+  background-image: url("../img/mensajes/semana-nubes-lejos.png");
+}
+
+.mensaje-escena-semana .capa-montes {
+  --w: 420;
+  --h: 92;
+  --y: 17;
+  background-image: url("../img/mensajes/semana-montes.png");
+}
+
+.mensaje-escena-semana .capa-campo {
+  --w: 420;
+  --h: 48;
+  background-image: url("../img/mensajes/semana-campo.png");
+}
+
+.mensaje-escena-semana .capa-sombra {
+  --w: 58;
+  --h: 10;
+  --x: -76;
+  --y: 15;
+  background-image: url("../img/mensajes/semana-sombra.png");
+  animation: mensaje-embiste-derecha 6s linear infinite;
+}
+
+.mensaje-escena-semana .capa-sombra-2 {
+  --x: 78;
+  animation-name: mensaje-embiste-izquierda;
+}
+
+/* Los dos se miden (dos dibujos), cogen impulso, se lanzan al centro y vuelven a su sitio */
+.mensaje-escena-semana .capa-gengar {
+  --w: 86;
+  --h: 74;
+  --n: 4;
+  --x: -76;
+  --y: 14;
+  background-image: url("../img/mensajes/semana-gengar.png");
+  animation: mensaje-gengar 6s step-end infinite, mensaje-embiste-derecha 6s linear infinite, mensaje-salta 6s linear infinite;
+  animation-composition: replace, replace, add;
+}
+
+.mensaje-escena-semana .capa-nidorino {
+  --w: 64;
+  --h: 68;
+  --n: 4;
+  --x: 78;
+  --y: 14;
+  background-image: url("../img/mensajes/semana-nidorino.png");
+  animation: mensaje-nidorino 6s step-end infinite, mensaje-embiste-izquierda 6s linear infinite, mensaje-salta 6s linear infinite;
+  animation-composition: replace, replace, add;
+}
+
+@keyframes mensaje-gengar {
+  0%, 14%, 28%, 42%, 72%, 86% { background-position-x: 0; }
+  7%, 21%, 35%, 79%, 93% { background-position-x: calc(-86 * var(--px)); }
+  49% { background-position-x: calc(-172 * var(--px)); }
+  57% { background-position-x: calc(-258 * var(--px)); }
+  66% { background-position-x: 0; }
+}
+
+@keyframes mensaje-nidorino {
+  0%, 12%, 24%, 36%, 72%, 84%, 96% { background-position-x: 0; }
+  6%, 18%, 30%, 42%, 78%, 90% { background-position-x: calc(-64 * var(--px)); }
+  48% { background-position-x: calc(-128 * var(--px)); }
+  57% { background-position-x: calc(-192 * var(--px)); }
+  66% { background-position-x: 0; }
+}
+
+@keyframes mensaje-embiste-derecha {
+  0%, 48%, 72%, 100% { transform: none; }
+  55% { transform: translateX(calc(-7 * var(--px))); }
+  59%, 61% { transform: translateX(calc(42 * var(--px))); }
+}
+
+@keyframes mensaje-embiste-izquierda {
+  0%, 48%, 72%, 100% { transform: none; }
+  55% { transform: translateX(calc(7 * var(--px))); }
+  59%, 61% { transform: translateX(calc(-48 * var(--px))); }
+}
+
+@keyframes mensaje-salta {
+  0%, 61%, 72%, 100% { transform: none; }
+  66% { transform: translateY(calc(-14 * var(--px))); }
+}
+
+.mensaje-escena-semana .capa-choque {
+  --w: 92;
+  --h: 80;
+  --n: 5;
+  --y: 14;
+  background-image: url("../img/mensajes/semana-choque.png");
+  opacity: 0;
+  animation: mensaje-choque 6s step-end infinite;
+}
+
+@keyframes mensaje-choque {
+  0%, 69%, 100% { opacity: 0; background-position-x: 0; }
+  58.5% { opacity: 1; background-position-x: 0; }
+  59.7% { opacity: 1; background-position-x: calc(-92 * var(--px)); }
+  61.7% { opacity: 1; background-position-x: calc(-184 * var(--px)); }
+  63.7% { opacity: 1; background-position-x: calc(-276 * var(--px)); }
+  66% { opacity: 1; background-position-x: calc(-368 * var(--px)); }
+}
+
+.mensaje-escena-semana .capa-hierba {
+  --w: 420;
+  --h: 24;
+  --y: -9;
+  background-image: url("../img/mensajes/semana-hierba.png");
+  transform-origin: bottom;
+  animation: mensaje-hierba 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes mensaje-hierba {
+  from { transform: skewX(-4deg); }
+  to { transform: skewX(4deg); }
+}
+
+/* Por fuera: una Poké Ball cosida en cada esquina de arriba */
+.adorno-bola {
+  --px: 2px;
+  position: absolute;
+  top: calc(-17 * var(--px));
+  left: calc(-17 * var(--px));
+  z-index: 4;
+  width: calc(40 * var(--px));
+  height: calc(40 * var(--px));
+  background: url("../img/mensajes/semana-bola.png") 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  rotate: -14deg;
+  animation: mensaje-bola 6s ease-in-out infinite;
+}
+
+.adorno-bola + .adorno-bola {
+  right: calc(-17 * var(--px));
+  left: auto;
+  rotate: 14deg;
+  animation-delay: -3s;
+}
+
+@keyframes mensaje-bola {
+  0%, 84%, 100% { transform: none; }
+  88%, 94% { transform: rotate(-14deg); }
+  91%, 97% { transform: rotate(14deg); }
 }
 
 /* ==================== Navidad ==================== */
@@ -926,6 +1110,7 @@ dialog.regalo-ventana.ventana-parche:not(#_) .dialogo-botones .ventana-cancelar 
   dialog.regalo-ventana[open]:not(#_),
   .mensaje-escena i,
   .adorno-guirnalda b,
+  .adorno-bola,
   .adorno-matasellos,
   .regalo-cantidad .ficha-moneda.grande {
     animation: none !important;

@@ -15,9 +15,9 @@ import { escaparHTML } from "../comun/utilidades.js";
 import { t, LOCALE } from "../comun/idioma.js";
 import { usuarioActual } from "../comun/nube.js";
 import { nombreJuego } from "../comun/campo-juego.js";
-import { JUEGOS, JUEGOS_LEIBLES } from "../comun/juegos.js";
+import { JUEGOS_LEIBLES } from "../comun/juegos.js";
 import { claseMarcoDe } from "../comun/fichas.js";
-import { conKanto, lockePorId } from "../comun/lockes.js";
+import { conKanto, lockePorId, misLockesDeMasAdelante } from "../comun/lockes.js";
 import { normasDeLocke, normasCompletas, normaDelCatalogo } from "../comun/normas.js";
 import { medallasDelLocke, rotuloDeMedallas } from "../comun/medallas.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
@@ -25,12 +25,12 @@ import { explicarFallo, miSilencio, rolDe } from "../comun/foro.js";
 import { TEXTOS_ARBITRO } from "../partida/infracciones.js";
 import { comoVaElPremio, revisarPremio, sinRevisar } from "../partida/premio.js";
 import { claveDeSenal, textoSenal } from "../partida/senales.js";
-import { nombreEnIngles } from "./semanas-preparadas.js";
 import { resumenNormas } from "../randomizer/reglas.js";
 import {
   PLAZAS_MAX, apuntarme, claveDe, comoVoy, dejarDeOfrecer, esElPrimero, esPlantilla, guardarRevision, idDeAnuncio, leerPlantilla, leerRegistro, loMio,
   miLockeDe, ofrecerSemana, ordenar, plazasDe, ponerPlazas, quienesVan, revisionDe
 } from "../comun/semana.js";
+import { cuandoAbre } from "../comun/semana-horas.js";
 
 export const textoVidas = (locke) => locke.vidasIlimitadas ? t("Vidas ilimitadas")
   : t(locke.vidasIniciales === 1 ? "1 vida" : "{n} vidas", { n: locke.vidasIniciales || 0 });
@@ -103,7 +103,7 @@ function plantillaExplicaPremio(plantilla) {
     </div>`;
 }
 
-function plantillaSemana(plantilla, { mio, apuntados, gente, conCuenta }) {
+function plantillaSemana(plantilla, { mio, apuntados, gente, conCuenta, cierra }) {
   const llena = !mio && apuntados >= plazasDe(plantilla);
   const juego = nombreJuego(plantilla);
   const normas = normasExplicadas(plantilla);
@@ -137,6 +137,7 @@ function plantillaSemana(plantilla, { mio, apuntados, gente, conCuenta }) {
         ${paso("mensaje", t("Dentro hay un chat para todos los que lo jugáis."))}
       </ul>
       ${plantillaExplicaPremio(plantilla)}
+      ${cierra && !mio && !llena ? `<p class="semana-cuenta">${t("Te puedes apuntar hasta el {dia}. Después, lo terminas cuando quieras.", { dia: diaYHora(cierra) })}</p>` : ""}
       ${llena ? `<p class="semana-cuenta">${t("Está completo: las {n} plazas ya tienen dueño. Si alguien lo deja, su plaza queda libre.", { n: plazasDe(plantilla) })}</p>` : conCuenta ? "" : `<p class="semana-cuenta">${t("Crea tu cuenta (es gratis, con un usuario y una contraseña o con Google) o entra con la que tengas, y ya estarás dentro del locke.")}</p>`}
       <p class="bl-error" role="status"></p>
     </div>
@@ -184,7 +185,7 @@ export async function abrirSemana(id, { sinCuenta = null, apuntarYa = false, alC
 
   const gente = usuario ? await quienesVan(clave, suyo.apuntados, 5).catch(() => []) : [];
   const dialogo = ventana("dialogo-semana");
-  dialogo.innerHTML = plantillaSemana(plantilla, { mio, apuntados: suyo.apuntados.length, gente, conCuenta: Boolean(usuario) });
+  dialogo.innerHTML = plantillaSemana(plantilla, { mio, apuntados: suyo.apuntados.length, gente, conCuenta: Boolean(usuario), cierra: suyo.cierra });
   let sigue = false; // se cierra para hacer otra cosa: alCerrar, después
   dialogo.onclose = () => !sigue && alCerrar();
   dialogo.onclick = async (e) => {
@@ -407,57 +408,16 @@ function plantillaRevisar(clave, gente, locke) {
 // El enlace para apuntarse. (Probando la web en el ordenador, el de la de verdad: es para mandarlo)
 const enlaceDe = (id) => `${/^(localhost|127\.)/.test(location.hostname) ? "https://www.nuzthelocke.es/" : new URL("./", document.baseURI).href}?semana=${id}`;
 
-// El mensaje de inicio, ya escrito: se puede cambiar antes de publicarlo. Lo explica todo por pasos; el del primero, además,
-// cuenta qué es esto
-function textosDelAnuncio(locke, primero) {
-  const suyo = JUEGOS.find((juego) => juego.id === locke.juego);
-  const juego = (idioma) => (suyo ? suyo[idioma] : nombreJuego(locke));
-  const vidas = locke.vidasIniciales || 0;
-  const plazas = plazasDe(locke);
-  const { premio } = locke;
-  const leible = seLee(locke);
-  const pasos = (lista) => lista.filter(Boolean).map((paso, i) => `${i + 1}. ${paso}`).join("\n");
-  const conVidas = locke.vidasIlimitadas ? ["con vidas ilimitadas", "with unlimited lives"] : vidas === 1 ? ["con una sola vida", "with a single life"] : [`con ${vidas} vidas`, `with ${vidas} lives`];
-  return {
-    titulo: primero ? "¡Estrenamos el locke de la semana!" : "¡Nuevo locke de la semana!",
-    texto: [
-      `¡Hola! ${primero ? "Estrenamos el locke de la semana: uno que jugamos todos a la vez, cada uno en su partida. El primero es" : "Ya está aquí el nuevo locke de la semana:"} «${locke.nombre}»${
-        juego("es") ? `, en ${juego("es")}` : ""}, ${conVidas[0]}.`,
-      premio ? `Y tiene premio: ${premio} Pokédólares para todos los que se lo pasen, no solo para el primero.` : "",
-      `Cómo se juega:\n${pasos([
-        `Pulsad «Ver y apuntarme». Ahí están las normas, una por una, y al apuntaros el locke aparece ya preparado en los vuestros. Hay ${plazas} plazas.`,
-        locke.randomizer ? "Abridlo, pulsad «Randomizar mi ROM» y elegid vuestra ROM: a cada uno le sale una distinta. Si la randomizáis por otro lado, no cuenta." : "",
-        "Empezad una partida nueva donde queráis: aquí mismo, en «Jugar», o en vuestro emulador de siempre.",
-        leible ? "Antes de la primera medalla, pulsad «Vincular partida» en vuestro locke y elegid el archivo que guarda el emulador (en «Jugar» se vincula sola). Sin eso no se sale en la clasificación ni hay premio." : "",
-        leible ? "Guardad la partida después de cada medalla. Las medallas se apuntan solas." : "Id apuntando en el locke vuestras medallas.",
-        "Cada vez que perdáis a un Pokémon, quitaos una vida en el locke.",
-        premio ? "Entrad en el Salón de la Fama y guardad: los Pokédólares os llegan en ese momento." : ""
-      ])}`,
-      leible ? `Para que sea justo, la web comprueba las partidas: no vale cambiarlas con otros programas, meter Pokémon ni volver a un guardado anterior. ${
-        premio ? "Si algo no cuadra, lo miro yo antes de dar el premio." : "Si algo no cuadra, lo miro yo."}` : "",
-      "No hay combates entre vosotros ni prisa: cada uno va a su ritmo. Dentro hay una clasificación y un chat para todos los que os apuntéis, así que cualquier duda, ahí.",
-      "¡Nos vemos dentro!"
-    ].filter(Boolean).join("\n\n"),
-    tituloEn: primero ? "Our first locke of the week!" : "New locke of the week!",
-    textoEn: [
-      `Hi! ${primero ? "We're launching the locke of the week: one we all play at the same time, each on our own save. The first one is" : "The new locke of the week is here:"} “${nombreEnIngles(locke.nombre)}”${
-        juego("en") ? `, on ${juego("en")}` : ""}, ${conVidas[1]}.`,
-      premio ? `And there's a prize: ${premio} Pokédollars for everyone who beats it, not just the first one.` : "",
-      `How to play:\n${pasos([
-        `Press “See it and join”. The rules are there, one by one, and once you join, the locke shows up in yours, all set up. There are ${plazas} spots.`,
-        locke.randomizer ? "Open it, press “Randomize my ROM” and choose your ROM: everyone gets a different one. If you randomize it elsewhere, it doesn't count." : "",
-        "Start a new game wherever you like: right here, in “Play”, or on your usual emulator.",
-        leible ? "Before the first badge, press “Link save file” in your locke and choose the file your emulator saves (in “Play” it links itself). Without it you won't be on the leaderboard or get the prize." : "",
-        leible ? "Save your game after every badge. Badges are marked on their own." : "Mark your badges in the locke as you go.",
-        "Every time you lose a Pokémon, take a life off in the locke.",
-        premio ? "Enter the Hall of Fame and save: the Pokédollars reach you right then." : ""
-      ])}`,
-      leible ? `To keep it fair, the site checks the save files: no changing them with other programs, no adding Pokémon and no going back to an earlier save. ${
-        premio ? "If something doesn't add up, I'll look at it before giving the prize." : "If something doesn't add up, I'll look at it."}` : "",
-      "There are no battles between you and no rush: everyone goes at their own pace. Inside there's a leaderboard and a chat for everyone who joins, so ask any questions there.",
-      "See you inside!"
-    ].filter(Boolean).join("\n\n")
-  };
+const diaYHora = (ms) => new Date(ms).toLocaleString(LOCALE, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+// Los que ya están preparados (./ciclo-semana.js)
+function plantillaLosSiguientes() {
+  const lista = misLockesDeMasAdelante().sort((uno, otro) => uno.semana.localeCompare(otro.semana));
+  return `
+    <div class="semana-tarea semana-siguientes">
+      <div><b>${t("Los siguientes")}</b><p>${t("Cambia solo cada viernes a las 18:00, hora de España: este se cierra, se quita su anuncio y salen el nuevo y el suyo. Quien esté jugando este puede terminarlo.")}</p>${
+        lista.length ? `<ul>${lista.map((locke) => `<li><b>${escaparHTML(t(locke.nombre))}</b> · ${escaparHTML(nombreJuego(locke))} · ${diaYHora(cuandoAbre(locke.semana, locke.creado))}</li>`).join("")}</ul>` : ""}</div>
+    </div>`;
 }
 
 // id: el de mi plantilla. recien: se acaba de crear
@@ -502,7 +462,7 @@ export async function abrirGestion(id, recien = false) {
         <div class="semana-tarea">
           <div><b>${t("Lo que ve la gente")}</b><p>${t("La ventana con las normas que se lee antes de apuntarse. Se cambia con el lápiz del locke.")}</p></div>
           <button type="button" class="boton-gris semana-ver">${t("Ver")}</button>
-        </div>` : `<p class="semana-explica">${t("Si vuelves a ofrecerlo, sale otra vez en «Buscar lockes» y el que hubiera ahora deja de salir.")}</p>`}
+        </div>${plantillaLosSiguientes()}` : `<p class="semana-explica">${t("Si vuelves a ofrecerlo, sale otra vez en «Buscar lockes» y el que hubiera ahora deja de salir.")}</p>`}
       <p class="bl-error" role="status"></p>
     </div>
     <div class="dialogo-botones">
@@ -546,9 +506,9 @@ export async function abrirGestion(id, recien = false) {
       boton.querySelector("span").textContent = t("Copiado");
       setTimeout(() => (boton.querySelector("span").textContent = t("Copiar")), 2000);
     } else if (boton.matches(".semana-anunciar")) {
-      const { abrirMensajeEscrito } = await import("../foro/moderacion.js");
+      const [{ abrirMensajeEscrito }, { textosDelAnuncio }] = await Promise.all([import("../foro/moderacion.js"), import("./anuncio-semana.js")]);
       const primero = !anuncio && await esElPrimero(clave).catch(() => false);
-      abrirMensajeEscrito(anuncio || { ...textosDelAnuncio(locke, primero), id: idDeAnuncio(id), deLaNube: true, pokedolares: 0 }, { nuevo: !anuncio, alGuardar: otraVez });
+      abrirMensajeEscrito(anuncio || { ...await textosDelAnuncio(locke, primero), estilo: "semana", id: idDeAnuncio(id), deLaNube: true, pokedolares: 0 }, { nuevo: !anuncio, alGuardar: otraVez });
     } else if (boton.matches(".semana-ofrecer")) {
       if (ofrecido && !(await confirmar(`${t("¿Dejar de ofrecerlo?")}\n\n${t("No se podrá apuntar nadie más y su mensaje de inicio deja de salir. Los que ya lo juegan siguen igual, con su chat y su clasificación.")}`, { aceptar: t("Dejar de ofrecerlo") }))) return;
       boton.disabled = true;

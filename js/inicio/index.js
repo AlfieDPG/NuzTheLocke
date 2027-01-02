@@ -116,9 +116,9 @@ const NOVEDADES = [
   },
   {
     fecha: "2027-01-02", vista: "lockes", icono: "calendario", color: "217, 138, 43",
-    es: `<b>El locke de la semana</b>: un juego y unas normas iguales para todos, con chat y clasificación. Si te lo pasas con tu
+    es: `<b>El locke de la semana</b>: cada viernes, un juego y unas normas iguales para todos, con chat y clasificación. Si te lo pasas con tu
       partida vinculada, te llevas <b>2000 Pokédólares</b>. Ya está en «Buscar lockes».`,
-    en: `<b>The locke of the week</b>: one game and one set of rules for everyone, with a chat and a leaderboard. Beat it with your
+    en: `<b>The locke of the week</b>: every Friday, one game and one set of rules for everyone, with a chat and a leaderboard. Beat it with your
       save linked and you get <b>2000 Pokédollars</b>. It's already in “Find lockes”.`
   },
   {

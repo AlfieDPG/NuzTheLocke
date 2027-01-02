@@ -10765,6 +10765,15 @@ dialog.dialogo-semana.ventana-parche:not(#_) {
   line-height: 1.4;
 }
 
+.semana-siguientes ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
 .semana-tarea .invitacion-enlace {
   flex: 1 1 100%;
   margin: 0;

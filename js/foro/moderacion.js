@@ -12,6 +12,9 @@ import { campoNumero } from "../comun/numero.js";
 import { confirmar, avisar } from "../comun/ventanas.js";
 import { mensajesActivos, publicarMensaje, editarMensaje, textosParaEditar, quitarMensaje, enseñarMensaje, tituloDeMensaje, MAX_TITULO_MENSAJE, MAX_TEXTO_MENSAJE, MAX_REGALO } from "../comun/regalos.js";
 import { ESTILOS_MENSAJE, ESTILO_NORMAL, escenaDeEstilo, nombreDeEstilo } from "../comun/estilos-mensaje.js";
+import { misLockesDeMasAdelante } from "../comun/lockes.js";
+import { idDeAnuncio } from "../comun/semana.js";
+import { cuandoAbre } from "../comun/semana-horas.js";
 import { cargarHoja } from "../comun/hojas.js";
 import { t, LOCALE } from "../comun/idioma.js";
 
@@ -20,10 +23,18 @@ const cabecera = (simbolo, titulo, extra = "") =>
 
 // ---------- Mensajes de inicio ----------
 
+// El de un locke de la semana que aún no ha abierto (js/versus/ciclo-semana.js): cuándo saldrá, o 0
+function abreMasTarde(mensaje) {
+  const locke = misLockesDeMasAdelante().find((cada) => idDeAnuncio(cada.id) === mensaje.id);
+  return locke ? cuandoAbre(locke.semana, locke.creado) : 0;
+}
+
 function plantillaMensaje(mensaje) {
   const datos = [];
   if (mensaje.pokedolares) datos.push(`<span class="ficha-moneda"></span>${mensaje.pokedolares.toLocaleString(LOCALE)}`);
-  if (mensaje.creado) datos.push(new Date(mensaje.creado).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }));
+  const abre = abreMasTarde(mensaje);
+  if (abre) datos.push(t("Sale el {dia}", { dia: new Date(abre).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "short" }) }));
+  else if (mensaje.creado) datos.push(new Date(mensaje.creado).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }));
   if (mensaje.estilo && mensaje.estilo !== ESTILO_NORMAL) datos.push(nombreDeEstilo(mensaje.estilo));
   return `
     <article class="moderador" data-mensaje="${escaparHTML(mensaje.id)}">

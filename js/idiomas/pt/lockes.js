@@ -930,5 +930,9 @@ export default {
   "Hay {n} Pokémon propios y el juego solo ha contado {capturas} capturas.": "Há {n} Pokémon próprios e o jogo só contou {capturas} capturas.",
   "{pokemon} es de otro entrenador ({entrenador}).": "{pokemon} é de outro treinador ({entrenador}).",
   "{pokemon} tiene unos datos que el juego no puede dar: parece hecho o cambiado con otro programa.": "{pokemon} tem dados que o jogo não pode gerar: parece feito ou alterado com outro programa.",
-  "El juego ha contado {n} Pokémon debilitados y en el locke hay {quitadas}.": "O jogo contou {n} Pokémon desmaiados e no locke há {quitadas}."
+  "El juego ha contado {n} Pokémon debilitados y en el locke hay {quitadas}.": "O jogo contou {n} Pokémon desmaiados e no locke há {quitadas}.",
+  "Los siguientes": "Os próximos",
+  "Cambia solo cada viernes a las 18:00, hora de España: este se cierra, se quita su anuncio y salen el nuevo y el suyo. Quien esté jugando este puede terminarlo.": "Muda sozinho toda sexta às 18h, horário da Espanha: este fecha, o anúncio dele some e sai o novo com o seu. Quem estiver jogando este pode terminar.",
+  "Te puedes apuntar hasta el {dia}. Después, lo terminas cuando quieras.": "Você pode participar até {dia}. Depois, termine quando quiser.",
+  "Sale el {dia}": "Sai {dia}"
 };

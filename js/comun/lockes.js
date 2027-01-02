@@ -42,6 +42,7 @@
 // dejarían ni leer la invitación. Quién ha aceptado está en «estados».
 
 import { usuarioActual, baseDeDatos, alCambiarSesion, cuandoEsteSincronizado } from "./nube.js";
+import { esDeMasAdelante } from "./semana-horas.js";
 import { apuntarLockesGanados, hayLockesSinApuntar, miPerfil, alCambiarMiPerfil, guardarMiPerfil } from "./perfiles.js";
 import { borrarMisMensajesDeLocke } from "./chat.js";
 import { quitarConjuntosAjenos, normasDeLocke } from "./normas.js";
@@ -87,8 +88,11 @@ export function seHaRendido(locke, uid) {
 
 // Los que ya has aceptado: los que se enseñan en «Lockes»
 export function misLockes() {
-  return todos.filter((locke) => miEstado(locke) === "aceptado");
+  return todos.filter((locke) => miEstado(locke) === "aceptado" && !esDeMasAdelante(locke));
 }
+
+// (el administrador) Los lockes de la semana que ya están preparados y aún no han abierto
+export const misLockesDeMasAdelante = () => todos.filter((locke) => miEstado(locke) === "aceptado" && esDeMasAdelante(locke));
 
 // Los que te han propuesto y no has contestado
 export function invitacionesALockes() {

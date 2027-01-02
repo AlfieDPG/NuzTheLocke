@@ -25,6 +25,13 @@ const ESTILOS = [
     adornos: (mensaje) => selloDeCorreos(mensaje)
   },
   {
+    // El locke de la semana: Gengar contra Nidorino, como en la intro del primer juego, con la Liga al fondo
+    id: "semana",
+    nombre: t("Locke de la semana"),
+    capas: ["tela", "sol", "nubes-lejos", "montes", "campo", "sombra", "sombra sombra-2", "gengar", "nidorino", "choque", "hierba"],
+    adornos: () => `<i class="adorno-bola"></i><i class="adorno-bola"></i>`
+  },
+  {
     // Navidad: Delibird reparte regalos por la chimenea, con fuegos artificiales; la ventana, con nieve y una guirnalda de luces
     id: "navidad",
     nombre: t("Navidad"),

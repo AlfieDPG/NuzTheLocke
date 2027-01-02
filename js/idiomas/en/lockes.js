@@ -998,5 +998,9 @@ export default {
   "Hay {n} Pokémon propios y el juego solo ha contado {capturas} capturas.": "There are {n} own Pokémon and the game has only counted {capturas} catches.",
   "{pokemon} es de otro entrenador ({entrenador}).": "{pokemon} belongs to another trainer ({entrenador}).",
   "{pokemon} tiene unos datos que el juego no puede dar: parece hecho o cambiado con otro programa.": "{pokemon} has data the game can't produce: it looks made or changed with another program.",
-  "El juego ha contado {n} Pokémon debilitados y en el locke hay {quitadas}.": "The game has counted {n} fainted Pokémon and the locke has {quitadas}."
+  "El juego ha contado {n} Pokémon debilitados y en el locke hay {quitadas}.": "The game has counted {n} fainted Pokémon and the locke has {quitadas}.",
+  "Los siguientes": "Coming up",
+  "Cambia solo cada viernes a las 18:00, hora de España: este se cierra, se quita su anuncio y salen el nuevo y el suyo. Quien esté jugando este puede terminarlo.": "It changes by itself every Friday at 18:00, Spanish time: this one closes, its announcement goes away and the new one comes out with its own. Anyone playing this one can still finish it.",
+  "Te puedes apuntar hasta el {dia}. Después, lo terminas cuando quieras.": "You can join until {dia}. After that, finish it whenever you like.",
+  "Sale el {dia}": "Out on {dia}"
 };

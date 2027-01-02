@@ -13,10 +13,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import {
-  azarFijo, bordado, bordarDibujo, brillo, copo, coserEje, destello, disco, lienzo, LUZ_PUNTO, mapa, nubeEsponjosa, pino, rayaEntre, rect, TELAS, umbral
+  azarFijo, bordado, bordarDibujo, brillo, copo, coserEje, destello, disco, lienzo, LUZ_PUNTO, mapa, monte, nubeEsponjosa, pino, rayaEntre, rect, TELAS, umbral
 } from "./lienzo-pixel.mjs";
 import { png } from "./png.mjs";
-import { COLORES_DELIBIRD, COLORES_PELIPPER, DELIBIRD, PELIPPER } from "./sprites-mensajes.mjs";
+import { COLORES_DELIBIRD, COLORES_GENGAR, COLORES_NIDORINO, COLORES_PELIPPER, DELIBIRD, GENGAR, NIDORINO, PELIPPER } from "./sprites-mensajes.mjs";
 
 const CARPETA = fileURLToPath(new URL("../img/mensajes/", import.meta.url));
 const ANCHO = 420;
@@ -178,6 +178,144 @@ const ESCENAS = {
       }, { sinBordar: true }),
       // Las cartas que se le vuelan: cuatro posturas
       carta: () => tira(4, 24, 24, (t, k) => carta(t, 11.5, 11.5, [-0.5, -0.1, 0.35, 0.05][k], 1), { sinCostura: true })
+    }
+  },
+
+  // El locke de la semana: el combate con el que empezaba el primer juego, Gengar contra Nidorino, en un claro al atardecer;
+  // al fondo, las montañas y la Liga, que es adonde hay que llegar
+  semana: {
+    tela: "sarga",
+    capas: {
+      sol: () => {
+        const l = lienzo(150, 96, false, false);
+        brillo(l, 75, 74, 73, "#ffd98a", 0.85, 0.5);
+        disco(l, 75, 74, 31, "#ffe7a0");
+        disco(l, 75, 74, 27, "#fff3c8");
+        return l;
+      },
+      "nubes-lejos": () => {
+        const l = lienzo(420, 60);
+        for (const [x, y, r] of [[40, 30, 17], [150, 17, 11], [236, 40, 14], [330, 22, 18]]) nubeEsponjosa(l, x, y, r, ["#fff0d8", "#ffcfa8", "#f09a8a"]);
+        bordarDibujo(l.datos, l.costuras, l.ancho, l.alto, { envolverX: true, sinCostura: true, contornoClaro: "#d9716c" });
+        return l;
+      },
+      // Dos filas de montañas y, en lo alto de la de delante, la Liga con sus banderas
+      montes: () => {
+        const l = lienzo(ANCHO, 92);
+        const azar = azarFijo("semana-montes");
+        monte(l, azar, { base: 50, alto: 34, ondas: [[3, 0.2], [7, 0.16], [13, 0.08]], color: "#a8588c", claro: "#d98aa4" });
+        monte(l, azar, { base: 66, alto: 22, ondas: [[2, 0.22], [5, 0.15], [11, 0.1]], color: "#74417c", claro: "#a8628f" });
+        // La loma de la Liga y el camino que sube
+        for (let dx = -44; dx <= 44; dx++) {
+          const h = Math.round(38 * (1 - (dx / 45) ** 2) ** 0.8);
+          for (let k = 0; k < h; k++) l.poner(MEDIO + dx, 91 - k, k >= h - 2 ? "#a8628f" : dx > 14 ? "#5c3268" : "#693a74");
+        }
+        const [pared, sombra, tejado, luz] = ["#f6dcc0", "#cfa29a", "#c8404a", "#ffe27a"];
+        const suelo = 55;
+        rect(l, MEDIO - 20, suelo - 13, 41, 14, pared);
+        rect(l, MEDIO + 10, suelo - 13, 11, 14, sombra);
+        rect(l, MEDIO - 9, suelo - 20, 19, 21, pared);
+        rect(l, MEDIO + 5, suelo - 20, 5, 21, sombra);
+        for (let k = 0; k < 9; k++) rect(l, MEDIO - 1 - Math.round(k * 1.4), suelo - 29 + k, 3 + Math.round(k * 1.4) * 2, 1, k > 6 ? "#8f2836" : tejado);
+        for (const x of [-20, 14]) {
+          rect(l, MEDIO + x, suelo - 20, 7, 21, x < 0 ? pared : sombra);
+          for (let k = 0; k < 6; k++) rect(l, MEDIO + x + 3 - Math.round(k * 0.8), suelo - 26 + k, 1 + Math.round(k * 0.8) * 2, 1, tejado);
+          rect(l, MEDIO + x + 2, suelo - 14, 3, 5, luz);
+        }
+        rect(l, MEDIO - 3, suelo - 8, 7, 9, "#5a2a40");
+        rect(l, MEDIO - 2, suelo - 7, 5, 8, luz);
+        disco(l, MEDIO, suelo - 15, 2, "#c8404a");
+        for (let y = suelo + 1; y < 92; y++) {
+          const x = MEDIO + Math.round(Math.sin((y - suelo) / 5) * 5);
+          rect(l, x - 2 - ((y - suelo) >> 4), y, 4 + ((y - suelo) >> 3), 1, "#e0a58c");
+        }
+        for (let x = 4; x < ANCHO; x += 11) if (Math.abs(x - MEDIO) > 48) pino(l, x, 84 + (x % 6), 14 + ((x * 7) % 12), ["#3c2f5c", "#4f3f72", "#ffffff"], 1, false, true);
+        bordarDibujo(l.datos, l.costuras, l.ancho, l.alto, { sinCostura: true, cortes: { abajo: true, izquierda: true, derecha: true } });
+        return l;
+      },
+      // El claro: la hierba y el ruedo de tierra, con la línea y el círculo de una Poké Ball
+      campo: () => {
+        const l = lienzo(ANCHO, 48);
+        const azar = azarFijo("semana-campo");
+        for (let x = 0; x < ANCHO; x++) {
+          const cima = 3 + Math.round(Math.sin(x / 17) * 1.4 + Math.sin(x / 6) * 0.8);
+          for (let y = cima; y < 48; y++) l.poner(x, y, y < cima + 2 ? "#c6d862" : umbral(x, y) < (y - 6) / 52 ? "#4f8f46" : "#6fae4c");
+        }
+        const [rx, ry, cy] = [150, 17, 27];
+        for (let y = -ry - 1; y <= ry + 1; y++) for (let x = -rx - 2; x <= rx + 2; x++) {
+          const d = Math.hypot(x / rx, y / ry);
+          if (d > 1) { if (d < 1.03 || (Math.hypot(x / rx, (y - 1) / ry) <= 1)) l.poner(MEDIO + x, cy + y, "#a8693e"); continue; }
+          const c = Math.hypot(x / 34, y / 6);
+          const raya = d > 0.93 && d < 0.965 || (c > 0.86 && c <= 1.06) || (Math.abs(y) < 1 && c > 1 && d < 0.95);
+          l.poner(MEDIO + x, cy + y, raya ? "#fff4dc" : umbral(x + 400, y + 40) < 0.16 + (y / ry) * 0.14 ? "#cf9058" : "#e2ac6e");
+        }
+        for (let i = 0; i < 46; i++) {
+          const x = Math.floor(azar() * ANCHO);
+          const y = 9 + Math.floor(azar() * 36);
+          if (Math.hypot((x - MEDIO) / (rx + 6), (y - cy) / (ry + 3)) < 1) continue;
+          for (const [dx, dy] of [[-1, 0], [0, -1], [0, 0], [1, 0], [2, -1]]) l.poner(x + dx, y + dy, i % 2 ? "#a4cf58" : "#3d7a3c");
+        }
+        return l;
+      },
+      sombra: () => {
+        const l = lienzo(58, 10, false, false);
+        for (let y = 0; y < 10; y++) for (let x = 0; x < 58; x++) if (Math.hypot((x - 28.5) / 28, (y - 4.5) / 4.5) < 1) l.poner(x, y, "#3a1c2c", 0.42);
+        return l;
+      },
+      // Cada uno: dos de espera, el de coger impulso y el de atacar
+      gengar: () => tira(4, 86, 74, (t, k) => bordado(t, (b) => mapa(b, 6, 6, sinContorno(GENGAR[k], "a"), COLORES_GENGAR)), { sinBordar: true }),
+      nidorino: () => tira(4, 64, 68, (t, k) => bordado(t, (b) => mapa(b, 6, 6, sinContorno(NIDORINO[k], "a"), COLORES_NIDORINO)), { sinBordar: true }),
+      // El choque: el fogonazo, la estrella y las chispas que salen
+      choque: () => tira(5, 92, 80, (t, k) => {
+        const azar = azarFijo("semana-choque");
+        const [cx, cy] = [46, 40];
+        if (k < 4) brillo(t, cx, cy, [20, 38, 32, 20][k], "#fff0a0", [1.2, 1, 0.7, 0.4][k], 0.6);
+        const R = [13, 31, 25, 0, 0][k];
+        for (let y = -40; y < 40 && R; y++) for (let x = -46; x < 46; x++) {
+          const a = Math.atan2(y, x);
+          const punta = Math.abs(Math.cos(a * 5 + 0.5)) ** 2.4;
+          const borde = R * (0.4 + 0.6 * punta * (0.8 + 0.2 * Math.cos(a * 2)));
+          const r = Math.hypot(x, y);
+          if (r <= borde && !(k === 2 && r < borde * 0.42)) t.poner(cx + x, cy + y, r < borde * 0.5 ? "#ffffff" : r < borde * 0.78 ? "#ffe45c" : "#ff8a2e");
+        }
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + azar() * 0.3;
+          const r = [0, 24, 34, 40, 43][k] * (0.65 + azar() * 0.35);
+          if (k) destello(t, Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.85 + [0, 0, 0, 2, 5][k]), [["#ffd24a", "#ffffff"], ["#ff7a4a", "#fff0c0"], ["#c48aff", "#ffffff"]][i % 3], k < 4 && i % 3 === 0, k === 4 ? 0.7 : 1);
+        }
+      }, { sinBordar: true }),
+      // La hierba alta de delante, la de los encuentros: da la vuelta
+      hierba: () => {
+        const l = lienzo(ANCHO, 24);
+        const azar = azarFijo("semana-hierba");
+        for (const [n, alto, pie, oscuro, claro] of [[70, 15, 21, "#2f6b3a", "#46904a"], [64, 11, 24, "#3f8a44", "#7cc454"]]) {
+          for (let i = 0; i < n; i++) {
+            const x = Math.round((i / n) * ANCHO + azar() * 3);
+            for (const [lado, largo] of [[-1, 0.72], [1, 0.8], [0, 1]]) {
+              const h = alto * largo * (0.8 + azar() * 0.35);
+              for (let k = 0; k < h; k++) {
+                const ancho = k < h * 0.6 ? 2 : 1;
+                rect(l, x + Math.round(lado * (k / h) ** 1.6 * 5), pie - k, ancho, 1, lado < 0 || k > h * 0.75 ? claro : oscuro);
+              }
+            }
+          }
+        }
+        rect(l, 0, 20, ANCHO, 4, "#3f8a44");
+        bordarDibujo(l.datos, l.costuras, l.ancho, l.alto, { envolverX: true, sinCostura: true, cortes: { abajo: true } });
+        return l;
+      },
+      // Lo que adorna la ventana por fuera: la Poké Ball del borde
+      bola: () => {
+        const l = lienzo(40, 40, false, false, true);
+        for (let y = -16; y <= 16; y++) for (let x = -16; x <= 16; x++) {
+          const r = Math.hypot(x, y);
+          if (r > 16.3) continue;
+          const c = Math.hypot(x, y);
+          l.poner(20 + x, 20 + y, c < 3.2 ? "#ffffff" : c < 5.6 ? "#3a2430" : Math.abs(y) < 2 ? "#3a2430" : y < 0 ? (Math.hypot(x + 6, y + 8) < 3.4 ? "#ffb0a8" : x - y * 0.4 > 12 ? "#a81f30" : "#e0384a") : x + y * 0.6 > 13 ? "#c9b8b0" : "#fbf3e8");
+        }
+        bordarDibujo(l.datos, l.costuras, l.ancho, l.alto, { sinCostura: true });
+        return l;
+      }
     }
   },
 
