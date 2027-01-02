@@ -1029,6 +1029,11 @@ button.locke-anadir .icono {
   border-left: 1px solid rgba(var(--t-tinte), 0.1);
 }
 
+/* Sin victorias (locke de la semana): las vidas, en el centro */
+.locke-cifra:only-child {
+  grid-column: 1 / -1;
+}
+
 .locke-etiqueta {
   display: inline-flex;
   align-items: center;
@@ -10836,7 +10841,7 @@ dialog.dialogo-semana.ventana-parche:not(#_) {
 
 /* Al lado de tu ficha: los pasos para llevarte el premio */
 #vista-lockes.con-locke .locke-jugadores:has(> .semana-premio) {
-  grid-template-columns: minmax(13.5rem, 15rem) minmax(0, 1fr);
+  grid-template-columns: clamp(13.5rem, 36%, 21rem) minmax(0, 1fr);
 }
 
 .semana-premio {

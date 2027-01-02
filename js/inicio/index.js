@@ -114,14 +114,13 @@ const NOVEDADES = [
     en: `<b>Find lockes</b>: short on players? Turn on “Look for players” when you create yours and people will ask for a spot, or
       ask for one in someone else's. It works for tournaments too.`
   },
-  // Guardada hasta que se lance el primer locke de la semana: entonces, quitarle las barras y ponerle la fecha de ese día
-  // {
-  //   fecha: "2027-01-02", vista: "lockes", icono: "calendario", color: "217, 138, 43",
-  //   es: `<b>El locke de la semana</b>: un juego y unas normas iguales para todos, con chat y clasificación. Si te lo pasas con tu
-  //     partida vinculada, te llevas <b>2000 Pokédólares</b>. Estará en «Buscar lockes».`,
-  //   en: `<b>The locke of the week</b>: one game and one set of rules for everyone, with a chat and a leaderboard. Beat it with your
-  //     save linked and you get <b>2000 Pokédollars</b>. You'll find it in “Find lockes”.`
-  // },
+  {
+    fecha: "2027-01-02", vista: "lockes", icono: "calendario", color: "217, 138, 43",
+    es: `<b>El locke de la semana</b>: un juego y unas normas iguales para todos, con chat y clasificación. Si te lo pasas con tu
+      partida vinculada, te llevas <b>2000 Pokédólares</b>. Ya está en «Buscar lockes».`,
+    en: `<b>The locke of the week</b>: one game and one set of rules for everyone, with a chat and a leaderboard. Beat it with your
+      save linked and you get <b>2000 Pokédollars</b>. It's already in “Find lockes”.`
+  },
   {
     fecha: "2027-01-01", vista: "lockes", icono: "deshacer", color: "214, 88, 76",
     es: `<b>Otro intento</b>: si pierdes un locke, empiézalo otra vez con todo igual y mira hasta dónde llegaste en cada uno.

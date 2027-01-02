@@ -828,7 +828,6 @@ export default {
   "Pásate la Liga": "Batti la Lega",
   "Se ha llevado el premio": "Ha ottenuto il premio",
   "Cómo van": "Come vanno",
-  "De momento solo estás tú. Según se vaya apuntando gente, saldrán aquí.": "Per ora ci sei solo tu. Man mano che la gente partecipa, comparirà qui.",
   "Se ofrece desde el {dia}": "Proposto dal {dia}",
   "Ahora mismo no se ofrece: nadie puede apuntarse.": "Al momento non viene proposto: nessuno può partecipare.",
   "Casi no quedan plazas": "Restano pochissimi posti",

@@ -405,7 +405,7 @@ function plantillaLocke(locke, resumido = false, combatesAparte = false) {
       </header>
 
       <div class="locke-cuerpo">
-        ${locke.descripcion ? `<p class="locke-descripcion">${escaparHTML(locke.descripcion)}</p>` : ""}
+        ${/* la del locke de la semana ya se lee antes de apuntarse */ locke.descripcion && !locke.semana ? `<p class="locke-descripcion">${escaparHTML(locke.descripcion)}</p>` : ""}
         ${combatesAparte ? "" : plantillaCombates(locke)}
         ${plegado ? "" : plantillaAvisosSoulLink(locke)}
 

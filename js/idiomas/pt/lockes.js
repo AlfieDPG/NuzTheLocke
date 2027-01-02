@@ -828,7 +828,6 @@ export default {
   "Pásate la Liga": "Vença a Liga",
   "Se ha llevado el premio": "Ganhou o prêmio",
   "Cómo van": "Como estão indo",
-  "De momento solo estás tú. Según se vaya apuntando gente, saldrán aquí.": "Por enquanto só tem você. Conforme as pessoas participarem, aparecem aqui.",
   "Se ofrece desde el {dia}": "Oferecido desde {dia}",
   "Ahora mismo no se ofrece: nadie puede apuntarse.": "Agora não está sendo oferecido: ninguém pode participar.",
   "Casi no quedan plazas": "Quase não há vagas",

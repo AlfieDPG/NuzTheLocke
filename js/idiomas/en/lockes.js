@@ -896,7 +896,6 @@ export default {
   "Pásate la Liga": "Beat the League",
   "Se ha llevado el premio": "Got the prize",
   "Cómo van": "How they're doing",
-  "De momento solo estás tú. Según se vaya apuntando gente, saldrán aquí.": "It's just you for now. As people join, they'll show up here.",
   "Se ofrece desde el {dia}": "Offered since {dia}",
   "Ahora mismo no se ofrece: nadie puede apuntarse.": "Not being offered right now: nobody can join.",
   "Casi no quedan plazas": "Almost no spots left",

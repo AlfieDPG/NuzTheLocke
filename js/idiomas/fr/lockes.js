@@ -828,7 +828,6 @@ export default {
   "Pásate la Liga": "Bats la Ligue",
   "Se ha llevado el premio": "A reçu la récompense",
   "Cómo van": "Où ils en sont",
-  "De momento solo estás tú. Según se vaya apuntando gente, saldrán aquí.": "Pour l'instant, il n'y a que toi. Les autres apparaîtront ici en arrivant.",
   "Se ofrece desde el {dia}": "Proposé depuis le {dia}",
   "Ahora mismo no se ofrece: nadie puede apuntarse.": "Il n'est pas proposé en ce moment : personne ne peut participer.",
   "Casi no quedan plazas": "Presque plus de places",

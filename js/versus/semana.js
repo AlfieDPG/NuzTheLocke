@@ -317,7 +317,6 @@ export function plantillaComoVan(locke, alLlegar) {
   const gente = ordenar([...sabido.gente.filter((uno) => uno.uid !== yo.uid), yo].filter((uno) => !revisionDe(clave, uno.uid).fuera));
   return `
     ${cabeza(textoApuntados(Math.max(sabido.total, gente.length), sabido.plantilla || locke))}
-    ${sabido.gente.some((uno) => uno.uid !== yo.uid) ? "" : `<p class="locke-aparte-vacio">${t("De momento solo estás tú. Según se vaya apuntando gente, saldrán aquí.")}</p>`}
     ${plantillaClasificacion(gente, locke)}`;
 }
 
