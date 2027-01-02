@@ -32,7 +32,7 @@ import { usuarioActual } from "./comun/nube.js";
 import {
   miPerfil, alCambiarMiPerfil, cambiarMote, guardarMiPerfil, amigosAceptados, perfilesDeAmigos,
   alCambiarPerfilesAmigos, perfilesDe, colorDeTipo, relacionCon, pedirAmistad, aceptarAmistad,
-  amistades, alCambiarAmistades, lockesJugados, tiposDe, nuevoId
+  amistades, alCambiarAmistades, lockesJugados, tiposDe, nuevoId, TIPO_SEMANA
 } from "./comun/perfiles.js";
 import { estaBloqueado, alCambiarChats } from "./comun/chat.js";
 import { miRol, soyAdministrador } from "./comun/foro.js";
@@ -1086,10 +1086,15 @@ function panelTipos() {
                 <input class="editar-tipo-color" type="color" value="${escaparHTML(tipo.color || "#3498db")}" aria-label="${t("Cambiar el color")}">
               </label>
               <input class="editar-tipo-nombre" type="text" maxlength="30" autocomplete="off" value="${escaparHTML(tipo.nombre)}" placeholder="${t("Nombre del tipo")}">
-              <button class="editar-tipo-quitar" data-indice="${i}" title="${t("Quitar")}" aria-label="${t("Quitar")}">${icono("aspa")}</button>
+              ${tipo.id === "locke" ? "" : `<button class="editar-tipo-quitar" data-indice="${i}" title="${t("Quitar")}" aria-label="${t("Quitar")}">${icono("aspa")}</button>`}
             </div>`
         )
         .join("")}
+      <div class="editar-tipo fijo" title="${t("Lo pone la web: es el de los lockes de la semana a los que te apuntas")}">
+        <span class="editar-tipo-circulo" style="background: ${TIPO_SEMANA.color}"></span>
+        <span class="editar-tipo-nombre">${TIPO_SEMANA.nombre}</span>
+        <span class="editar-tipo-candado">${icono("candado")}</span>
+      </div>
     </div>
     <button class="perfil-boton editar-tipo-anadir">${icono("mas")} ${t("Añadir tipo")}</button>`;
 }

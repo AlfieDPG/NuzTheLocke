@@ -3,10 +3,7 @@
 export default {
   "Novedades": "Nouveautés",
   "Novedades y avisos": "Nouveautés et avis",
-  "PARA TENER EN CUENTA": "À SAVOIR",
   "Ya lo he leído": "J'ai compris",
-  "Retos de hoy": "Défis du jour",
-  "Racha · +{n} por reto": "Série · +{n} par défi",
   "Tu saldo": "Ton solde",
   "Continuar": "Reprendre",
   "Ir a la Tienda": "Aller à la Boutique",
@@ -28,7 +25,6 @@ export default {
   "Victorias": "Victoires",
   "Vidas": "Vies",
   "Lockes en marcha": "Lockes en cours",
-  "Ninguno ahora mismo.": "Aucun pour l'instant.",
   "Ver todos ({n} más)": "Tout voir ({n} de plus)",
   "Nuevo locke": "Nouveau locke",
   "Conectados": "Connectés",
@@ -65,5 +61,25 @@ export default {
   "Randomiza tu ROM de GBA, DS, 3DS o Switch.": "Randomise ta ROM GBA, DS, 3DS ou Switch.",
   "Marca dónde ya has hecho la captura en cada juego.": "Note où tu as déjà fait ta capture dans chaque jeu.",
   "Las estadísticas base de todos los Pokémon.": "Les statistiques de base de tous les Pokémon.",
-  "Premios o castigos: que decida la suerte.": "Récompenses ou gages : que le hasard décide."
+  "Premios o castigos: que decida la suerte.": "Récompenses ou gages : que le hasard décide.",
+
+  // Las tres columnas (js/inicio/piezas.js)
+  "{n} cosas que conviene saber": "{n} choses bonnes à savoir",
+  "Empezando": "Début",
+  "de {n} apuntados": "sur {n} participants",
+  "Abrir mi locke": "Ouvrir mon locke",
+  "Se puede entrar hasta el {dia}": "On peut entrer jusqu'au {dia}",
+  "Puedes apuntarte hasta el {dia}": "Tu peux participer jusqu'au {dia}",
+  "Juegos de hoy": "Jeux du jour",
+  "Empieza tu racha": "Commence ta série",
+  "{n} día de racha": "{n} jour de suite",
+  "{n} días de racha": "{n} jours de suite",
+  "Hoy ya cuenta. Vuelve mañana.": "Aujourd'hui compte déjà. Reviens demain.",
+  "Juega hoy a uno para no perderla": "Joue à un jeu aujourd'hui pour la garder",
+  "Un reto al día y cada vez ganas más": "Un défi par jour et tu gagnes de plus en plus",
+  "Hoy aún puedes ganar": "Encore à gagner aujourd'hui",
+  "Los diez hechos": "Les dix sont faits",
+  "¡Hasta mañana!": "À demain !",
+  "¿Una idea o un fallo?": "Une idée ou un bug ?",
+  "Escríbeme": "Écris-moi"
 };

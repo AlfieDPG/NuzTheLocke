@@ -35,8 +35,8 @@ export default {
   "Busca tu duda…": "Search your question…",
   "Temas": "Topics",
   "Todas": "All",
-  "No hay ninguna pregunta con eso. Si no encuentras la respuesta, escríbeme en «Enviar sugerencia», en Inicio.":
-    "No question matches that. If you can't find the answer, write to me in “Send a suggestion”, on Home.",
+  "No hay ninguna pregunta con eso. Si no encuentras la respuesta, escríbeme en «¿Una idea o un fallo?», en Inicio.":
+    "No question matches that. If you can't find the answer, write to me in “An idea or a bug?”, on Home.",
   "Secciones": "Sections",
 
   // Ajustes

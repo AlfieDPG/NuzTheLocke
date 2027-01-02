@@ -3,10 +3,7 @@
 export default {
   "Novedades": "Novità",
   "Novedades y avisos": "Novità e avvisi",
-  "PARA TENER EN CUENTA": "DA SAPERE",
   "Ya lo he leído": "Ho capito",
-  "Retos de hoy": "Sfide di oggi",
-  "Racha · +{n} por reto": "Serie · +{n} per sfida",
   "Tu saldo": "Il tuo saldo",
   "Continuar": "Riprendi",
   "Ir a la Tienda": "Vai al Negozio",
@@ -28,7 +25,6 @@ export default {
   "Victorias": "Vittorie",
   "Vidas": "Vite",
   "Lockes en marcha": "Lockes in corso",
-  "Ninguno ahora mismo.": "Nessuno al momento.",
   "Ver todos ({n} más)": "Vedi tutti (altri {n})",
   "Nuevo locke": "Nuovo locke",
   "Conectados": "Connessi",
@@ -65,5 +61,25 @@ export default {
   "Randomiza tu ROM de GBA, DS, 3DS o Switch.": "Randomizza la tua ROM GBA, DS, 3DS o Switch.",
   "Marca dónde ya has hecho la captura en cada juego.": "Segna dove hai già fatto la cattura in ogni gioco.",
   "Las estadísticas base de todos los Pokémon.": "Le statistiche base di tutti i Pokémon.",
-  "Premios o castigos: que decida la suerte.": "Premi o punizioni: decide la fortuna."
+  "Premios o castigos: que decida la suerte.": "Premi o punizioni: decide la fortuna.",
+
+  // Las tres columnas (js/inicio/piezas.js)
+  "{n} cosas que conviene saber": "{n} cose che conviene sapere",
+  "Empezando": "Agli inizi",
+  "de {n} apuntados": "di {n} partecipanti",
+  "Abrir mi locke": "Apri il mio locke",
+  "Se puede entrar hasta el {dia}": "Si può entrare fino a {dia}",
+  "Puedes apuntarte hasta el {dia}": "Puoi partecipare fino a {dia}",
+  "Juegos de hoy": "Giochi di oggi",
+  "Empieza tu racha": "Inizia la tua serie",
+  "{n} día de racha": "{n} giorno di fila",
+  "{n} días de racha": "{n} giorni di fila",
+  "Hoy ya cuenta. Vuelve mañana.": "Oggi conta già. Torna domani.",
+  "Juega hoy a uno para no perderla": "Gioca a uno oggi per non perderla",
+  "Un reto al día y cada vez ganas más": "Una sfida al giorno e guadagni sempre di più",
+  "Hoy aún puedes ganar": "Oggi puoi ancora vincere",
+  "Los diez hechos": "Tutti e dieci fatti",
+  "¡Hasta mañana!": "A domani!",
+  "¿Una idea o un fallo?": "Un'idea o un errore?",
+  "Escríbeme": "Scrivimi"
 };

@@ -345,7 +345,7 @@ mensaje enviado son 2 escrituras (el mensaje y la hora de «enviado»).
   contraseñas**, y tiene que coincidir con `claveValida` de `js/sesion.js`. Las cuentas que ya existen
   siguen entrando con su contraseña.
 
-## Sugerencias (el cuadro «Enviar sugerencia» de Inicio)
+## Sugerencias (la ventana «Enviar sugerencia», que abre «¿Una idea o un fallo?» en Inicio)
 
 Antes iban por correo con formsubmit.co, y el correo tenía que estar escrito en el código de la web. Ahora
 se guardan en `sugerencias/{id}` (`js/comun/sugerencias.js`) y **solo el administrador** las lee y las borra,

@@ -284,7 +284,12 @@ async function juntar() {
     }
   }
 
-  await Promise.all(porSubir.map(subir));
+  // Si la nube no admite una clave (falta en firestore.rules), se queda sin subir, pero lo demás sigue: hay que poder recargar
+  // con lo que se acaba de bajar
+  await Promise.all(porSubir.map((clave) => subir(clave).catch((error) => {
+    if (!error || error.code !== "permission-denied") throw error;
+    console.error(`La nube no admite «${clave}»`, error);
+  })));
 
   // Si ha entrado otra persona hay que recargar sí o sí: las secciones ya están pintadas
   // con los datos del anterior aunque la nube de la nueva esté vacía.

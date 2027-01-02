@@ -32,7 +32,7 @@ export default {
   "Busca tu duda…": "Cerca la tua domanda…",
   "Temas": "Argomenti",
   "Todas": "Tutto",
-  "No hay ninguna pregunta con eso. Si no encuentras la respuesta, escríbeme en «Enviar sugerencia», en Inicio.": "Nessuna domanda corrisponde. Se non trovi la risposta, scrivimi in «Invia un suggerimento», nella Home.",
+  "No hay ninguna pregunta con eso. Si no encuentras la respuesta, escríbeme en «¿Una idea o un fallo?», en Inicio.": "Nessuna domanda corrisponde. Se non trovi la risposta, scrivimi in «Un'idea o un errore?», nella Home.",
   "Secciones": "Sezioni",
   "Ajustes": "Impostazioni",
   "Tema": "Tema",

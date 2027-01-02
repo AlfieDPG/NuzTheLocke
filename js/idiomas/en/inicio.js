@@ -3,10 +3,7 @@
 export default {
   "Novedades": "What's new",
   "Novedades y avisos": "News and notices",
-  "PARA TENER EN CUENTA": "GOOD TO KNOW",
   "Ya lo he leído": "Got it",
-  "Retos de hoy": "Today's challenges",
-  "Racha · +{n} por reto": "Streak · +{n} per challenge",
   "Tu saldo": "Your balance",
   "Continuar": "Resume",
   "Ir a la Tienda": "Go to the Shop",
@@ -34,7 +31,6 @@ export default {
   "Victorias": "Wins",
   "Vidas": "Lives",
   "Lockes en marcha": "Ongoing lockes",
-  "Ninguno ahora mismo.": "None right now.",
   "Ver todos ({n} más)": "See all ({n} more)",
   "Nuevo locke": "New locke",
   "Conectados": "Online",
@@ -75,5 +71,25 @@ export default {
   "Randomiza tu ROM de GBA, DS, 3DS o Switch.": "Randomize your GBA, DS, 3DS or Switch ROM.",
   "Marca dónde ya has hecho la captura en cada juego.": "Mark where you've already made your catch in each game.",
   "Las estadísticas base de todos los Pokémon.": "The base stats of every Pokémon.",
-  "Premios o castigos: que decida la suerte.": "Rewards or punishments: let luck decide."
+  "Premios o castigos: que decida la suerte.": "Rewards or punishments: let luck decide.",
+
+  // Las tres columnas (js/inicio/piezas.js)
+  "{n} cosas que conviene saber": "{n} things worth knowing",
+  "Empezando": "Getting started",
+  "de {n} apuntados": "of {n} joined",
+  "Abrir mi locke": "Open my locke",
+  "Se puede entrar hasta el {dia}": "Open to join until {dia}",
+  "Puedes apuntarte hasta el {dia}": "You can join until {dia}",
+  "Juegos de hoy": "Today's games",
+  "Empieza tu racha": "Start your streak",
+  "{n} día de racha": "{n}-day streak",
+  "{n} días de racha": "{n}-day streak",
+  "Hoy ya cuenta. Vuelve mañana.": "Today counts. Come back tomorrow.",
+  "Juega hoy a uno para no perderla": "Play one today to keep it",
+  "Un reto al día y cada vez ganas más": "One challenge a day and you earn more each time",
+  "Hoy aún puedes ganar": "You can still earn today",
+  "Los diez hechos": "All ten done",
+  "¡Hasta mañana!": "See you tomorrow!",
+  "¿Una idea o un fallo?": "An idea or a bug?",
+  "Escríbeme": "Write to me"
 };

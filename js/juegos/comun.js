@@ -133,6 +133,20 @@ export async function mirarSiYaJugado(juego, estado) {
   return true;
 }
 
+// Los retos, en el orden de la cartilla. «maximo»: los Pokédólares que da como mucho (sin la racha)
+export const RETOS = [
+  { id: "silueta", nombre: t("¿Quién es ese Pokémon?"), icono: "lupa", maximo: 120 },
+  { id: "pistas", nombre: t("Adivínalo"), icono: "pokedex", maximo: 100 },
+  { id: "eficaz", nombre: t("Supereficaz"), icono: "rayo", maximo: 100 },
+  { id: "masomenos", nombre: t("¿Más o menos?"), icono: "estadisticas", maximo: 100 },
+  { id: "grito", nombre: t("¿De quién es este grito?"), icono: "campana", maximo: 90 },
+  { id: "evolucion", nombre: t("¿En qué evoluciona?"), icono: "intercambiar", maximo: 96 },
+  { id: "tipos", nombre: t("¿De qué tipo es?"), icono: "etiqueta", maximo: 96 },
+  { id: "intruso", nombre: t("El intruso"), icono: "cuadricula", maximo: 100 },
+  { id: "region", nombre: t("¿De qué región es?"), icono: "mapa", maximo: 96 },
+  { id: "locke", nombre: t("Locke del día"), icono: "espadas", maximo: 120 }
+];
+
 // Para los logros (js/comun/logros.js, los de «Retos»): retos terminados, los acertados del todo
 // (acierto) y los perfectos de cada juego (perfecto; si el juego no dice otra cosa, el acierto), y
 // los días con todos los retos hechos

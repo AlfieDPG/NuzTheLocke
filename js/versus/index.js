@@ -73,7 +73,7 @@ import { ponerAlDiaEnlace } from "../comun/invitaciones.js";
 import { iniciarBuscar, abrirBuscar, abrirPlazas } from "./buscar.js";
 import { MAX_JUGADORES, MAX_FRASE, buscarGente, dejarDeBuscar, miBusqueda, miAnuncio, sigueBuscando } from "../comun/busca-gente.js";
 import { explicarFallo, faltanEnGrupo, miRol, miSilencio, soyAdministrador } from "../comun/foro.js";
-import { TIPO_SEMANA, PLAZAS, PLAZAS_MAX, PREMIO, PREMIO_MAX, claveDe, esPlantilla, loMio, ofrecerSemana, plazasDe } from "../comun/semana.js";
+import { TIPO_SEMANA, PLAZAS, PLAZAS_MAX, PREMIO, PREMIO_MAX, carasDeLaSemana, claveDe, esPlantilla, loMio, ofrecerSemana, plazasDe } from "../comun/semana.js";
 import { abrirGestion, plantillaComoVan, plantillaPorRevisar, plantillaPremio } from "./semana.js";
 import { PREPARADAS, preparadaPorId } from "./semanas-preparadas.js";
 import { TEXTOS_ARBITRO } from "../partida/infracciones.js";
@@ -743,11 +743,11 @@ async function crearEtapa() {
 // ---------- La lista: tarjetas ----------
 //
 // Cada locke, una tarjeta pequeña: arriba su franja (tipo, nombre, juego y tu puesto) con el degradado
-// del color del tipo; debajo las caras de quienes juegan (tres como mucho y «+N»), tus cifras, las medallas
+// del color del tipo; debajo las caras de quienes juegan (las que caben y «+N»), tus cifras, las medallas
 // del juego, tu equipo (si tienes la partida vinculada) y tu próxima medalla. Al pulsarla se abre el locke entero.
 // De una cadena, la tarjeta es la de su etapa de ahora. Los terminados van todos abajo, plegados.
 
-const MAX_CARAS = 3;
+const MAX_CARAS = 5; // (en el de la semana, que no lleva victorias, una más: CARAS, de js/comun/semana.js)
 
 function caraJugador(locke, uid) {
   const foto = (locke.fotos || {})[uid] || "";
@@ -769,7 +769,12 @@ function plantillaTarjeta(locke, cadena = null) {
   const juego = nombreJuegoCorto(locke);
   const cerrado = locke.estado === "cerrado";
   const jugadores = (locke.jugadores || []).filter((cada) => estadoDe(locke, cada) !== "pendiente");
-  const mas = jugadores.length - MAX_CARAS;
+  // En el de la semana, las caras de todos los apuntados (en el locke solo estoy yo)
+  const semana = carasDeLaSemana(locke, () => !abiertoId && pintar());
+  const caras = semana
+    ? semana.gente.map((uno) => caraJugador({ nombres: { [uno.uid]: uno.nombre }, fotos: { [uno.uid]: uno.foto } }, uno.uid))
+    : jugadores.slice(0, MAX_CARAS).map((cada) => caraJugador(locke, cada));
+  const mas = (semana ? semana.total : jugadores.length) - caras.length;
 
   const ranking = !cerrado && jugadores.length > 1 ? puestosDe(locke) : null;
   const puesto = ranking && ranking.puestos[uid];
@@ -836,7 +841,7 @@ function plantillaTarjeta(locke, cadena = null) {
       <div class="locke-tarjeta-cuerpo">
         <div class="locke-tarjeta-datos">
           <span class="locke-tarjeta-caras">
-            ${jugadores.slice(0, MAX_CARAS).map((cada) => caraJugador(locke, cada)).join("")}
+            ${caras.join("")}
             ${mas > 0 ? `<span class="locke-tarjeta-mas">+${mas}</span>` : ""}
           </span>
           <span class="locke-tarjeta-cifras">

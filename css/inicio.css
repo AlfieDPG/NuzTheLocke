@@ -306,8 +306,8 @@
 
 .inicio-columnas {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 1.2rem;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: 0.9rem;
   align-items: start;
 }
 
@@ -447,14 +447,12 @@
 
 /* Las caras de los jugadores, con su marco (js/comun/fichas.js) y un hueco entre ellas: montadas
    unas encima de otras, la de al lado tapaba el marco */
-/* Ancho fijo, el de MAX_CARAS (js/inicio/index.js): mida lo mismo con 1 jugador que con 6, y
-   los lockes quedan alineados. Pegadas a la derecha, junto a las cifras */
+/* Pegadas a la derecha, junto a las cifras, que siempre miden lo mismo */
 .inicio-locke-caras {
   display: flex;
   justify-content: flex-end;
   flex: none;
-  gap: 0.4rem;
-  width: calc(3 * 2.4rem + 2 * 0.4rem + 0.4rem);
+  gap: 0.3rem;
   padding: 0.2rem;
   box-sizing: border-box;
 }
@@ -584,11 +582,11 @@
   filter: brightness(1.12);
 }
 
-/* Al lado de los lockes: conectados y, debajo, las sugerencias */
+/* Cada columna */
 .inicio-lado {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: 0.9rem;
   min-width: 0;
 }
 
@@ -720,10 +718,6 @@
   height: 1.3rem;
 }
 
-/* ---------- Sugerencias ---------- */
-
-.inicio-sugerencias { --color-bloque: 231, 76, 60; }
-
 .sugerencias-form {
   display: flex;
   flex-direction: column;
@@ -825,15 +819,6 @@
   /* El último de cada lado se estira hasta abajo */
   .inicio-fijo .inicio-lado > .inicio-bloque:last-child {
     flex-grow: 1;
-  }
-
-  /* A la izquierda, al revés: los lockes se llevan el alto que sobra y las novedades, el suyo */
-  .inicio-fijo .inicio-lado.inicio-izq > .inicio-bloque.inicio-lockes {
-    flex: 1 1 auto;
-  }
-
-  .inicio-fijo .inicio-lado.inicio-izq > .inicio-bloque.inicio-novedades {
-    flex: none;
   }
 
   .inicio-fijo .inicio-bloque > * {
@@ -980,29 +965,9 @@
 
 /* La campana, justo a la izquierda de «usuarios», que queda siempre en la esquina */
 .inicio-saludo { margin-right: auto; }
-
-/* La franja «Hoy»: retos, racha, saldo y, si la hay, la última partida */
-.inicio-hoy {
-  display: grid;
-  grid-template-columns: 1.25fr 0.95fr 0.7fr 1.25fr;
-  border-radius: 0.9rem;
-  background: var(--t-panel);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), inset 0 3px 0 rgb(76, 182, 92);
-}
-.inicio-hoy.sin-partida { grid-template-columns: 1.25fr 0.95fr 0.7fr; }
-.inicio-hoy-parte { display: flex; align-items: center; gap: 0.8rem; min-width: 0; padding: 0.9rem 1rem 0.8rem; border-left: 1px dashed rgba(var(--t-tinte), 0.14); }
-.inicio-hoy-parte:first-child { border-left: none; }
 .inicio-hoy-texto { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .inicio-hoy-etiqueta { color: var(--t-gris); font-size: 0.68rem; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.inicio-hoy-grande { font-family: var(--letra-titulos); font-size: 1.5rem; font-weight: 800; line-height: 1.05; white-space: nowrap; }
-.inicio-hoy-grande small { color: var(--t-gris); font-size: 0.9rem; }
-.inicio-hoy-nota { color: var(--t-gris); font-size: 0.8rem; font-weight: 700; }
 .inicio-hoy-texto strong { overflow: hidden; font-family: var(--letra-titulos); font-size: 1.02rem; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Los sellos de los retos de hoy */
-.inicio-hoy-sellos { display: grid; grid-auto-flow: column; grid-auto-columns: 0.82rem; gap: 0.2rem; }
-.inicio-hoy-sellos span { width: 0.82rem; height: 0.82rem; box-sizing: border-box; border: 2px dashed rgba(var(--t-tinte), 0.28); border-radius: 50%; }
-.inicio-hoy-sellos span.ok { border: 2px solid rgb(110, 205, 124); background: rgba(110, 205, 124, 0.35); }
 
 /* La racha: el rayo y los siete días de la semana */
 .inicio-hoy-rayo { display: inline-flex; color: #f0a53c; }
@@ -1013,22 +978,15 @@
 .inicio-hoy-semana span.hoy-dia { background: #f0a53c; color: #22201f; }
 
 /* Los botones de la franja: planos, del color de su sección y con letra blanca */
-.inicio-hoy-boton, .inicio-hoy-ir { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; margin-left: auto; border: none; font-weight: bold; box-shadow: none; }
+.inicio-hoy-boton { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; margin-left: auto; border: none; font-weight: bold; box-shadow: none; }
 .inicio-hoy-boton { height: 2rem; padding: 0 0.75rem; border-radius: 0.45rem; font-size: 0.85rem; color: #fff !important; }
-.inicio-hoy-boton.seguir { background: color-mix(in srgb, rgb(76, 182, 92) 78%, black); }
 .inicio-hoy-boton.continuar { background: color-mix(in srgb, rgb(186, 62, 102) 78%, black); }
 .inicio-hoy-boton:hover { filter: brightness(1.12); }
-.inicio-hoy-ir { gap: 0.1rem; padding: 0.3rem 0.45rem 0.3rem 0.65rem; border-radius: 2rem; background: rgba(200, 118, 74, 0.18); color: #e2976a !important; }
-.inicio-hoy-ir:hover { background: rgba(200, 118, 74, 0.3); }
 .inicio-hoy-portada { display: flex; align-items: center; justify-content: center; flex: none; width: 3.1rem; height: 3.1rem; overflow: hidden; border-radius: 0.8rem; background: radial-gradient(circle at 50% 40%, rgba(255, 140, 90, 0.55), rgba(190, 50, 40, 0.35) 70%); }
 .inicio-hoy-portada img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 
 /* Novedades y avisos: los avisos fijados arriba y las novedades en tres columnas debajo */
 .inicio-fijado { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.65rem 0.8rem; border-radius: 0.75rem; background: rgba(240, 196, 60, 0.07); box-shadow: inset 0 0 0 1px rgba(240, 196, 60, 0.25); }
-.inicio-fijado-cabeza { display: flex; align-items: center; gap: 0.45rem; color: color-mix(in srgb, #f4d27a var(--t-vivo), black); font-size: 0.78rem; font-weight: 900; letter-spacing: 0.06em; }
-#vista-inicio .inicio-fijado-cabeza .icono { width: 0.9rem; height: 0.9rem; }
-.inicio-leido { margin-left: auto; height: 1.6rem; padding: 0 0.7rem; border: none; border-radius: 0.4rem; background: var(--t-control); font-size: 0.78rem; font-weight: bold; letter-spacing: 0; }
-.inicio-leido:hover { background: var(--t-control-2); }
 .inicio-fijado-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 0.9rem; margin: 0; padding: 0; list-style: none; }
 .inicio-fijado-lista li { display: flex; gap: 0.45rem; font-size: 0.82rem; line-height: 1.4; }
 .inicio-fijado-lista b { color: var(--t-texto-fuerte); }
@@ -1044,34 +1002,11 @@
 .inicio-amigos-mas { justify-content: flex-start; }
 
 @media (min-width: 761px) {
-  .inicio-fijo > .inicio-hoy { flex: none; }
-
-  /* A la izquierda, un locke (y «Ver todos») y las novedades y avisos se llevan el resto */
-  .inicio-fijo .inicio-lado.inicio-izq > .inicio-bloque.inicio-lockes { flex: none; }
-  .inicio-fijo .inicio-lado.inicio-izq > .inicio-bloque.inicio-novedades { flex: 1 1 auto; }
   .inicio-fijo .inicio-bloque > .inicio-novedades-lista { flex: 1 1 auto; min-height: 0; overflow: hidden; align-content: start; }
 }
 
 @media (max-width: 760px) {
-  .inicio-hoy, .inicio-hoy.sin-partida { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .inicio-hoy-parte { border-left: none; border-top: 1px dashed rgba(var(--t-tinte), 0.14); }
-  .inicio-hoy-parte:nth-child(-n + 2) { border-top: none; }
-  .inicio-hoy-parte:nth-child(even) { border-left: 1px dashed rgba(var(--t-tinte), 0.14); }
-  .inicio-hoy-sellos { display: none; }
   .inicio-fijado-lista, .inicio-novedades .inicio-novedades-lista { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 480px) {
-  .inicio-hoy-grande { font-size: 1.25rem; }
-}
-
-/* A la derecha, debajo de Conectados: las sugerencias se quedan con todo el alto que sobra (con un mínimo) */
-@media (min-width: 761px) {
-  .inicio-fijo .inicio-lado > .inicio-bloque.inicio-sugerencias { flex: 1 1 0; min-height: 11.5rem; }
-  .inicio-fijo .inicio-sugerencias .sugerencias-texto { flex: 1 1 0; min-height: 3rem; }
-}
-/* Portátiles con muy poco alto: sin la frase de encima (el cuadro ya dice para qué es), para que quepa «Enviar» */
-@media (min-width: 761px) and (max-height: 640px) {
-  .inicio-fijo .inicio-sugerencias .inicio-nota { display: none; }
 }
 
 /* ---------- Estilo «Parches», propuesta A «Sin color» (2026-11-27) ----------
@@ -1089,13 +1024,9 @@
   --raya-suave: 1px solid rgba(var(--t-tinte), 0.08);
 }
 
-/* Los bloques (y la franja «Hoy»): un parche neutro con reborde, canto y costura neutra. Propuesta B
-   «Cabecera de color»: el título de cada bloque va en una franja maciza de su color, apagado (mezclado
-   con negro: nada transparente), cosida al resto con una raya de puntos de costura a costura. La
-   costura del bloque pasa por encima de la franja. Todas las costuras, neutras (también la de «Hoy»). */
-.inicio-hoy { --color-bloque: 76, 182, 92; }
-
-#vista-inicio :is(.inicio-bloque, .inicio-hoy) {
+/* Los bloques: un parche neutro con reborde, canto y costura neutra. El título va en una franja maciza de su color, apagado
+   (mezclado con negro: nada transparente) */
+#vista-inicio .inicio-bloque {
   --banda: color-mix(in srgb, rgb(var(--color-bloque, 128, 128, 128)) 85%, black);
   position: relative;
   isolation: isolate;
@@ -1108,7 +1039,7 @@
   padding: var(--relleno-parche);
 }
 
-#vista-inicio :is(.inicio-bloque, .inicio-hoy)::after {
+#vista-inicio .inicio-bloque::after {
   content: "";
   position: absolute;
   inset: var(--hueco-parche);
@@ -1169,28 +1100,6 @@
 .inicio-bloque h2 .inicio-ver-todo:hover {
   background: color-mix(in srgb, var(--banda) 70%, white);
   color: #fff;
-}
-
-/* «Hoy»: las partes, dentro del hueco de la costura, separadas por una raya fina que llega a ella */
-#vista-inicio .inicio-hoy {
-  padding: var(--relleno-parche) max(0px, calc(var(--relleno-parche) - 1rem));
-}
-
-@media (min-width: 761px) {
-  #vista-inicio .inicio-hoy-parte {
-    position: relative;
-    padding-block: 0;
-    border-left: none;
-  }
-
-  #vista-inicio .inicio-hoy-parte + .inicio-hoy-parte::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: calc(-1 * var(--hueco-parche));
-    bottom: calc(-1 * var(--hueco-parche));
-    border-left: var(--raya-suave);
-  }
 }
 
 /* Las tarjetas de dentro: neutras y macizas, con un canto abajo. Sin capa de color. */
@@ -1286,7 +1195,7 @@
    Los normales, parches neutros con reborde y canto; los de color (crear, enviar, entrar, los de
    «Hoy»), macizos con costura blanca. La campana y «Apoyar la web», con su color macizo y oscuro
    (no transparente) y el reborde más vivo. */
-:is(.inicio-pie button, .inicio-leido) {
+.inicio-pie button {
   border-radius: 0.7rem;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-control) 70%, black), 0 2px 0 rgba(var(--t-oscurecer), 0.3);
 }
@@ -1322,32 +1231,6 @@
 .inicio-entrar::after,
 .inicio-crear-locke::after,
 .inicio-hoy-boton::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1.5px dashed rgba(255, 255, 255, 0.5);
-  border-radius: 0.45rem;
-  pointer-events: none;
-}
-
-/* El de la Tienda, en «Hoy»: como Seguir, Continuar y Enviar (macizo de su color, reborde, canto y
-   costura blanca), en el color de la Tienda */
-.inicio-hoy-ir,
-.inicio-hoy-ir:hover {
-  position: relative;
-  height: 2rem;
-  padding: 0 0.6rem 0 0.7rem;
-  border-radius: 0.7rem;
-  background: color-mix(in srgb, rgb(200, 118, 74) 78%, black);
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
-  color: #fff !important;
-}
-
-.inicio-hoy-ir:hover {
-  filter: brightness(1.12);
-}
-
-.inicio-hoy-ir::after {
   content: "";
   position: absolute;
   inset: 4px;
@@ -1416,14 +1299,11 @@
    Solo cuando el gesto tiene sentido: las flechitas avanzan 2px (no los iconos que no son flechas:
    ni el play de «Continuar» ni el avión de «Enviar»); el «+» de crear gira en su sitio; la campana
    se mueve. («Apoyar la web» ya late.) */
-#vista-inicio :is(.inicio-hoy-boton, .inicio-hoy-ir, .inicio-pie button, .inicio-entrar, .inicio-avisos) .icono {
+#vista-inicio :is(.inicio-hoy-boton, .inicio-pie button, .inicio-entrar, .inicio-avisos) .icono {
   transition: transform 0.15s;
 }
 
 /* Solo las flechitas (lo último de «Seguir» y del botón de la Tienda) */
-#vista-inicio :is(.inicio-hoy-boton.seguir, .inicio-hoy-ir):hover .icono:last-child {
-  transform: translateX(2px);
-}
 
 #vista-inicio .inicio-nuevo:hover .icono {
   transform: rotate(90deg);
@@ -1441,7 +1321,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #vista-inicio :is(.inicio-hoy-boton, .inicio-hoy-ir, .inicio-pie button, .inicio-entrar, .inicio-avisos) .icono {
+  #vista-inicio :is(.inicio-hoy-boton, .inicio-pie button, .inicio-entrar, .inicio-avisos) .icono {
     transition: none;
     animation: none !important;
     transform: none !important;
@@ -1850,4 +1730,185 @@
     flex-direction: column;
     text-align: center;
   }
+}
+
+/* ---------- Tres columnas (2027-01-02) ----------
+   El locke de la semana y tus lockes; los retos de hoy, con la racha y el saldo; y los conectados, las novedades y el buzón.
+   Las piezas, en js/inicio/piezas.js */
+
+/* ----- El locke de la semana ----- */
+.inicio-semana { --color-bloque: 217, 138, 43; }
+.inicio-semana.cargando > :not(h2) { visibility: hidden; }
+#vista-inicio .inicio-semana > h2 { white-space: nowrap; }
+.inicio-retos-van {
+  margin-left: auto;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  font-family: var(--letra-titulos);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.inicio-semana-escena { position: relative; overflow: hidden; container-type: size; height: 6.6rem; border-radius: 0.8rem; background: #c8628a; }
+.inicio-semana-escena .mensaje-escena { --px: 1px; height: 100%; border-radius: inherit; }
+.inicio-semana-escena .mensaje-escena::after { outline-offset: -6px; }
+/* El dibujo mide 420 de ancho; en un hueco mayor sigue por los lados (casa consigo mismo) */
+.inicio-semana-escena .mensaje-escena :is(.capa-montes, .capa-campo, .capa-hierba) { left: calc(50% - 1.5 * var(--w) * var(--px)); width: calc(3 * var(--w) * var(--px)); background-repeat: repeat-x; }
+.inicio-semana-datos { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.inicio-semana-datos > strong { overflow: hidden; color: var(--t-texto-fuerte); font-family: var(--letra-titulos); font-size: 1.5rem; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.inicio-semana-datos p { margin: 0; }
+.inicio-semana-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.inicio-semana-chips span:not(.ficha-moneda) { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.5rem; border-radius: 0.5rem; background: var(--t-control); font-size: 0.78rem; font-weight: 700; }
+.inicio-semana-dice { color: var(--t-gris-2); font-size: 0.86rem; line-height: 1.4; }
+/* La gente, en rejilla para que quepan todos los que se pueda */
+.inicio-semana-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.inicio-semana-lista li { display: flex; align-items: center; gap: 0.5rem; box-sizing: border-box; min-width: 0; height: 2.75rem; padding: 0 0.5rem; border-radius: 0.7rem; background: var(--inicio-tarjeta); box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3); }
+.inicio-semana-lista li[hidden] { display: none; }
+.inicio-semana-lista li.yo { background: color-mix(in srgb, #d98a2b 26%, var(--inicio-tarjeta)); }
+.inicio-semana-quien { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.2; }
+#vista-inicio .inicio-semana-nombre { overflow: hidden; padding: 0; border: none; background: none; font-size: 0.86rem; font-weight: 800; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.inicio-semana-como { display: flex; align-items: center; gap: 0.45rem; color: var(--t-gris-2); font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+.inicio-semana-como span { display: inline-flex; align-items: center; gap: 0.15rem; }
+#vista-inicio .inicio-semana-como .icono { width: 0.75rem; height: 0.75rem; }
+#vista-inicio .inicio-semana-mas button { flex: 1; align-self: stretch; border: none; background: none; font-family: var(--letra-titulos); font-size: 1.1rem; font-weight: 800; }
+.inicio-semana-cuantos { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.inicio-semana-cuantos small { font-size: 0.8rem; font-weight: 600; }
+.inicio-semana-pie { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; color: var(--t-gris-2); font-size: 0.9rem; font-weight: 700; }
+.inicio-semana-pie b { color: var(--t-texto-fuerte); font-family: var(--letra-titulos); font-size: 1.25rem; }
+
+/* Los botones macizos con costura, como los demás de Inicio */
+#vista-inicio :is(.inicio-semana-pie button, .inicio-gancho button, .inicio-monedero button) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: none;
+  height: 2.3rem;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 0.7rem;
+  background: var(--boton-color);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+#vista-inicio :is(.inicio-semana-pie button, .inicio-gancho button, .inicio-monedero button)::after { content: ""; position: absolute; inset: 4px; border: 1.5px dashed rgba(255, 255, 255, 0.5); border-radius: 0.45rem; pointer-events: none; }
+#vista-inicio :is(.inicio-semana-pie button, .inicio-gancho button, .inicio-monedero button):hover { filter: brightness(1.12); }
+.inicio-semana-pie { --boton-color: color-mix(in srgb, #d98a2b 82%, black); }
+.inicio-gancho { --boton-color: color-mix(in srgb, rgb(76, 182, 92) 78%, black); }
+.inicio-monedero { --boton-color: color-mix(in srgb, rgb(200, 118, 74) 78%, black); }
+
+/* ----- Los retos de hoy ----- */
+.inicio-retos { --color-bloque: 76, 182, 92; }
+.inicio-racha { display: flex; align-items: center; gap: 0.7rem; }
+.inicio-racha-texto { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.25; }
+.inicio-racha-texto strong { font-family: var(--letra-titulos); font-size: 1.1rem; }
+.inicio-racha-texto small { color: var(--t-gris-2); font-size: 0.8rem; }
+.inicio-racha .inicio-hoy-semana { flex: none; margin: 0; }
+.inicio-racha .inicio-hoy-semana span { width: 1.3rem; height: 1.3rem; font-size: 0.65rem; }
+.inicio-retos-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+.inicio-reto { display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.3rem 0.6rem; border: none; border-radius: 0.8rem; background: var(--inicio-tarjeta); box-shadow: 0 2px 0 rgba(var(--t-oscurecer), 0.3); text-align: left; }
+.inicio-reto:hover { background: var(--inicio-tarjeta-encima); }
+#vista-inicio .inicio-reto .inicio-insignia { --color-insignia: color-mix(in srgb, rgb(76, 182, 92) 80%, black); width: 2rem; height: 2rem; }
+#vista-inicio .inicio-reto .inicio-insignia .icono { width: 1rem; height: 1rem; }
+.inicio-reto-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.inicio-reto-texto strong { display: -webkit-box; overflow: hidden; font-size: 0.84rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.inicio-reto-texto small { color: var(--t-gris-2); font-size: 0.74rem; }
+.inicio-reto.hecho { background: var(--t-hundido); box-shadow: none; }
+.inicio-reto.hecho strong { color: var(--t-gris-2); font-weight: 600; }
+.inicio-reto.hecho small { color: color-mix(in srgb, rgb(76, 182, 92) var(--t-vivo), black); font-weight: 800; }
+#vista-inicio .inicio-reto.hecho .inicio-insignia { --color-insignia: var(--t-control); }
+:is(.inicio-gancho, .inicio-monedero) { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border-radius: 0.8rem; background: var(--t-hundido); }
+.inicio-gancho-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.inicio-gancho-texto small { color: var(--t-gris-2); font-size: 0.78rem; font-weight: 700; }
+.inicio-gancho-texto strong { display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--letra-titulos); font-size: 1.25rem; }
+
+/* ----- Lockes en una columna estrecha ----- */
+.inicio-lockes .inicio-lista { container-type: inline-size; }
+@container (max-width: 46rem) {
+  /* El tipo, el nombre y, en la misma línea, el juego y las caras */
+  .inicio-locke { display: grid; grid-template-columns: auto minmax(0, max-content) max-content minmax(0, 1fr) auto; align-items: center; gap: 0 0.7rem; padding: 0.5rem 0.75rem; }
+  .inicio-locke-datos { display: contents; }
+  .inicio-locke .inicio-insignia { grid-area: 1 / 1 / 4 / 2; }
+  .inicio-locke-tipo { grid-area: 1 / 2 / 2 / 5; }
+  .inicio-locke-nombre { grid-area: 2 / 2 / 3 / 5; font-size: 1.2rem; }
+  .inicio-locke-juego { grid-area: 3 / 2 / 4 / 3; }
+  .inicio-locke-caras { grid-area: 3 / 3 / 4 / 4; justify-content: flex-start; gap: 0.15rem; padding: 0; }
+  .inicio-locke-caras .inicio-cara { width: 1.55rem; height: 1.55rem; font-size: 0.7rem; }
+  .inicio-locke-cifras { grid-area: 1 / 5 / 4 / 6; }
+  .inicio-cifra { min-width: 0; padding: 0 0.55rem; }
+  .inicio-cifra:last-child { padding-right: 0; }
+  .inicio-cifra b { height: 1.6rem; font-size: 1.4rem; }
+}
+@container (max-width: 30rem) {
+  .inicio-cifra.victorias { display: none; }
+  .inicio-cifra.vidas { border-left: none; }
+}
+/* Crear y buscar, con los colores que tienen en Lockes */
+#vista-inicio .inicio-pie-lockes .inicio-buscar { background: #c47a1c; }
+#vista-inicio .inicio-pie-lockes button { height: 2.3rem; color: #fff; font-size: 0.92rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.inicio-seguir { display: flex; align-items: center; gap: 0.7rem; padding: 0.4rem 0.7rem; border-radius: 0.8rem; background: var(--t-hundido); }
+.inicio-seguir .inicio-hoy-portada { width: 2.4rem; height: 2.4rem; }
+.inicio-pie-lockes { margin-top: auto; padding-top: 0.1rem; }
+.inicio-pie-lockes button { flex: 1; justify-content: center; }
+
+/* ----- Novedades, una debajo de otra ----- */
+#vista-inicio .inicio-novedades .inicio-novedades-lista { grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+#vista-inicio .inicio-novedades .inicio-novedad-texto { -webkit-line-clamp: 3; line-clamp: 3; font-size: 0.86rem; line-height: 1.35; }
+#vista-inicio .inicio-avisos-linea { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; border: none; border-radius: 0.7rem; background: color-mix(in srgb, #f4d27a 14%, var(--t-fondo-2)); font-size: 0.84rem; font-weight: 700; text-align: left; }
+.inicio-avisos-linea span { flex: 1; }
+#vista-inicio .inicio-buzon { display: flex; align-items: center; gap: 0.6rem; flex: none; padding: 0.6rem 0.95rem; border: none; border-radius: 0.9rem; background: var(--t-fondo-2); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--t-fondo-2) 70%, black), 0 3px 0 rgba(var(--t-oscurecer), 0.3); font-size: 0.9rem; text-align: left; }
+#vista-inicio .inicio-buzon:hover { background: var(--inicio-tarjeta); }
+.inicio-buzon > span { flex: 1; }
+#dialogo-buzon .icono { width: 1.1rem; height: 1.1rem; }
+#dialogo-buzon .sugerencias-texto, #dialogo-buzon .sugerencias-texto:focus { background: var(--t-hundido); resize: none; }
+#dialogo-novedades .inicio-fijado { display: grid; margin-bottom: 0.6rem; padding: 0.8rem; }
+#dialogo-buzon { --color-ventana: 231, 76, 60; width: min(34rem, calc(100vw - 2rem)); }
+
+/* ----- En el ordenador, la pantalla justa -----
+   Los lockes ocupan lo suyo (js/inicio/index.js, ajustarListas, decide cuántos salen) y el de la semana se queda con el resto:
+   primero, para su gente; lo que aún sobre, para el dibujo */
+@media (min-width: 761px) {
+  #vista-inicio.inicio-fijo { gap: 0.9rem; }
+  #vista-inicio .inicio-lado > .inicio-semana { flex: 1 1 auto; }
+  #vista-inicio .inicio-semana > .inicio-semana-escena { flex: 1 1 80px; height: auto; min-height: 80px; max-height: 14rem; }
+  #vista-inicio .inicio-semana > .inicio-semana-lista { flex: 0 1 auto; min-height: 2.9rem; overflow: hidden; }
+  #vista-inicio .inicio-semana > .inicio-semana-pie { margin-top: auto; }
+  #vista-inicio .inicio-lado > .inicio-lockes { flex: none; }
+  #vista-inicio .inicio-lado > .inicio-semana:only-child, #vista-inicio .inicio-lado > .inicio-lockes:only-child { flex: 1 1 auto; }
+  #vista-inicio .inicio-lado > .inicio-retos { flex: 1 1 auto; }
+  #vista-inicio .inicio-retos > .inicio-retos-lista { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  /* Las que caben, estiradas: que no quede un hueco debajo */
+  #vista-inicio .inicio-lado > .inicio-novedades { flex: 1 1 0; }
+  #vista-inicio .inicio-novedades > .inicio-novedades-lista { align-content: stretch; }
+  #vista-inicio .inicio-novedades .inicio-novedad { height: 100%; }
+}
+/* El dibujo, más grande cuanto más hueco tenga */
+@container (min-width: 400px) and (min-height: 132px) {
+  .inicio-semana-escena .mensaje-escena { --px: 1.5px; }
+}
+@container (min-width: 530px) and (min-height: 176px) {
+  .inicio-semana-escena .mensaje-escena { --px: 2px; }
+}
+/* Sin sitio para todos: la frase y el dibujo dejan el suyo a la gente (ajustarListas) */
+@media (min-width: 761px) {
+  .inicio-semana.sin-frase .inicio-semana-dice { display: none; }
+  #vista-inicio .inicio-semana.sin-dibujo > .inicio-semana-escena { display: none; }
+  #vista-inicio .inicio-semana.sin-dibujo > .inicio-semana-lista { flex-grow: 1; }
+  .inicio-semana.sin-dibujo > .inicio-semana-lista li { height: auto; min-height: 2.75rem; }
+}
+@media (min-width: 761px) and (max-height: 680px) {
+  #vista-inicio .inicio-semana > .inicio-semana-escena, .inicio-semana-dice { display: none; }
+  #vista-inicio.inicio-fijo, .inicio-columnas, .inicio-lado { gap: 0.65rem; }
+  .inicio-logo { width: 3rem; height: 3rem; }
+  .inicio-cabecera { padding-top: 0; }
+  #vista-inicio .inicio-bloque { gap: 0.4rem; }
+  #vista-inicio .inicio-bloque > h2 { padding-block: 0.45rem; }
+  #vista-inicio :is(.inicio-gancho, .inicio-monedero) { padding-block: 0.3rem; }
+}
+@media (max-width: 760px) {
+  .inicio-racha .inicio-hoy-semana { display: none; }
 }

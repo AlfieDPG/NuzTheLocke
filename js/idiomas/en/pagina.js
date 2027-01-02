@@ -28,6 +28,7 @@ export default {
 
   // ---------- Tipos de locke ----------
   "Tipos de locke": "Locke types",
+  "Lo pone la web: es el de los lockes de la semana a los que te apuntas": "Set by the site: it's the one for the lockes of the week you join",
   "Añadir tipo": "Add type",
 
   // ---------- Perfil ----------

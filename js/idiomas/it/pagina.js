@@ -24,6 +24,7 @@ export default {
   "Agregar": "Aggiungi",
   "Randomlocke del grupo": "Randomlocke del gruppo",
   "Tipos de locke": "Tipi di locke",
+  "Lo pone la web: es el de los lockes de la semana a los que te apuntas": "Lo mette il sito: è quello dei locke della settimana a cui ti unisci",
   "Añadir tipo": "Aggiungi tipo",
   "Borrar mi cuenta": "Elimina il mio account",
   "Foto de perfil": "Foto del profilo",

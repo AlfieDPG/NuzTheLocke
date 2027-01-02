@@ -24,7 +24,7 @@ import {
 import { t, LOCALE } from "../comun/idioma.js";
 import { irA } from "../navegacion.js";
 import { deslizarElegidos } from "../comun/deslizadores.js";
-import { estadoDe } from "./comun.js";
+import { estadoDe, RETOS } from "./comun.js";
 import { compartirResultados } from "./compartir.js";
 import { montarSilueta } from "./silueta.js";
 import { montarPistas } from "./pistas.js";
@@ -51,19 +51,20 @@ const cuerpo = vista.querySelector(".juegos-cuerpo");
 const numero = (n) => n.toLocaleString(LOCALE);
 const moneda = (n) => `<span class="ficha-cifra"><span class="ficha-moneda"></span>${numero(n)}</span>`;
 
-// Los retos, en el orden de la cartilla. «maximo»: los Pokédólares que da como mucho (sin la racha)
-const JUEGOS = [
-  { id: "silueta", nombre: t("¿Quién es ese Pokémon?"), icono: "lupa", maximo: 120, montar: montarSilueta },
-  { id: "pistas", nombre: t("Adivínalo"), icono: "pokedex", maximo: 100, montar: montarPistas },
-  { id: "eficaz", nombre: t("Supereficaz"), icono: "rayo", maximo: 100, montar: montarEficaz },
-  { id: "masomenos", nombre: t("¿Más o menos?"), icono: "estadisticas", maximo: 100, montar: montarMasOMenos },
-  { id: "grito", nombre: t("¿De quién es este grito?"), icono: "campana", maximo: 90, montar: montarGrito },
-  { id: "evolucion", nombre: t("¿En qué evoluciona?"), icono: "intercambiar", maximo: 96, montar: montarEvolucion },
-  { id: "tipos", nombre: t("¿De qué tipo es?"), icono: "etiqueta", maximo: 96, montar: montarTipos },
-  { id: "intruso", nombre: t("El intruso"), icono: "cuadricula", maximo: 100, montar: montarIntruso },
-  { id: "region", nombre: t("¿De qué región es?"), icono: "mapa", maximo: 96, montar: montarRegion },
-  { id: "locke", nombre: t("Locke del día"), icono: "espadas", maximo: 120, montar: montarLocke }
-];
+// Los retos, en el orden de la cartilla (sus datos, en ./comun.js)
+const MONTAR = {
+  silueta: montarSilueta,
+  pistas: montarPistas,
+  eficaz: montarEficaz,
+  masomenos: montarMasOMenos,
+  grito: montarGrito,
+  evolucion: montarEvolucion,
+  tipos: montarTipos,
+  intruso: montarIntruso,
+  region: montarRegion,
+  locke: montarLocke
+};
+const JUEGOS = RETOS.map((juego) => ({ ...juego, montar: MONTAR[juego.id] }));
 let reto = estadoGuardado("juegos", { reto: null }).reto; // al recargar, el reto que tenías abierto (js/comun/recordar.js)
 
 // ---------- La cartilla ----------
@@ -427,6 +428,9 @@ function pintarTodo() {
   pintarLado();
   pintarReto();
 }
+
+// Desde Inicio: ese reto, ya elegido
+export const abrirReto = elegirReto;
 
 // Desde la campana: abre esa partida con amigos
 export function abrirPartidaJuntos(id) {

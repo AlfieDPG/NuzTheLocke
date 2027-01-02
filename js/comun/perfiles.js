@@ -52,6 +52,10 @@ export const TIPOS_POR_DEFECTO = [
   { id: "locke", nombre: "Locke", color: "#3498db" }
 ];
 
+// El de los lockes de la semana (./semana.js): lo tiene todo el mundo, sin guardarlo en su perfil. No se ofrece al crear un
+// locke, porque esos solo los crea el administrador
+export const TIPO_SEMANA = { id: "semana", nombre: t("Locke de la semana"), color: "#d98a2b" };
+
 // El color con el que se pinta un tipo de locke (el de por defecto si no tiene uno válido)
 export function colorDeTipo(tipo) {
   const color = String((tipo && tipo.color) || "");
@@ -250,14 +254,14 @@ export function idAmistad(unUid, otroUid) {
 
 // Los tipos de un perfil, con los de siempre como red de seguridad
 export function tiposDe(perfil) {
-  const tipos = perfil && perfil.tipos;
-  return tipos && tipos.length ? tipos : TIPOS_POR_DEFECTO;
+  const tipos = (perfil && perfil.tipos) || [];
+  return tipos.some((tipo) => tipo.id === TIPOS_POR_DEFECTO[0].id) ? tipos : [...TIPOS_POR_DEFECTO, ...tipos]; // (el normal, siempre)
 }
 
 // Los tipos que hay que enseñar en una ficha: los suyos, más los que aparezcan en el
-// palmarés y ya no estén en su lista (lockes ganados con un tipo que luego borró).
-export function tiposParaFicha(perfil) {
-  const tipos = tiposDe(perfil).slice();
+// palmarés y ya no estén en su lista (lockes ganados con un tipo que luego borró). conSemana: también el de la semana
+export function tiposParaFicha(perfil, { conSemana = true } = {}) {
+  const tipos = [...tiposDe(perfil), ...(conSemana ? [TIPO_SEMANA] : [])];
   const vistos = new Set(tipos.map((tipo) => tipo.id));
 
   for (const ganado of lockesJugados(perfil)) {

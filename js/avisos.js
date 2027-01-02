@@ -13,6 +13,7 @@
 //     vistos en tu cuenta para no volver a salir en otro dispositivo.
 //   · respuestas nuevas a tus hilos del foro (js/comun/avisos-foro.js)
 //   · sugerencias que manda la gente desde Inicio: solo al administrador (js/comun/sugerencias.js)
+//   · gente nueva en tu locke de la semana, a todos los que lo juegan (js/comun/semana.js)
 //   · combates de «Combates» (js/lucha/): retos que te mandan, combates que el otro pide cancelar y luchas en las
 //     que te toca elegir (js/comun/luchas.js)
 //
@@ -31,7 +32,9 @@ import {
 import {
   alCambiarLockes, invitacionesALockes, aceptarLocke, rechazarLocke, miEstado, lockePorId, escucharInfracciones
 } from "./comun/lockes.js";
-import { chatsSinLeer, alCambiarChats } from "./comun/chat.js";
+import { claveDe, escucharApuntados } from "./comun/semana.js";
+import { esDeMasAdelante } from "./comun/semana-horas.js";
+import { chatsSinLeer, alCambiarChats, estaBloqueado } from "./comun/chat.js";
 import { avisosDelForo, marcarHiloVisto, alCambiarAvisosForo, misHilos } from "./comun/avisos-foro.js";
 import { busquedaDe } from "./comun/foro.js";
 import { alCambiarLuchas, retosRecibidos, luchasEnLasQueMeToca, cancelacionesRecibidas, borrarLucha, rivalDe } from "./comun/luchas.js";
@@ -41,6 +44,8 @@ import { leer, escribir } from "./comun/almacen.js";
 import { irA, prepararSeccion } from "./navegacion.js";
 
 const CLAVE_VISTOS = "poketeams-avisos-arbitro-v1"; // ids de los avisos del árbitro que ya has visto
+// Tus lockes de la semana: { tu uid: { clave: [uid de los que ya sabes que están] } }. Los demás son gente nueva. (Solo en este navegador)
+const CLAVE_CONOCIDOS = "poketeams-semana-conocidos-v1";
 // «Antiguas»: lo que estuvo en la campana y ya no está (contestado, visto o pasado), en este navegador:
 // { uid: [{ clave, html, cuando }] }, lo más nuevo primero
 const CLAVE_HISTORIAL = "poketeams-avisos-historial-v1";
@@ -207,6 +212,87 @@ function plantillaArbitro(aviso) {
       </span>
       <button class="aviso-si" title="${t("Entendido")}">${icono("visto")}</button>
     </div>`;
+}
+
+// ---------- Gente nueva en tu locke de la semana ----------
+
+const semanas = new Map(); // clave -> { locke (su id), apuntados: [uid], parar }
+
+// Escucha quién se apunta a los que juegas (el administrador, también al que propone)
+function vigilarSemanas(lockes) {
+  const usuario = usuarioActual();
+  const quiero = new Map(usuario && hayNube()
+    ? lockes.filter((locke) => locke.semana && !esDeMasAdelante(locke) && locke.estado !== "cerrado" && locke.creador === usuario.uid).map((locke) => [claveDe(locke), locke.id])
+    : []);
+  for (const [clave, suya] of semanas) {
+    if (quiero.has(clave)) continue;
+    suya.parar();
+    semanas.delete(clave);
+  }
+  for (const [clave, locke] of quiero) {
+    if (semanas.has(clave)) continue;
+    const suya = { locke, apuntados: [], parar: () => {} };
+    semanas.set(clave, suya);
+    suya.parar = escucharApuntados(clave, (apuntados) => {
+      suya.apuntados = apuntados;
+      // La primera vez, los que ya estaban no son nuevos
+      if (!conocidosDe(clave)) guardarConocidos(clave);
+      const faltan = nuevosDe(clave).filter((uid) => !nombres.has(uid));
+      if (faltan.length) {
+        perfilesDe(faltan).then((perfiles) => {
+          for (const [uid, perfil] of perfiles) nombres.set(uid, perfil.nombre);
+          pintar();
+        }).catch((error) => console.error(error));
+      }
+      pintar();
+    });
+  }
+}
+
+const miUid = () => (usuarioActual() || {}).uid;
+const misConocidos = () => (leer(CLAVE_CONOCIDOS, {}) || {})[miUid()] || {};
+const conocidosDe = (clave) => misConocidos()[clave];
+const nuevosDe = (clave) => semanas.get(clave).apuntados.filter((uid) => !(conocidosDe(clave) || []).includes(uid) && !estaBloqueado(uid));
+
+// Los que hay ahora ya los conoces. (Solo se recuerdan los últimos lockes)
+function guardarConocidos(clave) {
+  if (!miUid()) return;
+  const mios = Object.entries({ ...misConocidos(), [clave]: semanas.get(clave).apuntados });
+  escribir(CLAVE_CONOCIDOS, {
+    ...leer(CLAVE_CONOCIDOS, {}),
+    [miUid()]: Object.fromEntries(mios.sort(([una], [otra]) => otra.localeCompare(una)).slice(0, 8))
+  });
+}
+
+const semanasConGente = () => [...semanas].map(([clave, suya]) => ({ clave, locke: lockePorId(suya.locke), nuevos: nuevosDe(clave) }))
+  .filter((cada) => cada.locke && cada.nuevos.length);
+
+function plantillaSemana({ clave, locke, nuevos }) {
+  const quien = `<b>${escaparHTML(nombres.get(nuevos[nuevos.length - 1]) || t("Alguien"))}</b>`;
+  const mas = nuevos.length - 1;
+  return `
+    <div class="aviso" data-tipo="semana" data-id="${escaparHTML(clave)}">
+      <span class="aviso-icono de-locke" style="--color-locke: ${colorDeTipo(locke.tipo)}">${icono("personaMas")}</span>
+      <span class="aviso-texto aviso-ir" title="${t("Abrir")}">
+        ${!mas ? t("{quien} se ha apuntado a tu locke de la semana", { quien })
+          : t(mas === 1 ? "{quien} y 1 persona más se han apuntado a tu locke de la semana" : "{quien} y {n} personas más se han apuntado a tu locke de la semana", { quien, n: mas })}
+        <small>${escaparHTML(locke.nombre)}</small>
+      </span>
+      <button class="aviso-si" title="${t("Entendido")}">${icono("visto")}</button>
+    </div>`;
+}
+
+function verSemana(clave) {
+  guardarConocidos(clave);
+  pintar();
+}
+
+async function abrirSemanaDesdeAviso(clave) {
+  const { locke } = semanas.get(clave);
+  verSemana(clave);
+  dialogo.close();
+  await irA("lockes");
+  (await prepararSeccion("versus")).abrirElLocke(locke);
 }
 
 // ---------- Respuestas a tus hilos del foro ----------
@@ -402,12 +488,12 @@ const claveVista = {
 };
 
 function pendientes() {
-  if (!hayNube() || !usuarioActual()) return { amistades: [], lockes: [], arbitro: [], foro: [], luchas: [], juntos: [], sugerencias: [] };
+  if (!hayNube() || !usuarioActual()) return { amistades: [], lockes: [], semana: [], arbitro: [], foro: [], luchas: [], juntos: [], sugerencias: [] };
   const vistos = new Set(leer(CLAVE_VISTOS, []) || []);
   const sinVer = (tipo) => (cada) => !vistos.has(claveVista[tipo](cada));
   return {
     amistades: solicitudesRecibidas().filter(sinVer("amistad")), lockes: invitacionesALockes().filter(sinVer("locke")),
-    arbitro: avisosDelArbitro(), foro: avisosDelForo(),
+    semana: semanasConGente(), arbitro: avisosDelArbitro(), foro: avisosDelForo(),
     luchas: luchasConAviso().filter(sinVer("lucha")),
     juntos: [...invitacionesJuntos(), ...juntosEnLosQueMeToca()].filter(sinVer("juntos")),
     sugerencias: sugerencias.filter((cada) => cada.creado > Date.now() - DIAS_VIGENTES * 86400000).filter(sinVer("sugerencia"))
@@ -428,8 +514,8 @@ function marcarAvisoVisto(tipo, id) {
 const plantillaNada = (texto) => `<div class="avisos-nada">${icono("campana")}<p>${texto}</p></div>`;
 
 function pintar() {
-  const { amistades, lockes, arbitro, foro, luchas, juntos, sugerencias } = pendientes();
-  const total = amistades.length + lockes.length + arbitro.length + foro.length + luchas.length + juntos.length + sugerencias.length;
+  const { amistades, lockes, semana, arbitro, foro, luchas, juntos, sugerencias } = pendientes();
+  const total = amistades.length + lockes.length + semana.length + arbitro.length + foro.length + luchas.length + juntos.length + sugerencias.length;
   for (const funcion of oyentesAvisos) funcion(total);
 
   cuenta.textContent = total;
@@ -437,7 +523,7 @@ function pintar() {
   boton.classList.toggle("con-avisos", total > 0);
   boton.title = total === 0 ? t("Notificaciones") : t(total === 1 ? "Tienes {n} notificación" : "Tienes {n} notificaciones", { n: total });
 
-  const html = [...amistades.map(plantillaAmistad), ...lockes.map(plantillaLocke), ...luchas.map(plantillaLucha), ...juntos.map(plantillaJuntos), ...arbitro.map(plantillaArbitro), ...sugerencias.map(plantillaSugerencia), ...foro.map(plantillaForo)];
+  const html = [...amistades.map(plantillaAmistad), ...lockes.map(plantillaLocke), ...semana.map(plantillaSemana), ...luchas.map(plantillaLucha), ...juntos.map(plantillaJuntos), ...arbitro.map(plantillaArbitro), ...sugerencias.map(plantillaSugerencia), ...foro.map(plantillaForo)];
   const usuario = hayNube() && usuarioActual();
   // Cada aviso, por su clave, para saber cuáles se van (y guardarlos en «Antiguas»)
   const ahora = new Map();
@@ -579,6 +665,11 @@ export function iniciarAvisos() {
       if (e.target.closest(".aviso-ir")) abrirSugerenciasDelForo().catch((error) => console.error(error));
       return;
     }
+    if (aviso && aviso.dataset.tipo === "semana") {
+      if (si) verSemana(aviso.dataset.id);
+      else if (e.target.closest(".aviso-ir")) abrirSemanaDesdeAviso(aviso.dataset.id).catch((error) => console.error(error));
+      return;
+    }
     if (aviso && aviso.dataset.tipo === "arbitro") {
       if (si) marcarVisto(aviso.dataset.id);
       else if (e.target.closest(".aviso-ir")) {
@@ -600,6 +691,7 @@ export function iniciarAvisos() {
 
   alCambiarLockes((lockes) => {
     vigilar(lockes);
+    vigilarSemanas(lockes);
     pintar();
   });
 

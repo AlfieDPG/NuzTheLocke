@@ -34,7 +34,7 @@
 // clasificación y su premio.
 
 import { usuarioActual, baseDeDatos } from "./nube.js";
-import { miPerfil, perfilesDe, guardarMiPerfil, alCambiarMiPerfil } from "./perfiles.js";
+import { TIPO_SEMANA, miPerfil, perfilesDe, guardarMiPerfil, alCambiarMiPerfil } from "./perfiles.js";
 import {
   alCambiarLockes, misLockes, lockesDelServidor, soyCreador, crearLocke, conKanto, medallasDe, estaEliminado, seHaRendido, seHaPasadoLaRom
 } from "./lockes.js";
@@ -53,7 +53,7 @@ export const PREMIO_MAX = 5000;
 const MAX_MIOS = 4;       // de cuántos lockes de la semana míos se apunta cómo voy
 const MENSAJES = 100;
 
-export const TIPO_SEMANA = { id: "semana", nombre: t("Locke de la semana"), color: "#d98a2b" };
+export { TIPO_SEMANA };
 
 // ---------- Claves ----------
 
@@ -150,14 +150,16 @@ async function pedirRegistros() {
   return instantanea.docs.filter((documento) => /^semana_\d{4}-\d{2}-\d{2}_\w+$/.test(documento.id)).map(registroLeido);
 }
 
-// El que se ofrece ahora, { clave, plantilla, apuntados }, o null. (Cualquiera puede escribir en «foro»: solo valen los del
+// El que se ofrece ahora, { clave, plantilla, apuntados, cierra: cuándo abre el siguiente (0: no se sabe) }, o null. (Cualquiera puede escribir en «foro»: solo valen los del
 // administrador)
 export async function semanaVigente() {
-  const abiertos = (await ultimosRegistros()).filter((suyo) => !suyo.cerrado && suyo.empezado).reverse();
+  const todos = (await ultimosRegistros()).filter((suyo) => !suyo.cerrado);
+  const abiertos = todos.filter((suyo) => suyo.empezado).reverse();
   for (const suyo of abiertos) {
     if ((await rolDe(suyo.uid)) !== "admin") continue;
     const plantilla = await leerPlantilla(idDePlantilla(suyo.clave));
-    if (plantilla && plantilla.creador === suyo.uid) return { clave: suyo.clave, plantilla, apuntados: suyo.apuntados };
+    const siguiente = todos.find((otro) => otro.uid === suyo.uid && !otro.empezado);
+    if (plantilla && plantilla.creador === suyo.uid) return { clave: suyo.clave, plantilla, apuntados: suyo.apuntados, cierra: siguiente ? siguiente.abre : 0 };
   }
   return null;
 }
@@ -264,6 +266,55 @@ export async function quienesVan(clave, apuntados, cuantos = PLAZAS_MAX) {
   return ordenar([...perfiles.values()]
     .filter((perfil) => perfil.semanas && perfil.semanas[clave] && perfil.semanas[clave].estado)
     .map((perfil) => ({ uid: perfil.uid, nombre: perfil.nombre, foto: perfil.foto || "", ...perfil.semanas[clave] })));
+}
+
+// Los apuntados, para las caras de las tarjetas (Inicio y Lockes): en la copia de cada uno solo está él. Devuelve { total,
+// gente: [los primeros, yo delante] }, o null si no es de la semana o aún no se sabe; entonces, al llegar, llama a alLlegar
+export const CARAS = 6;
+const CADA_CARAS = 5 * 60 * 1000;
+const carasSabidas = new Map(); // mi uid y la clave -> { cuando, pidiendo, datos, esperan }
+
+export function carasDeLaSemana(locke, alLlegar) {
+  const clave = claveDe(locke);
+  if (!clave) return null;
+  const mia = `${usuarioActual().uid} ${clave}`;
+  const sabidas = carasSabidas.get(mia) || { cuando: 0, pidiendo: false, datos: null, esperan: new Set() };
+  carasSabidas.set(mia, sabidas);
+  if (sabidas.pidiendo || Date.now() - sabidas.cuando > CADA_CARAS) sabidas.esperan.add(alLlegar);
+  if (!sabidas.pidiendo && sabidas.esperan.size) pedirCaras(clave, sabidas);
+  return sabidas.datos;
+}
+
+async function pedirCaras(clave, sabidas) {
+  sabidas.pidiendo = true;
+  const { uid } = usuarioActual();
+  try {
+    const suyo = await leerRegistro(clave);
+    if (suyo) {
+      const otros = suyo.apuntados.filter((otro) => otro !== uid && !(suyo.revision[otro] || {}).fuera);
+      const perfiles = await perfilesDe([uid, ...otros.slice(0, CARAS - 1)]);
+      sabidas.datos = { total: otros.length + 1, gente: [...perfiles.values()].map(({ uid: suUid, nombre, foto }) => ({ uid: suUid, nombre, foto: foto || "" })) };
+    }
+  } catch (error) {
+    console.error("No se han podido leer los apuntados al locke de la semana", error);
+  }
+  sabidas.cuando = Date.now();
+  sabidas.pidiendo = false;
+  const esperan = [...sabidas.esperan];
+  sabidas.esperan.clear();
+  for (const funcion of esperan) funcion();
+}
+
+// En vivo, quién está apuntado (para la campana: js/avisos.js). Devuelve la función para dejar de escuchar
+export function escucharApuntados(clave, alCambiar) {
+  const { uid } = usuarioActual();
+  return baseDeDatos().fn.onSnapshot(registro(clave), (documento) => {
+    if (!documento.exists()) return;
+    const suyo = registroLeido(documento);
+    const caras = carasSabidas.get(`${uid} ${clave}`);
+    if (caras && caras.datos && caras.datos.total !== suyo.apuntados.length) caras.cuando = 0; // que se vuelvan a leer
+    alCambiar(suyo.apuntados.filter((otro) => otro !== uid && !(suyo.revision[otro] || {}).fuera));
+  }, (error) => console.error("No se ha podido escuchar quién se apunta al locke de la semana", error));
 }
 
 // Primero quien la ha terminado; luego, quien tiene más medallas y, a igualdad, más vidas; detrás, los que aún no han

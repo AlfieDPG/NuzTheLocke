@@ -1327,6 +1327,32 @@
   height: 0.9rem;
 }
 
+/* El de la semana, que pone la web: ni se cambia ni se quita */
+.editar-tipo.fijo :is(.editar-tipo-circulo, .editar-tipo-circulo:hover) {
+  cursor: default;
+  transform: none;
+}
+
+.editar-tipo.fijo .editar-tipo-nombre {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  opacity: 0.75;
+}
+
+.editar-tipo-candado {
+  display: inline-flex;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  opacity: 0.5;
+}
+
+.editar-tipo-candado .icono {
+  width: 1rem;
+  height: 1rem;
+}
+
 /* ---------- Editar perfil en tres columnas (2026-11-18) ----------
    Cada columna en su caja y bien separadas: a la izquierda los apartados (con el título), en medio
    lo del apartado elegido y a la derecha «Guardar cambios» (arriba, a la altura de la aspa) y cómo

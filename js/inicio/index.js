@@ -2,12 +2,12 @@
 //
 //   · Arriba, el saludo y, a la derecha, las notificaciones sin contestar (abre la campana) y los
 //     usuarios registrados (siempre en la esquina).
-//   · «Hoy»: una franja con los retos de hoy, la racha, tu saldo y, si la hay, la última partida de
-//     «Jugar» para seguir.
-//   · Tus lockes en marcha (uno a la vista y «Ver todos»): pulsando uno se va a él en «Lockes».
-//   · Novedades y avisos juntos: los avisos fijados («Ya lo he leído» los quita hasta que cambien)
-//     y las novedades, tantas como quepan.
-//   · A la derecha: los amigos conectados (cinco y «+N») y un cuadro para mandar sugerencias.
+//   · Tres columnas (las piezas de la semana, los retos y el buzón, en ./piezas.js):
+//       1. El locke de la semana, con la gente apuntada, y debajo tus lockes en marcha. El de la semana,
+//          si estás dentro, sale siempre entre los dos primeros. ajustarListas reparte el alto.
+//       2. Los retos de hoy, la racha, lo que aún puedes ganar y tu saldo.
+//       3. Los amigos conectados, las últimas novedades (los avisos, en una línea que abre «Ver todas»)
+//          y el buzón de sugerencias, que se abre en una ventana.
 //
 // Sin sesión, en vez de todo eso, la portada: qué es la web en una frase, «Crear un locke» e «Iniciar sesión»
 // (igual de grandes) y, debajo, las secciones que se pueden probar sin cuenta.
@@ -31,20 +31,19 @@ import {
   alCambiarLockes, misLockes, invitacionesALockes, estadoDe, estaEliminado, victoriasDe,
   seSabenLosLockes
 } from "../comun/lockes.js";
+import { carasDeLaSemana } from "../comun/semana.js";
 import { estaArchivado } from "../comun/archivo-lockes.js";
-import { irA } from "../navegacion.js";
+import { irA, prepararSeccion } from "../navegacion.js";
+import { pedirSemana, plantillaSemana, plantillaRetos, plantillaBuzon } from "./piezas.js";
 import { medallasDelLocke, rotuloDeMedallas } from "../comun/medallas.js";
 import { leer, escribir } from "../comun/almacen.js";
 import { agrupar } from "../comun/agrupar.js";
-import { saldo, rachaDe, bonoRacha, hoy, lunesDe } from "../comun/fichas.js";
-import { estadoDe as estadoDeReto, TODOS_LOS_RETOS } from "../juegos/comun.js";
 import { listaDePartidas } from "../jugar/partidas.js";
 
 let seccion = null;
 
 const MAX_LOCKES = 12; // los que se pintan; a la vista, los que caben (ajustarListas; el resto, en «Ver todos»)
-const MAX_CARAS = 3; // las caras de jugadores en cada locke en marcha (si son más, «+n» en la última)
-const NOVEDADES_MIN_FILAS = 2; // las filas de novedades que se respetan al dar sitio a más lockes
+const MAX_CARAS = 5; // las caras de jugadores en cada locke en marcha; si son más, un «+n» detrás (en el de la semana, una más)
 const AMIGOS_A_LA_VISTA = 5; // los conectados que salen; si hay más, un «+N»
 const HUECOS_DE_AMIGOS = 5; // sin nadie conectado: las caras (apagadas) o los huecos que salen
 const CLAVE_AVISOS_LEIDOS = "poketeams-avisos-leidos-v1";
@@ -107,6 +106,13 @@ const avisosLeidos = () => leer(CLAVE_AVISOS_LEIDOS, "") === firmaAvisos();
 // formato de textos que los avisos.
 
 const NOVEDADES = [
+  {
+    fecha: "2027-01-02", vista: "lockes", icono: "casa", color: "96, 158, 174",
+    es: `<b>Inicio nuevo</b>: el locke de la semana con toda la gente apuntada, tus lockes y los retos de hoy, de un vistazo. Y si alguien se
+      apunta al tuyo de la semana, te avisa la campana.`,
+    en: `<b>New Home</b>: the locke of the week with everyone who joined, your lockes and today's challenges, at a glance. And when someone
+      joins your locke of the week, the bell tells you.`
+  },
   {
     fecha: "2027-01-02", vista: "lockes", icono: "lupa", color: "214, 88, 76",
     es: `<b>Buscar lockes</b>: ¿te falta gente? Enciende «Busca gente» al crear el tuyo y te pedirán plaza, o pídela tú en el de
@@ -717,32 +723,15 @@ function plantillaNovedad(novedad, conFecha = false) {
     </li>`;
 }
 
-// Novedades y avisos, juntos: los avisos fijados arriba y, debajo, las novedades en rejilla
+// Las últimas, una debajo de otra. Los avisos, en una línea que abre «Ver todas», donde están enteros
+const NOVEDADES_A_LA_VISTA = 5;
 function plantillaNovedades() {
-  const fijados = AVISOS.length && !avisosLeidos()
-    ? `<div class="inicio-fijado">
-         <div class="inicio-fijado-cabeza">
-           ${icono("chincheta")} ${t("PARA TENER EN CUENTA")}
-           <button class="inicio-leido">${t("Ya lo he leído")}</button>
-         </div>
-         <ul class="inicio-fijado-lista">${AVISOS.map(
-           (aviso) => `
-             <li style="--color-aviso: ${aviso.color}">
-               <span class="inicio-aviso-icono">${icono(aviso.icono)}</span>
-               <span>${segunIdioma(aviso.es, aviso.en)}</span>
-             </li>`
-         ).join("")}</ul>
-       </div>`
-    : "";
-  if (!NOVEDADES.length && !fijados) return "";
   return `
     <section class="inicio-bloque inicio-novedades">
-      <h2>
-        ${icono("estrella")} ${t("Novedades y avisos")}
-        ${NOVEDADES.length ? `<button class="inicio-ver-todo inicio-novedades-todas">${t("Ver todas ({n})", { n: NOVEDADES.length })}${icono("derecha")}</button>` : ""}
-      </h2>
-      ${fijados}
-      <ul class="inicio-novedades-lista" data-max-movil="3">${NOVEDADES.map((novedad) => plantillaNovedad(novedad)).join("")}</ul>
+      <h2>${icono("estrella")} ${t("Novedades")}
+        <button class="inicio-ver-todo inicio-novedades-todas">${t("Ver todas")}${icono("derecha")}</button></h2>
+      ${avisosLeidos() ? "" : `<button class="inicio-avisos-linea inicio-novedades-todas">${icono("chincheta")} <span>${t("{n} cosas que conviene saber", { n: AVISOS.length })}</span>${icono("derecha")}</button>`}
+      <ul class="inicio-novedades-lista" data-max-movil="5">${NOVEDADES.slice(0, NOVEDADES_A_LA_VISTA).map((novedad) => plantillaNovedad(novedad)).join("")}</ul>
     </section>`;
 }
 
@@ -767,6 +756,8 @@ function abrirNovedades() {
   dialogo.innerHTML = `
     <div class="ventana-desliza">
       <h2>${icono("estrella")} ${t("Novedades")}</h2>
+      ${AVISOS.length ? `<ul class="inicio-fijado inicio-fijado-lista">${AVISOS.map((aviso) => `
+        <li style="--color-aviso: ${aviso.color}"><span class="inicio-aviso-icono">${icono(aviso.icono)}</span><span>${segunIdioma(aviso.es, aviso.en)}</span></li>`).join("")}</ul>` : ""}
       <ul class="inicio-novedades-lista">${NOVEDADES.map((novedad) => plantillaNovedad(novedad, true)).join("")}</ul>
     </div>
     <div class="dialogo-botones"><button class="boton-gris novedades-cerrar">${t("Cerrar")}</button></div>`;
@@ -840,9 +831,12 @@ function invitado() {
 }
 
 function lockesEnMarcha() {
-  return misLockes()
+  const enMarcha = misLockes()
     .filter((locke) => locke.estado !== "cerrado" && !estaArchivado(locke))
     .sort((uno, otro) => (otro.actualizado || 0) - (uno.actualizado || 0));
+  const semana = enMarcha.findIndex((locke) => locke.semana);
+  if (semana > 1) enMarcha.splice(1, 0, ...enMarcha.splice(semana, 1)); // (el de la semana, siempre a la vista: entre los dos primeros)
+  return enMarcha;
 }
 
 function amigosConectados() {
@@ -1004,13 +998,18 @@ function abrirConectados() {
   dialogo.showModal();
 }
 
-// Las caras de los jugadores de un locke, con su marco. Caben MAX_CARAS: si son más, salen las
-// primeras (tú, la primera) y un «+n» en el último hueco. El hueco mide siempre lo mismo (css/inicio.css).
+let repintarInicio = () => {};
+
+// Las caras de los jugadores de un locke, con su marco: las que caben (tú, la primera) y, si hay más, un «+n» detrás. En el de
+// la semana, las de todos los apuntados
 function carasDelLocke(locke, jugadores) {
-  const sobran = jugadores.length > MAX_CARAS ? jugadores.length - (MAX_CARAS - 1) : 0;
-  const vistas = sobran ? jugadores.slice(0, MAX_CARAS - 1) : jugadores;
-  return vistas.map((cada) => cara((locke.nombres || {})[cada], (locke.fotos || {})[cada], `inicio-cara ${claseMarcoDe(cada)}`)).join("")
-    + (sobran ? `<span class="inicio-cara inicio-cara-mas" title="${escaparHTML(jugadores.slice(MAX_CARAS - 1).map((cada) => (locke.nombres || {})[cada] || "?").join(", "))}">+${sobran}</span>` : "");
+  const semana = carasDeLaSemana(locke, () => repintarInicio());
+  const gente = semana ? semana.gente
+    : jugadores.slice(0, MAX_CARAS).map((cada) => ({ uid: cada, nombre: (locke.nombres || {})[cada], foto: (locke.fotos || {})[cada] }));
+  const resto = (semana ? semana.total : jugadores.length) - gente.length;
+  const quienes = semana ? "" : jugadores.slice(MAX_CARAS).map((cada) => (locke.nombres || {})[cada] || "?").join(", ");
+  return gente.map((uno) => cara(uno.nombre, uno.foto, `inicio-cara ${claseMarcoDe(uno.uid)}`)).join("")
+    + (resto > 0 ? `<span class="inicio-cara inicio-cara-mas" title="${escaparHTML(quienes)}">+${resto}</span>` : "");
 }
 
 function plantillaLocke(locke) {
@@ -1039,7 +1038,7 @@ function plantillaLocke(locke) {
         ${carasDelLocke(locke, jugadores)}
       </span>
       <span class="inicio-locke-cifras">
-        <span class="inicio-cifra victorias"><b>${victoriasDe(locke, uid)}</b><small>${t("Victorias")}</small></span>
+        ${/* (solo o en el de la semana no hay combates) */ jugadores.length < 2 ? "" : `<span class="inicio-cifra victorias"><b>${victoriasDe(locke, uid)}</b><small>${t("Victorias")}</small></span>`}
         <span class="inicio-cifra vidas ${fuera ? "fuera" : ""}"><b>${fuera ? icono("calavera") : vidas}</b><small>${t("Vidas")}</small></span>
         ${delJuego ? `<span class="inicio-cifra medallas"><b>${conseguidas}/${delJuego}</b><small>${rotuloDeMedallas(locke.juego)}</small></span>` : ""}
       </span>
@@ -1073,7 +1072,23 @@ function plantillaLockes() {
       ${enMarcha.length
         ? `<div class="inicio-lista" data-total="${enMarcha.length}" data-modo="mas">${enMarcha.slice(0, MAX_LOCKES).map(plantillaLocke).join("")}</div>`
         : plantillaSinLockes()}
+      ${plantillaPieLockes(enMarcha.length)}
     </section>`;
+}
+
+// Debajo de los lockes: seguir con la última partida y empezar otro
+function plantillaPieLockes(cuantos) {
+  return `
+    ${ultimaPartida ? `
+      <div class="inicio-seguir">
+        <span class="inicio-hoy-portada">${caraDePokemon({ id: ultimaPartida.especie, nombre: "" })}</span>
+        <span class="inicio-hoy-texto"><span class="inicio-hoy-etiqueta">${t("Seguir jugando")}</span><strong>${escaparHTML(ultimaPartida.nombre)}</strong></span>
+        <button class="inicio-hoy-boton continuar" data-partida="${escaparHTML(ultimaPartida.id)}">${icono("reanudar")} ${t("Continuar")}</button>
+      </div>` : ""}
+    <div class="inicio-pie inicio-pie-lockes">
+      ${cuantos ? `<button class="inicio-nuevo inicio-principal">${icono("mas")} ${t("Nuevo locke")}</button>` : ""}
+      <button class="inicio-buscar inicio-principal">${icono("lupa")} ${t("Buscar lockes")}</button>
+    </div>`;
 }
 
 // Nadie conectado. Con amigos, sus caras apagadas (cada una abre su perfil); sin amigos, los huecos donde irían
@@ -1129,27 +1144,10 @@ function plantillaAmigos() {
     </section>`;
 }
 
-// ---------- Hoy ----------
-
-function moverDia(dia, cuantos) {
-  const fecha = new Date(`${dia}T12:00:00Z`);
-  fecha.setUTCDate(fecha.getUTCDate() + cuantos);
-  return fecha.toISOString().slice(0, 10);
-}
-
-const numero = (n) => n.toLocaleString(LOCALE);
+// ---------- La última partida ----------
 
 // La última partida de «Jugar» (se lee de IndexedDB, así que llega algo después de pintar)
 let ultimaPartida = null;
-
-function cuando(fecha) {
-  const minutos = Math.round((Date.now() - fecha) / 60000);
-  if (minutos < 1) return t("ahora mismo");
-  if (minutos < 60) return t("hace {n} min", { n: minutos });
-  const horas = Math.round(minutos / 60);
-  if (horas < 24) return horas === 1 ? t("hace 1 hora") : t("hace {n} horas", { n: horas });
-  return new Date(fecha).toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
-}
 
 async function leerUltimaPartida() {
   let nueva = null;
@@ -1167,86 +1165,6 @@ async function leerUltimaPartida() {
   if (!igual) pintar();
 }
 
-function plantillaHoy() {
-  const perfil = miPerfil();
-  const hechos = TODOS_LOS_RETOS.filter((juego) => estadoDeReto(juego).fin).length;
-  const racha = rachaDe(perfil);
-  const bono = bonoRacha(racha + 1);
-
-  // La semana de lunes a domingo: los días de la racha, hoy y los que quedan
-  const dia = hoy();
-  const lunes = lunesDe(dia);
-  const ultimoDia = (perfil && perfil.juegos && perfil.juegos.dia) || dia;
-  const jugados = new Set(Array.from({ length: racha }, (_, i) => moverDia(ultimoDia, -i)));
-  const letras = [t("dia|L"), t("dia|M"), t("dia|X"), t("dia|J"), t("dia|V"), t("dia|S"), t("dia|D")];
-  const semana = letras
-    .map((letra, i) => {
-      const cada = moverDia(lunes, i);
-      return `<span class="${cada === dia ? "hoy-dia" : jugados.has(cada) ? "si" : ""}">${letra}</span>`;
-    })
-    .join("");
-
-  const sellos = TODOS_LOS_RETOS.map((_, i) => `<span class="${i < hechos ? "ok" : ""}"></span>`).join("");
-
-  const partida = ultimaPartida
-    ? `<div class="inicio-hoy-parte inicio-hoy-partida">
-         <span class="inicio-hoy-portada">${caraDePokemon({ id: ultimaPartida.especie, nombre: "" })}</span>
-         <span class="inicio-hoy-texto">
-           <span class="inicio-hoy-etiqueta">${t("Seguir jugando")}</span>
-           <strong>${escaparHTML(ultimaPartida.nombre)}</strong>
-           <span class="inicio-hoy-nota">${cuando(ultimaPartida.jugada)}</span>
-         </span>
-         <button class="inicio-hoy-boton continuar" data-partida="${escaparHTML(ultimaPartida.id)}">${icono("reanudar")} ${t("Continuar")}</button>
-       </div>`
-    : "";
-
-  return `
-    <section class="inicio-hoy ${ultimaPartida ? "" : "sin-partida"}" aria-label="${t("Hoy")}">
-      <div class="inicio-hoy-parte">
-        <span class="inicio-hoy-texto">
-          <span class="inicio-hoy-etiqueta">${t("Retos de hoy")}</span>
-          <span class="inicio-hoy-grande">${hechos} <small>${t("de {n}", { n: TODOS_LOS_RETOS.length })}</small></span>
-        </span>
-        <span class="inicio-hoy-sellos" aria-hidden="true">${sellos}</span>
-        <button class="inicio-hoy-boton seguir" data-vista="juegos">${hechos === TODOS_LOS_RETOS.length ? t("Ver") : t("Seguir")}${icono("derecha")}</button>
-      </div>
-      <div class="inicio-hoy-parte">
-        <span class="inicio-hoy-rayo">${icono("rayo")}</span>
-        <span class="inicio-hoy-texto">
-          <span class="inicio-hoy-etiqueta">${bono ? t("Racha · +{n} por reto", { n: bono }) : t("Racha")}</span>
-          <span class="inicio-hoy-grande">${t(racha === 1 ? "{n} día" : "{n} días", { n: racha })}</span>
-          <span class="inicio-hoy-semana" aria-hidden="true">${semana}</span>
-        </span>
-      </div>
-      <div class="inicio-hoy-parte">
-        <span class="inicio-hoy-texto">
-          <span class="inicio-hoy-etiqueta">${t("Tu saldo")}</span>
-          <span class="inicio-hoy-grande"><span class="ficha-cifra"><span class="ficha-moneda"></span>${numero(saldo(perfil))}</span></span>
-        </span>
-        <button class="inicio-hoy-ir" data-vista="tienda" aria-label="${t("Ir a la Tienda")}" title="${t("Ir a la Tienda")}">${icono("tienda")}${icono("derecha")}</button>
-      </div>
-      ${partida}
-    </section>`;
-}
-
-// Sugerencias: un cuadro de texto que se guarda en Firestore y lee el administrador en la pestaña
-// «Sugerencias» del foro (js/comun/sugerencias.js)
-function plantillaSugerencias() {
-  return `
-    <section class="inicio-bloque inicio-sugerencias">
-      <h2>${icono("sobre")} ${t("Enviar sugerencia")}</h2>
-      <p class="inicio-nota">${t("¿Una idea, un fallo o cualquier comentario sobre la web? ¡Escríbeme!")}</p>
-      <form class="sugerencias-form">
-        <textarea class="sugerencias-texto" rows="4" maxlength="3000"
-          placeholder="${t("Escribe aquí tu comentario o sugerencia…")}" required></textarea>
-        <div class="inicio-pie">
-          <span class="sugerencias-aviso" role="status"></span>
-          <button type="submit" class="inicio-principal">${icono("enviar")} ${t("Enviar")}</button>
-        </div>
-      </form>
-    </section>`;
-}
-
 // Lo que hay pintado: los trozos con su HTML. Al llegar algo nuevo (alguien se conecta, un perfil...) solo se
 // cambian los trozos que ya no son iguales: repintarla entera cada vez dejaba la web parada unos segundos al entrar
 let pintado = null;
@@ -1255,14 +1173,15 @@ function pintar() {
   if (seccion.hidden) return;
 
   const dentro = conSesion();
+  if (dentro) pedirSemana(() => repintarInicio());
   const trozos = dentro
     ? {
         cabecera: plantillaCabecera(),
-        hoy: plantillaHoy(),
+        semana: plantillaSemana(cara),
         lockes: plantillaLockes(),
-        novedades: plantillaNovedades(),
+        retos: plantillaRetos(),
         amigos: plantillaAmigos(),
-        sugerencias: plantillaSugerencias()
+        novedades: plantillaNovedades()
       }
     : { cabecera: plantillaCabecera() };
   const forma = `${dentro}|${invitado()}|${Object.keys(trozos).filter((cual) => trozos[cual]).join()}`;
@@ -1276,14 +1195,6 @@ function pintar() {
   }
   pintado = { forma, trozos };
 
-  // Que no se pierda lo que estabas escribiendo
-  const cuadro = seccion.querySelector(".sugerencias-texto");
-  const borrador = cuadro ? cuadro.value : "";
-  const escribiendo = cuadro && document.activeElement === cuadro;
-  const seleccion = escribiendo ? [cuadro.selectionStart, cuadro.selectionEnd] : null;
-  const aviso = seccion.querySelector(".sugerencias-aviso");
-  const avisoAntes = aviso ? aviso.outerHTML : "";
-
   // Con o sin sesión, la pantalla justa: sin scroll (css/inicio.css, «Con sesión, sin scroll»)
   seccion.classList.add("inicio-fijo");
   seccion.classList.toggle("inicio-invitado", invitado());
@@ -1291,36 +1202,21 @@ function pintar() {
     ${trozos.cabecera}
     ${invitado() ? plantillaBienvenida() : ""}
     ${dentro
-      ? `${trozos.hoy}
-         <div class="inicio-columnas">
-           <div class="inicio-lado inicio-izq">${trozos.lockes}${trozos.novedades}</div>
-           <div class="inicio-lado">${trozos.amigos}${trozos.sugerencias}</div>
+      ? `<div class="inicio-columnas">
+           <div class="inicio-lado">${trozos.semana}${trozos.lockes}</div>
+           <div class="inicio-lado">${trozos.retos}</div>
+           <div class="inicio-lado">${trozos.amigos}${trozos.novedades}${plantillaBuzon()}</div>
          </div>`
       : ""}`;
-
-  // (Sin sesión no hay sugerencias)
-  const nuevo = seccion.querySelector(".sugerencias-texto");
-  if (nuevo) {
-    nuevo.value = borrador;
-    if (seleccion) {
-      nuevo.focus();
-      nuevo.setSelectionRange(...seleccion);
-    }
-    if (avisoAntes) seccion.querySelector(".sugerencias-aviso").outerHTML = avisoAntes;
-    seccion.querySelector(".sugerencias-form button").disabled = enviando;
-  }
   ajustarListas();
 }
 
-// Nada de desplazarse dentro de las tarjetas: cada lista enseña las que caben ENTERAS en su hueco
-// (el que le deja la pantalla) y esconde el resto; el botón de «Ver todos» (a la derecha del título)
-// cuenta las que faltan. En el móvil (la sección baja entera, sin alto fijo) se enseñan todas las
-// pintadas (las novedades, solo unas pocas: data-max-movil).
+// Nada de desplazarse dentro de las tarjetas: cada lista enseña las que caben ENTERAS en su hueco (el que le deja la pantalla) y
+// esconde el resto; el botón de «Ver todos» (a la derecha del título) cuenta las que faltan. En el móvil (la sección baja
+// entera, sin alto fijo) se enseñan todas las pintadas (las novedades, solo unas pocas: data-max-movil).
 //
-// A la izquierda, lockes y novedades se reparten el alto: las novedades en rejilla, con filas
-// enteras. Se enseñan todos los lockes que caben mientras las novedades conserven sus
-// NOVEDADES_MIN_FILAS filas; con un solo locke (o al marcar los avisos como leídos), las novedades
-// se llevan el sitio que sobra y enseñan más filas.
+// A la izquierda, los lockes ocupan lo justo para los que enseñan, tantos como dejen al de la semana su mínimo; lo que sobra es
+// para el de la semana, que se llena de gente.
 const PANTALLA_FIJA = window.matchMedia("(min-width: 761px)");
 
 const mostrarSolo = (elementos, n) => elementos.forEach((elemento, i) => {
@@ -1358,12 +1254,6 @@ function esconderLosQueNoCaben(lista) {
     }
     mostrarSolo(elementos, visibles);
   }
-  // En rejilla, filas enteras (que no quede una fila a medias)
-  const columnas = getComputedStyle(lista).gridTemplateColumns.split(" ").length;
-  if (lista.classList.contains("inicio-novedades-lista") && columnas > 1 && visibles > columnas) {
-    visibles -= visibles % columnas;
-    mostrarSolo(elementos, visibles);
-  }
   return visibles;
 }
 
@@ -1378,89 +1268,160 @@ function textoVerTodos(lista, visibles) {
     : t("Ver todos ({n})", { n: total })) + icono("derecha");
 }
 
+// Los apuntados al de la semana, en rejilla. Cuántas filas enteras caben ahora y cuántas harían falta para todos
+function filasDeGente(lista) {
+  const { gridTemplateColumns, rowGap } = getComputedStyle(lista);
+  const columnas = gridTemplateColumns.split(" ").length;
+  const hueco = parseFloat(rowGap);
+  return {
+    columnas,
+    caben: Math.max(1, Math.floor((lista.getBoundingClientRect().height + hueco + 1) / (lista.firstElementChild.getBoundingClientRect().height + hueco))),
+    todas: Math.ceil(Number(lista.dataset.total) / columnas)
+  };
+}
+
+// Los que caben y, si falta alguien, un «+n» en el último hueco
+function ajustarGente(lista) {
+  const mas = lista.querySelector(".inicio-semana-mas");
+  const gente = [...lista.children].filter((cada) => cada !== mas);
+  const total = Number(lista.dataset.total);
+  let caben = gente.length;
+  if (PANTALLA_FIJA.matches) {
+    const filas = filasDeGente(lista);
+    caben = Math.min(caben, filas.caben * filas.columnas);
+    if (caben < total && caben === filas.caben * filas.columnas) caben--; // (el hueco del «+n»)
+  }
+  mostrarSolo(gente, Math.max(1, caben));
+  mas.hidden = caben >= total;
+  mas.querySelector("button").textContent = `+${total - caben}`;
+}
+
+// Cuántos lockes salen: los más que dejen sitio a la gente del de la semana. Por los dos primeros, a esa gente le bastan dos filas
+// (y la frase del locke también cede el suyo); por los demás, tienen que verse todos. Lo que sobre es para el de la semana, y si
+// aun así no cabe toda su gente, le dejan el sitio la frase y, después, el dibujo
+const SIN = [[], ["frase"], ["dibujo"], ["frase", "dibujo"]];
+
+function repartirLaIzquierda(lockes, semana, gente) {
+  const hijos = [...lockes.children];
+  const columna = lockes.closest(".inicio-lado");
+  if (gente) {
+    mostrarSolo([...gente.children], gente.children.length);
+    gente.querySelector(".inicio-semana-mas").hidden = true;
+  }
+  const quitar = (sin) => {
+    if (semana) for (const parte of ["frase", "dibujo"]) semana.classList.toggle(`sin-${parte}`, sin.includes(parte));
+  };
+  const entra = () => columna.scrollHeight <= columna.clientHeight + 1 && (!semana || semana.scrollHeight <= semana.clientHeight + 1);
+  const vale = (n, sin) => {
+    mostrarSolo(hijos, n);
+    quitar(sin);
+    if (!entra()) return false;
+    if (!gente) return true;
+    const { caben, todas } = filasDeGente(gente);
+    return caben >= Math.min(todas, n > 2 ? todas : 2);
+  };
+
+  let salen = hijos.length;
+  while (salen > 1 && !vale(salen, SIN[0]) && !(salen === 2 && vale(salen, SIN[1]))) salen--;
+  mostrarSolo(hijos, salen);
+
+  let mejor = { sin: SIN[3], filas: 0 };
+  for (const sin of SIN) {
+    quitar(sin);
+    if (!entra()) continue;
+    if (!gente) return salen;
+    const { caben, todas } = filasDeGente(gente);
+    const filas = Math.min(caben, todas);
+    if (filas > mejor.filas) mejor = { sin, filas };
+    if (filas === todas) break;
+  }
+  quitar(mejor.sin);
+  return salen;
+}
+
 function ajustarListas() {
   if (!seccion || seccion.hidden) return;
   const lockes = seccion.querySelector(".inicio-lockes .inicio-lista");
-  const novedades = seccion.querySelector(".inicio-novedades .inicio-novedades-lista");
-
-  for (const lista of seccion.querySelectorAll(".inicio-lista, .inicio-amigos-lista, .inicio-novedades-lista")) {
-    if (lista === lockes || lista === novedades) continue;
-    textoVerTodos(lista, esconderLosQueNoCaben(lista));
-  }
-
-  if (!lockes) {
-    if (novedades) esconderLosQueNoCaben(novedades);
-    return;
-  }
-  const hijos = [...lockes.children];
-  mostrarSolo(hijos, hijos.length);
-  if (!PANTALLA_FIJA.matches) {
-    if (novedades) esconderLosQueNoCaben(novedades);
-    textoVerTodos(lockes, hijos.length);
-    return;
-  }
-  // Los más lockes con los que las novedades conservan sus filas (o caben todas), por mitades. Las novedades se
-  // miden una vez, todas a la vista: lo que ocupan no cambia con los lockes, solo el hueco que les dejan
-  let necesitan = 0;
-  if (novedades) {
-    const tarjetas = [...novedades.children];
-    mostrarSolo(tarjetas, tarjetas.length);
-    const columnas = getComputedStyle(novedades).gridTemplateColumns.split(" ").length;
-    const ultima = tarjetas[Math.min(tarjetas.length, NOVEDADES_MIN_FILAS * columnas) - 1];
-    necesitan = ultima ? ultima.getBoundingClientRect().bottom - novedades.getBoundingClientRect().top - novedades.clientTop : 0;
-  }
-  const vale = (n) => {
-    mostrarSolo(hijos, n);
-    return necesitan <= novedades.clientHeight + 1;
-  };
-  let visibles = hijos.length;
-  if (novedades && visibles > 1 && !vale(visibles)) {
-    let bien = 1;
-    let mal = visibles;
-    while (mal - bien > 1) {
-      const medio = (bien + mal) >> 1;
-      if (vale(medio)) bien = medio;
-      else mal = medio;
+  const gente = seccion.querySelector(".inicio-semana-lista");
+  if (lockes) {
+    if (PANTALLA_FIJA.matches) textoVerTodos(lockes, repartirLaIzquierda(lockes, seccion.querySelector(".inicio-semana"), gente));
+    else {
+      mostrarSolo([...lockes.children], lockes.children.length);
+      textoVerTodos(lockes, lockes.children.length);
     }
-    visibles = bien;
   }
-  mostrarSolo(hijos, visibles);
-  if (novedades) esconderLosQueNoCaben(novedades);
-  textoVerTodos(lockes, visibles);
+  if (gente) ajustarGente(gente);
+  for (const lista of seccion.querySelectorAll(".inicio-amigos-lista, .inicio-novedades-lista")) esconderLosQueNoCaben(lista);
 }
 
 // ---------- Enviar una sugerencia ----------
 
 let enviando = false;
 
+const formularioSugerencias = () => document.querySelector("#dialogo-buzon .sugerencias-form");
+
+// Un cuadro de texto que se guarda en Firestore y lee el administrador en la pestaña «Sugerencias» del foro
+// (js/comun/sugerencias.js)
+function abrirBuzon() {
+  let dialogo = document.querySelector("#dialogo-buzon");
+  if (!dialogo) {
+    dialogo = document.createElement("dialog");
+    dialogo.id = "dialogo-buzon";
+    dialogo.className = "dialogo-sesion ventana-parche";
+    dialogo.innerHTML = `
+      <form class="sugerencias-form ventana-desliza" id="formulario-buzon">
+        <h2>${icono("sobre")} ${t("Enviar sugerencia")}</h2>
+        <p class="inicio-nota">${t("¿Una idea, un fallo o cualquier comentario sobre la web? ¡Escríbeme!")}</p>
+        <textarea class="sugerencias-texto" rows="7" maxlength="3000" placeholder="${t("Escribe aquí tu comentario o sugerencia…")}" required></textarea>
+        <span class="sugerencias-aviso" role="status"></span>
+      </form>
+      <div class="dialogo-botones">
+        <button type="button" class="boton-gris buzon-cerrar">${t("Cerrar")}</button>
+        <button type="submit" form="formulario-buzon" class="boton-seccion">${icono("enviar")} ${t("Enviar")}</button>
+      </div>`;
+    document.body.append(dialogo);
+    dialogo.querySelector(".buzon-cerrar").addEventListener("click", () => dialogo.close());
+    dialogo.querySelector("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      enviarSugerencia();
+    });
+  }
+  avisoSugerencia("");
+  dialogo.showModal();
+  dialogo.querySelector("textarea").focus();
+}
+
 function avisoSugerencia(texto, clase = "") {
-  const aviso = seccion.querySelector(".sugerencias-aviso");
+  const aviso = formularioSugerencias().querySelector(".sugerencias-aviso");
   if (!aviso) return;
   aviso.className = `sugerencias-aviso ${clase}`;
   aviso.textContent = texto;
 }
 
 async function enviarSugerencia() {
-  const cuadro = seccion.querySelector(".sugerencias-texto");
+  const formulario = formularioSugerencias();
+  const cuadro = formulario.querySelector(".sugerencias-texto");
   const texto = cuadro.value.trim();
   if (!texto || enviando) return;
 
   enviando = true;
-  seccion.querySelector(".sugerencias-form button").disabled = true;
+  const conBoton = (activo) => {
+    document.querySelector("#dialogo-buzon .boton-seccion").disabled = !activo;
+  };
+  conBoton(false);
   avisoSugerencia(t("Enviando…"));
 
   try {
     const { enviarSugerencia: guardar } = await import("../comun/sugerencias.js");
     await guardar(texto, conSesion() ? (miPerfil() && miPerfil().nombre) || "" : "");
-    seccion.querySelector(".sugerencias-texto").value = "";
+    formularioSugerencias().querySelector(".sugerencias-texto").value = "";
     avisoSugerencia(t("¡Gracias! Mensaje enviado."), "ok");
   } catch (error) {
     console.error(error);
     avisoSugerencia(t("No se pudo enviar. Inténtalo más tarde."), "error");
   } finally {
     enviando = false;
-    const boton = seccion.querySelector(".sugerencias-form button");
-    if (boton) boton.disabled = false;
+    conBoton(true);
   }
 }
 
@@ -1484,6 +1445,21 @@ async function nuevoLocke() {
   abrirNuevo();
 }
 
+async function abrirMiLocke(id) {
+  await irA("lockes");
+  (await prepararSeccion("versus")).abrirElLocke(id);
+}
+
+async function buscarLockes() {
+  await irA("lockes");
+  (await prepararSeccion("versus")).abrirBuscarLockes();
+}
+
+async function abrirElReto(id) {
+  await irA("juegos");
+  (await prepararSeccion("juegos")).abrirReto(id);
+}
+
 // A «Amigos», con la ventana de agregar abierta
 async function agregarAmigos() {
   await irA("amigos");
@@ -1497,11 +1473,20 @@ export function iniciar() {
   seccion = document.querySelector("#vista-inicio");
 
   seccion.addEventListener("click", (e) => {
-    if (e.target.closest(".inicio-novedades-todas")) return abrirNovedades();
-    if (e.target.closest(".inicio-leido")) {
+    if (e.target.closest(".inicio-avisos-linea")) {
       escribir(CLAVE_AVISOS_LEIDOS, firmaAvisos());
-      return pintar();
+      pintar();
+      return abrirNovedades();
     }
+    if (e.target.closest(".inicio-novedades-todas")) return abrirNovedades();
+    if (e.target.closest(".inicio-buzon")) return abrirBuzon();
+    if (e.target.closest(".inicio-buscar")) return buscarLockes();
+    const reto = e.target.closest("[data-reto]");
+    if (reto) return abrirElReto(reto.dataset.reto);
+    const miSemana = e.target.closest(".inicio-semana-mio");
+    if (miSemana) return abrirMiLocke(miSemana.dataset.locke);
+    const verSemana = e.target.closest(".inicio-semana-ver");
+    if (verSemana) return import("../versus/semana.js").then(({ abrirSemana }) => abrirSemana(verSemana.dataset.plantilla)).catch((error) => console.error(error));
     const continuar = e.target.closest(".inicio-hoy-boton.continuar");
     if (continuar) {
       escribir(CLAVE_JUGAR, { partida: continuar.dataset.partida });
@@ -1525,14 +1510,9 @@ export function iniciar() {
     if (bloque && !e.target.closest("button, a")) return irA(bloque.dataset.ir);
   });
 
-  seccion.addEventListener("submit", (e) => {
-    if (!e.target.matches(".sugerencias-form")) return;
-    e.preventDefault();
-    enviarSugerencia();
-  });
-
   // Todo en vivo: se repinta solo mientras se ve (y una sola vez con lo que llegue junto)
   const repintar = agrupar(pintar);
+  repintarInicio = repintar;
   alCambiarSesion(() => {
     mirarSiSoyAdmin();
     repintar();

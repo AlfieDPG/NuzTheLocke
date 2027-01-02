@@ -1526,7 +1526,7 @@ let ganadosEnEdicion = [];
 // Los tipos que se ofrecen en cada fila: los míos y los que ya estén en la lista aunque los
 // haya borrado de mis tipos.
 function tiposDelDialogo() {
-  return tiposParaFicha({ tipos: tiposDe(miPerfil()), ganados: ganadosEnEdicion });
+  return tiposParaFicha({ tipos: tiposDe(miPerfil()), ganados: ganadosEnEdicion }, { conSemana: false });
 }
 
 function pintarPalmares() {

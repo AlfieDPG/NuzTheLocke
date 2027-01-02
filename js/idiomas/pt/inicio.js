@@ -3,10 +3,7 @@
 export default {
   "Novedades": "Novidades",
   "Novedades y avisos": "Novidades e avisos",
-  "PARA TENER EN CUENTA": "BOM SABER",
   "Ya lo he leído": "Entendi",
-  "Retos de hoy": "Desafios de hoje",
-  "Racha · +{n} por reto": "Sequência · +{n} por desafio",
   "Tu saldo": "Seu saldo",
   "Continuar": "Continuar",
   "Ir a la Tienda": "Ir para a Loja",
@@ -28,7 +25,6 @@ export default {
   "Victorias": "Vitórias",
   "Vidas": "Vidas",
   "Lockes en marcha": "Lockes em andamento",
-  "Ninguno ahora mismo.": "Nenhum agora.",
   "Ver todos ({n} más)": "Ver todos (mais {n})",
   "Nuevo locke": "Novo locke",
   "Conectados": "Online",
@@ -65,5 +61,25 @@ export default {
   "Randomiza tu ROM de GBA, DS, 3DS o Switch.": "Randomize sua ROM de GBA, DS, 3DS ou Switch.",
   "Marca dónde ya has hecho la captura en cada juego.": "Marque onde você já fez sua captura em cada jogo.",
   "Las estadísticas base de todos los Pokémon.": "Os atributos base de todos os Pokémon.",
-  "Premios o castigos: que decida la suerte.": "Prêmios ou castigos: deixe a sorte decidir."
+  "Premios o castigos: que decida la suerte.": "Prêmios ou castigos: deixe a sorte decidir.",
+
+  // Las tres columnas (js/inicio/piezas.js)
+  "{n} cosas que conviene saber": "{n} coisas que vale a pena saber",
+  "Empezando": "Começando",
+  "de {n} apuntados": "de {n} participantes",
+  "Abrir mi locke": "Abrir meu locke",
+  "Se puede entrar hasta el {dia}": "Dá para entrar até {dia}",
+  "Puedes apuntarte hasta el {dia}": "Você pode participar até {dia}",
+  "Juegos de hoy": "Jogos de hoje",
+  "Empieza tu racha": "Comece sua sequência",
+  "{n} día de racha": "{n} dia seguido",
+  "{n} días de racha": "{n} dias seguidos",
+  "Hoy ya cuenta. Vuelve mañana.": "Hoje já conta. Volte amanhã.",
+  "Juega hoy a uno para no perderla": "Jogue um hoje para não perder",
+  "Un reto al día y cada vez ganas más": "Um desafio por dia e você ganha cada vez mais",
+  "Hoy aún puedes ganar": "Hoje você ainda pode ganhar",
+  "Los diez hechos": "Os dez feitos",
+  "¡Hasta mañana!": "Até amanhã!",
+  "¿Una idea o un fallo?": "Uma ideia ou um erro?",
+  "Escríbeme": "Me escreva"
 };

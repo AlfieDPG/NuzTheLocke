@@ -70,8 +70,8 @@ const TEMAS = [
       },
       {
         es: "¿Qué es el locke de la semana?", en: "What is the locke of the week?",
-        res: `Un juego y unas normas, iguales para todo el que quiera. Cada viernes a las 18:00 (hora de España) sale uno nuevo, arriba de «Buscar lockes»: con «Ver y apuntarme» lees las normas y, al apuntarte, se crea en tus lockes. No hay que pedir plaza ni ser amigos, pero las plazas son limitadas. Cada uno lo juega a su ritmo, y puedes terminarlo aunque ya haya salido el siguiente. No hay combates entre vosotros: ves hasta dónde llega cada uno y hay un chat para todos. Para salir en la clasificación tienes que vincular tu partida: las medallas se apuntan solas, las que tenga el archivo. Algunas semanas es un randomlocke, y entonces hay que randomizar la ROM desde el propio locke.`,
-        ren: `One game and one set of rules, the same for anyone who wants to play. A new one comes out every Friday at 18:00 (Spanish time), at the top of “Find lockes”: with “See it and join” you read the rules and, when you join, it's created among your lockes. There's no need to ask for a spot or to be friends, but spots are limited. Everyone plays at their own pace, and you can finish it even after the next one is out. There are no battles between you: you see how far each one gets, and there's a chat for everyone. To be on the leaderboard you have to link your save: badges are marked on their own, the ones in the file. Some weeks it's a randomlocke, and then you have to randomize the ROM from the locke itself.`
+        res: `Un juego y unas normas, iguales para todo el que quiera. Cada viernes a las 18:00 (hora de España) sale uno nuevo, en Inicio y arriba de «Buscar lockes»: con «Apuntarme» lees las normas y, al apuntarte, se crea en tus lockes. Cuando entra alguien más, te avisa la campana. No hay que pedir plaza ni ser amigos, pero las plazas son limitadas. Cada uno lo juega a su ritmo, y puedes terminarlo aunque ya haya salido el siguiente. No hay combates entre vosotros: ves hasta dónde llega cada uno y hay un chat para todos. Para salir en la clasificación tienes que vincular tu partida: las medallas se apuntan solas, las que tenga el archivo. Algunas semanas es un randomlocke, y entonces hay que randomizar la ROM desde el propio locke.`,
+        ren: `One game and one set of rules, the same for anyone who wants to play. A new one comes out every Friday at 18:00 (Spanish time), on Home and at the top of “Find lockes”: with “Join” you read the rules and, when you join, it's created among your lockes. When someone else joins, the bell tells you. There's no need to ask for a spot or to be friends, but spots are limited. Everyone plays at their own pace, and you can finish it even after the next one is out. There are no battles between you: you see how far each one gets, and there's a chat for everyone. To be on the leaderboard you have to link your save: badges are marked on their own, the ones in the file. Some weeks it's a randomlocke, and then you have to randomize the ROM from the locke itself.`
       },
       {
         es: "¿Cómo me llevo el premio del locke de la semana?", en: "How do I get the prize for the locke of the week?",
@@ -356,7 +356,7 @@ function pintar() {
     });
     lista.innerHTML = halladas.length
       ? halladas.map((pregunta) => plantillaPregunta(pregunta, halladas.length <= 2)).join("")
-      : `<p class="ayuda-nada">${t("No hay ninguna pregunta con eso. Si no encuentras la respuesta, escríbeme en «Enviar sugerencia», en Inicio.")}</p>`;
+      : `<p class="ayuda-nada">${t("No hay ninguna pregunta con eso. Si no encuentras la respuesta, escríbeme en «¿Una idea o un fallo?», en Inicio.")}</p>`;
     return;
   }
   const temas = tema === "todas" ? TEMAS : TEMAS.filter((cada) => cada.id === tema);
